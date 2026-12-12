@@ -1,2 +1,28 @@
-# ai-devstation
-Gerenciador de ambientes Linux para desenvolvimento de software e IA, com diagnóstico, instalação guiada ou automática e verificação por etapa.
+# AI DevStation
+
+**AI Development Environment Manager** · [English guide](docs/EN.md)
+
+Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
+
+**Estado inicial** · Planejamento documental. A implementação ainda não começou. Não há instalador, comando de instalação, binários ou distribuições homologadas.
+
+## Por onde começar
+
+| Quero… | Abrir |
+|---|---|
+| Saber exatamente onde paramos e qual etapa posso autorizar | [Estado atual e histórico](STATUS.md) |
+| Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
+| Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
+| Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |
+
+## Exemplo de uso pretendido
+
+Uma desenvolvedora quer instalar apenas o VS Code. Ela abre o catálogo, seleciona o editor, confere as dependências e acompanha a verificação. Os componentes do perfil de IA permanecem intocados. Em outro momento, ela pode escolher um ambiente completo e decidir, etapa por etapa, se prefere executar as instruções ou delegá-las à ferramenta.
+
+## Governança
+
+O responsável pelo produto decide quando começar cada etapa. Uma entrega técnica, um commit, a integração de uma PR e uma aprovação de fase são eventos distintos. Ao retomar, leia primeiro [STATUS.md](STATUS.md). Havendo dúvida sobre autorização, permaneça em leitura.
+
+Referências de experiência e organização de catálogo incluem [WinUtil](https://github.com/ChrisTitusTech/winutil) e [LinUtil](https://github.com/ChrisTitusTech/linutil). Projeto independente, sem afiliação com essas iniciativas.
+
+[Licença MIT](LICENSE)

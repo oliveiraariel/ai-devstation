@@ -1,0 +1,21 @@
+# AI DevStation · English project guide
+
+[Home](../README.md) · [Current checkpoint](../STATUS.md) · [Product brief](PRODUTO.md) · [Stage plan](ETAPAS.md) · [Handoff protocol](CONTINUIDADE.md)
+
+AI DevStation is a planned Linux desktop and command-line tool for conventional and AI-assisted development. The repository starts with documentation only. Check STATUS.md for the current stage and permission to proceed.
+
+## Intended workflow
+
+Inspect the environment without modifying it. Show installed and candidate versions, sources, missing dependencies and uncertainty. Let users install one app, select several, or prepare a whole profile through a manual guide or automated execution. Show the proposed changes before applying them. Verify each outcome and retain enough state to resume after interruptions. Do not count failed checks as successful installations.
+
+Preserve compatible components by default. A clean reinstall targets selected managed tools only. Removing settings requires separate consent. Protect system Python, personal files, credentials, projects and unpushed commits. Authenticate through official flows when needed. Keep secrets out of logs and exported profiles.
+
+The planned UI includes searchable cards, icons, a timeline, category bars, overall readiness, accessible status labels, light and dark themes, Brazilian Portuguese and English. Include development profiles, tweaks, diagnostics, backups and optional OpenClaw and Adaptive integration. General office applications are outside scope.
+
+Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional distributions and desktops individually. The proposed direction includes Rust, Tauri, React, TypeScript, SQLite and a validated catalog. Review these choices at the architecture stage. Packages and supported platforms require evidence.
+
+## Delivery control
+
+The 15 Adaptive phases cover vision, governance, requirements, specification, use cases, domain, conceptual, logical and physical models, architecture, core, UI, qualification, delivery and operations. Core and UI are further split into separately authorized batches. The owner authorizes one stage at a time. Stop at review, even after a successful merge.
+
+For a new session, inspect main, open pull requests, the last checkpoint and any engineering manifest. Report discrepancies before writing. Save verified work in small commits, update STATUS.md with decisions, evidence, remaining risks and the next safe action. Confirm remote delivery. Never claim an unverified test or approval. Keep private data out of the public repository.
