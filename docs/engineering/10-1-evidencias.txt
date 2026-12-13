@@ -1,0 +1,71 @@
+AI DevStation · 2026-12-13 · lote 10.1 · Debian 13 x86_64
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+4cfc3979a5417585683577e6f963b69101eb8d17ab7514b26b21352d9879c490  Cargo.toml
+511bd13f7ec808652e5fa96b0878a1eeb6dda04677d2b89ec615240069fb9092  Cargo.lock
+dd0b036fc15628773a3e47329e3ae2bad7bb93182a3ddc7ae7280461b10d0093  src/lib.rs
+1aad1f31afae67720fb5cbf02c9c0432737d60d0037f371994efae9137ca0182  src/platform.rs
+f6c27c20d2f9a4d261c4ab30ea639d2559f3fb62cfaac66f3b0b511cc2841f6c  src/services.rs
+c9b2dd0a01da6077fe564bc83d9d78e571c3c0d851f932063e434f6adf45b6d4  src/tools.rs
+5cbac2676171ec94c616d57eabcabedd779e978d8e874c626a7c3248c9d3cb09  tests/inventory.rs
+efe5da89eaf6cfe61bcd12aedb573b67389a8167d148f684aaa8a9f89660911c  examples/inventory.rs
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+   Compiling ai-devstation v0.1.0 (project)
+    Finished `release` profile [optimized] target(s) in 4.24s
+     Running unittests src/lib.rs (target/release/build/ai-devstation/77d794ce09535e59/out/ai_devstation-77d794ce09535e59)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/inventory.rs (target/release/build/ai-devstation/9d91ce2c8a751272/out/inventory-9d91ce2c8a751272)
+
+running 13 tests
+test comparable_candidates_only ... ok
+test package_version_requires_matching_file ... ok
+test old_node_still_declared_after_gateway_migration ... ok
+test path_capacity_is_reported_instead_of_claiming_absence ... ok
+test os_release_is_data ... ok
+test unresolved_path_and_partial_nvm ... ok
+test ambiguous_units_are_not_resolved ... ok
+test absence_is_scoped ... ok
+test aliases_do_not_duplicate_installations ... ok
+test no_interpretation_of_package_versions_as_upstream_releases ... ok
+test real_inventory_does_not_change_fixture_or_leak_arguments ... ok
+test real_files_are_never_executed ... ok
+test target_matrix ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/inventory.rs (target/release/build/ai-devstation/83633c3b5fa79835/out/inventory-83633c3b5fa79835)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ai-devstation v0.1.0 (project)
+    Finished `release` profile [optimized] target(s) in 1.52s
+     Running `target/release/examples/inventory`
+Linux Some("debian") Some("13") · x86_64 · Outside
+git Present count=3 version=Unknown issue=None
+gh Present count=1 version=Unknown issue=None
+code AbsentInScope count=0 version=Unknown issue=None
+python3 Present count=2 version=Unknown issue=None
+node Present count=1 version=Unknown issue=None
+npm Present count=1 version=Unknown issue=None
+openclaw AbsentInScope count=0 version=Unknown issue=None
+openclaw-gateway.service declaration=Err(Missing) node=Unknown
+adaptive-control-room.service declaration=Err(Missing) node=Unknown
+OK: 10 valid, 19 invalid, 6 SQLite states
+SQLite 3.53.1
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.476s
+
+OK
+SQLite 3.46.1
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.574s
+
+OK

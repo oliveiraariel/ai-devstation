@@ -48,7 +48,11 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 ## Architecture
 
-[Stage 10](engineering/09.md) proposes a shared Rust core, standalone CLI, Tauri 2 desktop with React and TypeScript, SQLite and a restricted system service for authorized changes. The [local contracts](engineering/contracts/README.md) include a versioned schema and validation examples. Real privilege isolation, cross-user locking, provider integration and package tests remain pending. After acceptance, the first separately authorized implementation batch is 10.1, read-only Linux inventory.
+[Stage 10](engineering/09.md) proposes a shared Rust core, standalone CLI, Tauri 2 desktop with React and TypeScript, SQLite and a restricted system service for authorized changes. The [local contracts](engineering/contracts/README.md) include a versioned schema and validation examples. Real privilege isolation, cross-user locking, provider integration and package tests remain pending.
+
+## Linux inventory
+
+[Stage 11, batch 10.1](engineering/10.md) introduces the Rust library. On a Linux development machine with Cargo, run `cargo test --locked --offline --all-targets` and `cargo run --locked --offline --example inventory`. The probe reads metadata without running detected programs. Service declarations are not proof of health. Missing evidence remains unknown. Online candidate resolution and real Mint and Ubuntu qualification are pending.
 
 ## Delivery control
 

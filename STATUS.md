@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 10 de 15 entregue para revisão**
+**13/12/2026 · Etapa 11 de 15 · Lote 10.1 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [08 · Modelo físico](docs/engineering/08.md) · [revisão 425103d](https://github.com/oliveiraariel/ai-devstation/commit/425103dce858d84581a56896f31bbdf11a672dbe) |
-| Fases aprovadas | 9 de 15 |
-| Última entrega | [09 · Arquitetura](docs/engineering/09.md) e [contratos locais](docs/engineering/contracts/README.md) |
-| Estado | 09-1 a 09-3 documentadas. 09-4 aguarda aceite das decisões e riscos |
-| Próxima etapa | 11 de 15 · ID 10 · Núcleo e serviços. Primeiro lote 10.1, inventário Linux, ainda sem autorização |
-| Software | Modelo físico testado em isolamento. Contrato em revisão. Sem aplicativo, instalador ou serviço administrativo |
-| Adaptive | Validação documental local. Sem manifesto ou execução confirmada no OpenClaw do operador |
+| Última referência aceita | [09 · Arquitetura](docs/engineering/09.md) · [revisão 16ac974](https://github.com/oliveiraariel/ai-devstation/commit/16ac9741d65016d8e7fa15d2c85eb1175139bab4) |
+| Fases aprovadas | 10 de 15 |
+| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Um dos nove lotes entregue |
+| Última entrega | 10.1 · Inventário Linux · [Evidências](docs/engineering/10-1-evidencias.txt) |
+| Próximo lote | 10.2 · Adaptadores de pacotes, ainda sem autorização |
+| Software | Biblioteca Rust e exemplo de leitura, modelo físico SQLite e contratos. Sem instalador ou GUI |
+| Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar os sete ADRs e os limites de autorização. Registrar aceite ou ajustes. Após aceite e autorização, iniciar somente 10.1 com diagnóstico de leitura. Não iniciar 10.2 ou alterar a estação por consequência.
+Revisar os limites da detecção e as evidências do lote 10.1. Registrar aceite ou ajustes. Iniciar 10.2 somente após autorização. Não considerar a etapa 11 completa.
 
 ## Histórico · DOC-20
 
@@ -40,6 +40,8 @@ Revisar os sete ADRs e os limites de autorização. Registrar aceite ou ajustes.
 | 2026-12-13 | 9 · 08 | [Modelo físico](docs/engineering/08.md) · branch `db/09-modelo-fisico` sobre 1774532 | Esquema 1 → 2 em arquivos isolados. 15 testes por versão do SQLite. Sem alteração de ambientes reais. Integração pendente |
 | 2026-12-13 | 9 · 08 · aceite | [PR 9](https://github.com/oliveiraariel/ai-devstation/pull/9) · revisão 425103d | O pedido de prosseguir foi interpretado como aceite do modelo físico e autorização da etapa 10 |
 | 2026-12-13 | 10 · 09 | [Arquitetura](docs/engineering/09.md) · branch `docs/10-arquitetura` sobre 425103d | Sete decisões propostas e contratos locais testados com exemplos. Sem novas migrações. Integrações reais e autorização de 10.1 pendentes |
+| 2026-12-13 | 10 · 09 · aceite | [PR 10](https://github.com/oliveiraariel/ai-devstation/pull/10) · revisão 16ac974 | Pedido de prosseguir interpretado como aceite da arquitetura e autorização de 10.1 |
+| 2026-12-13 | 11 · 10.1 | [Inventário](docs/engineering/10.md) · branch `feat/10-1-inventario` sobre 16ac974 | Biblioteca de leitura e 13 testes. Sem migração, consulta online de candidatas ou escrita na estação examinada. 10.2 pendente |
 
 ## Manutenção deste registro
 

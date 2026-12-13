@@ -4,7 +4,7 @@
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** O modelo físico SQLite já possui migrações e testes isolados. Não há instalador, comando de instalação, binários ou distribuições homologadas.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local de leitura. O modelo SQLite possui testes isolados. Não há instalador, comando de instalação, binários ou distribuições homologadas.
 
 ## Por onde começar
 
@@ -21,6 +21,7 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 | Conferir chaves, associações e integridade relacional | [8 · DER lógico](docs/engineering/07.md) |
 | Revisar o banco SQLite, migrações e recuperação | [9 · Modelo físico](docs/engineering/08.md) · [Testes](tests/test_database.py) |
 | Conferir decisões técnicas, permissões e interfaces | [10 · Arquitetura](docs/engineering/09.md) · [Contratos](docs/engineering/contracts/README.md) |
+| Testar o diagnóstico Linux em desenvolvimento | [11 · Lote 10.1](docs/engineering/10.md) · [Exemplo](examples/inventory.rs) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |
