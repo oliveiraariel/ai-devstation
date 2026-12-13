@@ -1,6 +1,6 @@
 # AI DevStation · Prévia da interface
 
-Esta entrega permite experimentar a preparação de um perfil sem modificar pacotes. A interface lê uma projeção do catálogo embutido que o Rust resolve durante a construção. Seleção e revisão duram até fechar a janela. Apenas tema, idioma e tamanho do menu são preferências persistentes.
+Esta prévia permite preparar uma seleção sem modificar pacotes. Consulte [perfis e catálogo](../docs/engineering/11-1-perfis.md) para conhecer as 137 opções, os seis estilos, a persistência local e os limites da integração.
 
 ## Abrir no navegador
 
@@ -29,10 +29,10 @@ A geração do ícone, a resolução dos perfis e a compilação da interface de
 ## Interação
 
 - Use Tab e Enter para navegar. As setas alternam o perfil quando o grupo está em foco.
-- Use Ctrl + K para encontrar uma página ou ferramenta do perfil atual. Esc fecha o diálogo.
+- Use Ctrl + K para encontrar uma página ou ferramenta do catálogo. Esc fecha o diálogo.
 - Em Ferramentas, filtre por nome ou finalidade. O filtro não muda a seleção.
-- Em Revisão, confira itens diretos e dependências. Concluir revisão confirma somente a leitura da prévia.
-- As preferências permitem alternar o tema e o idioma. O painel lateral recolhe no desktop e vira um menu em telas estreitas.
+- Em Plano de instalação, confira itens diretos e dependências. Concluir revisão libera uma simulação da instalação sem modificar o computador.
+- As preferências permitem alternar o estilo, o tema e o idioma. O painel lateral recolhe no desktop e vira um menu em telas estreitas.
 
 ## Verificação
 

@@ -111,6 +111,6 @@ The [demo contract](../src/executor/demo.rs) binds a dedicated account-holder ap
 
 ## Batch 11.1 · Desktop preview
 
-With Rust, Cargo, Node.js 24 and npm installed, enter the desktop directory, run `npm ci` followed by `npm run preview`, and open `AI-DevStation.html`. Select English in the header. The offline prototype uses the profiles resolved by the Rust catalog at build time. Choose a profile, search with Ctrl + K, filter the included tools and review direct items and dependencies. No packages are installed. Theme, menu size and language persist where local storage is available.
+With Rust, Cargo, Node.js 24 and npm installed, enter the desktop directory, run `npm ci` followed by `npm run preview`, and open `AI-DevStation.html`. Select English in the header. Batch 11.1 was approved on 2026-12-13 after 14 passing Chromium tests. The offline preview combines Rust catalog data with local planning options. Editing the selection leaves the saved profile intact. Built-in profiles support factory reset. Choose a profile, search with Ctrl + K, filter the included tools and review direct items and dependencies. No packages are installed. Profiles, visual style, theme, menu size and language persist where local storage is available.
 
 The [desktop guide](../desktop/README.md) also covers the Tauri build and Playwright checks. Live station inventory is planned for batch 11.2 and requires separate approval. See [evidence](engineering/11-1-evidencias.txt).

@@ -20,6 +20,11 @@ if (/<\/script/i.test(js) || /<\/style/i.test(css))
   throw new Error("Unexpected closing tag");
 const policy = `default-src 'none'; script-src ${hash(js)}; style-src ${hash(css)}; img-src data:; font-src data:; base-uri 'none'; form-action 'none'`;
 const notices = [
+  "@fontsource-variable/ibm-plex-sans",
+  "@fontsource-variable/source-serif-4",
+  "@fontsource-variable/space-grotesk",
+  "@fontsource/barlow-condensed",
+  "@fontsource/ibm-plex-mono",
   "react",
   "react-dom",
   "scheduler",

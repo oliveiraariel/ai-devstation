@@ -1,12 +1,7 @@
 export const copy = {
   pt: {
-    pages: ["Preparação", "Ferramentas", "Revisão"],
-    titles: ["Preparar ambiente", "Ferramentas do perfil", "Revisar seleção"],
-    descriptions: [
-      "Git e Python para versionar projetos e isolar ambientes.",
-      "Adicione Node.js, GitHub CLI e o Gateway à base essencial.",
-      "Inclua orquestração de agentes, skills e Control Room.",
-    ],
+    pages: ["Preparação", "Ferramentas", "Plano de instalação"],
+    titles: ["Preparar ambiente", "Catálogo de ferramentas", "Revisar seleção"],
     subtitle: "Escolha um perfil de desenvolvimento para começar.",
     station: "Estação",
     nav: "Navegação",
@@ -39,11 +34,11 @@ export const copy = {
       "Selecione um perfil com as setas do teclado. Confira as ferramentas e suas dependências antes de revisar a seleção.",
     keys: "Use Ctrl + K para buscar páginas e ferramentas. Pressione Esc para fechar uma janela.",
     count: "Itens da seleção",
-    summary: "Resumo do perfil",
+    summary: "Resumo da seleção",
     done: "Seleção revisada",
     confirm: "Concluir revisão",
     saved:
-      "Você pode trocar de perfil ou consultar os detalhes das ferramentas.",
+      "Tudo pronto para simular a instalação. A prévia não altera o sistema.",
     error: "Não foi possível abrir os perfis.",
     retry: "Tentar novamente",
     loading: "Carregando perfis…",
@@ -54,13 +49,8 @@ export const copy = {
     empty: "Nenhum perfil disponível.",
   },
   en: {
-    pages: ["Setup", "Tools", "Review"],
-    titles: ["Set up your environment", "Profile tools", "Review selection"],
-    descriptions: [
-      "Git and Python for version control and isolated environments.",
-      "Add Node.js, GitHub CLI and Gateway to the essentials.",
-      "Include agent orchestration, skills and Control Room.",
-    ],
+    pages: ["Setup", "Tools", "Installation plan"],
+    titles: ["Set up your environment", "Tool catalog", "Review selection"],
     subtitle: "Choose a development profile to get started.",
     station: "Workstation",
     nav: "Navigation",
@@ -93,10 +83,11 @@ export const copy = {
       "Use the arrow keys to choose a profile. Check its tools and dependencies before reviewing your selection.",
     keys: "Use Ctrl + K to find pages and tools. Press Esc to close a dialog.",
     count: "Selected items",
-    summary: "Profile summary",
+    summary: "Selection summary",
     done: "Selection reviewed",
     confirm: "Finish review",
-    saved: "You can switch profiles or inspect individual tools.",
+    saved:
+      "Ready to simulate installation. This preview makes no system changes.",
     error: "Could not open profiles.",
     retry: "Try again",
     loading: "Loading profiles…",
