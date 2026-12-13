@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 3 de 15 entregue para revisão**
+**13/12/2026 · Etapa 4 de 15 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [P · Governança](docs/engineering/P.md) · [revisão 9f8a1dd](https://github.com/oliveiraariel/ai-devstation/commit/9f8a1ddaef0db3ca447b5768e7a6665cc31ddc34) |
-| Fases aprovadas | 2 de 15 |
-| Última entrega | [02 · Levantamento](docs/engineering/02.md) · DOC-05 e DOC-08 em revisão |
-| Estado | 02-1 a 02-3 documentadas. 02-4 aguarda aceite. DEC-01 a DEC-04 abertas |
-| Próxima etapa | 4 de 15 · ID 03 · Especificação, ainda sem autorização |
-| Software | Nenhum código, instalador ou teste de produto |
-| Adaptive | Sem manifesto neste repositório e sem acesso confirmado ao runtime local. Registro documental manual |
+| Última referência aceita | [02 · Levantamento](docs/engineering/02.md) · [revisão 5c4a139](https://github.com/oliveiraariel/ai-devstation/commit/5c4a1399960092484d7d46cb3bbb5a21c0d9ea02) |
+| Fases aprovadas | 3 de 15 |
+| Última entrega | [03 · Especificação 0.1](docs/engineering/03.md) e [matriz](docs/engineering/trace.json) em revisão |
+| Estado | 03-1 a 03-3 documentadas. 03-4 aguarda aceite, incluindo DEC-01 a DEC-04 e RNF-10 |
+| Próxima etapa | 5 de 15 · ID 04 · Casos de uso, ainda sem autorização |
+| Software | Nenhum aplicativo ou teste funcional do produto |
+| Adaptive | Validação documental local. Sem manifesto ou confirmação de execução no ambiente OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar o levantamento. Registrar aceite ou ajustes. A etapa 4 exige aceite da etapa 3 e autorização para prosseguir. Antes de fechar a especificação, resolver as pendências de plataforma, origens externas, retenção e metas de qualidade.
+Revisar a ERS 0.1, os alvos de teste, a política para instalações externas, a retenção e os limites propostos de desempenho. Registrar aceite ou ajustes. A etapa 5 requer aceite da etapa 4 e autorização própria.
 
 ## Histórico · DOC-20
 
@@ -26,6 +26,8 @@ Revisar o levantamento. Registrar aceite ou ajustes. A etapa 4 exige aceite da e
 | 2026-12-13 | 2 · P | [Plano](docs/engineering/P.md) · branch `docs/02-governanca` sobre 3cab824 | Inventário, riscos, alçadas e marcos para revisão. Conferência de catálogo, perfil e links. Sem mudança de software ou migração. P aguarda aceite e integração com o runtime permanece sem verificação |
 | 2026-12-13 | 2 · P · aceite | [PR 2](https://github.com/oliveiraariel/ai-devstation/pull/2) · revisão 9f8a1dd | A instrução do responsável para prosseguir após a entrega foi interpretada como aceite de P e autorização da etapa 3. Substitui a pendência anterior |
 | 2026-12-13 | 3 · 02 | [Levantamento](docs/engineering/02.md) · branch `docs/03-levantamento` sobre 9f8a1dd | 12 regras, 20 RF e 9 RNF para revisão. Conferência documental de inventário e vínculos. Quatro decisões abertas. Sem implementação ou migração |
+| 2026-12-13 | 3 · 02 · aceite | [PR 3](https://github.com/oliveiraariel/ai-devstation/pull/3) · revisão 5c4a139 | O pedido de avançar foi interpretado como aceite de 02 e autorização de 03. As quatro dúvidas foram encaminhadas à especificação |
+| 2026-12-13 | 4 · 03 | [ERS](docs/engineering/03.md), [segurança](docs/engineering/seguranca.md), [testes](docs/engineering/testes.md) e [matriz](docs/engineering/trace.json) · branch `docs/04-especificacao` sobre 5c4a139 | 49 critérios, 20 RF e 10 RNF. Validação documental. Metas ainda sem medição. Sem implementação ou migração |
 
 ## Manutenção deste registro
 

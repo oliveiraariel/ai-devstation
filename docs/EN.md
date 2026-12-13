@@ -20,7 +20,11 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 ## Requirements discovery
 
-[Stage 3, Adaptive ID 02](engineering/02.md) proposes 12 rules, 20 functional requirements and 9 quality requirements. Check service dependencies before removing runtimes, distinguish completed work from verified readiness and preserve independent workflows when an account is unavailable. Four decisions remain open for specification, covering platform versions, externally managed tools, data retention and quality targets. No product tests have run.
+[Stage 3, Adaptive ID 02](engineering/02.md) proposes 12 rules, 20 functional requirements and 9 quality requirements. Check service dependencies before removing runtimes, distinguish completed work from verified readiness and preserve independent workflows when an account is unavailable. Four decisions were carried into specification. No product tests have run.
+
+## Requirements specification
+
+[Stage 4](engineering/03.md) maps 20 functional and 10 quality requirements to [49 acceptance criteria](engineering/trace.json). The draft proposes Mint 22.3 Cinnamon and Ubuntu Desktop 24.04 LTS GNOME on x86-64 as test targets, read-only handling of external installations until explicit migration, manual deletion of eligible records and performance budgets under defined conditions. Review the [security controls](engineering/seguranca.md) and [test plan](engineering/testes.md) before acceptance. These are proposed targets pending validation.
 
 ## Delivery control
 
