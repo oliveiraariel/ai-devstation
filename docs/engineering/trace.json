@@ -1,0 +1,394 @@
+[
+  {
+    "rule": "RN-12",
+    "requirement": "RF-01",
+    "scenario": "B",
+    "criterion": "CA-001",
+    "given": "Pacote válido em sistema limpo sem IDE nem compilador",
+    "expected": "O menu abre a interface, o terminal abre a ajuda e ambos informam a mesma versão sem instalar ferramentas extras."
+  },
+  {
+    "rule": "RN-03",
+    "requirement": "RF-01",
+    "scenario": "B",
+    "criterion": "CA-002",
+    "given": "Pacote com integridade inválida",
+    "expected": "A instalação é recusada antes de alterar o sistema e a causa é exibida."
+  },
+  {
+    "rule": "RN-01",
+    "requirement": "RF-02",
+    "scenario": "B",
+    "criterion": "CA-003",
+    "given": "Estação com editor presente e serviço sem permissão de leitura",
+    "expected": "O diagnóstico identifica distribuição, versão, arquitetura, desktop, caminho e versão do editor e marca o serviço desconhecido sem pedir elevação."
+  },
+  {
+    "rule": "RN-12",
+    "requirement": "RF-02",
+    "scenario": "A",
+    "criterion": "CA-004",
+    "given": "Combinação fora da matriz ou arquitetura indeterminada",
+    "expected": "O inventário permanece disponível, o suporte é marcado como não validado e a aplicação de mudanças fica bloqueada."
+  },
+  {
+    "rule": "RN-03",
+    "requirement": "RF-03",
+    "scenario": "B",
+    "criterion": "CA-005",
+    "given": "Pesquisar o editor e filtrar pelo estado local",
+    "expected": "O cartão correspondente mostra ícone, finalidade, origem, versões, dependências e último teste ou indicação explícita de dado indisponível."
+  },
+  {
+    "rule": "RN-03",
+    "requirement": "RF-03",
+    "scenario": "B",
+    "criterion": "CA-006",
+    "given": "Rede indisponível com consulta anterior",
+    "expected": "A consulta exibe sua data, sem afirmar atualização disponível nem autorizar instalação com base apenas no cache."
+  },
+  {
+    "rule": "RN-03",
+    "requirement": "RF-03",
+    "scenario": "B",
+    "criterion": "CA-007",
+    "given": "Catálogo com ID duplicado ou origem não autorizada",
+    "expected": "A nova revisão é rejeitada por inteiro. A última válida continua disponível para consulta e o motivo fica visível."
+  },
+  {
+    "rule": "RN-02",
+    "requirement": "RF-04",
+    "scenario": "B",
+    "criterion": "CA-008",
+    "given": "Selecionar apenas VS Code",
+    "expected": "A prévia inclui apenas o editor e dependências obrigatórias. Nenhum perfil, ajuste ou login adicional é iniciado."
+  },
+  {
+    "rule": "RN-02",
+    "requirement": "RF-04",
+    "scenario": "B",
+    "criterion": "CA-009",
+    "given": "Selecionar dois itens com dependência compartilhada",
+    "expected": "A prévia lista a dependência uma vez. Retirar um item preserva apenas dependências ainda necessárias."
+  },
+  {
+    "rule": "RN-02",
+    "requirement": "RF-04",
+    "scenario": "B",
+    "criterion": "CA-010",
+    "given": "Enviar seleção vazia ou ID inexistente",
+    "expected": "Nenhuma tarefa é criada e a interface indica a seleção a corrigir."
+  },
+  {
+    "rule": "RN-02",
+    "requirement": "RF-05",
+    "scenario": "A",
+    "criterion": "CA-011",
+    "given": "Versão, fonte ou dependência mudou depois da confirmação",
+    "expected": "O executor pausa antes da próxima alteração, apresenta diferenças e exige confirmação do plano recalculado."
+  },
+  {
+    "rule": "RN-03",
+    "requirement": "RF-05",
+    "scenario": "A",
+    "criterion": "CA-012",
+    "given": "Dependências cíclicas ou versões mutuamente incompatíveis",
+    "expected": "O planejador identifica os itens em conflito e impede execução do plano inválido."
+  },
+  {
+    "rule": "RN-02",
+    "requirement": "RF-05",
+    "scenario": "A",
+    "criterion": "CA-013",
+    "given": "Componente depende de outro ainda ausente",
+    "expected": "A prévia ordena o pré-requisito primeiro e o dependente só inicia após verificação bem-sucedida."
+  },
+  {
+    "rule": "RN-07",
+    "requirement": "RF-06",
+    "scenario": "A",
+    "criterion": "CA-014",
+    "given": "Concluir manualmente o primeiro passo e delegar os demais",
+    "expected": "A orientação oferece instrução copiável, justificativa e teste. A nova leitura confirma o passo e a automação não o repete."
+  },
+  {
+    "rule": "RN-11",
+    "requirement": "RF-07",
+    "scenario": "A",
+    "criterion": "CA-015",
+    "given": "Operador recusa permissão administrativa",
+    "expected": "O passo permanece pendente com motivo, não há alteração privilegiada nem repetição automática do pedido e dependentes ficam bloqueados."
+  },
+  {
+    "rule": "RN-02",
+    "requirement": "RF-07",
+    "scenario": "A",
+    "criterion": "CA-016",
+    "given": "Plano confirmado com duas ações independentes e uma falha localizada",
+    "expected": "A ação independente segura prossegue, a falha fica visível e nova tentativa do passo exige iniciativa do operador."
+  },
+  {
+    "rule": "RN-06",
+    "requirement": "RF-08",
+    "scenario": "B",
+    "criterion": "CA-017",
+    "given": "Editor compatível já instalado",
+    "expected": "A verificação identifica a versão usada e abre o arquivo descartável sem reinstalar o editor."
+  },
+  {
+    "rule": "RN-06",
+    "requirement": "RF-08",
+    "scenario": "B",
+    "criterion": "CA-018",
+    "given": "Instalador conclui mas o arquivo de exemplo não abre",
+    "expected": "O editor aparece instalado com verificação falha. O objetivo B não aparece pronto."
+  },
+  {
+    "rule": "RN-05",
+    "requirement": "RF-09",
+    "scenario": "O1",
+    "criterion": "CA-019",
+    "given": "Terminal e Gateway migrados com Control Room ainda ligado ao runtime anterior",
+    "expected": "A prévia identifica consumidor e caminho antigo e impede a remoção enquanto persistir o vínculo ou a incerteza."
+  },
+  {
+    "rule": "RN-05",
+    "requirement": "RF-09",
+    "scenario": "O1",
+    "criterion": "CA-020",
+    "given": "Vínculos migrados e serviços revalidados",
+    "expected": "Após inventário conclusivo, a remoção de versão gerenciada sem consumidores pode ser oferecida e exige confirmação própria."
+  },
+  {
+    "rule": "RN-06",
+    "requirement": "RF-10",
+    "scenario": "A",
+    "criterion": "CA-021",
+    "given": "Três verificações obrigatórias válidas de quatro e download de tamanho desconhecido",
+    "expected": "O painel mostra prontidão de 75%, categoria correspondente, linha com ícones, texto e detalhe por passo e download indeterminado."
+  },
+  {
+    "rule": "RN-06",
+    "requirement": "RF-10",
+    "scenario": "B",
+    "criterion": "CA-022",
+    "given": "Plano sem verificações aplicáveis",
+    "expected": "A visão de prontidão mostra sem avaliação e não exibe sucesso nem divide por zero."
+  },
+  {
+    "rule": "RN-11",
+    "requirement": "RF-11",
+    "scenario": "A",
+    "criterion": "CA-023",
+    "given": "Cancelar durante operação indivisível",
+    "expected": "A solicitação fica visível, o passo atinge ponto seguro, o estado é salvo e nenhuma nova alteração começa."
+  },
+  {
+    "rule": "RN-07",
+    "requirement": "RF-11",
+    "scenario": "A",
+    "criterion": "CA-024",
+    "given": "Reabrir após interrupção com uma etapa de resultado incerto",
+    "expected": "O sistema reconcilia o alvo antes de propor repetição. Se ainda incerto, bloqueia a alteração e oferece diagnóstico."
+  },
+  {
+    "rule": "RN-09",
+    "requirement": "RF-12",
+    "scenario": "A",
+    "criterion": "CA-025",
+    "given": "Encerrar com um teste local aprovado e autenticação adiada",
+    "expected": "O relatório identifica execução, alvo, alterações, testes locais e remotos, pendências, causas e ação seguinte sem declarar sucesso integral."
+  },
+  {
+    "rule": "RN-08",
+    "requirement": "RF-13",
+    "scenario": "A",
+    "criterion": "CA-026",
+    "given": "Preparar Git sem conta remota",
+    "expected": "Um projeto descartável recebe commit local verificável usando identidade de teste restrita ao projeto, sem push ou mudança global de identidade."
+  },
+  {
+    "rule": "RN-05",
+    "requirement": "RF-14",
+    "scenario": "A",
+    "criterion": "CA-027",
+    "given": "Preparar OpenClaw em alvo compatível",
+    "expected": "O Python de projeto fica isolado, versões de Node e OpenClaw atendem ao plano e uma consulta de saúde do Gateway responde com sucesso."
+  },
+  {
+    "rule": "RN-06",
+    "requirement": "RF-14",
+    "scenario": "A",
+    "criterion": "CA-028",
+    "given": "Processo ativo mas Gateway sem resposta",
+    "expected": "O relatório distingue processo ativo de serviço indisponível e mantém dependentes bloqueados."
+  },
+  {
+    "rule": "RN-08",
+    "requirement": "RF-15",
+    "scenario": "A",
+    "criterion": "CA-029",
+    "given": "Adiar acesso a recurso privado e depois autenticar pelo provedor",
+    "expected": "A base local continua utilizável. Nova consulta verifica acesso sem coletar senha e libera apenas a dependência confirmada."
+  },
+  {
+    "rule": "RN-08",
+    "requirement": "RF-15",
+    "scenario": "A",
+    "criterion": "CA-030",
+    "given": "Conta conectada mas consumo de cota recusado",
+    "expected": "Nenhuma chamada faturável ou que consuma cota é iniciada. O teste fica pendente com explicação."
+  },
+  {
+    "rule": "RN-09",
+    "requirement": "RF-16",
+    "scenario": "A",
+    "criterion": "CA-031",
+    "given": "Tarefa de demonstração autorizada",
+    "expected": "Skills previstas e ponte são verificadas. Orquestrador e Control Room apresentam o mesmo ID e resultado final de sucesso da tarefa atual."
+  },
+  {
+    "rule": "RN-09",
+    "requirement": "RF-16",
+    "scenario": "A",
+    "criterion": "CA-032",
+    "given": "Painel mostra sucesso de tarefa anterior",
+    "expected": "A divergência de ID impede aprovação e o relatório indica que falta evidência atual."
+  },
+  {
+    "rule": "RN-04",
+    "requirement": "RF-17",
+    "scenario": "M",
+    "criterion": "CA-033",
+    "given": "Perfil misto com ferramenta compatível, outra desatualizada e uma externa",
+    "expected": "A prévia preserva a compatível, propõe atualização gerenciada da desatualizada e mantém a externa em consulta até migração autorizada."
+  },
+  {
+    "rule": "RN-04",
+    "requirement": "RF-17",
+    "scenario": "M",
+    "criterion": "CA-034",
+    "given": "Reinstalação limpa de dois itens com exclusão de configurações autorizada só para um",
+    "expected": "A prévia separa remoções e configurações por item. Só as configurações aprovadas e elegíveis daquele item são removidas."
+  },
+  {
+    "rule": "RN-04",
+    "requirement": "RF-18",
+    "scenario": "M",
+    "criterion": "CA-035",
+    "given": "Reverter ajuste coberto por cópia íntegra",
+    "expected": "O operador vê cobertura e limites antes de confirmar. O valor anterior é recuperado e validado após a restauração."
+  },
+  {
+    "rule": "RN-04",
+    "requirement": "RF-18",
+    "scenario": "M",
+    "criterion": "CA-036",
+    "given": "Cópia obrigatória ausente, corrompida ou sem espaço",
+    "expected": "A operação destrutiva fica bloqueada antes da alteração e o motivo é apresentado sem prometer reversão."
+  },
+  {
+    "rule": "RN-02",
+    "requirement": "RF-19",
+    "scenario": "M",
+    "criterion": "CA-037",
+    "given": "Aplicar duas vezes ajuste autorizado de caminho e depois desfazer",
+    "expected": "A entrada aparece uma vez, a interface indica eventual reinício e a reversão recupera o valor anterior preservando entradas alheias."
+  },
+  {
+    "rule": "RN-09",
+    "requirement": "RF-20",
+    "scenario": "M",
+    "criterion": "CA-038",
+    "given": "Reabrir histórico após mudança externa",
+    "expected": "A consulta distingue execução datada e inventário atual. Um teste histórico não é usado para atestar o alvo alterado."
+  },
+  {
+    "rule": "RN-04",
+    "requirement": "RF-20",
+    "scenario": "M",
+    "criterion": "CA-039",
+    "given": "Solicitar limpeza de relatório encerrado e backup de recuperação ativa",
+    "expected": "A prévia mostra espaço e itens. Após confirmação só o relatório elegível é excluído e o bloqueio da cópia ativa é explicado."
+  },
+  {
+    "rule": "RN-01",
+    "requirement": "RNF-01",
+    "scenario": "B",
+    "criterion": "CA-040",
+    "given": "Comparar inventários no diagnóstico e depois da execução",
+    "expected": "Zero mudanças de pacote, serviço ou configuração no diagnóstico e zero alterações gerenciadas fora do plano na execução."
+  },
+  {
+    "rule": "RN-10",
+    "requirement": "RNF-02",
+    "scenario": "A",
+    "criterion": "CA-041",
+    "given": "Inserir marcadores sintéticos de segredo em sucesso, erro e cancelamento",
+    "expected": "Zero ocorrências dos marcadores em tela de diagnóstico, arquivos de log, histórico, relatórios e exportações."
+  },
+  {
+    "rule": "RN-07",
+    "requirement": "RNF-03",
+    "scenario": "A",
+    "criterion": "CA-042",
+    "given": "Interromper após cada passo confirmado e reabrir sem mudanças externas",
+    "expected": "Todos os resultados confirmados são recuperados e nenhuma instalação ainda válida é repetida."
+  },
+  {
+    "rule": "RN-02",
+    "requirement": "RNF-04",
+    "scenario": "B",
+    "criterion": "CA-043",
+    "given": "Mesmo inventário, catálogo e seleção em GUI e terminal",
+    "expected": "Os conjuntos de ações, efeitos, dependências e classificações finais coincidem integralmente, descontando IDs e horários."
+  },
+  {
+    "rule": "RN-06",
+    "requirement": "RNF-05",
+    "scenario": "B",
+    "criterion": "CA-044",
+    "given": "Percorrer os fluxos principais nos dois idiomas e temas só com teclado",
+    "expected": "Todos os controles essenciais são alcançáveis, têm foco visível e descrevem estado em texto no idioma escolhido sem depender da cor."
+  },
+  {
+    "rule": "RN-06",
+    "requirement": "RNF-06",
+    "scenario": "B",
+    "criterion": "CA-045",
+    "given": "Usar as três configurações de tela de DEC-04",
+    "expected": "Zero controles essenciais sobrepostos ou inalcançáveis. Rolagem mantém acesso à confirmação e ao cancelamento."
+  },
+  {
+    "rule": "RN-11",
+    "requirement": "RNF-07",
+    "scenario": "M",
+    "criterion": "CA-046",
+    "given": "Solicitar alteração simultânea pelo terminal e pela GUI no mesmo alvo",
+    "expected": "No máximo uma execução modifica o alvo. A segunda informa ocupação e não executa depois sem nova confirmação."
+  },
+  {
+    "rule": "RN-12",
+    "requirement": "RNF-08",
+    "scenario": "A",
+    "criterion": "CA-047",
+    "given": "Executar os dois objetivos nas duas plataformas e nos dois modos",
+    "expected": "As oito combinações têm evidência própria e atingem seus objetivos. Em A automático nenhum comando é digitado ou colado após abrir. Logins e consentimentos são contados separadamente."
+  },
+  {
+    "rule": "RN-04",
+    "requirement": "RNF-09",
+    "scenario": "M",
+    "criterion": "CA-048",
+    "given": "Comparar arquivos protegidos antes e depois de atualização, limpeza e recuperação",
+    "expected": "Zero arquivos de teste protegidos ausentes ou com conteúdo alterado, inclusive trabalho Git não enviado."
+  },
+  {
+    "rule": "RN-01",
+    "requirement": "RNF-10",
+    "scenario": "B",
+    "criterion": "CA-049",
+    "given": "Medir abertura, inventário local e indisponibilidade remota pelo protocolo DEC-04",
+    "expected": "O percentil 95 até a tela interativa é no máximo 3 s e até o inventário local é no máximo 10 s. Consulta remota sem resposta é sinalizada em até 15 s sem bloquear a navegação."
+  }
+]
