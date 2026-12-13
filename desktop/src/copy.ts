@@ -1,7 +1,12 @@
 export const copy = {
   pt: {
-    pages: ["Preparação", "Ferramentas", "Plano de instalação"],
-    titles: ["Preparar ambiente", "Catálogo de ferramentas", "Revisar seleção"],
+    pages: ["Preparação", "Ferramentas", "Plano de instalação", "Visão geral"],
+    titles: [
+      "Preparar ambiente",
+      "Catálogo de ferramentas",
+      "Revisar seleção",
+      "Visão geral",
+    ],
     subtitle: "Escolha um perfil de desenvolvimento para começar.",
     station: "Estação",
     nav: "Navegação",
@@ -49,8 +54,13 @@ export const copy = {
     empty: "Nenhum perfil disponível.",
   },
   en: {
-    pages: ["Setup", "Tools", "Installation plan"],
-    titles: ["Set up your environment", "Tool catalog", "Review selection"],
+    pages: ["Setup", "Tools", "Installation plan", "Overview"],
+    titles: [
+      "Set up your environment",
+      "Tool catalog",
+      "Review selection",
+      "Overview",
+    ],
     subtitle: "Choose a development profile to get started.",
     station: "Workstation",
     nav: "Navigation",

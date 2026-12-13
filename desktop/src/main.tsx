@@ -48,7 +48,8 @@ import "./style.css";
 
 import { copy } from "./copy";
 import "./themes.css";
-const nav = [Layers3, Package, ClipboardCheck];
+import { Overview } from "./overview";
+const nav = [Layers3, Package, ClipboardCheck, Monitor];
 const icons: Record<string, typeof Box> = {
   git: GitBranch,
   python3: Braces,
@@ -151,7 +152,7 @@ function App() {
   const [light, setLight] = useState(read("theme") === "light");
   const [collapsed, setCollapsed] = useState(read("menu") === "small");
   const [locked, setLocked] = useState(false);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(3);
   const [modal, setModal] = useState<Modal | null>(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
@@ -386,19 +387,22 @@ function App() {
   );
   const links = (
     <nav aria-label={t.nav}>
-      {nav.map((Icon, i) => (
-        <button
-          key={i}
-          disabled={!profile}
-          title={t.pages[i]}
-          aria-label={t.pages[i]}
-          aria-current={page === i ? "page" : undefined}
-          onClick={() => go(i)}
-        >
-          <Icon />
-          <span>{t.pages[i]}</span>
-        </button>
-      ))}
+      {[3, 0, 1, 2].map((i) => {
+        const Icon = nav[i];
+        return (
+          <button
+            key={i}
+            disabled={!profile}
+            title={t.pages[i]}
+            aria-label={t.pages[i]}
+            aria-current={page === i ? "page" : undefined}
+            onClick={() => go(i)}
+          >
+            <Icon />
+            <span>{t.pages[i]}</span>
+          </button>
+        );
+      })}
     </nav>
   );
   const extra = (
@@ -492,7 +496,7 @@ function App() {
           <div className={"hero" + (page ? " compact" : "")}>
             {!page && <img src={stack} alt="" />}
             <div>
-              <div className="eyebrow">
+              <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
                 {t.preview}
               </div>
@@ -500,360 +504,387 @@ function App() {
                 {t.titles[page]}
               </h1>
               <p>
-                {page === 1
+                {page === 3
                   ? tr(
-                      "Selecione aplicações e configurações manualmente. Limpe a seleção para começar do zero.",
-                      "Select tools and settings manually. Clear the selection to start from scratch.",
+                      "Inventário do ambiente de desenvolvimento",
+                      "Development environment inventory",
                     )
-                  : page === 2
+                  : page === 1
                     ? tr(
-                        "Confira os itens e requisitos antes de prosseguir. Esta prévia não executa instalações.",
-                        "Check items and requirements. This preview does not install anything.",
+                        "Selecione aplicações e configurações manualmente. Limpe a seleção para começar do zero.",
+                        "Select tools and settings manually. Clear the selection to start from scratch.",
                       )
-                    : t.subtitle}
+                    : page === 2
+                      ? tr(
+                          "Confira os itens e requisitos antes de prosseguir. Esta prévia não executa instalações.",
+                          "Check items and requirements. This preview does not install anything.",
+                        )
+                      : t.subtitle}
               </p>
             </div>
           </div>
-          {page === 0 && (
-            <fieldset>
-              <legend>{t.choose}</legend>
-              <div className="profiles">
-                {profiles.map((p, i) => (
-                  <div className="profile-box" key={p.id}>
-                    <label
-                      className={
-                        "profile p" + i + (i === selected ? " selected" : "")
-                      }
-                    >
-                      <input
-                        type="radio"
-                        name="profile"
-                        checked={i === selected}
-                        onChange={() => {
-                          select(i);
-                          update(p.items);
-                        }}
-                      />
-                      <span className="profile-icon">
-                        <ProfileIcon index={i} />
-                      </span>
-                      <span className="radio">
-                        {i === selected && <Check size={14} strokeWidth={3} />}
-                      </span>
-                      <strong>{p[lang]}</strong>
-                      <span className="desc">
-                        {tr(p.description, p.english)}
-                      </span>
-                      <span className="count">
-                        <Package size={15} />
-                        {resolve(p.items).length} {t.tools}
-                      </span>
-                    </label>
-                    <button
-                      className="edit-profile link"
-                      aria-label={
-                        tr("Editar perfil", "Edit profile") + " · " + p[lang]
-                      }
-                      onClick={() => edit(p)}
-                    >
-                      <Settings2 size={15} />
-                      {tr("Editar perfil", "Edit profile")}
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <div className="actions">
-                <button className="link" onClick={() => edit()}>
-                  <Plus size={16} />
-                  {tr("Adicionar perfil", "Add profile")}
-                </button>
-                <button className="link" onClick={() => update(profile.items)}>
-                  {tr("Restaurar seleção", "Reset selection")}
-                </button>
-                <button
-                  className="link"
-                  disabled={!items.length}
-                  onClick={() => edit(null, items)}
-                >
-                  {tr("Salvar como novo", "Save as new")}
-                </button>
-              </div>
-            </fieldset>
-          )}
-          {page === 2 && (
-            <section className="summary">
-              <h2>
-                {reviewed ? (
-                  <>
-                    <Check />
-                    {t.done}
-                  </>
-                ) : (
-                  t.summary
-                )}
-              </h2>
-              <p role="status">{reviewed ? t.saved : t.notice}</p>
-              <dl>
-                {[
-                  [t.count, tools.length],
-                  [t.base, tools.length - deps],
-                  [t.deps, deps],
-                ].map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )}
-          <section className="tools">
-            <div className="prep">
-              <Settings />
-              <div>
-                <strong>
-                  {tr("Preparação do sistema", "System preparation")} ·{" "}
-                  {profile[lang]}
-                </strong>
-                <p>
-                  {tr(
-                    "Verificar compatibilidade, permissões e dependências antes de instalar. Apenas o necessário para a seleção.",
-                    "Check compatibility, permissions and dependencies before installation. Only what your selection requires.",
-                  )}
-                </p>
-                {modified && (
-                  <p role="status">
-                    {tr(
-                      "Seleção personalizada para esta instalação. O perfil salvo permanece igual.",
-                      "Custom selection for this installation. The saved profile is unchanged.",
-                    )}
-                  </p>
-                )}
-                {chosen.length > 0 && (
-                  <p>
-                    {tr("Requisitos", "Requirements")} ·{" "}
-                    {[...new Set(tools.flatMap((t) => t.dependencies))]
-                      .map((id) => index.get(id)!.name)
-                      .join(", ") ||
-                      tr(
-                        "Nenhum adicional previsto",
-                        "No extra requirements planned",
-                      )}
-                  </p>
-                )}
-                {tools.some((x) => x.project) && (
-                  <p>
-                    {tr(
-                      "Frameworks e bibliotecas ficam no diretório do projeto.",
-                      "Frameworks and libraries belong in the project directory.",
-                    )}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="between">
-              <h2>
-                {page === 1 ? tr("Seleção", "Selection") : t.includes}
-                <span className="badge">{tools.length}</span>
-              </h2>
-              {page === 0 ? (
-                <button className="link" onClick={() => go(1)}>
-                  {tr("Catálogo", "Catalog")}
-                  <ChevronRight size={16} />
-                </button>
-              ) : (
-                <button className="link" onClick={() => go(0)}>
-                  {t.change}
-                </button>
-              )}
-            </div>
-            {page === 2 && (
-              <div className="actions">
-                <button
-                  className="link"
-                  onClick={() => edit(null, items, true)}
-                >
-                  {tr("Editar seleção", "Edit selection")}
-                </button>
-                {modified && (
-                  <button
-                    className="link"
-                    onClick={() => update(profile.items)}
-                  >
-                    {tr("Restaurar seleção", "Reset selection")}
-                  </button>
-                )}
-              </div>
-            )}
-            {page === 1 && (
-              <>
-                <div className="actions">
-                  <select
-                    aria-label={tr("Categoria", "Category")}
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                  >
-                    <option value="">
-                      {tr("Todas as categorias", "All categories")} (
-                      {catalog.length})
-                    </option>
-                    <option value="chosen">
-                      {tr("Somente selecionadas", "Selected only")}
-                    </option>
-                    {selected < plans.length && (
-                      <option value="related">
-                        {tr("Opções para ", "Options for ")}
-                        {profile[lang]}
-                      </option>
-                    )}
-                    {[...new Set(catalog.map((t) => t.group))]
-                      .sort()
-                      .map((g) => (
-                        <option key={g}>{g}</option>
-                      ))}
-                  </select>
-                  <button className="link" onClick={() => update([])}>
-                    {tr("Limpar seleção", "Clear selection")}
-                  </button>
-                  <button
-                    className="link"
-                    disabled={!items.length}
-                    onClick={() => edit(null, items)}
-                  >
-                    {tr("Salvar como perfil", "Save as profile")}
-                  </button>
-                </div>
-                <div className="filter">
-                  <Search size={18} />
-                  <input
-                    aria-label={t.filter}
-                    placeholder={t.filter}
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                  />
-                  {filter && (
-                    <button
-                      aria-label={t.clear}
-                      className="square"
-                      onClick={() => setFilter("")}
-                    >
-                      <X />
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-            {page === 0 ? (
-              <div className="chips" aria-live="polite">
-                {pool.map((item) => {
-                  const Icon = icons[item.id] ?? Box;
-                  return (
-                    <label key={item.id}>
-                      <span>
-                        <input
-                          type="checkbox"
-                          checked={chosen.includes(item.id)}
-                          onChange={() => toggle(item.id)}
-                        />
-                        <Icon size={17} className={item.id} />
-                        {item.name}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="list">
-                {visible.map((item) => {
-                  const Icon = icons[item.id] ?? Box;
-                  return (
-                    <div className="tool" key={item.id}>
-                      {page === 1 && (
-                        <input
-                          type="checkbox"
-                          aria-label={item.name}
-                          checked={chosen.includes(item.id)}
-                          onChange={() => toggle(item.id)}
-                        />
-                      )}
-                      <Icon className={item.id} />
-                      <div>
-                        <strong>{item.name}</strong>
-                        <p>
-                          {item.group} · {item[lang]}
-                          {item.dependencies.length
-                            ? " · " +
-                              tr("Requer ", "Requires ") +
-                              item.dependencies
-                                .map((x) => index.get(x)!.name)
-                                .join(", ")
-                            : ""}
-                        </p>
+          <div hidden={page !== 3}>
+            <Overview
+              lang={lang}
+              chosen={chosen}
+              profile={profile[lang]}
+              start={() => go(0)}
+            />
+          </div>
+          {page !== 3 && (
+            <>
+              {page === 0 && (
+                <fieldset>
+                  <legend>{t.choose}</legend>
+                  <div className="profiles">
+                    {profiles.map((p, i) => (
+                      <div className="profile-box" key={p.id}>
+                        <label
+                          className={
+                            "profile p" +
+                            i +
+                            (i === selected ? " selected" : "")
+                          }
+                        >
+                          <input
+                            type="radio"
+                            name="profile"
+                            checked={i === selected}
+                            onChange={() => {
+                              select(i);
+                              update(p.items);
+                            }}
+                          />
+                          <span className="profile-icon">
+                            <ProfileIcon index={i} />
+                          </span>
+                          <span className="radio">
+                            {i === selected && (
+                              <Check size={14} strokeWidth={3} />
+                            )}
+                          </span>
+                          <strong>{p[lang]}</strong>
+                          <span className="desc">
+                            {tr(p.description, p.english)}
+                          </span>
+                          <span className="count">
+                            <Package size={15} />
+                            {resolve(p.items).length} {t.tools}
+                          </span>
+                        </label>
+                        <button
+                          className="edit-profile link"
+                          aria-label={
+                            tr("Editar perfil", "Edit profile") +
+                            " · " +
+                            p[lang]
+                          }
+                          onClick={() => edit(p)}
+                        >
+                          <Settings2 size={15} />
+                          {tr("Editar perfil", "Edit profile")}
+                        </button>
                       </div>
-                      <small>
-                        {chosen.includes(item.id) && !items.includes(item.id)
-                          ? t.dependency
-                          : item.project
-                            ? tr("Projeto", "Project")
-                            : tr("Ambiente", "Environment")}
-                      </small>
-                    </div>
-                  );
-                })}
-                {!visible.length && <p role="status">{t.none}</p>}
-              </div>
-            )}
-          </section>
-          <footer>
-            {page === 0 ? (
-              <div>
-                <Info size={17} />
-                {t.notice}
-              </div>
-            ) : (
-              <button className="link" onClick={() => go(page - 1)}>
-                <ArrowLeft size={17} />
-                {t.back}
-              </button>
-            )}
-            {page !== 2 ? (
-              <button
-                disabled={!items.length}
-                className="primary"
-                onClick={() => go(2)}
-              >
-                {t.next}
-                <ArrowRight size={18} />
-              </button>
-            ) : reviewed ? (
-              <button
-                className="primary start"
-                onClick={() => setModal("install")}
-              >
-                {tr(
-                  "Iniciar instalação e configuração do ambiente",
-                  "Start installation and environment setup",
+                    ))}
+                  </div>
+                  <div className="actions">
+                    <button className="link" onClick={() => edit()}>
+                      <Plus size={16} />
+                      {tr("Adicionar perfil", "Add profile")}
+                    </button>
+                    <button
+                      className="link"
+                      onClick={() => update(profile.items)}
+                    >
+                      {tr("Restaurar seleção", "Reset selection")}
+                    </button>
+                    <button
+                      className="link"
+                      disabled={!items.length}
+                      onClick={() => edit(null, items)}
+                    >
+                      {tr("Salvar como novo", "Save as new")}
+                    </button>
+                  </div>
+                </fieldset>
+              )}
+              {page === 2 && (
+                <section className="summary">
+                  <h2>
+                    {reviewed ? (
+                      <>
+                        <Check />
+                        {t.done}
+                      </>
+                    ) : (
+                      t.summary
+                    )}
+                  </h2>
+                  <p role="status">{reviewed ? t.saved : t.notice}</p>
+                  <dl>
+                    {[
+                      [t.count, tools.length],
+                      [t.base, tools.length - deps],
+                      [t.deps, deps],
+                    ].map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              )}
+              <section className="tools">
+                <div className="prep">
+                  <Settings />
+                  <div>
+                    <strong>
+                      {tr("Preparação do sistema", "System preparation")} ·{" "}
+                      {profile[lang]}
+                    </strong>
+                    <p>
+                      {tr(
+                        "Verificar compatibilidade, permissões e dependências antes de instalar. Apenas o necessário para a seleção.",
+                        "Check compatibility, permissions and dependencies before installation. Only what your selection requires.",
+                      )}
+                    </p>
+                    {modified && (
+                      <p role="status">
+                        {tr(
+                          "Seleção personalizada para esta instalação. O perfil salvo permanece igual.",
+                          "Custom selection for this installation. The saved profile is unchanged.",
+                        )}
+                      </p>
+                    )}
+                    {chosen.length > 0 && (
+                      <p>
+                        {tr("Requisitos", "Requirements")} ·{" "}
+                        {[...new Set(tools.flatMap((t) => t.dependencies))]
+                          .map((id) => index.get(id)!.name)
+                          .join(", ") ||
+                          tr(
+                            "Nenhum adicional previsto",
+                            "No extra requirements planned",
+                          )}
+                      </p>
+                    )}
+                    {tools.some((x) => x.project) && (
+                      <p>
+                        {tr(
+                          "Frameworks e bibliotecas ficam no diretório do projeto.",
+                          "Frameworks and libraries belong in the project directory.",
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="between">
+                  <h2>
+                    {page === 1 ? tr("Seleção", "Selection") : t.includes}
+                    <span className="badge">{tools.length}</span>
+                  </h2>
+                  {page === 0 ? (
+                    <button className="link" onClick={() => go(1)}>
+                      {tr("Catálogo", "Catalog")}
+                      <ChevronRight size={16} />
+                    </button>
+                  ) : (
+                    <button className="link" onClick={() => go(0)}>
+                      {t.change}
+                    </button>
+                  )}
+                </div>
+                {page === 2 && (
+                  <div className="actions">
+                    <button
+                      className="link"
+                      onClick={() => edit(null, items, true)}
+                    >
+                      {tr("Editar seleção", "Edit selection")}
+                    </button>
+                    {modified && (
+                      <button
+                        className="link"
+                        onClick={() => update(profile.items)}
+                      >
+                        {tr("Restaurar seleção", "Reset selection")}
+                      </button>
+                    )}
+                  </div>
                 )}
-              </button>
-            ) : (
-              <button
-                className="primary"
-                disabled={!items.length}
-                onClick={() => {
-                  setReviewed(true);
-                  requestAnimationFrame(() =>
-                    document
-                      .querySelector<HTMLButtonElement>(".start")
-                      ?.focus(),
-                  );
-                }}
-              >
-                {t.confirm}
-                <Check size={18} />
-              </button>
-            )}
-          </footer>
+                {page === 1 && (
+                  <>
+                    <div className="actions">
+                      <select
+                        aria-label={tr("Categoria", "Category")}
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                      >
+                        <option value="">
+                          {tr("Todas as categorias", "All categories")} (
+                          {catalog.length})
+                        </option>
+                        <option value="chosen">
+                          {tr("Somente selecionadas", "Selected only")}
+                        </option>
+                        {selected < plans.length && (
+                          <option value="related">
+                            {tr("Opções para ", "Options for ")}
+                            {profile[lang]}
+                          </option>
+                        )}
+                        {[...new Set(catalog.map((t) => t.group))]
+                          .sort()
+                          .map((g) => (
+                            <option key={g}>{g}</option>
+                          ))}
+                      </select>
+                      <button className="link" onClick={() => update([])}>
+                        {tr("Limpar seleção", "Clear selection")}
+                      </button>
+                      <button
+                        className="link"
+                        disabled={!items.length}
+                        onClick={() => edit(null, items)}
+                      >
+                        {tr("Salvar como perfil", "Save as profile")}
+                      </button>
+                    </div>
+                    <div className="filter">
+                      <Search size={18} />
+                      <input
+                        aria-label={t.filter}
+                        placeholder={t.filter}
+                        value={filter}
+                        onChange={(e) => setFilter(e.target.value)}
+                      />
+                      {filter && (
+                        <button
+                          aria-label={t.clear}
+                          className="square"
+                          onClick={() => setFilter("")}
+                        >
+                          <X />
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+                {page === 0 ? (
+                  <div className="chips" aria-live="polite">
+                    {pool.map((item) => {
+                      const Icon = icons[item.id] ?? Box;
+                      return (
+                        <label key={item.id}>
+                          <span>
+                            <input
+                              type="checkbox"
+                              checked={chosen.includes(item.id)}
+                              onChange={() => toggle(item.id)}
+                            />
+                            <Icon size={17} className={item.id} />
+                            {item.name}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="list">
+                    {visible.map((item) => {
+                      const Icon = icons[item.id] ?? Box;
+                      return (
+                        <div className="tool" key={item.id}>
+                          {page === 1 && (
+                            <input
+                              type="checkbox"
+                              aria-label={item.name}
+                              checked={chosen.includes(item.id)}
+                              onChange={() => toggle(item.id)}
+                            />
+                          )}
+                          <Icon className={item.id} />
+                          <div>
+                            <strong>{item.name}</strong>
+                            <p>
+                              {item.group} · {item[lang]}
+                              {item.dependencies.length
+                                ? " · " +
+                                  tr("Requer ", "Requires ") +
+                                  item.dependencies
+                                    .map((x) => index.get(x)!.name)
+                                    .join(", ")
+                                : ""}
+                            </p>
+                          </div>
+                          <small>
+                            {chosen.includes(item.id) &&
+                            !items.includes(item.id)
+                              ? t.dependency
+                              : item.project
+                                ? tr("Projeto", "Project")
+                                : tr("Ambiente", "Environment")}
+                          </small>
+                        </div>
+                      );
+                    })}
+                    {!visible.length && <p role="status">{t.none}</p>}
+                  </div>
+                )}
+              </section>
+              <footer>
+                {page === 0 ? (
+                  <div>
+                    <Info size={17} />
+                    {t.notice}
+                  </div>
+                ) : (
+                  <button className="link" onClick={() => go(page - 1)}>
+                    <ArrowLeft size={17} />
+                    {t.back}
+                  </button>
+                )}
+                {page !== 2 ? (
+                  <button
+                    disabled={!items.length}
+                    className="primary"
+                    onClick={() => go(2)}
+                  >
+                    {t.next}
+                    <ArrowRight size={18} />
+                  </button>
+                ) : reviewed ? (
+                  <button
+                    className="primary start"
+                    onClick={() => setModal("install")}
+                  >
+                    {tr(
+                      "Iniciar instalação e configuração do ambiente",
+                      "Start installation and environment setup",
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    className="primary"
+                    disabled={!items.length}
+                    onClick={() => {
+                      setReviewed(true);
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector<HTMLButtonElement>(".start")
+                          ?.focus(),
+                      );
+                    }}
+                  >
+                    {t.confirm}
+                    <Check size={18} />
+                  </button>
+                )}
+              </footer>
+            </>
+          )}
         </main>
       </div>
       {modal && (

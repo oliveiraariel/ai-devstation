@@ -28,6 +28,9 @@ A geração do ícone, a resolução dos perfis e a compilação da interface de
 
 ## Interação
 
+- A Visão geral abre primeiro. Na janela Linux, Atualizar leitura executa o inventário como usuário comum. No HTML, a amostra fixa permite testar o painel sem acesso à máquina. Escolher perfil abre Preparação.
+- Para conferir a mesma projeção no terminal, execute `cargo run --locked --example overview` na raiz. Não é necessário usar sudo.
+
 - Use Tab e Enter para navegar. As setas alternam o perfil quando o grupo está em foco.
 - Use Ctrl + K para encontrar uma página ou ferramenta do catálogo. Esc fecha o diálogo.
 - Em Ferramentas, filtre por nome ou finalidade. O filtro não muda a seleção.

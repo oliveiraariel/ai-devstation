@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 12 de 15 · Lote 11.1 aprovado**
+**13/12/2026 · Etapa 12 de 15 · Lote 11.2 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
 | Última referência aceita | [11.1 · Prévia aprovada](https://github.com/oliveiraariel/ai-devstation/commit/7e7199e604a1940978e991ce2cd36b5b5c0c9f70) |
 | Fases aprovadas | 11 de 15 |
-| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Primeiro de seis lotes aprovado |
-| Última entrega | 11.1 · [Perfis, catálogo e aparência](docs/engineering/11-1-perfis.md) · [Evidências](docs/engineering/11-1-evidencias.txt) |
-| Próximo lote | 11.2 · Visão geral. Aguardando autorização |
-| Software | Prévia gráfica com quatro perfis e catálogo ampliado, seleção e revisão locais. Sem instalação administrativa pela janela |
+| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Primeiro lote aprovado, segundo em revisão |
+| Última entrega | 11.2 · [Visão geral](docs/engineering/11.md) · [Evidências](docs/engineering/11-2-evidencias.txt) |
+| Próximo lote | 11.3 · Catálogo gráfico. Aguardando autorização |
+| Software | Leitura local na janela Linux. Amostra identificada no HTML. Sem instalação administrativa pela janela |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Aguardar autorização para iniciar 11.2 com o inventário real. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
+Revisar 11.2 e aguardar autorização para 11.3. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
 
 ## Histórico · DOC-20
 
@@ -61,6 +61,7 @@ Aguardar autorização para iniciar 11.2 com o inventário real. A ponte de prod
 | 2026-12-13 | 11 · 10.9 · aceite | [PR 19](https://github.com/oliveiraariel/ai-devstation/pull/19) · revisão 2e16c55 | Pedido de iniciar interpretado como aceite do núcleo com as pendências registradas e autorização de 11.1 |
 | 2026-12-13 | 12 · 11.1 | [Interface](desktop/README.md) · branch `feat/11-1-interface` sobre 2e16c55 | Temas, idiomas, navegação, perfis e revisão sem efeitos administrativos. 11.2 aguarda autorização |
 | 2026-12-13 | 12 · 11.1 · aceite | [PR 21](https://github.com/oliveiraariel/ai-devstation/pull/21) · 7e7199e | Ariel aprovou a prévia após os ajustes de perfis, restauração e seleção temporária. 14 testes aprovados no Chromium. 11.2 não iniciado. |
+| 2026-12-13 | 12 · 11.2 | [Visão geral](desktop/src/overview.tsx) · branch `feat/11-2-inventario` sobre 50720a9 | Autorização após aceite da PR 21. Inventário de leitura local, comparação APT condicional e contingência offline. Em revisão. |
 
 ## Manutenção deste registro
 

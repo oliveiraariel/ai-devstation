@@ -1,0 +1,76 @@
+.overview {
+  margin-top: 22px;
+  overflow-wrap: anywhere;
+}
+.overview p,
+.overview time,
+.ov-row span {
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+.ov-line,
+.overview strong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ov-line {
+  justify-content: space-between;
+  margin: 16px 0 6px;
+}
+.overview .machine,
+.overview .scope {
+  border-left: 3px solid var(--mint);
+  background: var(--wash);
+  padding: 12px 16px;
+}
+.overview .machine strong,
+.overview .scope strong,
+.metrics b {
+  color: var(--mint);
+}
+.metrics,
+.ov-row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 18px 0;
+}
+.metrics div {
+  padding: 15px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+.metrics b {
+  display: block;
+  font-size: 2rem;
+}
+.ov-row {
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  padding: 14px 0;
+  align-items: center;
+}
+.overview > h2 {
+  margin: 26px 0 8px;
+}
+@media (max-width: 970px) {
+  .metrics,
+  .ov-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .metrics div {
+    padding: 8px;
+  }
+  .ov-row {
+    gap: 5px;
+  }
+  .ov-row > * {
+    font-size: 0.8rem;
+  }
+}
