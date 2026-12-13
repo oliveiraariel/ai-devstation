@@ -14,11 +14,13 @@ The planned UI includes searchable cards, icons, a timeline, category bars, over
 
 Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional distributions and desktops individually. The proposed direction includes Rust, Tauri, React, TypeScript, SQLite and a validated catalog. Review these choices at the architecture stage. Packages and supported platforms require evidence.
 
-## Proposed first release
+## Accepted first-release scope
 
-[Stage 1 vision](engineering/V.md) proposes two outcomes on Mint/Cinnamon and Ubuntu/GNOME. Prepare a working OpenClaw and Adaptive station with a local Git commit and a verified task visible in Control Room, or install VS Code alone without triggering AI setup. Test both guided and automated paths. Require all mandatory checks to pass, no unapproved changes, no protected data loss and no redundant reinstalls on resume. Automated setup should require no typed commands after launch. Account sign-in and consent remain manual. Broader platform and catalog coverage, automatic GitHub synchronization and VPS provisioning are deferred. These are targets pending review.
+[Stage 1 vision](engineering/V.md) defines two outcomes on Mint/Cinnamon and Ubuntu/GNOME. Prepare a working OpenClaw and Adaptive station with a local Git commit and a verified task visible in Control Room, or install VS Code alone without triggering AI setup. Test both guided and automated paths. Require all mandatory checks to pass, no unapproved changes, no protected data loss and no redundant reinstalls on resume. Automated setup should require no typed commands after launch. Account sign-in and consent remain manual. Broader platform and catalog coverage, automatic GitHub synchronization and VPS provisioning are deferred. The owner accepted this scope on 13 December 2026. Its targets still require product testing.
 
 ## Delivery control
+
+The [stage 2 governance plan](engineering/P.md) maps 20 artifacts to owners, evidence and review stages. The owner approves changes to scope, cost and risk. Stage approval and permission to start the next stage are separate. Consult [the decision history](../STATUS.md) for the accepted revision. Stage 3 uses Adaptive ID 02.
 
 The 15 Adaptive phases cover vision, governance, requirements, specification, use cases, domain, conceptual, logical and physical models, architecture, core, UI, qualification, delivery and operations. Core and UI are further split into separately authorized batches. The owner authorizes one stage at a time. Stop at review, even after a successful merge.
 
