@@ -1,4 +1,5 @@
-//! Preview and isolated verification CLI. Do not forward raw subprocess errors or arbitrary argument values.
+//! Planning, verification and per-user environment CLI. Do not forward raw subprocess errors or arbitrary argument values.
+mod cli;
 use ai_devstation::{
     apt::Apt,
     catalog::Catalog,
@@ -11,12 +12,14 @@ use serde_json::json;
 use std::{env, process::ExitCode};
 
 const HELP:&str="AI DevStation · consulta local
+  ai-devstation adjust add|undo --profile ID local-bin|nvm-dir [--confirm REV] [--json]
   ai-devstation maintenance update|clean (--profile ID | --item ID ...) [--json]
   ai-devstation verify --item git [--json]
   ai-devstation catalog [--json]
   ai-devstation preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
   ai-devstation --help | --version
-O modo padrão é guided. Ambos os modos apenas simulam. Nenhuma instalação é autorizada.
+Os modos guided e automatic apenas simulam pacotes. Nenhuma instalação é autorizada.
+O comando adjust só altera arquivos do usuário com --confirm e a revisão exibida.
 Exemplo    ai-devstation preview --item code";
 
 fn parse(args: &[String]) -> Option<(Selection, Mode)> {
@@ -160,6 +163,7 @@ fn main() -> ExitCode {
     let cmd = args.first().map(String::as_str).unwrap_or("--help");
     let c = Catalog::builtin();
     match cmd {
+        "adjust" => return cli::adjust::run(&args[1..], structured),
         "--help" | "-h" if args.len() <= 1 && !structured => println!("{HELP}"),
         "--version" | "-V" if args.len() == 1 && !structured => {
             println!("ai-devstation {}", env!("CARGO_PKG_VERSION"))

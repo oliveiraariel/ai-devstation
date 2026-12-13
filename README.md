@@ -4,7 +4,7 @@
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O modelo SQLite possui testes isolados. A interface de terminal permite planejar e verificar o Git. O executor foi exercitado em uma raiz temporária. Ainda não há instalador, binários publicados ou distribuições homologadas.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O modelo SQLite possui testes isolados. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. Ainda não há instalador, binários publicados ou distribuições homologadas.
 
 ## Testar a prévia no terminal
 
@@ -18,6 +18,23 @@ cargo run --locked -- preview --profile adaptive --mode automatic --json
 ```
 
 Mesmo em modo automático, a prévia apenas descreve o plano. Em sistemas fora do alvo, os passos aparecem com bloqueio de plataforma. Não há alteração de pacotes, login ou reinício de serviço.
+
+## Ajustar o ambiente do usuário
+
+Estes comandos exibem prévias independentes. Use apenas o ajuste necessário no perfil escolhido.
+
+```sh
+cargo run --locked -- adjust add --profile adaptive local-bin
+cargo run --locked -- adjust add --profile openclaw nvm-dir
+cargo run --locked -- adjust undo --profile adaptive local-bin
+```
+
+- **local-bin** acrescenta `$HOME/.local/bin` ao fim do PATH quando há uma ferramenta do perfil nesse diretório e ela não está no caminho atual.
+- **nvm-dir** propõe `$HOME/.nvm` para os perfis OpenClaw e Adaptive quando detecta uma instalação local do NVM. Preserva diretórios personalizados. Não carrega scripts nem seleciona uma versão do Node.
+
+Para aplicar, confira o escopo e repita o comando com `--confirm` e a revisão exibida. A reversão com `undo` exige confirmação própria. **A confirmação altera arquivos reais do usuário** nos alvos de teste. Não use sudo. A CLI conserva arquivos existentes de terceiros e recusa alterações fora da matriz.
+
+O perfil orienta a proposta. O efeito alcança os serviços iniciados pelo systemd do usuário que herdam esse ambiente. Encerre a sessão, entre novamente e verifique o processo desejado. Terminais e serviços com variáveis ou caminhos explícitos podem manter outros valores. O ajuste não troca o executável de um Gateway ou Control Room já configurado.
 
 ## Consultar a manutenção
 
@@ -58,6 +75,7 @@ O teste executa /usr/bin/git, cria um repositório temporário, grava um commit 
 | Conferir dependências e impactos pelo terminal | [10.4 · Planejador](src/planner.rs) · [CLI](src/main.rs) · [Evidências](docs/engineering/10-4-evidencias.txt) |
 | Revisar o executor, a recusa de permissão e a verificação funcional | [10.5 · Núcleo](src/executor/mod.rs) · [Testes](src/executor/tests.rs) · [Resultados](docs/engineering/10-5-evidencias.txt) |
 | Revisar atualização, reinstalação e recuperação seletiva | [10.6 · Manutenção](src/executor/maintenance/mod.rs) · [Testes](src/executor/tests/upkeep.rs) · [Resultados](docs/engineering/10-6-evidencias.txt) |
+| Revisar os ajustes do ambiente do usuário | [10.7 · Núcleo](src/adjustments/mod.rs) · [Testes](src/adjustments/tests.rs) · [Resultados](docs/engineering/10-7-evidencias.txt) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |

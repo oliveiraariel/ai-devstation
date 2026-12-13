@@ -90,3 +90,9 @@ Human output is currently in Brazilian Portuguese. Both modes only preview. Exit
 ## Selective maintenance
 
 [Batch 10.6](../src/executor/maintenance/mod.rs) separates upgrades, reinstalls and per-item preference removal. Try `cargo run --locked -- maintenance update --item git` or `cargo run --locked -- maintenance clean --item code --json`. These commands only preview. The CLI cannot establish ownership from package presence alone. Local Node output may show personal paths. Only AI DevStation preferences can be reset with separate consent and a verified copy. Restore refuses to overwrite newer data. Package rollback, host execution and general backup are outside this batch. See [test evidence](engineering/10-6-evidencias.txt).
+
+## User environment adjustments
+
+[Batch 10.7](../src/adjustments/mod.rs) adds two reversible user settings. Preview with `cargo run --locked -- adjust add --profile adaptive local-bin` or `cargo run --locked -- adjust add --profile openclaw nvm-dir`. Replace `add` with `undo` to preview removal. Review the proposed effect before repeating the command with `--confirm` and its revision. Confirmation writes to the user's environment.d directory on eligible targets. Never run as root.
+
+The profile filters the suggestion. The environment applies to user services inheriting it from systemd. Sign out and back in and check the target process. Explicit service paths and environment overrides remain unchanged. NVM_DIR does not select a Node version. Existing third-party files are left alone. [Evidence](engineering/10-7-evidencias.txt) covers a real systemd generator with simulated desktop identification and temporary homes. Desktop qualification is pending.

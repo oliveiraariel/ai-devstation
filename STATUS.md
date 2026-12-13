@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 11 de 15 · Lote 10.6 entregue para revisão**
+**13/12/2026 · Etapa 11 de 15 · Lote 10.7 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [10.5 · Executor e verificação](https://github.com/oliveiraariel/ai-devstation/commit/01ce94cd43563ce2edb001495d2b76ed73b1c9db) |
+| Última referência aceita | [10.6 · Atualização, reinstalação e limpeza](https://github.com/oliveiraariel/ai-devstation/commit/45f897fe458970ac0573a7b7577fd4309df7ec71) |
 | Fases aprovadas | 10 de 15 |
-| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Seis dos nove lotes entregues |
-| Última entrega | 10.6 · Atualização, reinstalação e limpeza · [Evidências](docs/engineering/10-6-evidencias.txt) |
-| Próximo lote | 10.7 · Ajustes Linux, ainda sem autorização |
-| Software | CLI com prévia de manutenção. Atualização e reinstalação testadas em raiz temporária. Sem instalação administrativa na estação ou GUI |
+| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Sete dos nove lotes entregues |
+| Última entrega | 10.7 · Ajustes Linux · [Evidências](docs/engineering/10-7-evidencias.txt) |
+| Próximo lote | 10.8 · Histórico, backup e retomada, ainda sem autorização |
+| Software | CLI com prévia, aplicação e reversão de dois ajustes de ambiente do usuário. Sem instalação administrativa na estação ou GUI |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar a manutenção seletiva, os limites da cópia e as evidências de preservação. Registrar aceite ou ajustes. Iniciar apenas 10.7 após autorização. A etapa 11 permanece aberta.
+Revisar o escopo dos ajustes de ambiente, a reversão e os testes de compatibilidade. Registrar aceite ou ajustes. Iniciar apenas 10.8 após autorização. A etapa 11 permanece aberta.
 
 ## Histórico · DOC-20
 
@@ -52,6 +52,8 @@ Revisar a manutenção seletiva, os limites da cópia e as evidências de preser
 | 2026-12-13 | 11 · 10.5 | [Executor](src/executor/mod.rs) · branch `feat/10-5-executor` sobre fccd472 | Recibos, recusa, falha parcial, instalação isolada e verificação Git. Sem migração. D-Bus em memória, serviço privilegiado e Polkit pendentes. 10.6 aguarda autorização |
 | 2026-12-13 | 11 · 10.5 · aceite | [PR 15](https://github.com/oliveiraariel/ai-devstation/pull/15) · revisão 01ce94c | Pedido de prosseguir interpretado como aceite de 10.5 e autorização de 10.6 |
 | 2026-12-13 | 11 · 10.6 | [Manutenção](src/executor/maintenance/mod.rs) · branch `feat/10-6-manutencao` sobre 01ce94c | Reinstalação seletiva, bloqueios, proteção de vínculos e restauração das preferências gerenciadas. Sem migração. Serviço de produção pendente. 10.7 aguarda autorização |
+| 2026-12-13 | 11 · 10.6 · aceite | [PR 16](https://github.com/oliveiraariel/ai-devstation/pull/16) · revisão 45f897f | Pedido de prosseguir interpretado como aceite de 10.6 e autorização de 10.7 |
+| 2026-12-13 | 11 · 10.7 | [Ajustes Linux](src/adjustments/mod.rs) · branch `feat/10-7-ajustes-linux` sobre 45f897f | PATH e NVM_DIR para serviços do usuário. Gerador real e ambientes temporários, sem homologação gráfica ou migração de banco. 10.8 aguarda autorização |
 
 ## Manutenção deste registro
 
