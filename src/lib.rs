@@ -1,4 +1,4 @@
-//! Read-only Linux inventory. No subprocesses, package changes or network clients.
+//! Linux inventory, APT simulation and declarative catalog.
 #![forbid(unsafe_code)]
 mod platform;
 mod services;
@@ -183,3 +183,4 @@ impl Inventory {
     }
 }
 pub mod apt;
+pub mod catalog;

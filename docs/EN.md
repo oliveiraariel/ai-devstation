@@ -52,7 +52,7 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 ## Linux inventory
 
-[Stage 11, batch 10.1](engineering/10.md) introduces the Rust library. On a Linux development machine with Cargo, run `cargo test --locked --offline --all-targets` and `cargo run --locked --offline --example inventory`. The probe reads metadata without running detected programs. Service declarations are not proof of health. Missing evidence remains unknown. Online candidate resolution and real Mint and Ubuntu qualification are pending.
+[Stage 11, batch 10.1](engineering/10.md) introduces the Rust library. On a Linux development machine with Cargo, fetch dependencies once with `cargo fetch --locked --target x86_64-unknown-linux-gnu` on x86-64. Then run `cargo test --locked --offline --all-targets` and `cargo run --locked --offline --example inventory`. The probe reads metadata without running detected programs. Service declarations are not proof of health. Missing evidence remains unknown. Online candidate resolution and real Mint and Ubuntu qualification are pending.
 
 ## APT adapter
 
@@ -65,3 +65,7 @@ The [stage 2 governance plan](engineering/P.md) maps 20 artifacts to owners, evi
 The 15 Adaptive phases cover vision, governance, requirements, specification, use cases, domain, conceptual, logical and physical models, architecture, core, UI, qualification, delivery and operations. Core and UI are further split into separately authorized batches. The owner authorizes one stage at a time. Stop at review, even after a successful merge.
 
 For a new session, inspect main, open pull requests, the last checkpoint and any engineering manifest. Report discrepancies before writing. Save verified work in small commits, update STATUS.md with decisions, evidence, remaining risks and the next safe action. Confirm remote delivery. Never claim an unverified test or approval. Keep private data out of the public repository.
+
+## Catalog and profiles
+
+[Batch 10.3](../src/catalog/mod.rs) includes 13 components and Essential, OpenClaw and Adaptive profiles. VS Code remains optional. Search accepts English and Portuguese descriptions. Unknown installation status stays distinct from absence. [Tests](engineering/10-3-evidencias.txt) exercise signed revisions, rejection and offline recovery. Cached data is for display only. Production signing, transport, planning and installation are pending.

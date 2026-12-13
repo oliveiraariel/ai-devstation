@@ -4,7 +4,7 @@
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** A biblioteca Rust já faz inventário local e simula o impacto de pacotes APT. O modelo SQLite possui testes isolados. Não há instalador, comando de instalação, binários ou distribuições homologadas.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O modelo SQLite possui testes isolados. Não há instalador, comando de instalação, binários ou distribuições homologadas.
 
 ## Por onde começar
 
@@ -23,6 +23,7 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 | Conferir decisões técnicas, permissões e interfaces | [10 · Arquitetura](docs/engineering/09.md) · [Contratos](docs/engineering/contracts/README.md) |
 | Testar o diagnóstico Linux em desenvolvimento | [11 · Lote 10.1](docs/engineering/10.md) · [Exemplo](examples/inventory.rs) |
 | Conferir o adaptador APT e as simulações de instalação | [10.2 · Código](src/apt/mod.rs) · [Testes](src/apt/tests.rs) |
+| Consultar ferramentas, perfis e validação das atualizações | [10.3 · Catálogo](src/catalog/builtin.json) · [Testes](src/catalog/tests.rs) · [Como testar](docs/engineering/10.md) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |

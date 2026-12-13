@@ -1,0 +1,194 @@
+{
+  "format": 1,
+  "revision": 1,
+  "platforms": [
+    "linuxmint-22.3-cinnamon-x86_64",
+    "ubuntu-24.04-gnome-x86_64"
+  ],
+  "items": [
+    {
+      "id": "git",
+      "name": "Git",
+      "category": "base",
+      "icon": "git",
+      "origin": "apt:git",
+      "pt": "Versionar projetos locais",
+      "en": "Track local changes",
+      "dependencies": []
+    },
+    {
+      "id": "gh",
+      "name": "GitHub CLI",
+      "category": "base",
+      "icon": "gh",
+      "origin": "apt:gh",
+      "pt": "Acessar o GitHub",
+      "en": "Access GitHub",
+      "dependencies": [
+        "git"
+      ]
+    },
+    {
+      "id": "code",
+      "name": "Visual Studio Code (VS Code)",
+      "category": "editor",
+      "icon": "code",
+      "origin": "microsoft:code",
+      "pt": "Editar código",
+      "en": "Edit source code",
+      "dependencies": []
+    },
+    {
+      "id": "python3",
+      "name": "Python 3",
+      "category": "runtime",
+      "icon": "python3",
+      "origin": "apt:python3",
+      "pt": "Executar Python do sistema",
+      "en": "Run system Python",
+      "dependencies": []
+    },
+    {
+      "id": "venv",
+      "name": "Python venv",
+      "category": "runtime",
+      "icon": "venv",
+      "origin": "apt:python3-venv",
+      "pt": "Isolar ambientes Python",
+      "en": "Isolate Python environments",
+      "dependencies": [
+        "python3"
+      ]
+    },
+    {
+      "id": "node",
+      "name": "Node.js",
+      "category": "runtime",
+      "icon": "node",
+      "origin": "nodejs:runtime",
+      "pt": "Executar JavaScript",
+      "en": "Run JavaScript",
+      "dependencies": []
+    },
+    {
+      "id": "npm",
+      "name": "npm",
+      "category": "runtime",
+      "icon": "npm",
+      "origin": "nodejs:npm",
+      "pt": "Gerenciar pacotes do Node",
+      "en": "Manage Node packages",
+      "dependencies": [
+        "node"
+      ]
+    },
+    {
+      "id": "openclaw",
+      "name": "OpenClaw",
+      "category": "ai",
+      "icon": "openclaw",
+      "origin": "npm:openclaw",
+      "pt": "Coordenar agentes locais",
+      "en": "Coordinate local agents",
+      "dependencies": [
+        "npm"
+      ]
+    },
+    {
+      "id": "gateway",
+      "name": "OpenClaw Gateway",
+      "category": "ai",
+      "icon": "gateway",
+      "origin": "openclaw:gateway",
+      "pt": "Conectar clientes locais",
+      "en": "Connect local clients",
+      "dependencies": [
+        "openclaw"
+      ]
+    },
+    {
+      "id": "adaptive",
+      "name": "Adaptive Orchestrator",
+      "category": "ai",
+      "icon": "adaptive",
+      "origin": "github:adaptive-orchestrator",
+      "pt": "Orquestrar tarefas",
+      "en": "Orchestrate tasks",
+      "dependencies": [
+        "git",
+        "gateway",
+        "venv"
+      ]
+    },
+    {
+      "id": "skills",
+      "name": "ariel-agent-skills",
+      "category": "ai",
+      "icon": "skills",
+      "origin": "github:ariel-agent-skills",
+      "pt": "Disponibilizar habilidades aos agentes",
+      "en": "Provide agent skills",
+      "dependencies": [
+        "git",
+        "openclaw"
+      ]
+    },
+    {
+      "id": "bridge",
+      "name": "Adaptive Bridge",
+      "category": "ai",
+      "icon": "bridge",
+      "origin": "adaptive:bridge",
+      "pt": "Conectar o Adaptive ao Gateway",
+      "en": "Connect Adaptive to the Gateway",
+      "dependencies": [
+        "adaptive",
+        "gateway"
+      ]
+    },
+    {
+      "id": "control-room",
+      "name": "Adaptive Control Room",
+      "category": "ai",
+      "icon": "control-room",
+      "origin": "github:adaptive-control-room",
+      "pt": "Acompanhar a execução",
+      "en": "Monitor execution",
+      "dependencies": [
+        "bridge",
+        "node"
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "id": "essential",
+      "pt": "Essencial",
+      "en": "Essential",
+      "items": [
+        "git",
+        "venv"
+      ]
+    },
+    {
+      "id": "openclaw",
+      "pt": "OpenClaw",
+      "en": "OpenClaw",
+      "items": [
+        "gh",
+        "venv",
+        "gateway"
+      ]
+    },
+    {
+      "id": "adaptive",
+      "pt": "OpenClaw com Adaptive",
+      "en": "OpenClaw with Adaptive",
+      "items": [
+        "gh",
+        "skills",
+        "control-room"
+      ]
+    }
+  ]
+}
