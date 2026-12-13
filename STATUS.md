@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 5 de 15 entregue para revisão**
+**13/12/2026 · Etapa 6 de 15 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [03 · ERS 0.1](docs/engineering/03.md) · [revisão 6f2b750](https://github.com/oliveiraariel/ai-devstation/commit/6f2b75011faf74d663d5264766bd7da8dfeb4a17) |
-| Fases aprovadas | 4 de 15 |
-| Última entrega | [04 · Casos de uso](docs/engineering/04.md) e [índice de critérios](docs/engineering/uc-trace.json) |
-| Estado | 04-1 a 04-3 documentadas. 04-4 aguarda revisão dos percursos pelo responsável |
-| Próxima etapa | 6 de 15 · ID 05 · Domínio, ainda sem autorização |
+| Última referência aceita | [04 · Casos de uso](docs/engineering/04.md) · [revisão 73249f4](https://github.com/oliveiraariel/ai-devstation/commit/73249f4176a969cd801080a3189a8b4d869356d3) |
+| Fases aprovadas | 5 de 15 |
+| Última entrega | [05 · Mapa de domínio e complemento do glossário](docs/engineering/05.md) |
+| Estado | 05-1 a 05-3 documentadas. 05-4 aguarda revisão do responsável |
+| Próxima etapa | 7 de 15 · ID 06 · Modelo Entidade-Relacionamento conceitual, ainda sem autorização |
 | Software | Nenhum aplicativo ou teste funcional do produto |
 | Adaptive | Conferência local de evidência documental. Sem manifesto ou confirmação de execução no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar sucesso, acesso indevido e falha com recuperação na seção 04-3. Registrar aceite ou ajustes. Iniciar a etapa 6 somente após aceite dos casos e autorização para prosseguir.
+Revisar o vocabulário, os estados, a prontidão e a retomada após cancelamento ou interrupção. Registrar aceite ou ajustes. Iniciar o MER somente após aceite da etapa 6 e autorização para a etapa 7.
 
 ## Histórico · DOC-20
 
@@ -30,6 +30,8 @@ Revisar sucesso, acesso indevido e falha com recuperação na seção 04-3. Regi
 | 2026-12-13 | 4 · 03 | [ERS](docs/engineering/03.md), [segurança](docs/engineering/seguranca.md), [testes](docs/engineering/testes.md) e [matriz](docs/engineering/trace.json) · branch `docs/04-especificacao` sobre 5c4a139 | 49 critérios, 20 RF e 10 RNF. Validação documental. Metas ainda sem medição. Sem implementação ou migração |
 | 2026-12-13 | 4 · 03 · aceite | [PR 4](https://github.com/oliveiraariel/ai-devstation/pull/4) · revisão 6f2b750 | O pedido de prosseguir foi interpretado como aceite da ERS 0.1 com DEC-01 a DEC-04 e RNF-10 e autorização para avaliar e realizar a etapa 5 se aplicável. Metas ainda não medidas |
 | 2026-12-13 | 5 · 04 | [DOC-06](docs/engineering/04.md) e [extensão de DOC-07](docs/engineering/uc-trace.json) · branch `docs/05-casos-de-uso` sobre 6f2b750 | Fase aplicável. 14 casos vinculados aos 49 critérios, com revisão humana pendente. Sem mudança do produto ou migração |
+| 2026-12-13 | 5 · 04 · aceite | [PR 5](https://github.com/oliveiraariel/ai-devstation/pull/5) · revisão 73249f4 | O pedido de prosseguir foi interpretado como aceite dos casos de uso e autorização da etapa 6 |
+| 2026-12-13 | 6 · 05 | [DOC-09 e complemento de DOC-08](docs/engineering/05.md) · branch `docs/06-dominio` sobre 73249f4 | Identidades, transições e valores derivados. Conferência dos 14 casos e 12 regras. Interpretação de retomada sujeita a aceite. Sem implementação ou migração |
 
 ## Manutenção deste registro
 

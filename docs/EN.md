@@ -30,6 +30,10 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 [Stage 5](engineering/04.md) covers 14 user workflows. The [case index](engineering/uc-trace.json) links them to the original acceptance criteria without modifying the specification matrix. The owner should review successful editor setup, denied access and recovery after a service failure. These are walkthroughs, not live tests.
 
+## Domain model
+
+[Stage 6](engineering/05.md) distinguishes local installations, service bindings, plan revisions, execution attempts and verification evidence. Readiness counts distinct mandatory checks with valid evidence against all mandatory checks in the confirmed plan. An empty set has no assessment. Reconcile interrupted work before retrying. The proposed recovery path after completed cancellation requires a new preview. Storage design is deferred.
+
 ## Delivery control
 
 The [stage 2 governance plan](engineering/P.md) maps 20 artifacts to owners, evidence and review stages. The owner approves changes to scope, cost and risk. Stage approval and permission to start the next stage are separate. Consult [the decision history](../STATUS.md) for the accepted revision. Stage 3 uses Adaptive ID 02.
