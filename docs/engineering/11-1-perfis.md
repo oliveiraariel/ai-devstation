@@ -75,3 +75,11 @@ Git, Python venv, Python 3, curl, ca-certificates, unzip, React, npm, Node.js, T
 ## Referências para a seleção
 
 [Stack Overflow Developer Survey](https://survey.stackoverflow.co/2026/technology/data/web-framework) · [Spring Boot](https://docs.spring.io/spring-boot/installing.html) · [FastAPI](https://fastapi.tiangolo.com/virtual-environments/) · [Laravel](https://laravel.com/docs/installation) · [Vue](https://vuejs.org/guide/scaling-up/tooling.html) · [React](https://react.dev/learn/creating-a-react-app) · [Blazor](https://learn.microsoft.com/aspnet/core/blazor)
+
+## Perfil salvo e seleção da instalação
+
+O título de preparação acompanha o nome do perfil ativo, inclusive quando o usuário o renomeia. A lista de ferramentas usa a seleção atual. Se a lista divergir do perfil, a prévia indica a personalização.
+
+- **Editar perfil** altera o modelo local ao salvar. Os quatro modelos de fábrica têm a ação **Redefinir para o padrão de fábrica**, que recupera nome, descrição e ferramentas no rascunho. Salvar confirma a restauração. Cancelar descarta o rascunho. Os nomes originais ficam reservados para permitir essa restauração.
+- **Editar seleção** no plano abre o catálogo com os itens atuais. Aplicar seleção mantém o usuário no plano, atualiza as dependências e exige nova revisão. Cancelar preserva os itens e a revisão anterior.
+- **Restaurar seleção** descarta os ajustes temporários e volta ao perfil salvo, com suas personalizações. Trocar de perfil também encerra os ajustes da seleção anterior.

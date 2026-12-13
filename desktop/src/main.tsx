@@ -63,7 +63,8 @@ const icons: Record<string, typeof Box> = {
   "control-room": Server,
   openclaw: Command,
 };
-type Modal = "help" | "settings" | "search" | "menu" | "save" | "install";
+type Modal =
+  "help" | "settings" | "search" | "menu" | "save" | "selection" | "install";
 function read(key: string) {
   try {
     return localStorage.getItem("devstation." + key);
@@ -176,6 +177,12 @@ function App() {
   const [query, setQuery] = useState("");
   const [only, setOnly] = useState(false);
   const picked = resolve(draft);
+  const factory = plans.find((p) => p.id === editing?.id);
+  const temporary = modal === "selection";
+  const modified =
+    items.length !== profile.items.length ||
+    items.some((id) => !profile.items.includes(id));
+
   const title = useRef<HTMLHeadingElement>(null);
   const t = copy[lang],
     tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
@@ -215,14 +222,18 @@ function App() {
       return;
     update(next);
   }
-  function edit(plan: Plan | null = null, initial: string[] = []) {
+  function edit(
+    plan: Plan | null = null,
+    initial: string[] = [],
+    selectionOnly = false,
+  ) {
     setEditing(plan);
     setName(plan?.[lang] ?? "");
     setDesc(plan ? tr(plan.description, plan.english) : "");
     setDraft(plan?.items ?? initial);
     setQuery("");
     setOnly(false);
-    setModal("save");
+    setModal(selectionOnly ? "selection" : "save");
   }
   function persist() {
     const nameText = name.trim(),
@@ -238,16 +249,29 @@ function App() {
       english: originalDescription ? editing.english : description,
       items: draft,
     };
-    const next = custom.some((x) => x.id === plan.id)
-      ? custom.map((x) => (x.id === plan.id ? plan : x))
-      : [...custom, plan];
+    const restored =
+      factory &&
+      factory.pt === plan.pt &&
+      factory.en === plan.en &&
+      factory.description === plan.description &&
+      factory.english === plan.english &&
+      JSON.stringify(factory.items) === JSON.stringify(plan.items);
+    const next = restored
+      ? custom.filter((x) => x.id !== plan.id)
+      : custom.some((x) => x.id === plan.id)
+        ? custom.map((x) => (x.id === plan.id ? plan : x))
+        : [...custom, plan];
     try {
       localStorage.setItem("devstation.profiles", JSON.stringify(next));
     } catch {
       setLocked(true);
     }
     setCustom(next);
-    select(editing ? profiles.indexOf(editing) : profiles.length);
+    select(
+      editing
+        ? profiles.findIndex((p) => p.id === editing.id)
+        : profiles.length,
+    );
     update(draft);
     setModal(null);
     setReviewed(false);
@@ -260,7 +284,7 @@ function App() {
       .toLowerCase()
       .trim();
 
-  const duplicate = profiles.some(
+  const duplicate = [...profiles, ...plans].some(
     (p) =>
       editing?.id !== p.id &&
       [p.pt, p.en].some((n) => normalize(n) === normalize(name)),
@@ -588,10 +612,8 @@ function App() {
               <Settings />
               <div>
                 <strong>
-                  {tr(
-                    "Preparação do sistema · Essencial",
-                    "System preparation · Required",
-                  )}
+                  {tr("Preparação do sistema", "System preparation")} ·{" "}
+                  {profile[lang]}
                 </strong>
                 <p>
                   {tr(
@@ -599,6 +621,14 @@ function App() {
                     "Check compatibility, permissions and dependencies before installation. Only what your selection requires.",
                   )}
                 </p>
+                {modified && (
+                  <p role="status">
+                    {tr(
+                      "Seleção personalizada para esta instalação. O perfil salvo permanece igual.",
+                      "Custom selection for this installation. The saved profile is unchanged.",
+                    )}
+                  </p>
+                )}
                 {chosen.length > 0 && (
                   <p>
                     {tr("Requisitos", "Requirements")} ·{" "}
@@ -638,6 +668,24 @@ function App() {
                 </button>
               )}
             </div>
+            {page === 2 && (
+              <div className="actions">
+                <button
+                  className="link"
+                  onClick={() => edit(null, items, true)}
+                >
+                  {tr("Editar seleção", "Edit selection")}
+                </button>
+                {modified && (
+                  <button
+                    className="link"
+                    onClick={() => update(profile.items)}
+                  >
+                    {tr("Restaurar seleção", "Reset selection")}
+                  </button>
+                )}
+              </div>
+            )}
             {page === 1 && (
               <>
                 <div className="actions">
@@ -812,15 +860,17 @@ function App() {
         <Dialog
           key={modal}
           title={
-            modal === "install"
-              ? tr("Simulação da instalação", "Installation preview")
-              : modal === "save"
-                ? editing
-                  ? tr("Editar perfil", "Edit profile")
-                  : tr("Adicionar perfil", "Add profile")
-                : modal === "menu"
-                  ? "AI DevStation"
-                  : t[modal]
+            temporary
+              ? tr("Editar seleção", "Edit selection")
+              : modal === "install"
+                ? tr("Simulação da instalação", "Installation preview")
+                : modal === "save"
+                  ? editing
+                    ? tr("Editar perfil", "Edit profile")
+                    : tr("Adicionar perfil", "Add profile")
+                  : modal === "menu"
+                    ? "AI DevStation"
+                    : t[modal]
           }
           label={t.close}
           close={() => setModal(null)}
@@ -860,32 +910,63 @@ function App() {
                 {tr("Voltar aos perfis", "Return to profiles")}
               </button>
             </>
-          ) : modal === "save" ? (
+          ) : modal === "save" || temporary ? (
             <div className="editor">
-              <div className="fields">
-                <label>
-                  {tr("Nome", "Name")}
-                  <input
-                    className="entry"
-                    maxLength={42}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </label>
-                <label>
-                  {tr("Descrição", "Description")}
-                  <input
-                    className="entry"
-                    maxLength={150}
-                    value={desc}
-                    onChange={(e) => setDesc(e.target.value)}
-                  />
-                </label>
-              </div>
-              {duplicate && (
-                <p role="alert">
-                  {tr("Este nome já está em uso.", "This name is taken.")}
+              {temporary ? (
+                <p>
+                  {profile[lang]} ·{" "}
+                  {tr(
+                    "Ajuste apenas esta instalação. O perfil salvo não será alterado.",
+                    "Change only this installation. The saved profile will stay the same.",
+                  )}
                 </p>
+              ) : (
+                <>
+                  {factory && (
+                    <div className="actions">
+                      <button className="link" onClick={() => edit(factory)}>
+                        {tr(
+                          "Redefinir para o padrão de fábrica",
+                          "Reset to factory defaults",
+                        )}
+                      </button>
+                      {editing === factory &&
+                        custom.some((x) => x.id === factory.id) && (
+                          <p role="status">
+                            {tr(
+                              "Padrão de fábrica carregado. Salve para confirmar ou cancele para manter o perfil anterior.",
+                              "Factory defaults loaded. Save to confirm or cancel to keep the previous profile.",
+                            )}
+                          </p>
+                        )}
+                    </div>
+                  )}
+                  <div className="fields">
+                    <label>
+                      {tr("Nome", "Name")}
+                      <input
+                        className="entry"
+                        maxLength={42}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {tr("Descrição", "Description")}
+                      <input
+                        className="entry"
+                        maxLength={150}
+                        value={desc}
+                        onChange={(e) => setDesc(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  {duplicate && (
+                    <p role="alert">
+                      {tr("Este nome já está em uso.", "This name is taken.")}
+                    </p>
+                  )}
+                </>
               )}
               <div className="between">
                 <input
@@ -936,11 +1017,21 @@ function App() {
                 <button
                   className="primary"
                   disabled={
-                    !name.trim() || !desc.trim() || !draft.length || duplicate
+                    !draft.length ||
+                    (!temporary && (!name.trim() || !desc.trim() || duplicate))
                   }
-                  onClick={persist}
+                  onClick={
+                    temporary
+                      ? () => {
+                          update(draft);
+                          setModal(null);
+                        }
+                      : persist
+                  }
                 >
-                  {tr("Salvar", "Save")}
+                  {temporary
+                    ? tr("Aplicar seleção", "Apply selection")
+                    : tr("Salvar", "Save")}
                 </button>
               </div>
             </div>

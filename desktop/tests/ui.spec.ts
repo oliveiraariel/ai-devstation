@@ -138,7 +138,7 @@ test("accessibility checks on both themes", async ({ page }) => {
       expect(issues).toEqual([]);
       if (step === 0) await page.locator(".tools .link").click();
       if (step === 1) await page.locator(".primary").click();
-      if (step === 2) await page.locator(".tools .link").click();
+      if (step === 2) await page.locator(".tools > .between .link").click();
     }
   }
 });
@@ -248,4 +248,63 @@ test("create and edit in isolation, cancel, save and reopen built-in profile", a
   await expect(page.locator(".profile")).toHaveCount(4);
   await expect(page.locator(".chips").getByLabel("VS Code")).toBeChecked();
   await expect(page.locator(".chips").getByLabel("curl")).toHaveCount(0);
+});
+test("factory reset restores names and tools only after saving", async ({
+  page,
+}) => {
+  await open(page);
+  const dialog = page.getByRole("dialog");
+  const edit = page.locator(".edit-profile").nth(2);
+  const save = dialog.getByText("Salvar", { exact: true });
+  const reset = dialog.getByText("Redefinir para o padrão de fábrica");
+  await edit.click();
+  await dialog.getByLabel("Nome", { exact: true }).fill("Minha API");
+  await dialog.getByLabel("Bruno", { exact: true }).uncheck();
+  await save.click();
+  await expect(page.locator(".prep strong")).toContainText("Minha API");
+  await edit.click();
+  await reset.click();
+  await expect(dialog.getByLabel("Bruno", { exact: true })).toBeChecked();
+  await dialog.getByText("Cancelar").click();
+  await expect(page.locator(".prep strong")).toContainText("Minha API");
+  await edit.click();
+  await reset.click();
+  await save.click();
+  await page.reload();
+  await page.locator(".profile").nth(2).click();
+  await expect(page.locator(".prep strong")).toContainText("Back-end");
+  await expect(page.locator(".chips").getByLabel("Bruno")).toBeChecked();
+});
+test("review adjusts only the current selection", async ({ page }) => {
+  await open(page);
+  for (const card of await page.locator(".profile").all()) {
+    await card.click();
+    await expect(page.locator(".prep strong")).toContainText(
+      await card.locator("strong").innerText(),
+    );
+  }
+  await page.locator("footer .primary").click();
+  await page.locator("footer .primary").click();
+  const dialog = page.getByRole("dialog");
+  const edit = page.getByText("Editar seleção", { exact: true });
+  await edit.click();
+  await dialog.getByLabel("Chromium", { exact: true }).uncheck();
+  await dialog.getByText("Cancelar").click();
+  await expect(page.locator(".start")).toBeVisible();
+  await edit.click();
+  await dialog.getByLabel("Chromium", { exact: true }).uncheck();
+  await dialog.getByLabel("VS Code", { exact: true }).check();
+  await dialog.getByText("Aplicar seleção").click();
+  await expect(page.locator(".start")).toHaveCount(0);
+  await expect(
+    page.locator(".tool").getByText("Chromium", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator(".tool").getByText("VS Code", { exact: true }),
+  ).toBeVisible();
+  await page.getByText("Alterar perfil", { exact: true }).click();
+  await expect(page.locator(".chips").getByLabel("Chromium")).not.toBeChecked();
+  await page.locator(".edit-profile").last().click();
+  await expect(dialog.getByLabel("Chromium", { exact: true })).toBeChecked();
+  await expect(dialog.getByLabel("VS Code", { exact: true })).not.toBeChecked();
 });
