@@ -37,7 +37,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 18px 0;
 }
-.metrics div {
+.metrics button {
   padding: 15px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -64,7 +64,7 @@
   }
 }
 @media (max-width: 480px) {
-  .metrics div {
+  .metrics button {
     padding: 8px;
   }
   .ov-row {
@@ -72,5 +72,128 @@
   }
   .ov-row > * {
     font-size: 0.8rem;
+  }
+}
+.metrics {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.metrics button {
+  display: block;
+  text-align: left;
+  align-content: start;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  line-height: 1.4;
+}
+.metrics button:hover,
+.metrics button[aria-pressed="true"] {
+  background: var(--hover);
+  border-color: var(--signal);
+  box-shadow: inset 0 -3px var(--signal);
+}
+.state0 {
+  --signal: #5dd890;
+}
+.state1 {
+  --signal: #ff9d48;
+}
+.state2 {
+  --signal: #b1bbce;
+}
+.state3 {
+  --signal: #ff707a;
+}
+.state4 {
+  --signal: #ebcf56;
+}
+[data-theme="light"] .state0 {
+  --signal: #096f44;
+}
+[data-theme="light"] .state1 {
+  --signal: #a34400;
+}
+[data-theme="light"] .state2 {
+  --signal: #49556a;
+}
+[data-theme="light"] .state3 {
+  --signal: #ae2336;
+}
+[data-theme="light"] .state4 {
+  --signal: #826100;
+}
+.metrics b {
+  color: var(--signal);
+}
+.ov-head,
+.ov-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr 1.4fr;
+  gap: 10px;
+  padding: 15px 8px;
+}
+.ov-head {
+  font-weight: 600;
+  font-size: 0.86rem;
+  border-bottom: 1px solid var(--line);
+}
+.ov-row {
+  cursor: pointer;
+  list-style: none;
+}
+.ov-row:hover,
+.tool-detail[open],
+.explain {
+  background: var(--card);
+}
+.ov-row strong:before {
+  content: "›";
+  color: var(--mint);
+}
+.tool-detail[open] strong:first-child:before {
+  transform: rotate(90deg);
+}
+.status-dot:before {
+  display: inline-block;
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--signal);
+  margin-right: 7px;
+}
+.explain {
+  padding: 10px 18px 18px;
+  border-left: 3px solid var(--mint);
+}
+.explain p {
+  margin-top: 6px;
+}
+.overview p.machine {
+  color: var(--text);
+}
+@media (max-width: 950px) {
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 690px) {
+  .metrics,
+  .ov-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ov-head {
+    display: none;
+  }
+  .ov-row span:nth-child(2):before {
+    content: "Local · ";
+  }
+  .ov-row span:nth-child(3):before {
+    content: "Canal · ";
+  }
+  html:lang(en) .ov-row span:nth-child(3):before {
+    content: "Channel · ";
+  }
+  .ov-row strong,
+  .ov-row .status-dot {
+    grid-column: 1/-1;
   }
 }

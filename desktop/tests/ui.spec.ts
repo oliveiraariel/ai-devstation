@@ -75,7 +75,15 @@ test("keyboard, dialogs, language and persistence", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(page.locator(".skip")).toBeFocused();
   await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByText("Ver leitura gravada")).toBeFocused();
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".metrics button").nth(i)).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".overview .primary")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("h1")).toBeFocused();
   await page.keyboard.press("Tab");
@@ -366,7 +374,13 @@ test("overview distinguishes offline and failed refresh from absence", async ({
   await expect(page.locator(".scope")).toContainText(
     "1 detectada · 1 não encontrada · 4 não verificadas",
   );
-  await expect(page.locator(".metrics b")).toHaveText(["1", "0", "1", "0"]);
+  await expect(page.locator(".metrics b")).toHaveText([
+    "0",
+    "1",
+    "1",
+    "0",
+    "1",
+  ]);
   await page.getByText("Atualizar leitura").click();
   await expect(page.getByRole("alert")).toContainText("Mantida");
   await expect(page.locator(".machine")).toContainText("22.3");
@@ -377,7 +391,13 @@ test("sample is explicit and changes scope without losing selection", async ({
   await open(page, true);
   await expect(page.locator(".overview")).toContainText("Amostra de teste");
   await expect(page.locator(".ov-row")).toHaveCount(7);
-  await expect(page.locator(".metrics b")).toHaveText(["5", "0", "0", "5"]);
+  await expect(page.locator(".metrics b")).toHaveText([
+    "2",
+    "1",
+    "2",
+    "1",
+    "1",
+  ]);
   await page.locator(".overview .primary").click();
   await page.locator(".profile").nth(1).click();
   await page.locator("aside").getByText("Visão geral").click();
@@ -424,4 +444,87 @@ test("overview accessibility, both themes", async ({ page }) => {
     );
     expect(errors).toEqual([]);
   }
+});
+test("five filters, clear and recorded sample", async ({ page }) => {
+  await open(page, true);
+  const tiles = page.locator(".metrics button");
+  await expect(tiles).toHaveCount(5);
+  for (const [i, count] of [2, 1, 2, 1, 1].entries()) {
+    await tiles.nth(i).click();
+    await expect(page.locator(".ov-row")).toHaveCount(count);
+    await expect(page.locator(".ov-row.state" + i)).toHaveCount(count);
+  }
+  await page.locator(".ov-row").first().click();
+  await expect(page.locator(".explain").first()).toContainText("APT");
+  await page.getByText("Mostrar todas").click();
+  await expect(page.locator(".ov-row")).toHaveCount(7);
+  await page.getByText("Ver leitura gravada").click();
+  await expect(page.locator(".metrics b")).toHaveText([
+    "0",
+    "0",
+    "2",
+    "0",
+    "5",
+  ]);
+});
+test("remote references respect APT and NVM channel and show multiple installations", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string) =>
+          cmd === "releases"
+            ? {
+                node: { latest: "26.1.0", lines: { 24: "24.9.0" } },
+                git: { latest: "2.60.0", lines: {} },
+                npm: null,
+              }
+            : {
+                os: "ubuntu",
+                arch: "x86_64",
+                time: 1780000000,
+                services: [],
+                tools: [
+                  {
+                    id: "node",
+                    source: "NVM",
+                    version: "v24.8.0",
+                    presence: "Present",
+                    versions: [
+                      { active: true, version: "v24.8.0", source: "NVM" },
+                      { active: false, version: "v22.0.0", source: "NVM" },
+                    ],
+                  },
+                  {
+                    id: "git",
+                    source: "dpkg",
+                    version: "2.51.0-1",
+                    candidate: "2.51.0-1",
+                    presence: "Present",
+                    freshness: "Same",
+                  },
+                  {
+                    id: "npm",
+                    source: "package.json",
+                    version: "11.0.0",
+                    presence: "Present",
+                  },
+                ],
+              },
+      },
+    };
+  });
+  await open(page, true);
+  await expect(page.locator(".metrics b")).toHaveText([
+    "1",
+    "1",
+    "0",
+    "0",
+    "1",
+  ]);
+  await expect(page.locator(".ov-row").first()).toContainText("24.9.0");
+  await page.locator(".ov-row").first().click();
+  await expect(page.locator(".explain").first()).toContainText("v22.0.0");
+  await expect(page.locator(".explain").first()).toContainText("26.1.0");
 });

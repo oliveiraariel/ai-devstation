@@ -7,7 +7,7 @@
 | Última referência aceita | [11.1 · Prévia aprovada](https://github.com/oliveiraariel/ai-devstation/commit/7e7199e604a1940978e991ce2cd36b5b5c0c9f70) |
 | Fases aprovadas | 11 de 15 |
 | Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Primeiro lote aprovado, segundo em revisão |
-| Última entrega | 11.2 · [Visão geral](docs/engineering/11.md) · [Evidências](docs/engineering/11-2-evidencias.txt) |
+| Última entrega | 11.2.1 a 11.2.3 · [Inventário, fontes e cinco filtros](docs/engineering/11.md) · [Testes](docs/engineering/11-2-versoes.txt) |
 | Próximo lote | 11.3 · Catálogo gráfico. Aguardando autorização |
 | Software | Leitura local na janela Linux. Amostra identificada no HTML. Sem instalação administrativa pela janela |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
@@ -62,6 +62,7 @@ Revisar 11.2 e aguardar autorização para 11.3. A ponte de produção, a autori
 | 2026-12-13 | 12 · 11.1 | [Interface](desktop/README.md) · branch `feat/11-1-interface` sobre 2e16c55 | Temas, idiomas, navegação, perfis e revisão sem efeitos administrativos. 11.2 aguarda autorização |
 | 2026-12-13 | 12 · 11.1 · aceite | [PR 21](https://github.com/oliveiraariel/ai-devstation/pull/21) · 7e7199e | Ariel aprovou a prévia após os ajustes de perfis, restauração e seleção temporária. 14 testes aprovados no Chromium. 11.2 não iniciado. |
 | 2026-12-13 | 12 · 11.2 | [Visão geral](desktop/src/overview.tsx) · branch `feat/11-2-inventario` sobre 50720a9 | Autorização após aceite da PR 21. Inventário de leitura local, comparação APT condicional e contingência offline. Em revisão. |
+| 2026-12-13 | 12 · 11.2.1 a 11.2.3 | [PR 22](https://github.com/oliveiraariel/ai-devstation/pull/22) | Versões locais, canais e filtros. Consultas ao vivo pendentes de validação. Aguardar aceite antes de 11.3. |
 
 ## Manutenção deste registro
 

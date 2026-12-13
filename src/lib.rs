@@ -189,3 +189,4 @@ pub mod catalog;
 pub mod executor;
 pub mod overview;
 pub mod planner;
+pub mod releases;

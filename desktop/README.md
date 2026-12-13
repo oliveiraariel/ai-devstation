@@ -28,6 +28,9 @@ A geração do ícone, a resolução dos perfis e a compilação da interface de
 
 ## Interação
 
+- Selecione um indicador para filtrar. Expanda a ferramenta para conferir origem, versões e diagnóstico. No HTML, use Ver leitura gravada para alternar entre situações fictícias e dados do teste Debian.
+- A janela Linux usa curl para consultar automaticamente sete [fontes HTTPS](../docs/engineering/11.md) quando há rede. Sem acesso externo a comparação APT local continua disponível conforme os metadados do sistema.
+
 - A Visão geral abre primeiro. Na janela Linux, Atualizar leitura executa o inventário como usuário comum. No HTML, a amostra fixa permite testar o painel sem acesso à máquina. Escolher perfil abre Preparação.
 - Para conferir a mesma projeção no terminal, execute `cargo run --locked --example overview` na raiz. Não é necessário usar sudo.
 
