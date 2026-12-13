@@ -1,0 +1,19 @@
+{
+  "operational_sessions": [
+    {
+      "orchestration_id": "orch",
+      "operational_session_id": "orch:run-session:1",
+      "state": "CLOSED",
+      "final_status": "SUCCEEDED"
+    }
+  ],
+  "session_executions": [
+    {
+      "orchestration_id": "orch",
+      "operational_session_id": "orch:run-session:1",
+      "execution_id": "task",
+      "work_unit_id": "unit",
+      "status": "COMPLETED"
+    }
+  ]
+}

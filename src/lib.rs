@@ -1,5 +1,6 @@
 //! Linux inventory, APT simulation and declarative catalog.
 #![forbid(unsafe_code)]
+pub mod integrations;
 mod platform;
 mod services;
 mod tools;

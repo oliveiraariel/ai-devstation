@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 11 de 15 · Lote 10.8 entregue para revisão**
+**13/12/2026 · Etapa 11 de 15 · Lote 10.9 entregue · fase em revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [10.7 · Ajustes Linux](https://github.com/oliveiraariel/ai-devstation/commit/e5a639435c08e438cabc5b33afa32ac406022355) |
+| Última referência aceita | [10.8 · Histórico, backup e retomada](https://github.com/oliveiraariel/ai-devstation/commit/7c4214cd4d139704cf82c77707f9217e8d785969) |
 | Fases aprovadas | 10 de 15 |
-| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Oito dos nove lotes entregues |
-| Última entrega | 10.8 · Histórico, backup e retomada · [Evidências](docs/engineering/10-8-evidencias.txt) |
-| Próximo lote | 10.9 · Integrações opcionais, ainda sem autorização |
-| Software | CLI com histórico, backup, recuperação separada e limpeza de exportações. Retomada pela biblioteca. Sem instalação administrativa na estação ou GUI |
+| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) com nove lotes entregues. Aceite da fase pendente |
+| Última entrega | 10.9 · Integrações opcionais · [Evidências](docs/engineering/10-9-evidencias.txt) |
+| Próximo lote | Etapa 12 · 11.1 · Identidade, navegação e componentes. Aguardando autorização |
+| Software | CLI com diagnóstico de integrações, histórico e ajustes. Contrato de demonstração com ponte de teste. Sem instalação administrativa na estação ou GUI |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar a recuperação de instalações, os bloqueios por incerteza e a política de cópias. Registrar aceite ou ajustes. Iniciar apenas 10.9 após autorização. A etapa 11 permanece aberta.
+Revisar o fechamento da etapa 11 e registrar aceite ou correções. A ponte de produção, a autorização administrativa e a homologação real continuam pendentes. Com autorização, avançar apenas para 11.1 da etapa 12.
 
 ## Histórico · DOC-20
 
@@ -56,6 +56,8 @@ Revisar a recuperação de instalações, os bloqueios por incerteza e a políti
 | 2026-12-13 | 11 · 10.7 | [Ajustes Linux](src/adjustments/mod.rs) · branch `feat/10-7-ajustes-linux` sobre 45f897f | PATH e NVM_DIR para serviços do usuário. Gerador real e ambientes temporários, sem homologação gráfica ou migração de banco. 10.8 aguarda autorização |
 | 2026-12-13 | 11 · 10.7 · aceite | [PR 17](https://github.com/oliveiraariel/ai-devstation/pull/17) · revisão e5a6394 | Pedido de prosseguir interpretado como aceite de 10.7 e autorização de 10.8 |
 | 2026-12-13 | 11 · 10.8 | [Histórico](src/executor/history.rs) · branch `feat/10-8-historico` sobre e5a6394 | Esquema 3, testes de queda, restauração isolada e retomada de instalação com recibo. Serviço administrativo e homologação nos desktops pendentes. 10.9 aguarda autorização |
+| 2026-12-13 | 11 · 10.8 · aceite | [PR 18](https://github.com/oliveiraariel/ai-devstation/pull/18) · revisão 7c4214c | Pedido de prosseguir interpretado como aceite de 10.8 e autorização de 10.9 |
+| 2026-12-13 | 11 · 10.9 | [Integrações](src/integrations/mod.rs) · branch `feat/10-9-integracoes` sobre 7c4214c | Base Git e Python, verificações opcionais, decisão de cota e correlação com painel. Ponte simulada. Nove lotes para revisão. 11.1 aguarda autorização |
 
 ## Manutenção deste registro
 

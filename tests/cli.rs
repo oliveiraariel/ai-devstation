@@ -162,3 +162,46 @@ fn history_private_archive_roundtrip_and_invalid_parameters() {
     assert!(!history(&["list"]).status.success());
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn essential_smoke_no_login_and_no_secret_output() {
+    let out = Command::new(env!("CARGO_BIN_EXE_ai-devstation"))
+        .args(["integrations", "--profile", "essential", "--json"])
+        .env("GH_TOKEN", "secret-canary")
+        .env("HOME", "/invalid-canary")
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let data: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(data["base_local"], true);
+    assert_eq!(data["checks"].as_array().unwrap().len(), 2);
+    assert!(!data.to_string().contains("canary"));
+    assert!(out.stderr.is_empty());
+    for args in [
+        vec![
+            "integrations",
+            "--profile",
+            "essential",
+            "--github",
+            "org/repo",
+        ],
+        vec![
+            "integrations",
+            "--profile",
+            "adaptive",
+            "--token",
+            "secret-canary",
+        ],
+        vec![
+            "integrations",
+            "--profile",
+            "openclaw",
+            "--github",
+            "org/../repo",
+        ],
+    ] {
+        let output = run(&args);
+        assert!(!output.status.success());
+        assert!(!String::from_utf8_lossy(&output.stderr).contains("canary"));
+    }
+}

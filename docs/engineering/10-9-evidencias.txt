@@ -1,0 +1,377 @@
+AI DevStation · 2026-12-13 · lote 10.9 · Debian x86_64
+rustc 1.100.1 (20ddd0171 2026-11-25)
+f1bdbf8501b52f494cc26ddf43fc73d3f7667f11e0449fae4da86a4ba2ed9f9a  Cargo.toml
+f358e00af64428a01b28ca86ce0f102606dbb7b59e161cf3e595b9daba4c91c1  Cargo.lock
+c177d045f4576b4971ebd8f2409b2eb2759b3aba7767c939b1a5c60d3e2fcc79  src/lib.rs
+3c699ff00a49dc95cfeb0f6d09327e38577b205d4cf7c84b29f540c14a417b16  src/main.rs
+fc185836b13a8b0e61af5597a230b92cf3e0680e3e4220a7adcd68b4479004b8  src/planner.rs
+1aad1f31afae67720fb5cbf02c9c0432737d60d0037f371994efae9137ca0182  src/platform.rs
+f6c27c20d2f9a4d261c4ab30ea639d2559f3fb62cfaac66f3b0b511cc2841f6c  src/services.rs
+45533ae892d35253d5ff4b52ecf1e91318c1096dfcb073ddbfa5c82f06a52740  src/tools.rs
+0000649e57cd705b912b55c3c6877e12584943e83fd4e260ec4c2cd33538453e  src/adjustments/files.rs
+d3ab9c674549842dd98c31f23be9964085adec66a9d633d6c68a22dd36fcf1ea  src/adjustments/mod.rs
+15243ced545cea1b633063efa906f9bac9aa3a403970acd0d5ddeb1645666ca7  src/adjustments/tests.rs
+2d873b8f5fe30cf3a26a7195491e11ce94c8c71a48ea09f55aab412aee7c4fbd  src/cli/adjust.rs
+0dfa173dd046a6ba50e2a2d45f449fd984eca9971e70978df13ad8682856095f  src/cli/history.rs
+59f5d9d96308f194d73f4d970324fbf5ecf2bce8e41e6fbab2bd53710becba10  src/cli/integrations.rs
+414b39638ab7c92eeb67d48c4a72ea0dea2f14d55ecb97cfb869b915ad3a088d  src/cli/mod.rs
+288a03cd01a833f7ca19fd7689210b0ce356e7422b557aec49c517704b036112  src/apt/mod.rs
+a76bf5d173edde3bfe092150b186052ed25ae17be60b66a4f7bc06310e16b706  src/apt/parse.rs
+f9985ef0ede914456ef0a3f71b23ac069aa0527530b29bfc49aa7b0b8c2bdea6  src/apt/process.rs
+3ecad9224cc75d800d95071e41f4684baee14e986fc310746c0b6b68d05390cb  src/apt/tests.rs
+d2aa364663cc9d579805b8bc5a9528cb8e70d0a3c91f26fcb05328f44100b9a8  src/catalog/builtin.json
+3ef0cac742e9c4c7fc7769588a4405d50749761e074ed9d9b9eecde172e3217d  src/catalog/mod.rs
+1874c4b623ac1e17e46f7a6386655cfca6de796afec74558a1a339a7021dfdbd  src/catalog/tests.rs
+5bb2627fe6746e77c0366fb76886926906ade6ecc8b9e5eb650e595a764eb796  src/catalog/update.rs
+0938bf942cef5046abc935789d6105eee3e4b45cac04723ec96ec2bec91f2f74  src/executor/demo.rs
+b1aaf05800f1f80226867d6b712da58b94b98783e48b8c85d038aadffc598297  src/executor/history.rs
+194f716f157de178faf1053c1a02139dec7da9125fbb69f45dec1f37815215c0  src/executor/journal.rs
+863a6f35863803d2c40ef3f0beb7330a367f02cbb595abd5a8e27eb7d46c0610  src/executor/mod.rs
+eed182b7e98c5939344d8c2dd9e7b5ca02cf64bedb4285faa53266c89ba2c5f7  src/executor/recovery.rs
+a6d0df24185ff939edf7784210d6d6412da79767d0c7638f6666a4c69e2f7dc3  src/executor/tests.rs
+cbe19716d76ba13b051eea8e5d612f42f051e3e8400a562673a8a37149bb3afe  src/executor/verify.rs
+b31ffc8b15c28931b26c87b4c3c1d658305f768ad57feb4dee4fc09cbd05b13e  src/executor/maintenance/mod.rs
+b27ebc8eba28a80d2e7c26134dfeab115060c2cf41c9e4cbd0c1cc0f6378239e  src/executor/maintenance/settings.rs
+294285e5c7e3d200d4d82ebf86cd418f8754f10a5c7055911895690e21d2f9d6  src/executor/tests/restart.rs
+c873cbcd5094e5bbedbd2a917a134f5bf9fe7b22aee2846d3787e3f02d3ab540  src/executor/tests/upkeep.rs
+5299fb6fe84a3a1558836d874f01e58bbd11307466b8b06c0ffc09635ca46a20  src/integrations/local.rs
+43192d0faef3e24df8afdc3d0068b4ee9a539afb867086935e35393c7fba7763  src/integrations/mod.rs
+0c409df5bf0280fc5fb47b6e4e6776a44f2c764612ac905bfa41f5520030fc67  src/integrations/room.json
+ef78258e74ac3eca8c1dfada61441d9d51d77f6c3f835cf692fa96ab9c8f2fb2  src/integrations/tests.rs
+3b0193181ce3ceb3b3cf85ab2772997960739d35a3b6f42bfada7c3fa05110e4  migrations/001_base.sql
+63d69c424e48683567c1090ae619124c25b3d76aef17b299b065f4c8f376ca66  migrations/002_consultas.sql
+7a11045c0e6a6611c977f34c76b6b6073d414b8cec444514966894bb63f9b937  migrations/003_historico.sql
+24db05fc7e85deebf0f5e1406e3f0c198bbd8eceb8e6b2cf6f35a79b5e1f78c1  migrations/database.py
+23ccb3403e36fee14b32785ffdce81920ee2e79931c2c200982c2ed2831b01e3  tests/cli.rs
+5cbac2676171ec94c616d57eabcabedd779e978d8e874c626a7c3248c9d3cb09  tests/inventory.rs
+39c4bfde82ff5041cf470bc1dd302feee2fe57d9bb638dcb44139ad9fa49b7a7  tests/planner.rs
+bbde86ea9946ddc0879462f5b067e95d07ac36237a3251c556083499d8d76818  tests/integration-http.py
+63463b8389f96fdf979d77d2922b1feae8e1aea36263b9a4ddc0d35c88542f27  tests/test_database.py
+809f0d6adb88d563b8ca64fcc78a8c2071bb43be6faf2a57c9dd50e311052c9a  tests/room-contract.mjs
+2c5bbb542cdbfd9264ea68b7866b9b8b49d79dc274570ef62064c65f228df94e  ../adaptive-control-room/src/events.js
+b5595150b1186ccd1ced4f7ef04874f1030ebd36eec8dfd034619ad3b3da84a0  ../adaptive-control-room/src/store.js
+    Checking ai-devstation v0.1.0 (project)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.78s
+   Compiling ai-devstation v0.1.0 (project)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.17s
+     Running unittests src/lib.rs (target/debug/build/ai-devstation/5e75e81f75a21a53/out/ai_devstation-5e75e81f75a21a53)
+
+running 78 tests
+test adjustments::tests::no_automatic_application_for_unused_directories ... ok
+test adjustments::tests::existing_path_or_unrelated_profile_is_preserved ... ok
+test adjustments::tests::no_change_on_outside_or_unknown_platform ... ok
+test adjustments::tests::changed_input_invalidates_confirmation_and_json_hides_values ... ok
+test adjustments::tests::symlinks_insecure_directories_and_relative_paths_are_rejected ... ok
+test adjustments::tests::cannot_adopt_existing_file_or_remove_a_replacement ... ok
+test adjustments::tests::clean_home_preview_creates_nothing ... ok
+test apt::tests::exact_names_only ... ok
+test apt::tests::fail_closed_on_bad_metadata ... ok
+test adjustments::tests::later_override_triggers_rollback_without_editing_user_config ... ok
+test adjustments::tests::concurrent_writer_blocked_and_tampered_record_refused ... ok
+test adjustments::tests::undo_does_not_depend_on_tool_still_being_installed ... ok
+test apt::tests::first_install_can_use_an_architecture_independent_package ... ok
+test adjustments::tests::later_change_invalidates_undo_but_a_new_review_keeps_the_override ... ok
+test adjustments::tests::nvm_is_optional_and_does_not_override_existing_values ... ok
+test adjustments::tests::independent_adjustments_undo_one_at_a_time ... ok
+test apt::tests::source_ambiguity_or_missing_candidate ... ok
+test apt::tests::source_matches_only_selected_version ... ok
+test apt::tests::unknown_effects_are_not_silently_dropped ... ok
+test apt::tests::no_index_is_not_an_absent_installation ... ok
+test catalog::tests::arbitrary_selection_reports_cycle_before_planning ... ok
+test apt::tests::native_debian_order ... ok
+test catalog::tests::editor_search_keeps_unknown_separate_from_missing ... ok
+test apt::tests::solver_removal_is_rejected ... ok
+test apt::tests::unsatisfied_dependency_blocks_preview ... ok
+test catalog::tests::expired_future_and_old_data_cannot_refresh ... ok
+test catalog::tests::profiles_have_distinct_scopes ... ok
+test catalog::tests::damaged_signature_still_allows_previous_snapshot ... ok
+test catalog::tests::expired_snapshot_is_readable_but_revalidation_needs_current_dates ... ok
+test catalog::tests::pending_write_or_corruption_blocks_overwrite ... ok
+test executor::maintenance::settings::disk_full_discards_partial_copy_and_keeps_original ... ok
+test catalog::tests::rejects_untrusted_or_modified_envelopes ... ok
+test executor::tests::compatible_editor_is_checked_without_install_or_authorization ... ok
+test apt::tests::joint_solver_checks_conflicts_and_avoids_recommendations ... ok
+test adjustments::tests::real_generator_path_for_both_desktops ... ok
+test executor::tests::editor_open_failure_keeps_receipt_but_never_passes ... ok
+test executor::tests::denied_once_blocks_dependents_and_replays_receipt ... ok
+test apt::tests::native_policy_solver_and_read_only_repetition ... ok
+test apt::tests::isolated_maintenance_simulates_only_exact_reviewed_package ... ok
+test executor::tests::independent_install_can_follow_known_failure ... ok
+test catalog::tests::signed_refresh_reopen_and_offline_fallback ... ok
+test executor::tests::post_install_source_change_never_counts_as_ready ... ok
+test executor::tests::malformed_history_fails_without_repeating_the_effect ... ok
+test executor::tests::restart::abrupt_child ... ok
+test executor::tests::interrupted_journal_is_not_retried ... ok
+test executor::tests::only_verified_dependencies_unlock_following_steps ... ok
+test executor::tests::manual_completion_requires_fresh_plan_and_verification ... ok
+test apt::tests::changed_dependency_and_origin_invalidate_previous_preview ... ok
+
+running 1 test
+test catalog::tests::signed_invalid_data_never_replaces_last_good ... ok
+test executor::tests::restart::corrupted_record_and_missing_database_fail_closed ... ok
+test executor::tests::reservation_confirmation_and_request_identity ... ok
+test executor::tests::dbus_binary_receipt_roundtrip ... ok
+test executor::tests::restart::missing_receipt_blocks_same_and_other_executions ... ok
+test executor::tests::stale_receipt_stops_other_actions_and_blocks_new_writes ... ok
+test executor::tests::restart::python_v2_upgrades_in_rust_and_python_validates_both_snapshots ... ok
+test executor::tests::upkeep::control_room_still_uses_old_node ... ok
+test executor::tests::upkeep::cancelling_after_first_reinstall_stops_before_second ... ok
+test executor::tests::real_dpkg_in_private_root_then_real_git_commit ... ok
+test executor::tests::restart::cleanup_requires_current_approval_and_keeps_receipts_and_backup ... ok
+test executor::tests::restart::backup_restore_is_separate_checked_private_and_never_overwrites ... ok
+test executor::tests::upkeep::reject_foreign_files_and_nonselected_resets ... ok
+test executor::tests::upkeep::mixed_update_keeps_current_and_external ... ok
+test executor::tests::upkeep::refusing_cleanup_preserves_preferences ... ok
+test executor::tests::stop_before_unapproved_effect ... ok
+test executor::tests::upkeep::system_python_implicit_dependency_and_unknown_owner_cannot_be_reinstalled ... ok
+test integrations::tests::deferred_then_verified_does_not_release_other_dependencies ... ok
+test integrations::tests::essential_and_invalid_selections_never_request_accounts ... ok
+test executor::tests::version_mismatch_pauses ... ok
+test executor::tests::upkeep::two_reinstalls_one_reset_and_verified_restore ... ok
+test integrations::tests::consent_bound_to_plan_and_account_holder ... ok
+test executor::tests::upkeep::missing_corrupt_changed_or_redirected_data_blocks_before_package_call ... ok
+test executor::tests::upkeep::consumer_or_effect_drift_stops_changes ... ok
+
+running 1 test
+test integrations::tests::lost_reply_restart_and_repeat_approval_use_only_lookup ... ok
+test integrations::tests::unverified_prerequisites_block_submission ... ok
+test executor::tests::restart::real_dpkg_resume_at_last_step_preserves_package_log ... ok
+test integrations::tests::stale_incomplete_duplicate_or_conflicting_room_never_passes ... ok
+test executor::tests::restart::process_exit_after_receipt_and_after_outcome_never_resends_git ... ok
+test executor::tests::upkeep::isolated_dpkg_upgrade_reinstall_recovery_preserves_protected_files ... ok
+
+test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.93s
+
+     Running unittests src/main.rs (target/debug/build/ai-devstation/59619f42d5127020/out/ai_devstation-59619f42d5127020)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/build/ai-devstation/aa1e22c81132858f/out/cli-aa1e22c81132858f)
+
+running 8 tests
+test help_version_catalog ... ok
+test machine_readable_preview_and_text_agree ... ok
+test maintenance_cli_only_previews_preservation ... ok
+test adjustments_outside_target_are_diagnostic_only ... ok
+test isolated_git_check_and_unknown_verifiers ... ok
+test cli_refuses_mixed_selections_and_execution ... ok
+test essential_smoke_no_login_and_no_secret_output ... ok
+test history_private_archive_roundtrip_and_invalid_parameters ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/inventory.rs (target/debug/build/ai-devstation/38bfe0e6774d46b7/out/inventory-38bfe0e6774d46b7)
+
+running 13 tests
+test aliases_do_not_duplicate_installations ... ok
+test ambiguous_units_are_not_resolved ... ok
+test absence_is_scoped ... ok
+test comparable_candidates_only ... ok
+test no_interpretation_of_package_versions_as_upstream_releases ... ok
+test os_release_is_data ... ok
+test old_node_still_declared_after_gateway_migration ... ok
+test package_version_requires_matching_file ... ok
+test target_matrix ... ok
+test unresolved_path_and_partial_nvm ... ok
+test path_capacity_is_reported_instead_of_claiming_absence ... ok
+test real_files_are_never_executed ... ok
+test real_inventory_does_not_change_fixture_or_leak_arguments ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/planner.rs (target/debug/build/ai-devstation/2e87a284133bd028/out/planner-2e87a284133bd028)
+
+running 11 tests
+test editor_has_no_unrelated_effects ... ok
+test inventory_mismatch_has_no_raw_paths ... ok
+test adaptive_orders_and_marks_unimplemented_providers ... ok
+test typed_roundtrip_rejects_extra_actions_and_detects_tampering ... ok
+test unknown_platform_and_missing_repository_are_not_installations ... ok
+test invalid_selection_never_calls_solver ... ok
+test extra_effect_is_visible_and_blocks ... ok
+test conflicts_removal_and_inconsistent_response_fail_closed ... ok
+test drift_in_source_version_metadata_and_mode ... ok
+test keep_and_upgrade_are_distinct ... ok
+test dependencies_are_unique_and_recomputed ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests examples/inventory.rs (target/debug/build/ai-devstation/bacf22be14efdb14/out/inventory-bacf22be14efdb14)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ai-devstation v0.1.0 (project)
+    Finished `release` profile [optimized] target(s) in 45.87s
+     Running unittests src/lib.rs (target/release/build/ai-devstation/be11e509ac5b4529/out/ai_devstation-be11e509ac5b4529)
+
+running 78 tests
+test adjustments::tests::no_automatic_application_for_unused_directories ... ok
+test adjustments::tests::existing_path_or_unrelated_profile_is_preserved ... ok
+test adjustments::tests::no_change_on_outside_or_unknown_platform ... ok
+test adjustments::tests::changed_input_invalidates_confirmation_and_json_hides_values ... ok
+test adjustments::tests::symlinks_insecure_directories_and_relative_paths_are_rejected ... ok
+test adjustments::tests::clean_home_preview_creates_nothing ... ok
+test adjustments::tests::cannot_adopt_existing_file_or_remove_a_replacement ... ok
+test apt::tests::exact_names_only ... ok
+test apt::tests::fail_closed_on_bad_metadata ... ok
+test adjustments::tests::concurrent_writer_blocked_and_tampered_record_refused ... ok
+test adjustments::tests::later_override_triggers_rollback_without_editing_user_config ... ok
+test apt::tests::first_install_can_use_an_architecture_independent_package ... ok
+test adjustments::tests::undo_does_not_depend_on_tool_still_being_installed ... ok
+test adjustments::tests::later_change_invalidates_undo_but_a_new_review_keeps_the_override ... ok
+test adjustments::tests::independent_adjustments_undo_one_at_a_time ... ok
+test adjustments::tests::nvm_is_optional_and_does_not_override_existing_values ... ok
+test apt::tests::native_debian_order ... ok
+test apt::tests::source_ambiguity_or_missing_candidate ... ok
+test apt::tests::source_matches_only_selected_version ... ok
+test apt::tests::unknown_effects_are_not_silently_dropped ... ok
+test catalog::tests::arbitrary_selection_reports_cycle_before_planning ... ok
+test catalog::tests::damaged_signature_still_allows_previous_snapshot ... ok
+test catalog::tests::editor_search_keeps_unknown_separate_from_missing ... ok
+test apt::tests::no_index_is_not_an_absent_installation ... ok
+test catalog::tests::expired_snapshot_is_readable_but_revalidation_needs_current_dates ... ok
+test catalog::tests::pending_write_or_corruption_blocks_overwrite ... ok
+test catalog::tests::profiles_have_distinct_scopes ... ok
+test catalog::tests::rejects_untrusted_or_modified_envelopes ... ok
+test catalog::tests::expired_future_and_old_data_cannot_refresh ... ok
+test catalog::tests::signed_refresh_reopen_and_offline_fallback ... ok
+test catalog::tests::signed_invalid_data_never_replaces_last_good ... ok
+test executor::maintenance::settings::disk_full_discards_partial_copy_and_keeps_original ... ok
+test apt::tests::unsatisfied_dependency_blocks_preview ... ok
+test executor::tests::compatible_editor_is_checked_without_install_or_authorization ... ok
+test apt::tests::solver_removal_is_rejected ... ok
+test executor::tests::denied_once_blocks_dependents_and_replays_receipt ... ok
+test executor::tests::editor_open_failure_keeps_receipt_but_never_passes ... ok
+test executor::tests::independent_install_can_follow_known_failure ... ok
+test executor::tests::interrupted_journal_is_not_retried ... ok
+test executor::tests::malformed_history_fails_without_repeating_the_effect ... ok
+test executor::tests::manual_completion_requires_fresh_plan_and_verification ... ok
+test executor::tests::post_install_source_change_never_counts_as_ready ... ok
+test executor::tests::only_verified_dependencies_unlock_following_steps ... ok
+test executor::tests::restart::abrupt_child ... ok
+test apt::tests::native_policy_solver_and_read_only_repetition ... ok
+test adjustments::tests::real_generator_path_for_both_desktops ... ok
+test apt::tests::joint_solver_checks_conflicts_and_avoids_recommendations ... ok
+test executor::tests::reservation_confirmation_and_request_identity ... ok
+
+running 1 test
+test apt::tests::isolated_maintenance_simulates_only_exact_reviewed_package ... ok
+test executor::tests::restart::missing_receipt_blocks_same_and_other_executions ... ok
+test executor::tests::restart::corrupted_record_and_missing_database_fail_closed ... ok
+test executor::tests::restart::backup_restore_is_separate_checked_private_and_never_overwrites ... ok
+test executor::tests::dbus_binary_receipt_roundtrip ... ok
+test executor::tests::stale_receipt_stops_other_actions_and_blocks_new_writes ... ok
+test executor::tests::restart::python_v2_upgrades_in_rust_and_python_validates_both_snapshots ... ok
+test executor::tests::upkeep::control_room_still_uses_old_node ... ok
+test executor::tests::real_dpkg_in_private_root_then_real_git_commit ... ok
+test apt::tests::changed_dependency_and_origin_invalidate_previous_preview ... ok
+test executor::tests::upkeep::cancelling_after_first_reinstall_stops_before_second ... ok
+test executor::tests::restart::cleanup_requires_current_approval_and_keeps_receipts_and_backup ... ok
+test executor::tests::upkeep::reject_foreign_files_and_nonselected_resets ... ok
+test executor::tests::upkeep::refusing_cleanup_preserves_preferences ... ok
+test executor::tests::upkeep::system_python_implicit_dependency_and_unknown_owner_cannot_be_reinstalled ... ok
+test executor::tests::upkeep::mixed_update_keeps_current_and_external ... ok
+test executor::tests::stop_before_unapproved_effect ... ok
+test integrations::tests::deferred_then_verified_does_not_release_other_dependencies ... ok
+test integrations::tests::essential_and_invalid_selections_never_request_accounts ... ok
+test executor::tests::version_mismatch_pauses ... ok
+test integrations::tests::consent_bound_to_plan_and_account_holder ... ok
+
+running 1 test
+test executor::tests::upkeep::two_reinstalls_one_reset_and_verified_restore ... ok
+test executor::tests::upkeep::missing_corrupt_changed_or_redirected_data_blocks_before_package_call ... ok
+test executor::tests::upkeep::consumer_or_effect_drift_stops_changes ... ok
+test integrations::tests::lost_reply_restart_and_repeat_approval_use_only_lookup ... ok
+test integrations::tests::stale_incomplete_duplicate_or_conflicting_room_never_passes ... ok
+test integrations::tests::unverified_prerequisites_block_submission ... ok
+test executor::tests::restart::process_exit_after_receipt_and_after_outcome_never_resends_git ... ok
+test executor::tests::restart::real_dpkg_resume_at_last_step_preserves_package_log ... ok
+test executor::tests::upkeep::isolated_dpkg_upgrade_reinstall_recovery_preserves_protected_files ... ok
+
+test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.75s
+
+     Running unittests src/main.rs (target/release/build/ai-devstation/555c068f3ca1fd94/out/ai_devstation-555c068f3ca1fd94)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/release/build/ai-devstation/7bf6f90b97db282c/out/cli-7bf6f90b97db282c)
+
+running 8 tests
+test machine_readable_preview_and_text_agree ... ok
+test adjustments_outside_target_are_diagnostic_only ... ok
+test help_version_catalog ... ok
+test cli_refuses_mixed_selections_and_execution ... ok
+test maintenance_cli_only_previews_preservation ... ok
+test isolated_git_check_and_unknown_verifiers ... ok
+test history_private_archive_roundtrip_and_invalid_parameters ... ok
+test essential_smoke_no_login_and_no_secret_output ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/inventory.rs (target/release/build/ai-devstation/8152dc201e241c5f/out/inventory-8152dc201e241c5f)
+
+running 13 tests
+test comparable_candidates_only ... ok
+test ambiguous_units_are_not_resolved ... ok
+test aliases_do_not_duplicate_installations ... ok
+test absence_is_scoped ... ok
+test no_interpretation_of_package_versions_as_upstream_releases ... ok
+test os_release_is_data ... ok
+test package_version_requires_matching_file ... ok
+test unresolved_path_and_partial_nvm ... ok
+test path_capacity_is_reported_instead_of_claiming_absence ... ok
+test target_matrix ... ok
+test old_node_still_declared_after_gateway_migration ... ok
+test real_files_are_never_executed ... ok
+test real_inventory_does_not_change_fixture_or_leak_arguments ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/planner.rs (target/release/build/ai-devstation/c20f2c4a27eae187/out/planner-c20f2c4a27eae187)
+
+running 11 tests
+test adaptive_orders_and_marks_unimplemented_providers ... ok
+test drift_in_source_version_metadata_and_mode ... ok
+test editor_has_no_unrelated_effects ... ok
+test extra_effect_is_visible_and_blocks ... ok
+test typed_roundtrip_rejects_extra_actions_and_detects_tampering ... ok
+test unknown_platform_and_missing_repository_are_not_installations ... ok
+test keep_and_upgrade_are_distinct ... ok
+test inventory_mismatch_has_no_raw_paths ... ok
+test conflicts_removal_and_inconsistent_response_fail_closed ... ok
+test dependencies_are_unique_and_recomputed ... ok
+test invalid_selection_never_calls_solver ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/inventory.rs (target/release/build/ai-devstation/bb1884399e87f552/out/inventory-bb1884399e87f552)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+ai-devstation 0.1.0
+{"version":1,"profile":"essential","base_local":true,"checks":[{"item":"git","state":"passed","guidance":"Verificação concluída."},{"item":"venv","state":"passed","guidance":"Verificação concluída."}]}
+v24.24.0
+OK · Control Room EventStore and projectEvent match Rust fixture
+OK · local HTTP 200/503, privacy, no implicit GitHub or AI approval
+OK · 5 CLI previews and 5 modified digests checked independently
+OK: 10 valid, 19 invalid, 6 SQLite states
+3.53.1
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.491s
+
+OK
+3.46.1
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.732s
+
+OK
