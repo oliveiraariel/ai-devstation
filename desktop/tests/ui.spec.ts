@@ -621,3 +621,79 @@ test("all catalog entries resolve only their own declared dependencies", async (
   );
   expect(failures).toEqual([]);
 });
+
+async function previewRun(page: Page, name: string) {
+  await open(page);
+  await page.locator("aside").getByText("Ferramentas").click();
+  await page.getByLabel(name, { exact: true }).check();
+  await page.locator(".catalog-bar button").click();
+  await page.locator("footer .primary").click();
+  await page.locator("footer .primary").click();
+  return page.locator(".road");
+}
+test("roadmap isolates editor, switches modes, pauses and resets", async ({
+  page,
+}) => {
+  const road = await previewRun(page, "VS Code");
+  await expect(road.locator("li span")).toHaveText([
+    "Preparação do sistema",
+    "VS Code",
+    "Verificação final",
+  ]);
+  await road.getByText("Automático").click();
+  await road.getByText("Iniciar simulação").click();
+  await expect(road.locator("progress:not([value])")).toBeVisible();
+  await road.getByText("Pausar").click();
+  await page.waitForTimeout(1800);
+  await expect(road.locator("progress")).toHaveAttribute("value", "0");
+  await road.getByText("Manual").click();
+  await road.locator(".primary").click();
+  await expect(road.locator("h3")).toHaveText("VS Code");
+  await road.getByText("Automático").click();
+  await road.getByText("Retomar").click();
+  await expect(road.locator("h3")).toContainText("Simulação concluída", {
+    timeout: 8000,
+  });
+  await road.getByText("Simular novamente").click();
+  await expect(road.locator("progress")).toHaveAttribute("value", "0");
+  await page.keyboard.press("Escape");
+  await page.locator("footer .primary").click();
+  await expect(road.getByText("Simular etapa")).toBeVisible();
+});
+test("roadmap orders prerequisites and requests project destination once", async ({
+  page,
+}) => {
+  const road = await previewRun(page, "Laravel");
+  await expect(road.locator("li span")).toHaveText([
+    "Preparação do sistema",
+    "PHP",
+    "Composer",
+    "Destino do projeto",
+    "Laravel",
+    "Verificação final",
+  ]);
+  for (let i = 0; i < 3; i++) await road.locator(".primary").click();
+  await road.getByText("Simular escolha da pasta").click();
+  await expect(road.locator("h3")).toHaveText("Laravel");
+  for (const width of [320, 390, 768, 1440, 2560, 3840]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page
+        .locator("dialog")
+        .evaluate((d) => d.scrollWidth <= d.clientWidth),
+    ).toBeTruthy();
+  }
+});
+test("automatic preview waits for login without collecting secrets", async ({
+  page,
+}) => {
+  const road = await previewRun(page, "GitHub CLI");
+  await road.getByText("Automático").click();
+  await road.getByText("Iniciar simulação").click();
+  const login = road.getByText("Simular login");
+  await expect(login).toBeVisible({ timeout: 12000 });
+  await page.waitForTimeout(1800);
+  await expect(road.locator("input")).toHaveCount(0);
+  await login.click();
+  await expect(road.locator("h3")).toContainText("Simulação concluída");
+});

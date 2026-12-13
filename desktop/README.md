@@ -54,3 +54,9 @@ Para usar um Chromium compatível já instalado, defina CHROMIUM_PATH com o cami
 Abra **Ferramentas** para começar com a seleção avulsa vazia. Marque VS Code e revise. Apenas o editor deve aparecer. Volte e alterne para **Ajustar perfil** para trabalhar com a seleção de Preparação. A alternância mantém as listas separadas durante a sessão. Salvar um perfil é uma ação explícita.
 
 Filtre por categoria ou inventário e pesquise pelo nome. Os cartões mostram requisitos e quem os incluiu. O HTML usa dados de demonstração. A janela nativa lê sete ferramentas. As 137 opções servem para planejar, sem autorização administrativa na interface.
+
+## Roteiro interativo · 11.4
+
+Escolha um perfil ou uma ferramenta avulsa, revise a seleção e conclua a revisão. **Iniciar instalação e configuração de ambiente** abre a simulação. Em Manual, avance uma etapa por vez. Em Automático, inicie e use Pausar e Retomar. Mudar de modo mantém a etapa e aguarda novo comando.
+
+Experimente Laravel para conferir a ordem PHP → Composer → escolha simulada da pasta → Laravel. Com GitHub CLI ou OpenClaw, o roteiro pede uma confirmação de login simulada. Nenhuma senha é solicitada. Fechar descarta o progresso simulado e preserva o plano.

@@ -1,3 +1,4 @@
+import { Roadmap } from "./roadmap";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -1077,40 +1078,7 @@ function App() {
           close={() => setModal(null)}
         >
           {modal === "install" ? (
-            <>
-              <p role="status">{t.notice}</p>
-              <ol>
-                <li>
-                  {tr(
-                    "Verificar requisitos do Linux",
-                    "Check Linux requirements",
-                  )}
-                </li>
-                <li>
-                  {tr("Preparar e configurar o ambiente", "Set up environment")}{" "}
-                  ·{" "}
-                  {tools
-                    .filter((x) => !x.project)
-                    .map((x) => x.name)
-                    .join(", ") || "—"}
-                </li>
-                {tools.some((x) => x.project) && (
-                  <li>
-                    {tr("Configurar no projeto", "Set up in project")} ·{" "}
-                    {tools
-                      .filter((x) => x.project)
-                      .map((x) => x.name)
-                      .join(", ")}
-                  </li>
-                )}
-                <li>
-                  {tr("Validar cada componente", "Verify each component")}
-                </li>
-              </ol>
-              <button className="primary" onClick={() => go(0)}>
-                {tr("Voltar aos perfis", "Return to profiles")}
-              </button>
-            </>
+            <Roadmap tools={tools} icons={icons} tr={tr} back={() => go(0)} />
           ) : modal === "save" || temporary ? (
             <div className="editor">
               {temporary ? (
