@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 12 de 15 · Lote 11.5 entregue para revisão**
+**13/12/2026 · Etapa 12 de 15 · Lote 11.6 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [11.4 · Roteiro interativo](https://github.com/oliveiraariel/ai-devstation/commit/f8314dec4ce081b57048b65ae889d3d2e595ac38) |
+| Última referência aceita | [11.5 · Diagnóstico e recuperação](https://github.com/oliveiraariel/ai-devstation/commit/8f5b359b0adc3c36f8ed6dbd23b24c796a4e6cba) |
 | Fases aprovadas | 11 de 15 |
-| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Quatro lotes aprovados, quinto em revisão |
-| Última entrega | 11.5 · [Diagnóstico e recuperação em simulação](docs/engineering/11.md) · [Testes](docs/engineering/11-5-evidencias.txt) |
-| Próximo lote | 11.6 · Localização e integração final. Aguardando autorização |
+| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Cinco lotes aprovados, sexto em revisão |
+| Última entrega | 11.6 · [Localização e integração do roteiro](docs/engineering/11.md) · [Testes](docs/engineering/11-6-evidencias.txt) |
+| Próxima etapa | 13 de 15 · ID 12 · Homologação. Aguardando autorização |
 | Software | Leitura local na janela Linux. Amostra identificada no HTML. Sem instalação administrativa pela janela |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar 11.5 e aguardar autorização para 11.6. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
+Revisar 11.6 e solicitar aceite da etapa de interface antes da homologação. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
 
 ## Histórico · DOC-20
 
@@ -69,6 +69,8 @@ Revisar 11.5 e aguardar autorização para 11.6. A ponte de produção, a autori
 | 2026-12-13 | 12 · 11.4 | [Roteiro](desktop/src/roadmap.tsx) · branch `feat/11-4-roteiro` | Simulação manual e automática. Aguardar revisão antes de 11.5. |
 | 2026-12-13 | 12 · 11.4 · aceite | [PR 24](https://github.com/oliveiraariel/ai-devstation/pull/24) integrada em f8314de | Pedido de prosseguir interpretado como aceite da simulação e autorização de 11.5. |
 | 2026-12-13 | 12 · 11.5 | [Diagnóstico](desktop/src/recovery.tsx) · branch `feat/11-5-diagnostico` | Falhas, recuperação e histórico em memória. Revisão antes de 11.6. |
+| 2026-12-13 | 12 · 11.5 · aceite | [PR 25](https://github.com/oliveiraariel/ai-devstation/pull/25) integrada em 8f5b359 | Pedido de prosseguir interpretado como aceite da prévia e autorização de 11.6. |
+| 2026-12-13 | 12 · 11.6 | [Roteiro bilíngue](src/cli/roadmap.rs) · branch `feat/11-6-integracao` | Perfis compartilhados, consulta pelo terminal e revisão dos fluxos gráficos. Aguardar aceite. Homologação não iniciada. |
 
 ## Manutenção deste registro
 

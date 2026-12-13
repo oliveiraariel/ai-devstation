@@ -1,0 +1,57 @@
+AI DevStation · 11.6 · Debian 13 · 13/12/2026
+cargo test --offline --locked --all-targets
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.51s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Chromium 158 · npm test · Playwright e CLI de planejamento
+  ✓   1 tests/ui.spec.ts:46:3 › layout 1024x600 @1 (3.8s)
+  ✓   2 tests/ui.spec.ts:46:3 › layout 1920x1080 @1 (3.6s)
+  ✓   3 tests/ui.spec.ts:46:3 › layout 960x540 @2 (2.6s)
+  ✓   4 tests/ui.spec.ts:46:3 › layout 320x520 @1 (3.0s)
+  ✓   5 tests/ui.spec.ts:74:1 › keyboard, dialogs, language and persistence (1.6s)
+  ✓   6 tests/ui.spec.ts:115:1 › mobile menu, empty state, review and change (1.2s)
+  ✓   7 tests/ui.spec.ts:133:1 › accessibility checks on both themes (4.1s)
+  ✓   8 tests/ui.spec.ts:160:1 › preferences remain usable without browser storage (646ms)
+  ✓   9 tests/ui.spec.ts:173:1 › offline HTML opens from disk without network (509ms)
+  ✓  10 tests/ui.spec.ts:189:1 › manual selection, custom profiles and dependencies (3.1s)
+  ✓  11 tests/ui.spec.ts:218:1 › six persisted designs across common widths (15.8s)
+  ✓  12 tests/ui.spec.ts:239:1 › create and edit in isolation, cancel, save and reopen built-in profile (2.9s)
+  ✓  13 tests/ui.spec.ts:274:1 › factory reset restores names and tools only after saving (2.7s)
+  ✓  14 tests/ui.spec.ts:301:1 › review adjusts only the current selection (2.5s)
+  ✓  15 tests/ui.spec.ts:334:1 › overview distinguishes offline and failed refresh from absence (765ms)
+  ✓  16 tests/ui.spec.ts:390:1 › sample is explicit and changes scope without losing selection (1.3s)
+  ✓  17 tests/ui.spec.ts:411:1 › overview never falls back to sample when native read fails (1.0s)
+  ✓  18 tests/ui.spec.ts:430:1 › overview accessibility, both themes (2.3s)
+  ✓  19 tests/ui.spec.ts:450:1 › five filters, clear and recorded sample (2.0s)
+  ✓  20 tests/ui.spec.ts:472:1 › remote references respect APT and NVM channel and show multiple installations (750ms)
+  ✓  21 tests/ui.spec.ts:533:1 › standalone editor does not inherit the AI profile (2.5s)
+  ✓  22 tests/ui.spec.ts:552:1 › shared dependencies, category filters and review (1.9s)
+  ✓  23 tests/ui.spec.ts:582:1 › all catalog entries resolve only their own declared dependencies (5.2s)
+  ✓  24 tests/ui.spec.ts:635:1 › roadmap isolates editor, switches modes, pauses and resets (6.7s)
+  ✓  25 tests/ui.spec.ts:664:1 › roadmap orders prerequisites and requests project destination once (1.7s)
+  ✓  26 tests/ui.spec.ts:688:1 › automatic preview waits for login without collecting secrets (9.9s)
+  ✓  27 tests/ui.spec.ts:702:1 › network interruption stops auto and retry preserves position (3.5s)
+  ✓  28 tests/ui.spec.ts:726:1 › uncertain operation remains blocked after viewing history (1.5s)
+  ✓  29 tests/ui.spec.ts:743:1 › history restore requires confirmation and keeps current events separate (2.7s)
+  ✓  30 tests/ui.spec.ts:799:3 › desktop and CLI agree on all four planning presets · pt-BR (2.5s)
+  ✓  31 tests/ui.spec.ts:835:5 › bilingual planning and recovery pt-BR 1024 @1 (2.9s)
+  ✓  32 tests/ui.spec.ts:835:5 › bilingual planning and recovery pt-BR 1920 @1 (2.7s)
+  ✓  33 tests/ui.spec.ts:835:5 › bilingual planning and recovery pt-BR 960 @2 (2.7s)
+  ✓  34 tests/ui.spec.ts:799:3 › desktop and CLI agree on all four planning presets · en (1.9s)
+  ✓  35 tests/ui.spec.ts:835:5 › bilingual planning and recovery en 1024 @1 (3.3s)
+  ✓  36 tests/ui.spec.ts:835:5 › bilingual planning and recovery en 1920 @1 (3.3s)
+  ✓  37 tests/ui.spec.ts:835:5 › bilingual planning and recovery en 960 @2 (3.1s)
+  37 passed (1.9m)
+Consulta individual das 137 opções em cada idioma. Ordem e destino conferidos.
+pt-BR 137 OK
+en 137 OK
+TypeScript, Prettier, cargo fmt e Clippy com -D warnings aprovados. Janela Tauri em Xvfb, consulta expandida no plano em português e inglês, temas claro e escuro.
+     0x200003 "AI DevStation": ("ai-devstation-desktop" "Ai-devstation-desktop")  1280x800+0+0  +0+0
+Warning: getifaddrs returns Operation not permitted
+Sem instalação administrativa. Homologação em Mint e Ubuntu pendente.
+abc4cddcac559a1697a50a94183787936c940c8ea3db1c4f770885a8f371e385  desktop/AI-DevStation.html

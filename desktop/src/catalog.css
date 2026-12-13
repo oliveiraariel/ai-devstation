@@ -83,3 +83,26 @@
     position: static;
   }
 }
+.terminal-plan {
+  margin-top: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+.terminal-plan summary {
+  cursor: pointer;
+  color: var(--mint);
+  font-weight: 600;
+}
+.terminal-plan textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  min-width: 0;
+  padding: 10px;
+  background: var(--side);
+  color: var(--text);
+  border: 1px solid var(--line);
+  font: 0.9rem/1.5 monospace;
+  overflow-wrap: anywhere;
+}

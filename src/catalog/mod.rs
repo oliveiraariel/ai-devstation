@@ -2,7 +2,7 @@
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 mod planning;
-pub use planning::Choice;
+pub use planning::{Choice, Preset};
 mod update;
 pub use update::{Cache, Snapshot};
 #[cfg(test)]

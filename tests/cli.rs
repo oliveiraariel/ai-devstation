@@ -205,3 +205,49 @@ fn essential_smoke_no_login_and_no_secret_output() {
         assert!(!String::from_utf8_lossy(&output.stderr).contains("canary"));
     }
 }
+
+#[test]
+fn roadmap_is_bilingual_and_does_not_extend_execution_policy() {
+    for lang in ["pt-BR", "en"] {
+        for id in ["essential", "adaptive", "back", "front"] {
+            let out = run(&["roadmap", "--profile", id, "--lang", lang, "--json"]);
+            assert!(out.status.success());
+            let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+            assert_eq!(v["simulation"], true);
+            assert_eq!(
+                v["steps"][0]["name"],
+                if lang == "en" {
+                    "System preparation"
+                } else {
+                    "Preparação do sistema"
+                }
+            );
+        }
+    }
+    let text = run(&[
+        "roadmap", "--item", "Laravel", "--item", "Symfony", "--lang", "en",
+    ]);
+    let s = String::from_utf8(text.stdout).unwrap();
+    assert_eq!(s.matches("Composer").count(), 1);
+    assert_eq!(s.matches("Project destination").count(), 1);
+    assert!(s.find("PHP").unwrap() < s.find("Laravel").unwrap());
+    assert!(!run(&["preview", "--item", "Laravel"]).status.success());
+}
+#[test]
+fn roadmap_rejects_unknown_or_duplicate_arguments_without_echo() {
+    for pair in [
+        ["--item", "private-test"],
+        ["--lang", "fr"],
+        ["--profile", "back"],
+        ["--item", "git"],
+        ["--confirm", "private-test"],
+    ] {
+        let o = run(&[
+            "roadmap", "--lang", "en", "--item", "git", pair[0], pair[1], "--json",
+        ]);
+        assert!(!o.status.success());
+        let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+        assert_eq!(v["error"], "INVALID");
+        assert!(!v.to_string().contains("private-test"));
+    }
+}

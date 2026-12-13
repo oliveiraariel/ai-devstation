@@ -70,3 +70,11 @@ Selecione VS Code e inicie a simulação. Em Manual, avance uma vez até o cart�
 - **Resultado incerto** bloqueia o avanço. Feche o roteiro para voltar ao plano.
 
 Em **Histórico**, crie uma cópia, teste a rejeição de uma cópia corrompida e restaure a cópia válida com confirmação. Expanda o histórico restaurado para comparar as listas. A simulação usa apenas memória. Fechar o roteiro descarta as cópias. Os últimos 300 eventos ficam disponíveis até recarregar ou fechar a aplicação.
+
+## Conferir a seleção no terminal · 11.6
+
+Abra Plano de instalação e expanda **Consultar roteiro no terminal**. Clique no campo para selecionar o comando e copie. Se o binário desta revisão estiver no PATH, use o comando como exibido. Para executar a partir do código, na raiz do repositório substitua o primeiro termo `ai-devstation` por `cargo run --locked --`.
+
+O comando reproduz os itens diretos, inclusive alterações temporárias, sem copiar nomes pessoais ou descrições dos perfis. O terminal recalcula os requisitos. Para consultar perfis originais, use `roadmap --profile` com `essential`, `adaptive`, `back` ou `front`. Para ferramentas avulsas, repita `--item`. Combine com `--lang en`, `--lang pt-BR` ou `--json`.
+
+A consulta roadmap é local. Os quatro perfis e as 137 opções de planejamento são independentes das permissões mais restritas de preview e maintenance. O HTML não executa comandos.

@@ -8,7 +8,7 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 
 ## Experimentar a interface
 
-A [prévia gráfica](desktop/README.md) permite navegar pelos perfis Essencial, OpenClaw e OpenClaw com Adaptive. A seleção mostra as ferramentas resolvidas pelo catálogo Rust. Revise as dependências em português ou inglês, no tema escuro ou claro. A prévia não instala software.
+A [prévia gráfica](desktop/README.md) permite navegar pelos perfis Essencial, OpenClaw + Multiagentes, Back-end e Front-end. A seleção mostra as ferramentas resolvidas pelo catálogo Rust. Revise as dependências em português ou inglês, no tema escuro ou claro. A prévia não instala software.
 
 Com Rust, Cargo, Node.js 24 e npm, execute na raiz do projeto.
 
@@ -34,6 +34,10 @@ O primeiro comando testa Git e Python em diretórios temporários. Os demais tam
 ## Consultar o histórico
 
 Use `cargo run --locked -- history list` para consultar execuções do núcleo. O histórico começa vazio e não mede a prontidão atual. Prévia e ajuste de ambiente não geram uma instalação. Use `history backup` e guarde a referência impressa. O comando `history restore REFERÊNCIA` recupera uma cópia separada, preservando o diário ativo. Veja os [limites da retomada](docs/engineering/10.md#108--histórico-backup-e-retomada--13122026).
+
+## Conferir o roteiro da interface
+
+Na raiz do projeto, use `cargo run --locked -- roadmap --profile front --lang pt-BR` ou `cargo run --locked -- roadmap --item 'Spring Boot' --lang en`. A consulta percorre as opções de planejamento sem instalar pacotes. O [guia da interface](desktop/README.md) explica como reproduzir uma escolha personalizada. Os comandos de execução e manutenção continuam limitados ao catálogo de política.
 
 ## Testar a prévia no terminal
 
@@ -107,7 +111,7 @@ O teste executa /usr/bin/git, cria um repositório temporário, grava um commit 
 | Revisar os ajustes do ambiente do usuário | [10.7 · Núcleo](src/adjustments/mod.rs) · [Testes](src/adjustments/tests.rs) · [Resultados](docs/engineering/10-7-evidencias.txt) |
 | Verificar recuperação após queda | [10.8 · Retomada](src/executor/recovery.rs) · [Testes](src/executor/tests/restart.rs) · [Resultados](docs/engineering/10-8-evidencias.txt) |
 | Verificar contas e tarefas opcionais | [10.9 · Diagnóstico](src/integrations/mod.rs) · [Demonstração](src/executor/demo.rs) · [Resultados](docs/engineering/10-9-evidencias.txt) |
-| Experimentar a interface e revisar acessibilidade | [11.5 · Diagnóstico e recuperação](docs/engineering/11.md) · [Testes](desktop/tests/ui.spec.ts) · [Resultados](docs/engineering/11-5-evidencias.txt) |
+| Experimentar a interface e revisar acessibilidade | [11.6 · Interface e terminal](docs/engineering/11.md) · [Testes](desktop/tests/ui.spec.ts) · [Resultados](docs/engineering/11-6-evidencias.txt) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |

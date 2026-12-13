@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -782,3 +783,144 @@ test("history restore requires confirmation and keeps current events separate", 
     await expect(log.locator(":scope > ul li")).toHaveCount(1);
   }
 });
+
+function cliRoadmap(args: string[]) {
+  const cli = resolve(
+    process.env.CARGO_TARGET_DIR || "../target",
+    "debug",
+    "ai-devstation",
+  );
+  return JSON.parse(
+    execFileSync(cli, ["roadmap", ...args, "--json"], { encoding: "utf8" }),
+  );
+}
+
+for (const locale of ["pt-BR", "en"]) {
+  test(
+    "desktop and CLI agree on all four planning presets · " + locale,
+    async ({ page }) => {
+      await open(page);
+      if (locale === "en") await page.locator(".language").click();
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      for (const [i, id] of [
+        "essential",
+        "adaptive",
+        "back",
+        "front",
+      ].entries()) {
+        await page.locator(".profile strong").nth(i).click();
+        await page.locator("footer .primary").click();
+        await page.locator(".terminal-plan summary").click();
+        const cli = cliRoadmap(["--lang", locale, "--profile", id]);
+        expect(cli.simulation).toBe(true);
+        await expect(page.locator(".terminal-plan textarea")).toHaveValue(
+          "ai-devstation roadmap --lang " +
+            locale +
+            cli.selection.map((x: string) => " --item '" + x + "'").join(""),
+        );
+        await page.locator("footer .primary").click();
+        await page.locator("footer .primary").click();
+        await expect(page.locator(".road ol li span")).toHaveText(
+          cli.steps.map((s: { name: string }) => s.name),
+        );
+        await page.locator(".road > button.link").click();
+      }
+    },
+  );
+  for (const [width, height, scale] of [
+    [1024, 600, 1],
+    [1920, 1080, 1],
+    [960, 540, 2],
+  ]) {
+    test(
+      "bilingual planning and recovery " + locale + " " + width + " @" + scale,
+      async ({ browser }) => {
+        const page = await browser.newPage({
+          viewport: { width, height },
+          deviceScaleFactor: scale,
+        });
+        try {
+          await open(page);
+          const en = locale === "en";
+          if (en) await page.locator(".language").click();
+          for (const light of [false, true]) {
+            if (light)
+              await page
+                .getByRole("button", {
+                  name: en ? "Light" : "Claro",
+                  exact: true,
+                })
+                .click();
+            await page
+              .locator("aside nav button")
+              .filter({ hasText: en ? "Tools" : "Ferramentas" })
+              .click();
+            const target = page.getByLabel("Spring Boot", { exact: true });
+            if (!(await target.isChecked())) await target.check();
+            await page.locator(".catalog-bar button").click();
+            await page.locator(".terminal-plan summary").click();
+            await expect(page.locator("textarea")).toHaveValue(
+              "ai-devstation roadmap --lang " +
+                locale +
+                " --item 'Spring Boot'",
+            );
+            expect(
+              await page.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth,
+              ),
+            ).toBeTruthy();
+            await page.locator("footer .primary").click();
+            await page.locator("footer .primary").click();
+            const road = page.locator(".road");
+            await expect(road.locator("ol li span")).toHaveText(
+              cliRoadmap(["--item", "Spring Boot", "--lang", locale]).steps.map(
+                (s: { name: string }) => s.name,
+              ),
+            );
+            await road.locator(".primary").click();
+            await road
+              .getByText(en ? "Simulate failure" : "Simular falha")
+              .click();
+            await road
+              .getByText(
+                en
+                  ? "Interrupted after confirmation"
+                  : "Interrupção após confirmação",
+                { exact: true },
+              )
+              .click();
+            await road
+              .getByRole("button", {
+                name: en ? "Verify again" : "Verificar novamente",
+              })
+              .click();
+            await road
+              .getByRole("button", {
+                name: en
+                  ? "Simulate folder selection"
+                  : "Simular escolha da pasta",
+              })
+              .click();
+            await expect(road.locator("h3")).toHaveText("Spring Boot");
+            await road
+              .getByRole("button", { name: en ? "History" : "Histórico" })
+              .click();
+            await expect(road.locator(".log-panel")).toContainText(
+              en
+                ? "Verified without reinstalling"
+                : "Verificação aprovada sem reinstalar",
+            );
+            expect(
+              await page
+                .locator("dialog")
+                .evaluate((d) => d.scrollWidth <= d.clientWidth),
+            ).toBeTruthy();
+            await road.locator(":scope > button.link").click();
+          }
+        } finally {
+          await page.close();
+        }
+      },
+    );
+  }
+}
