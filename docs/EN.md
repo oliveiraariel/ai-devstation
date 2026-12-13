@@ -34,6 +34,10 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 [Stage 6](engineering/05.md) distinguishes local installations, service bindings, plan revisions, execution attempts and verification evidence. Readiness counts distinct mandatory checks with valid evidence against all mandatory checks in the confirmed plan. An empty set has no assessment. Reconcile interrupted work before retrying. The proposed recovery path after completed cancellation requires a new preview. Storage design is deferred.
 
+## Conceptual data model
+
+[Stage 7](engineering/06.md) presents six views of the same conceptual model. The draft distinguishes a fresh installation after removal from an in-place update and separates disposable reports from evidence required for recovery. Each relationship has minimum and maximum participation in both directions. Logical schema design awaits review and authorization.
+
 ## Delivery control
 
 The [stage 2 governance plan](engineering/P.md) maps 20 artifacts to owners, evidence and review stages. The owner approves changes to scope, cost and risk. Stage approval and permission to start the next stage are separate. Consult [the decision history](../STATUS.md) for the accepted revision. Stage 3 uses Adaptive ID 02.
