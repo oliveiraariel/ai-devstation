@@ -80,6 +80,8 @@ struct Fixture {
     fault: &'static str,
     guided: bool,
     package: Option<Deb>,
+    outdated: HashSet<String>,
+    resets: Vec<String>,
 }
 impl Fixture {
     fn new(roots: &[&str], fault: &'static str) -> Self {
@@ -109,10 +111,15 @@ impl Solver for Fixture {
                 o.origin.priority = 99
             }
             let installed = match &self.package {
-                Some(d) => d.installed().is_some(),
-                None => self.installed.contains(*name),
+                Some(d) => d.installed(),
+                None if self.outdated.contains(*name) => Some("1".into()),
+                None => self.installed.contains(*name).then(|| o.candidate.clone()),
             };
-            if installed {
+            if installed.as_ref().is_some_and(|v| v != &o.candidate) {
+                o.installed = installed;
+                o.freshness = Freshness::Outdated;
+                changes.push(o.clone());
+            } else if installed.is_some() {
                 if self.fault == "new_origin" {
                     o.origin.priority = 100;
                 }
@@ -152,13 +159,40 @@ impl Backend for Fixture {
                 .is_none_or(|d| s.item == "git" && d.digest() == s.package.as_ref().unwrap().sha256)
     }
     fn cancelled(&self) -> bool {
-        self.fault == "cancel" && self.prompts > 0
+        (self.fault == "cancel" && self.prompts > 0)
+            || (self.fault == "after_first" && !self.actions.is_empty())
     }
     fn authorize(&mut self, r: &Request) -> bool {
         self.prompts += 1;
         let raw = serde_json::to_string(r).unwrap();
         assert_eq!(serde_json::from_str::<Request>(&raw).unwrap(), *r);
         self.fault != "deny"
+    }
+    fn maintenance_facts(&mut self, s: &Step) -> Facts {
+        use maintenance::Ownership;
+        Facts {
+            ownership: if self.fault == "external" && s.item == "gh" {
+                Ownership::External
+            } else {
+                Ownership::Managed
+            },
+            compatible_candidate: self.fault != "incompatible",
+            consumers_clear: self.fault != "busy" && !(self.fault == "linked" && self.prompts > 0),
+        }
+    }
+    fn maintenance_allowed(&mut self, req: &Request) -> bool {
+        matches!(req.operation, Operation::Upgrade | Operation::Reinstall)
+            && self.fault != "additional"
+    }
+    fn maintain(&mut self, r: &Request) -> Receipt {
+        self.outdated.remove(&r.item);
+        self.install(r)
+    }
+    fn authorize_reset(&mut self, r: &Request, c: &CopyInfo) -> bool {
+        assert_eq!(r.item, c.item);
+        assert_eq!(r.operation, Operation::Reinstall);
+        self.resets.push(c.item.clone());
+        self.fault != "refuse_reset"
     }
     fn install(&mut self, r: &Request) -> Receipt {
         self.actions.push(r.item.clone());
@@ -348,6 +382,11 @@ impl Deb {
             version: verify::git_commit().unwrap(),
             sha: String::new(),
         };
+        d.pack();
+        d
+    }
+    fn pack(&mut self) {
+        let d = self;
         let path = &d.dir.0;
         for sub in [
             "root/var/lib/dpkg/info",
@@ -358,7 +397,10 @@ impl Deb {
         ] {
             fs::create_dir_all(path.join(sub)).unwrap();
         }
-        fs::write(path.join("root/var/lib/dpkg/status"), "").unwrap();
+        let status = path.join("root/var/lib/dpkg/status");
+        if !status.exists() {
+            fs::write(status, "").unwrap();
+        }
         fs::copy("/usr/bin/git", path.join("pkg/usr/bin/git")).unwrap();
         fs::write(path.join("pkg/DEBIAN/control"),format!("Package: git\nVersion: {}\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\nDescription: disposable Git check\n",d.version)).unwrap();
         let build = Command::new("/usr/bin/dpkg-deb")
@@ -370,7 +412,6 @@ impl Deb {
             .unwrap();
         assert!(build.status.success());
         d.sha = d.digest();
-        d
     }
     fn install(&self) {
         let path = &self.dir.0;
@@ -436,38 +477,40 @@ fn dbus_binary_receipt_roundtrip() {
     use std::{io::Write, process::Stdio};
     let mut f = Fixture::new(&["git"], "");
     let p = f.current().unwrap();
-    let req = Request::new("wire", &p, &p.plan.steps[0], 1);
-    let mut proc = Command::new("/usr/bin/timeout")
-        .args([
-            "10",
-            "/usr/bin/python3",
-            "-IB",
-            "docs/engineering/contracts/bus.py",
-        ])
-        .env_clear()
-        .env("PATH", "/usr/bin:/bin")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    proc.stdin
-        .take()
-        .unwrap()
-        .write_all(&serde_json::to_vec(&req).unwrap())
-        .unwrap();
-    let result = proc.wait_with_output().unwrap();
-    assert!(result.status.success());
-    let r: Receipt = serde_json::from_slice(&result.stdout).unwrap();
-    assert_eq!(r.attempt, req.attempt);
-    assert_eq!(r.digest, req.digest);
-    assert_eq!(r.result, ResultCode::Denied);
-    assert!(r.timestamp > 0);
-    let mut raw = serde_json::to_value(req).unwrap();
-    raw["operation"] = serde_json::json!("apt.remove");
-    assert!(serde_json::from_value::<Request>(raw.clone()).is_err());
-    raw["operation"] = serde_json::json!("apt.install");
-    raw["command"] = serde_json::json!("invalid");
-    assert!(serde_json::from_value::<Request>(raw).is_err());
+    for op in [Operation::Install, Operation::Upgrade, Operation::Reinstall] {
+        let req = Request::new("wire", &p.revision, &p.plan.steps[0], 1, op);
+        let mut proc = Command::new("/usr/bin/timeout")
+            .args([
+                "10",
+                "/usr/bin/python3",
+                "-IB",
+                "docs/engineering/contracts/bus.py",
+            ])
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        proc.stdin
+            .take()
+            .unwrap()
+            .write_all(&serde_json::to_vec(&req).unwrap())
+            .unwrap();
+        let result = proc.wait_with_output().unwrap();
+        assert!(result.status.success());
+        let r: Receipt = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(r.attempt, req.attempt);
+        assert_eq!(r.digest, req.digest);
+        assert_eq!(r.result, ResultCode::Denied);
+        assert!(r.timestamp > 0);
+        let mut raw = serde_json::to_value(req).unwrap();
+        raw["operation"] = serde_json::json!("apt.remove");
+        assert!(serde_json::from_value::<Request>(raw.clone()).is_err());
+        raw["operation"] = serde_json::json!("apt.install");
+        raw["command"] = serde_json::json!("invalid");
+        assert!(serde_json::from_value::<Request>(raw).is_err());
+    }
 }
 
 #[test]
@@ -491,3 +534,5 @@ fn malformed_history_fails_without_repeating_the_effect() {
     );
     assert_eq!(f.actions, ["git"]);
 }
+
+mod upkeep;

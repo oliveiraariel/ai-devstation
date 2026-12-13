@@ -284,3 +284,27 @@ fn joint_solver_checks_conflicts_and_avoids_recommendations() {
     let batch = f.apt.solve(&["station-demo", "demo-lib"]).unwrap();
     assert_eq!(batch.changes.len(), 2);
 }
+
+#[test]
+fn isolated_maintenance_simulates_only_exact_reviewed_package() {
+    let f = Sandbox::new("");
+    let o = f.apt.offer("station-demo").unwrap();
+    f.apt.maintenance_preview(&o, false).unwrap();
+    let status = f.dir.join("status");
+    fs::write(
+        &status,
+        fs::read_to_string(&status)
+            .unwrap()
+            .replace("1.0-1", RELEASE),
+    )
+    .unwrap();
+    let before = snapshot(&f.dir);
+    let same = f.apt.offer("station-demo").unwrap();
+    assert_eq!(f.apt.maintenance_preview(&o, false), Err(Error::Changed));
+    assert_eq!(f.apt.maintenance_preview(&same, false), Err(Error::Changed));
+    f.apt.maintenance_preview(&same, true).unwrap();
+    assert_eq!(before, snapshot(&f.dir));
+    let f = Sandbox::new("Depends: demo-lib\n");
+    let o = f.apt.offer("station-demo").unwrap();
+    assert_eq!(f.apt.maintenance_preview(&o, false), Err(Error::Changed));
+}

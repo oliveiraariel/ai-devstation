@@ -9,7 +9,8 @@ from gi.repository import Gio, GLib
 request = json.load(sys.stdin)
 xml = Path(__file__).with_name("Package1.xml").read_text()
 interface = Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0]
-method = interface.methods[0]
+name = {"apt.install": "Install", "apt.upgrade": "Upgrade", "apt.reinstall": "Reinstall"}[request["operation"]]
+method = interface.lookup_method(name)
 fields = [arg.name for arg in method.in_args]
 assert fields == list(request)
 assert [a.name for a in method.out_args] == [
@@ -32,11 +33,11 @@ call.set_serial(1)
 call.set_body(GLib.Variant(signature(method.in_args), tuple(request[k] for k in fields)))
 received = transport(call)
 assert received.get_interface() == "org.aidevstation.Package1"
-assert received.get_member() == "Install"
+assert received.get_member() == name
 assert received.get_signature() == "sssssss"
 incoming = dict(zip(fields, received.get_body().unpack()))
 assert incoming == request
-assert incoming["operation"] == "apt.install"
+assert incoming["operation"] == "apt." + name.lower()
 
 reply = received.new_method_reply()
 reply.set_serial(2)

@@ -64,3 +64,22 @@ fn isolated_git_check_and_unknown_verifiers() {
     assert_eq!(result["passed"], true);
     assert_eq!(run(&["verify", "--item", "code"]).status.code(), Some(2));
 }
+
+#[test]
+fn maintenance_cli_only_previews_preservation() {
+    for kind in ["update", "clean"] {
+        let out = run(&["maintenance", kind, "--item", "git", "--json"]);
+        assert!(out.status.success());
+        let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(v["maintenance"]["kind"], kind);
+        assert_eq!(v["maintenance"]["lines"][0]["action"], "blocked");
+        assert!(v["maintenance"]["lines"][0]["reset"].is_null());
+        assert_ne!(v["maintenance"]["revision"], v["preview"]["revision"]);
+    }
+    assert_eq!(
+        run(&["maintenance", "clean", "--item", "git", "--purge"])
+            .status
+            .code(),
+        Some(2)
+    );
+}

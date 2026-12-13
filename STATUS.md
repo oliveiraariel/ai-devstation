@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 11 de 15 · Lote 10.5 entregue para revisão**
+**13/12/2026 · Etapa 11 de 15 · Lote 10.6 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [10.4 · Planejador e interface de terminal](https://github.com/oliveiraariel/ai-devstation/commit/fccd4724bcd3a7e009b569cd9e62a1585241954f) |
+| Última referência aceita | [10.5 · Executor e verificação](https://github.com/oliveiraariel/ai-devstation/commit/01ce94cd43563ce2edb001495d2b76ed73b1c9db) |
 | Fases aprovadas | 10 de 15 |
-| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Cinco dos nove lotes entregues |
-| Última entrega | 10.5 · Executor e verificação · [Evidências](docs/engineering/10-5-evidencias.txt) |
-| Próximo lote | 10.6 · Atualização, reinstalação e limpeza, ainda sem autorização |
-| Software | CLI com verificação do Git e núcleo de execução testado em raiz temporária. Sem instalação administrativa na estação ou GUI |
+| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Seis dos nove lotes entregues |
+| Última entrega | 10.6 · Atualização, reinstalação e limpeza · [Evidências](docs/engineering/10-6-evidencias.txt) |
+| Próximo lote | 10.7 · Ajustes Linux, ainda sem autorização |
+| Software | CLI com prévia de manutenção. Atualização e reinstalação testadas em raiz temporária. Sem instalação administrativa na estação ou GUI |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar os testes do executor, os limites do isolamento e as pendências do serviço de sistema. Registrar aceite ou ajustes. Iniciar apenas 10.6 após autorização. A etapa 11 permanece aberta.
+Revisar a manutenção seletiva, os limites da cópia e as evidências de preservação. Registrar aceite ou ajustes. Iniciar apenas 10.7 após autorização. A etapa 11 permanece aberta.
 
 ## Histórico · DOC-20
 
@@ -50,6 +50,8 @@ Revisar os testes do executor, os limites do isolamento e as pendências do serv
 | 2026-12-13 | 11 · 10.4 | [Planejador](src/planner.rs) · branch `feat/10-4-planejador` sobre 879ccab | Prévia local em texto e JSON, simulação APT conjunta e detecção de mudanças. Sem execução ou migração. 10.5 aguarda autorização |
 | 2026-12-13 | 11 · 10.4 · aceite | [PR 14](https://github.com/oliveiraariel/ai-devstation/pull/14) · revisão fccd472 | Pedido de prosseguir interpretado como aceite de 10.4 e autorização de 10.5 |
 | 2026-12-13 | 11 · 10.5 | [Executor](src/executor/mod.rs) · branch `feat/10-5-executor` sobre fccd472 | Recibos, recusa, falha parcial, instalação isolada e verificação Git. Sem migração. D-Bus em memória, serviço privilegiado e Polkit pendentes. 10.6 aguarda autorização |
+| 2026-12-13 | 11 · 10.5 · aceite | [PR 15](https://github.com/oliveiraariel/ai-devstation/pull/15) · revisão 01ce94c | Pedido de prosseguir interpretado como aceite de 10.5 e autorização de 10.6 |
+| 2026-12-13 | 11 · 10.6 | [Manutenção](src/executor/maintenance/mod.rs) · branch `feat/10-6-manutencao` sobre 01ce94c | Reinstalação seletiva, bloqueios, proteção de vínculos e restauração das preferências gerenciadas. Sem migração. Serviço de produção pendente. 10.7 aguarda autorização |
 
 ## Manutenção deste registro
 

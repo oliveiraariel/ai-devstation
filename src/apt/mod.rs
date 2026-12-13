@@ -157,7 +157,7 @@ impl Solver for Apt {
             .iter()
             .map(|o| format!("{}={}", o.package, o.candidate))
             .collect::<Vec<_>>();
-        let effects = simulation(&self.runner.simulate(&exact)?)?;
+        let effects = simulation(&self.runner.simulate(&exact, false)?)?;
         let mut changes = Vec::new();
         for (name, version) in effects {
             let offer = match requested.iter().find(|o| o.package == name) {
@@ -182,3 +182,26 @@ impl Solver for Apt {
 
 #[cfg(test)]
 mod tests;
+
+impl Apt {
+    /// Rehearse one existing package. A separate action cannot introduce
+    /// unreviewed native changes, even when the joint plan was acceptable.
+    pub fn maintenance_preview(&self, expected: &Offer, reinstall: bool) -> Result<(), Error> {
+        let current = self.offer(&expected.package)?;
+        if &current != expected
+            || current.installed.is_none()
+            || !(current.freshness == Freshness::Outdated
+                || (reinstall && current.freshness == Freshness::Same))
+        {
+            return Err(Error::Changed);
+        }
+        let exact = format!("{}={}", current.package, current.candidate);
+        let changes = simulation(&self.runner.simulate(&[exact], reinstall)?)?;
+        if changes != [(current.package, current.candidate)]
+            || self.offer(&expected.package)? != *expected
+        {
+            return Err(Error::Changed);
+        }
+        Ok(())
+    }
+}
