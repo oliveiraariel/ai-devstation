@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 4 de 15 entregue para revisão**
+**13/12/2026 · Etapa 5 de 15 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [02 · Levantamento](docs/engineering/02.md) · [revisão 5c4a139](https://github.com/oliveiraariel/ai-devstation/commit/5c4a1399960092484d7d46cb3bbb5a21c0d9ea02) |
-| Fases aprovadas | 3 de 15 |
-| Última entrega | [03 · Especificação 0.1](docs/engineering/03.md) e [matriz](docs/engineering/trace.json) em revisão |
-| Estado | 03-1 a 03-3 documentadas. 03-4 aguarda aceite, incluindo DEC-01 a DEC-04 e RNF-10 |
-| Próxima etapa | 5 de 15 · ID 04 · Casos de uso, ainda sem autorização |
+| Última referência aceita | [03 · ERS 0.1](docs/engineering/03.md) · [revisão 6f2b750](https://github.com/oliveiraariel/ai-devstation/commit/6f2b75011faf74d663d5264766bd7da8dfeb4a17) |
+| Fases aprovadas | 4 de 15 |
+| Última entrega | [04 · Casos de uso](docs/engineering/04.md) e [índice de critérios](docs/engineering/uc-trace.json) |
+| Estado | 04-1 a 04-3 documentadas. 04-4 aguarda revisão dos percursos pelo responsável |
+| Próxima etapa | 6 de 15 · ID 05 · Domínio, ainda sem autorização |
 | Software | Nenhum aplicativo ou teste funcional do produto |
-| Adaptive | Validação documental local. Sem manifesto ou confirmação de execução no ambiente OpenClaw do operador |
+| Adaptive | Conferência local de evidência documental. Sem manifesto ou confirmação de execução no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar a ERS 0.1, os alvos de teste, a política para instalações externas, a retenção e os limites propostos de desempenho. Registrar aceite ou ajustes. A etapa 5 requer aceite da etapa 4 e autorização própria.
+Revisar sucesso, acesso indevido e falha com recuperação na seção 04-3. Registrar aceite ou ajustes. Iniciar a etapa 6 somente após aceite dos casos e autorização para prosseguir.
 
 ## Histórico · DOC-20
 
@@ -28,6 +28,8 @@ Revisar a ERS 0.1, os alvos de teste, a política para instalações externas, a
 | 2026-12-13 | 3 · 02 | [Levantamento](docs/engineering/02.md) · branch `docs/03-levantamento` sobre 9f8a1dd | 12 regras, 20 RF e 9 RNF para revisão. Conferência documental de inventário e vínculos. Quatro decisões abertas. Sem implementação ou migração |
 | 2026-12-13 | 3 · 02 · aceite | [PR 3](https://github.com/oliveiraariel/ai-devstation/pull/3) · revisão 5c4a139 | O pedido de avançar foi interpretado como aceite de 02 e autorização de 03. As quatro dúvidas foram encaminhadas à especificação |
 | 2026-12-13 | 4 · 03 | [ERS](docs/engineering/03.md), [segurança](docs/engineering/seguranca.md), [testes](docs/engineering/testes.md) e [matriz](docs/engineering/trace.json) · branch `docs/04-especificacao` sobre 5c4a139 | 49 critérios, 20 RF e 10 RNF. Validação documental. Metas ainda sem medição. Sem implementação ou migração |
+| 2026-12-13 | 4 · 03 · aceite | [PR 4](https://github.com/oliveiraariel/ai-devstation/pull/4) · revisão 6f2b750 | O pedido de prosseguir foi interpretado como aceite da ERS 0.1 com DEC-01 a DEC-04 e RNF-10 e autorização para avaliar e realizar a etapa 5 se aplicável. Metas ainda não medidas |
+| 2026-12-13 | 5 · 04 | [DOC-06](docs/engineering/04.md) e [extensão de DOC-07](docs/engineering/uc-trace.json) · branch `docs/05-casos-de-uso` sobre 6f2b750 | Fase aplicável. 14 casos vinculados aos 49 critérios, com revisão humana pendente. Sem mudança do produto ou migração |
 
 ## Manutenção deste registro
 

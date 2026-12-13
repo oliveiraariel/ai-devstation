@@ -24,7 +24,11 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 ## Requirements specification
 
-[Stage 4](engineering/03.md) maps 20 functional and 10 quality requirements to [49 acceptance criteria](engineering/trace.json). The draft proposes Mint 22.3 Cinnamon and Ubuntu Desktop 24.04 LTS GNOME on x86-64 as test targets, read-only handling of external installations until explicit migration, manual deletion of eligible records and performance budgets under defined conditions. Review the [security controls](engineering/seguranca.md) and [test plan](engineering/testes.md) before acceptance. These are proposed targets pending validation.
+[Stage 4](engineering/03.md) maps 20 functional and 10 quality requirements to [49 acceptance criteria](engineering/trace.json). The specification identifies Mint 22.3 Cinnamon and Ubuntu Desktop 24.04 LTS GNOME on x86-64 as test targets, read-only handling of external installations until explicit migration, manual deletion of eligible records and performance budgets under defined conditions. Review the [security controls](engineering/seguranca.md) and [test plan](engineering/testes.md) before acceptance. These targets still require product testing.
+
+## Use cases
+
+[Stage 5](engineering/04.md) covers 14 user workflows. The [case index](engineering/uc-trace.json) links them to the original acceptance criteria without modifying the specification matrix. The owner should review successful editor setup, denied access and recovery after a service failure. These are walkthroughs, not live tests.
 
 ## Delivery control
 
