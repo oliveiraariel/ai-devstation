@@ -1,0 +1,170 @@
+import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const origin = "http://devstation.test";
+async function open(page: Page) {
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) throw new Error("Unexpected external request");
+    return route.fulfill({ path: resolve("dist", "." + url.pathname) });
+  });
+  await page.goto(origin + "/index.html");
+  await expect(page.getByRole("radio")).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready);
+}
+async function layout(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  const hidden = await page
+    .locator("button:visible, .profile:visible")
+    .evaluateAll((elements) =>
+      elements
+        .filter((e) => {
+          e.scrollIntoView({ block: "center" });
+          const r = e.getBoundingClientRect();
+          return !e.contains(
+            document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+          );
+        })
+        .map((e) => e.getAttribute("aria-label") || e.textContent),
+    );
+  expect(hidden).toEqual([]);
+}
+for (const [width, height, deviceScaleFactor] of [
+  [1024, 600, 1],
+  [1920, 1080, 1],
+  [960, 540, 2],
+  [320, 520, 1],
+]) {
+  test(
+    "layout " + width + "x" + height + " @" + deviceScaleFactor,
+    async ({ browser }) => {
+      const page = await browser.newPage({
+        viewport: { width, height },
+        deviceScaleFactor,
+      });
+      await open(page);
+      for (const light of [false, true]) {
+        if (light) await page.getByRole("button", { name: "Claro" }).click();
+        for (const en of [false, true]) {
+          if (en) await page.getByRole("button", { name: "English" }).click();
+          await page.locator(".profile").last().click();
+          await expect(page.locator(".chips span")).toHaveCount(12);
+          await layout(page);
+          await page.locator(".primary").click();
+          await expect(page.locator(".tool")).toHaveCount(12);
+          await layout(page);
+          await page.locator("footer .link").click();
+          await layout(page);
+          await page.locator("footer .link").click();
+          if (en) await page.getByRole("button", { name: "Português" }).click();
+        }
+      }
+      await page.close();
+    },
+  );
+}
+test("keyboard, dialogs, language and persistence", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skip")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio").first()).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".chips span")).toHaveCount(8);
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog").getByRole("textbox")).toBeFocused();
+  await page.keyboard.type("python");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("h1")).toBeFocused();
+  await expect(page.locator(".tool")).toHaveCount(1);
+  await page.locator(".square.desktop").click();
+  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("button", { name: "Light" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator(".square.desktop")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await page.getByRole("button", { name: "Help" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Help" })).toBeFocused();
+});
+test("mobile menu, empty state, review and change", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 660 });
+  await open(page);
+  await page.locator(".mobile").click();
+  await page.getByRole("dialog").getByText("Ferramentas").click();
+  await page.getByRole("textbox").fill("zzz");
+  await expect(page.getByRole("status")).toBeVisible();
+  await page.getByRole("button", { name: "Limpar busca" }).click();
+  await expect(page.locator(".tool")).toHaveCount(3);
+  await page.locator(".primary").click();
+  await page.locator(".primary").click();
+  await expect(page.getByText("Seleção revisada")).toBeVisible();
+  await page.locator(".primary").click();
+  await expect(page.getByRole("radio").first()).toBeChecked();
+});
+test("accessibility checks on both themes", async ({ page }) => {
+  await page.addInitScript({
+    content: readFileSync("node_modules/axe-core/axe.min.js", "utf8"),
+  });
+  await open(page);
+  for (const light of [false, true]) {
+    if (light) await page.getByRole("button", { name: "Claro" }).click();
+    for (let step = 0; step < 3; step++) {
+      const issues = await page.evaluate(async () => {
+        const r = await (window as any).axe.run(document, {
+          runOnly: {
+            type: "tag",
+            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+          },
+        });
+        return r.violations.map((x: any) => [
+          x.id,
+          x.nodes.map((n: any) => n.target),
+        ]);
+      });
+      expect(issues).toEqual([]);
+      if (step === 0) await page.locator(".tools .link").click();
+      if (step === 1) await page.locator(".primary").click();
+      if (step === 2) await page.locator(".tools .link").click();
+    }
+  }
+});
+test("preferences remain usable without browser storage", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("blocked");
+      },
+    });
+  });
+  await open(page);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: "Claro" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+test("offline HTML opens from disk without network", async ({ page }) => {
+  const remote: string[] = [];
+  page.on("request", (request) => {
+    if (/^https?:/.test(request.url())) remote.push(request.url());
+  });
+  await page.goto(new URL("../AI-DevStation.html", import.meta.url).href);
+  await page.locator(".profile").last().click();
+  await expect(page.locator(".chips span")).toHaveCount(12);
+  expect(
+    await page.evaluate(() =>
+      [...document.images].every((i) => i.complete && i.naturalWidth > 0),
+    ),
+  ).toBeTruthy();
+  expect(remote).toEqual([]);
+});

@@ -108,3 +108,9 @@ The [Rust API](../src/executor/recovery.rs) resumes a verified installation pref
 Use `cargo run --locked -- integrations --profile essential` to check a disposable Git commit and isolated Python environment. Profiles `openclaw` and `adaptive` add local service probes. Append `--json` for structured results. With those two profiles, explicitly adding `--github OWNER/REPO` asks the installed GitHub CLI to check read access. Sign in separately through `gh auth login`. Skip this option to stay local. No credentials are accepted on the AI DevStation command line.
 
 The [demo contract](../src/executor/demo.rs) binds a dedicated account-holder approval to the plan, records its digest before dispatch, and only queries the existing request on retry. [Evidence](engineering/10-9-evidencias.txt) covers a simulated bridge and the Control Room event projection. Production worker dispatch, authenticated end-to-end validation and desktop acceptance are pending. All nine core batches are now available for review.
+
+## Batch 11.1 · Desktop preview
+
+With Rust, Cargo, Node.js 24 and npm installed, enter the desktop directory, run `npm ci` followed by `npm run preview`, and open `AI-DevStation.html`. Select English in the header. The offline prototype uses the profiles resolved by the Rust catalog at build time. Choose a profile, search with Ctrl + K, filter the included tools and review direct items and dependencies. No packages are installed. Theme, menu size and language persist where local storage is available.
+
+The [desktop guide](../desktop/README.md) also covers the Tauri build and Playwright checks. Live station inventory is planned for batch 11.2 and requires separate approval. See [evidence](engineering/11-1-evidencias.txt).

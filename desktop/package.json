@@ -1,0 +1,29 @@
+{
+  "name": "ai-devstation-desktop",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tauri icon src/mark.svg --output src-tauri/icons --png 128 && node profiles.mjs && tsc --noEmit && vite build",
+    "test": "npm run preview && playwright test",
+    "tauri": "tauri",
+    "preview": "npm run build && node preview.mjs"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}
