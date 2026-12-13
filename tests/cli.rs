@@ -83,3 +83,44 @@ fn maintenance_cli_only_previews_preservation() {
         Some(2)
     );
 }
+
+#[test]
+fn adjustments_outside_target_are_diagnostic_only() {
+    let out = run(&[
+        "adjust",
+        "add",
+        "--profile",
+        "adaptive",
+        "local-bin",
+        "--json",
+    ]);
+    assert!(out.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["review"]["decision"], "outside_target");
+    assert_eq!(v["changed"], false);
+    let revision = v["review"]["revision"].as_str().unwrap();
+    assert_eq!(
+        run(&[
+            "adjust",
+            "add",
+            "--profile",
+            "adaptive",
+            "local-bin",
+            "--confirm",
+            revision
+        ])
+        .status
+        .code(),
+        Some(2)
+    );
+    for args in [
+        "add --profile essential custom",
+        "add --profile fake local-bin",
+        "undo --profile openclaw nvm-dir --confirm",
+        "apply --profile adaptive local-bin",
+    ] {
+        let mut argv = vec!["adjust"];
+        argv.extend(args.split_whitespace());
+        assert_eq!(run(&argv).status.code(), Some(2));
+    }
+}
