@@ -6,6 +6,19 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 
 **Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. Ainda não há instalador, binários publicados ou distribuições homologadas.
 
+## Experimentar a interface
+
+A [prévia gráfica](desktop/README.md) permite navegar pelos perfis Essencial, OpenClaw e OpenClaw com Adaptive. A seleção mostra as ferramentas resolvidas pelo catálogo Rust. Revise as dependências em português ou inglês, no tema escuro ou claro. A prévia não instala software.
+
+Com Rust, Cargo, Node.js 24 e npm, execute na raiz do projeto.
+
+```sh
+cd desktop
+npm ci
+npm run preview
+xdg-open AI-DevStation.html
+```
+
 ## Verificar integrações opcionais
 
 Na raiz do projeto, sem sudo, escolha o perfil que deseja conferir.
@@ -94,6 +107,7 @@ O teste executa /usr/bin/git, cria um repositório temporário, grava um commit 
 | Revisar os ajustes do ambiente do usuário | [10.7 · Núcleo](src/adjustments/mod.rs) · [Testes](src/adjustments/tests.rs) · [Resultados](docs/engineering/10-7-evidencias.txt) |
 | Verificar recuperação após queda | [10.8 · Retomada](src/executor/recovery.rs) · [Testes](src/executor/tests/restart.rs) · [Resultados](docs/engineering/10-8-evidencias.txt) |
 | Verificar contas e tarefas opcionais | [10.9 · Diagnóstico](src/integrations/mod.rs) · [Demonstração](src/executor/demo.rs) · [Resultados](docs/engineering/10-9-evidencias.txt) |
+| Experimentar a interface e revisar acessibilidade | [11.1 · Interface](docs/engineering/11.md) · [Testes](desktop/tests/ui.spec.ts) · [Resultados](docs/engineering/11-1-evidencias.txt) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |

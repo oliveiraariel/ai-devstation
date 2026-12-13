@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 11 de 15 · Lote 10.9 entregue · fase em revisão**
+**13/12/2026 · Etapa 12 de 15 · Lote 11.1 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [10.8 · Histórico, backup e retomada](https://github.com/oliveiraariel/ai-devstation/commit/7c4214cd4d139704cf82c77707f9217e8d785969) |
-| Fases aprovadas | 10 de 15 |
-| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) com nove lotes entregues. Aceite da fase pendente |
-| Última entrega | 10.9 · Integrações opcionais · [Evidências](docs/engineering/10-9-evidencias.txt) |
-| Próximo lote | Etapa 12 · 11.1 · Identidade, navegação e componentes. Aguardando autorização |
-| Software | CLI com diagnóstico de integrações, histórico e ajustes. Contrato de demonstração com ponte de teste. Sem instalação administrativa na estação ou GUI |
+| Última referência aceita | [10.9 · Integrações opcionais](https://github.com/oliveiraariel/ai-devstation/commit/2e16c550b34d86d2ae897cb1cb50facc75d59294) |
+| Fases aprovadas | 11 de 15 |
+| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Primeiro de seis lotes entregue |
+| Última entrega | 11.1 · Identidade, navegação e componentes · [Evidências](docs/engineering/11-1-evidencias.txt) |
+| Próximo lote | 11.2 · Visão geral. Aguardando autorização |
+| Software | Prévia gráfica com perfis do núcleo, seleção e revisão locais. Sem instalação administrativa pela janela |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar o fechamento da etapa 11 e registrar aceite ou correções. A ponte de produção, a autorização administrativa e a homologação real continuam pendentes. Com autorização, avançar apenas para 11.1 da etapa 12.
+Revisar a navegação e a identidade da prévia. Após aceite e autorização, iniciar somente 11.2 com o inventário real. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
 
 ## Histórico · DOC-20
 
@@ -58,6 +58,8 @@ Revisar o fechamento da etapa 11 e registrar aceite ou correções. A ponte de p
 | 2026-12-13 | 11 · 10.8 | [Histórico](src/executor/history.rs) · branch `feat/10-8-historico` sobre e5a6394 | Esquema 3, testes de queda, restauração isolada e retomada de instalação com recibo. Serviço administrativo e homologação nos desktops pendentes. 10.9 aguarda autorização |
 | 2026-12-13 | 11 · 10.8 · aceite | [PR 18](https://github.com/oliveiraariel/ai-devstation/pull/18) · revisão 7c4214c | Pedido de prosseguir interpretado como aceite de 10.8 e autorização de 10.9 |
 | 2026-12-13 | 11 · 10.9 | [Integrações](src/integrations/mod.rs) · branch `feat/10-9-integracoes` sobre 7c4214c | Base Git e Python, verificações opcionais, decisão de cota e correlação com painel. Ponte simulada. Nove lotes para revisão. 11.1 aguarda autorização |
+| 2026-12-13 | 11 · 10.9 · aceite | [PR 19](https://github.com/oliveiraariel/ai-devstation/pull/19) · revisão 2e16c55 | Pedido de iniciar interpretado como aceite do núcleo com as pendências registradas e autorização de 11.1 |
+| 2026-12-13 | 12 · 11.1 | [Interface](desktop/README.md) · branch `feat/11-1-interface` sobre 2e16c55 | Temas, idiomas, navegação, perfis e revisão sem efeitos administrativos. 11.2 aguarda autorização |
 
 ## Manutenção deste registro
 

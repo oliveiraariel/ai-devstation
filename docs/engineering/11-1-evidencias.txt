@@ -1,0 +1,54 @@
+AI DevStation · 2026-12-13 · lote 11.1 · Debian x86_64
+rustc 1.100.1 (20ddd0171 2026-11-25)
+v24.24.0
+Chromium 158.0.8127.0
+3.24.49
+2.52.6
+e138e26f4489f307beeec16eba105fd0be7194df8089ee393662737aebf28690  desktop/.gitignore
+e0fc402dd400d555e62b818f9550c0443119d76729f758ead00612f975e357bc  desktop/README.md
+b879638e6de42dc6e2bafef0bed4c134cdf43304d03e9754832cf41c80248bf5  desktop/index.html
+f96f4c7efe4773701b134aadf7c659fdd29c71768bd2cc0b4642e970f62eb212  desktop/package-lock.json
+55ced255c61e5f3aad4057efb3c4b66e18d4b06a34a7becec2690817d9d7d945  desktop/package.json
+41368755c6d3578f5aa2ee945247c050e3ab84814c0b77b01b85bf7e55561645  desktop/playwright.config.ts
+bb669721657beb3527ad85828333c214ddec849ae8885bf92f144b18b49d7c12  desktop/preview.mjs
+1f508d7a1ff613ee9665d9b9f1c14fbc89985baa31a9c1784f4fcd8a9c501ab4  desktop/profiles.mjs
+69b76b41558f2275fcbf4a0ba8924950840aa57c55b06dd21671679de19ba6a7  desktop/src-tauri/Cargo.lock
+0c6c801417fa95fa721d69f76131d559318ffa548836458faa1492195343cd8f  desktop/src-tauri/Cargo.toml
+487059eaf8a947b80f20a9aacac038a5047b2ad69d2401b827376c67d6fe847f  desktop/src-tauri/build.rs
+2e0e5bd4e0a62c29fe09d523ccdd07061f9f2fca337e849e51d78a7139e82132  desktop/src-tauri/src/main.rs
+c2eb46d0654b9a8ed1db4cd1f07a937a219b50d20f106411cb26333f4436af5a  desktop/src-tauri/tauri.conf.json
+7b0c76f705c30d28118dcb29ae28c38911954b6c0930406c22b492e54f7bfea4  desktop/src/copy.ts
+0854e04eae00114d4107a6dcd4ea108d00471223a2d02423533fcccff67cf439  desktop/src/main.tsx
+33741abc6a7bf2ed7b112cb79ba715dd5786c8668498c721a1aa3ac9738cace9  desktop/src/mark.svg
+70f9ae82699857727d22f359092ba439d5e60047337f09825389794a1a8a1005  desktop/src/stack.svg
+38903dbc2eec7cdeb2fbb0d56a8e2f91aa644e128684b36593b4ee8dc958ce00  desktop/src/style.css
+c4fe972e5169dbe57461d8d486b8bc0de14ad3ff6446f9540a890a143800a3a1  desktop/tests/ui.spec.ts
+fb8c4f526ac8c7e2dddbed3c5d876d0a5c6fb10d4e2a1894e311e8bb3525de3d  desktop/tsconfig.json
+7fa4a669034d772180c0d0a8d50ead64cb68d3f9dc37e71638dfbe98f69b8c1a  desktop/vite.config.ts
+ef51de835b93a7be319ac3416a76f45b9d55e66b425670f2eb1b224432dd3ee6  examples/desktop_profiles.rs
+npm test · Playwright e axe-core
+✓ built in 2.14s
+  ✓  1 tests/ui.spec.ts:43:3 › layout 1024x600 @1 (13.8s)
+  ✓  2 tests/ui.spec.ts:43:3 › layout 1920x1080 @1 (7.0s)
+  ✓  3 tests/ui.spec.ts:43:3 › layout 960x540 @2 (4.2s)
+  ✓  4 tests/ui.spec.ts:43:3 › layout 320x520 @1 (6.0s)
+  ✓  5 tests/ui.spec.ts:71:1 › keyboard, dialogs, language and persistence (2.2s)
+  ✓  6 tests/ui.spec.ts:101:1 › mobile menu, empty state, review and change (2.0s)
+  ✓  7 tests/ui.spec.ts:116:1 › accessibility checks on both themes (4.3s)
+  ✓  8 tests/ui.spec.ts:143:1 › preferences remain usable without browser storage (1.2s)
+  ✓  9 tests/ui.spec.ts:156:1 › offline HTML opens from disk without network (519ms)
+  9 passed (48.4s)
+cargo test --offline --locked --all-targets
+test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.57s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Janela Linux · cargo build --locked · perfil dev com CARGO_PROFILE_DEV_DEBUG=0
+    Finished `dev` profile [unoptimized] target(s) in 6.68s
+Xvfb · inspeção da janela renderizada em Debian
+     0x200003 "AI DevStation": ("ai-devstation-desktop" "Ai-devstation-desktop")  1280x800+0+0  +0+0
+Aviso do Xvfb no ambiente isolado
+Warning: getifaddrs returns Operation not permitted
