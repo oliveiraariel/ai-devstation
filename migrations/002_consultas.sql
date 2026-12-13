@@ -1,0 +1,25 @@
+-- 002: índices de consulta. Não altera as linhas da versão 1.
+CREATE INDEX ix_Instalacao_ferramenta_id ON Instalacao(ferramenta_id);
+CREATE INDEX ix_Instalacao_tentativa_origem_id ON Instalacao(tentativa_origem_id);
+CREATE INDEX ix_Observacao_ferramenta_id ON Observacao(ferramenta_id);
+CREATE INDEX ix_Observacao_instalacao_id ON Observacao(instalacao_id);
+CREATE INDEX ix_Vinculo_servico_id ON Vinculo(servico_id);
+CREATE INDEX ix_Plano_estacao_id ON Plano(estacao_id);
+CREATE INDEX ix_Plano_perfil_id ON Plano(perfil_id);
+CREATE INDEX ix_Revisao_inventario_id ON Revisao(inventario_id);
+CREATE INDEX ix_Passo_oferta_id ON Passo(oferta_id);
+CREATE INDEX ix_Passo_instalacao_id ON Passo(instalacao_id);
+CREATE INDEX ix_Decisao_revisao_id ON Decisao(revisao_id);
+CREATE INDEX ix_Decisao_passo_id ON Decisao(passo_id);
+CREATE INDEX ix_Decisao_execucao_id ON Decisao(execucao_id);
+CREATE INDEX ix_Execucao_revisao_id ON Execucao(revisao_id);
+CREATE INDEX ix_Tentativa_passo_id ON Tentativa(passo_id);
+CREATE INDEX ix_Copia_tentativa_criadora_id ON Copia(tentativa_criadora_id);
+CREATE INDEX ix_PerfilFerramenta_ferramenta_id ON PerfilFerramenta(ferramenta_id);
+CREATE INDEX ix_Dependencia_requisito_id ON Dependencia(requisito_id);
+CREATE INDEX ix_PassoVerificacao_verificacao_id ON PassoVerificacao(verificacao_id);
+CREATE INDEX ix_Restauracao_copia_id ON Restauracao(copia_id);
+CREATE INDEX ix_CopiaInstalacao_instalacao_id ON CopiaInstalacao(instalacao_id);
+CREATE INDEX ix_execucao_historico ON Execucao(revisao_id, inicio DESC, id DESC);
+CREATE INDEX ix_evidencia_recente ON Evidencia(verificacao_id, instante DESC, id DESC);
+CREATE INDEX ix_vinculo_consumidor ON Vinculo(instalacao_id, inventario_id);

@@ -1,0 +1,47 @@
+AI DevStation · 2026-12-13 · etapa 9 · arquivos temporários
+3b0193181ce3ceb3b3cf85ab2772997960739d35a3b6f42bfada7c3fa05110e4  migrations/001_base.sql
+63d69c424e48683567c1090ae619124c25b3d76aef17b299b065f4c8f376ca66  migrations/002_consultas.sql
+2cbdc9466830d9ad8c4e25f83b7202b33660c720a9fc83252f7865e510191af8  migrations/database.py
+5dd23e8bdba5d91d8d008d3ec869a382c812e485783b6a5fb3219d3104b84350  tests/test_database.py
+Python 3.12.16 SQLite 3.53.1
+test_backup_restore (test_database.Physical.test_backup_restore) ... ok
+test_clean_and_upgrade (test_database.Physical.test_clean_and_upgrade) ... ok
+test_completed_recovery (test_database.Physical.test_completed_recovery) ... ok
+test_consent (test_database.Physical.test_consent) ... ok
+test_dependencies (test_database.Physical.test_dependencies) ... ok
+test_failed_migration_is_atomic (test_database.Physical.test_failed_migration_is_atomic) ... ok
+test_foreign_database_and_drift (test_database.Physical.test_foreign_database_and_drift) ... ok
+test_killed_writer (test_database.Physical.test_killed_writer) ... ok
+test_logical_dictionary (test_database.Physical.test_logical_dictionary) ... ok
+test_query_plan (test_database.Physical.test_query_plan) ... ok
+test_retention (test_database.Physical.test_retention) ... ok
+test_station_and_history (test_database.Physical.test_station_and_history) ... ok
+test_time_windows (test_database.Physical.test_time_windows) ... ok
+test_unknown_version_and_disabled_fk (test_database.Physical.test_unknown_version_and_disabled_fk) ... ok
+test_writer_conflict (test_database.Physical.test_writer_conflict) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.618s
+
+OK
+Python 3.13.5 SQLite 3.46.1
+test_backup_restore (test_database.Physical.test_backup_restore) ... ok
+test_clean_and_upgrade (test_database.Physical.test_clean_and_upgrade) ... ok
+test_completed_recovery (test_database.Physical.test_completed_recovery) ... ok
+test_consent (test_database.Physical.test_consent) ... ok
+test_dependencies (test_database.Physical.test_dependencies) ... ok
+test_failed_migration_is_atomic (test_database.Physical.test_failed_migration_is_atomic) ... ok
+test_foreign_database_and_drift (test_database.Physical.test_foreign_database_and_drift) ... ok
+test_killed_writer (test_database.Physical.test_killed_writer) ... ok
+test_logical_dictionary (test_database.Physical.test_logical_dictionary) ... ok
+test_query_plan (test_database.Physical.test_query_plan) ... ok
+test_retention (test_database.Physical.test_retention) ... ok
+test_station_and_history (test_database.Physical.test_station_and_history) ... ok
+test_time_windows (test_database.Physical.test_time_windows) ... ok
+test_unknown_version_and_disabled_fk (test_database.Physical.test_unknown_version_and_disabled_fk) ... ok
+test_writer_conflict (test_database.Physical.test_writer_conflict) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.625s
+
+OK
