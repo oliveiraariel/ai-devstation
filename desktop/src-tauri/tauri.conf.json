@@ -1,6 +1,6 @@
 {
   "productName": "AI DevStation",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "identifier": "io.github.oliveiraariel.aidevstation",
   "build": {
     "beforeBuildCommand": "npm run build",

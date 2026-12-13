@@ -490,7 +490,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>v0.1.0</span>
+          <span>v0.1.0-alpha.1</span>
           <span>{t.preview}</span>
         </div>
       </aside>

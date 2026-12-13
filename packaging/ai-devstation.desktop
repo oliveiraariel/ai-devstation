@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AI DevStation
+Comment=Inspect your development environment and plan installations (Alpha)
+Comment[pt_BR]=Examine o ambiente de desenvolvimento e planeje instalações (Alpha)
+Exec=ai-devstation-desktop
+Icon=io.github.oliveiraariel.aidevstation
+Terminal=false
+Categories=Development;
