@@ -1,4 +1,4 @@
-//! Read-only CLI. Do not forward raw subprocess errors or arbitrary argument values.
+//! Preview and isolated verification CLI. Do not forward raw subprocess errors or arbitrary argument values.
 use ai_devstation::{
     apt::Apt,
     catalog::Catalog,
@@ -10,6 +10,7 @@ use serde_json::json;
 use std::{env, process::ExitCode};
 
 const HELP:&str="AI DevStation · consulta local
+  ai-devstation verify --item git [--json]
   ai-devstation catalog [--json]
   ai-devstation preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
   ai-devstation --help | --version
@@ -186,6 +187,23 @@ fn main() -> ExitCode {
                 for (id, name) in cards {
                     println!("  {id:14} {name}");
                 }
+            }
+        }
+        "verify" if args[1..] == ["--item", "git"] => {
+            let Ok(version) = ai_devstation::executor::verify::git_commit() else {
+                return fail(
+                    "UNSUPPORTED",
+                    "Não foi possível validar o Git local com um commit descartável.",
+                );
+            };
+            if structured {
+                let report = json!({
+                    "version": 1, "item": "git", "observed": version,
+                    "check": "local_commit", "passed": true
+                });
+                println!("{report}");
+            } else {
+                println!("Git {version} · commit local criado e conteúdo conferido em repositório descartável.");
             }
         }
         "preview" => {

@@ -4,7 +4,7 @@
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O modelo SQLite possui testes isolados. A interface de terminal permite planejar. Ainda não há instalador, binários publicados ou distribuições homologadas.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O modelo SQLite possui testes isolados. A interface de terminal permite planejar e verificar o Git. O executor foi exercitado em uma raiz temporária. Ainda não há instalador, binários publicados ou distribuições homologadas.
 
 ## Testar a prévia no terminal
 
@@ -18,6 +18,14 @@ cargo run --locked -- preview --profile adaptive --mode automatic --json
 ```
 
 Mesmo em modo automático, a prévia apenas descreve o plano. Em sistemas fora do alvo, os passos aparecem com bloqueio de plataforma. Não há alteração de pacotes, login ou reinício de serviço.
+
+## Verificar o Git local
+
+```sh
+cargo run --locked -- verify --item git --json
+```
+
+O teste executa /usr/bin/git, cria um repositório temporário, grava um commit e confere o conteúdo antes de remover o diretório. Usa uma identidade fictícia, sem conta ou envio remoto. A aprovação vale apenas para esse executável. A instalação de pacotes na estação permanece desabilitada.
 
 ## Por onde começar
 
@@ -38,6 +46,7 @@ Mesmo em modo automático, a prévia apenas descreve o plano. Em sistemas fora d
 | Conferir o adaptador APT e as simulações de instalação | [10.2 · Código](src/apt/mod.rs) · [Testes](src/apt/tests.rs) |
 | Consultar ferramentas, perfis e validação das atualizações | [10.3 · Catálogo](src/catalog/builtin.json) · [Testes](src/catalog/tests.rs) · [Como testar](docs/engineering/10.md) |
 | Conferir dependências e impactos pelo terminal | [10.4 · Planejador](src/planner.rs) · [CLI](src/main.rs) · [Evidências](docs/engineering/10-4-evidencias.txt) |
+| Revisar o executor, a recusa de permissão e a verificação funcional | [10.5 · Núcleo](src/executor/mod.rs) · [Testes](src/executor/tests.rs) · [Resultados](docs/engineering/10-5-evidencias.txt) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |

@@ -54,3 +54,13 @@ fn cli_refuses_mixed_selections_and_execution() {
         assert!(!v.to_string().contains("secret_arg"));
     }
 }
+
+#[test]
+fn isolated_git_check_and_unknown_verifiers() {
+    let out = run(&["verify", "--item", "git", "--json"]);
+    assert!(out.status.success());
+    let result: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(result["check"], "local_commit");
+    assert_eq!(result["passed"], true);
+    assert_eq!(run(&["verify", "--item", "code"]).status.code(), Some(2));
+}

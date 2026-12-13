@@ -104,7 +104,7 @@ pub struct Preview {
     pub plan: Plan,
 }
 
-fn hash(data: &impl Serialize) -> String {
+pub(crate) fn hash(data: &impl Serialize) -> String {
     // Only fixed-order structs, tuples, strings, integers and sequences.
     format!(
         "{:x}",
@@ -126,11 +126,16 @@ fn native(item: &Item) -> Option<&str> {
         .or_else(|| item.origin.strip_prefix("microsoft:"))
 }
 fn package(o: &Offer) -> Package {
+    // The archive identity must survive the transition from missing to installed.
+    // Local version and proposed effect are bound separately by the plan digest.
+    let mut source = o.clone();
+    source.installed = None;
+    source.freshness = Freshness::Unknown;
     Package {
         name: o.package.clone(),
         installed: o.installed.clone(),
         candidate: o.candidate.clone(),
-        fingerprint: hash(o),
+        fingerprint: hash(&source),
         bytes: o.bytes,
         sha256: o.sha256.clone(),
     }
