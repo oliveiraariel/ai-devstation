@@ -1,0 +1,17 @@
+<node>
+  <interface name="org.aidevstation.Package1">
+    <method name="Install">
+      <arg name="execution" direction="in" type="s"/>
+      <arg name="revision" direction="in" type="s"/>
+      <arg name="step" direction="in" type="s"/>
+      <arg name="attempt" direction="in" type="s"/>
+      <arg name="operation" direction="in" type="s"/>
+      <arg name="item" direction="in" type="s"/>
+      <arg name="digest" direction="in" type="s"/>
+      <arg name="receipt_attempt" direction="out" type="s"/>
+      <arg name="receipt_digest" direction="out" type="s"/>
+      <arg name="result" direction="out" type="s"/>
+      <arg name="timestamp" direction="out" type="t"/>
+    </method>
+  </interface>
+</node>

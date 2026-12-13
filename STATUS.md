@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 11 de 15 · Lote 10.4 entregue para revisão**
+**13/12/2026 · Etapa 11 de 15 · Lote 10.5 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [10.3 · Catálogo e perfis](https://github.com/oliveiraariel/ai-devstation/commit/879ccab2e9c2acb0d1764ed58048f084a0be88a3) |
+| Última referência aceita | [10.4 · Planejador e interface de terminal](https://github.com/oliveiraariel/ai-devstation/commit/fccd4724bcd3a7e009b569cd9e62a1585241954f) |
 | Fases aprovadas | 10 de 15 |
-| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Quatro dos nove lotes entregues |
-| Última entrega | 10.4 · Planejador e interface de terminal · [Evidências](docs/engineering/10-4-evidencias.txt) |
-| Próximo lote | 10.5 · Executor e verificação, ainda sem autorização |
-| Software | CLI de consulta e planejamento, inventário, simulação conjunta APT, catálogo, SQLite e contratos. Sem executor ou GUI |
+| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Cinco dos nove lotes entregues |
+| Última entrega | 10.5 · Executor e verificação · [Evidências](docs/engineering/10-5-evidencias.txt) |
+| Próximo lote | 10.6 · Atualização, reinstalação e limpeza, ainda sem autorização |
+| Software | CLI com verificação do Git e núcleo de execução testado em raiz temporária. Sem instalação administrativa na estação ou GUI |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar a prévia avulsa e por perfil, os bloqueios e as evidências. Registrar aceite ou ajustes. Iniciar apenas 10.5 após autorização. A etapa 11 permanece aberta.
+Revisar os testes do executor, os limites do isolamento e as pendências do serviço de sistema. Registrar aceite ou ajustes. Iniciar apenas 10.6 após autorização. A etapa 11 permanece aberta.
 
 ## Histórico · DOC-20
 
@@ -48,6 +48,8 @@ Revisar a prévia avulsa e por perfil, os bloqueios e as evidências. Registrar 
 | 2026-12-13 | 11 · 10.3 | [Catálogo](src/catalog/mod.rs) · branch `feat/10-3-catalogo` sobre 9776e58 | Três perfis, pesquisa e cache assinado com chave de teste. Sem migração ou publicação remota do catálogo. 10.4 aguarda autorização |
 | 2026-12-13 | 11 · 10.3 · aceite | [PR 13](https://github.com/oliveiraariel/ai-devstation/pull/13) · revisão 879ccab | Pedido de prosseguir interpretado como aceite de 10.3 e autorização de 10.4 |
 | 2026-12-13 | 11 · 10.4 | [Planejador](src/planner.rs) · branch `feat/10-4-planejador` sobre 879ccab | Prévia local em texto e JSON, simulação APT conjunta e detecção de mudanças. Sem execução ou migração. 10.5 aguarda autorização |
+| 2026-12-13 | 11 · 10.4 · aceite | [PR 14](https://github.com/oliveiraariel/ai-devstation/pull/14) · revisão fccd472 | Pedido de prosseguir interpretado como aceite de 10.4 e autorização de 10.5 |
+| 2026-12-13 | 11 · 10.5 | [Executor](src/executor/mod.rs) · branch `feat/10-5-executor` sobre fccd472 | Recibos, recusa, falha parcial, instalação isolada e verificação Git. Sem migração. D-Bus em memória, serviço privilegiado e Polkit pendentes. 10.6 aguarda autorização |
 
 ## Manutenção deste registro
 

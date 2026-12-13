@@ -184,4 +184,5 @@ impl Inventory {
 }
 pub mod apt;
 pub mod catalog;
+pub mod executor;
 pub mod planner;
