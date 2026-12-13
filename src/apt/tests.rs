@@ -274,3 +274,13 @@ fn first_install_can_use_an_architecture_independent_package() {
     assert_eq!(p.requested.installed, None);
     assert_eq!(p.changes.len(), 1);
 }
+
+#[test]
+fn joint_solver_checks_conflicts_and_avoids_recommendations() {
+    let f = Sandbox::new("Conflicts: demo-lib\n");
+    assert!(f.apt.solve(&["station-demo", "demo-lib"]).is_err());
+    let f = Sandbox::new("Recommends: demo-lib\n");
+    assert_eq!(f.apt.preview("station-demo").unwrap().changes.len(), 1);
+    let batch = f.apt.solve(&["station-demo", "demo-lib"]).unwrap();
+    assert_eq!(batch.changes.len(), 2);
+}

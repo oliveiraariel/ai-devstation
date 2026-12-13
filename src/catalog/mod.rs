@@ -128,8 +128,15 @@ impl Catalog {
             .iter()
             .find(|p| p.id == id)
             .ok_or_else(|| Error::Unknown(id.into()))?;
+        self.resolve(&profile.items)
+    }
+    pub fn resolve(&self, roots: &[String]) -> Result<Vec<&Item>> {
+        if roots.is_empty() || roots.len() > 256 {
+            return Err(Error::Empty);
+        }
+        unique(roots.iter())?;
         let mut result = Vec::new();
-        for root in &profile.items {
+        for root in roots {
             self.visit(root, &mut HashSet::new(), &mut result)?;
         }
         Ok(result)

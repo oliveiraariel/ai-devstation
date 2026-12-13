@@ -68,4 +68,17 @@ For a new session, inspect main, open pull requests, the last checkpoint and any
 
 ## Catalog and profiles
 
-[Batch 10.3](../src/catalog/mod.rs) includes 13 components and Essential, OpenClaw and Adaptive profiles. VS Code remains optional. Search accepts English and Portuguese descriptions. Unknown installation status stays distinct from absence. [Tests](engineering/10-3-evidencias.txt) exercise signed revisions, rejection and offline recovery. Cached data is for display only. Production signing, transport, planning and installation are pending.
+[Batch 10.3](../src/catalog/mod.rs) includes 13 components and Essential, OpenClaw and Adaptive profiles. VS Code remains optional. Search accepts English and Portuguese descriptions. Unknown installation status stays distinct from absence. [Tests](engineering/10-3-evidencias.txt) exercise signed revisions, rejection and offline recovery. Cached data is for display only. Production signing, transport and installation are pending.
+
+## Read-only CLI
+
+[Batch 10.4](../src/planner.rs) adds deterministic previews and a joint APT simulation. Run from the project root on x86-64 Linux with Rust and APT.
+
+```sh
+cargo run --locked -- catalog
+cargo run --locked -- preview --item code
+cargo run --locked -- preview --item git --item gh
+cargo run --locked -- preview --profile adaptive --mode automatic --json
+```
+
+Human output is currently in Brazilian Portuguese. Both modes only preview. Exit code 0 means a preview was produced, including any blocked steps. Exit code 2 means a rejected request or planning error. Unverified origins and additional native effects require review. [Evidence](engineering/10-4-evidencias.txt) covers simulated targets and isolated APT indexes. No packages are installed.

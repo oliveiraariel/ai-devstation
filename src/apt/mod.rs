@@ -24,14 +24,14 @@ pub enum Error {
 }
 
 /// A location reported by local APT policy. Does not authenticate its publisher.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct Origin {
     pub repository: String,
     pub suite_component: String,
     pub architecture: String,
     pub priority: i32,
 }
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Offer {
     pub package: String,
     pub installed: Option<String>,
@@ -118,29 +118,65 @@ impl PackageSource for Apt {
     }
 
     fn preview(&self, package: &str) -> Result<Preview, Error> {
-        let requested = self.offer(package)?;
-        let raw = self
-            .runner
-            .simulate(&format!("{package}={}", requested.candidate))?;
-        let effects = simulation(&raw)?;
+        let Batch {
+            mut requested,
+            changes,
+        } = self.solve(&[package])?;
+        Ok(Preview {
+            requested: requested.remove(0),
+            changes,
+        })
+    }
+}
+
+pub struct Batch {
+    pub requested: Vec<Offer>,
+    pub changes: Vec<Offer>,
+}
+/// Resolve exact versions together. Independent simulations cannot detect
+/// conflicts between packages that are both absent on the host.
+pub trait Solver {
+    fn solve(&self, packages: &[&str]) -> Result<Batch, Error>;
+}
+impl Solver for Apt {
+    fn solve(&self, packages: &[&str]) -> Result<Batch, Error> {
+        if packages.is_empty()
+            || packages.len() > 256
+            || packages
+                .iter()
+                .enumerate()
+                .any(|(i, p)| packages[..i].contains(p))
+        {
+            return Err(Error::InvalidPackage);
+        }
+        let requested = packages
+            .iter()
+            .map(|p| self.offer(p))
+            .collect::<Result<Vec<_>, _>>()?;
+        let exact = requested
+            .iter()
+            .map(|o| format!("{}={}", o.package, o.candidate))
+            .collect::<Vec<_>>();
+        let effects = simulation(&self.runner.simulate(&exact)?)?;
         let mut changes = Vec::new();
         for (name, version) in effects {
-            let offer = if name == package {
-                requested.clone()
-            } else {
-                self.offer(&name)?
+            let offer = match requested.iter().find(|o| o.package == name) {
+                Some(o) => o.clone(),
+                None => self.offer(&name)?,
             };
             if offer.candidate != version || offer.freshness == Freshness::LocalNewer {
                 return Err(Error::Changed);
             }
             changes.push(offer);
         }
-        if (!changes.iter().any(|x| x.package == package) && requested.freshness != Freshness::Same)
-            || self.offer(package)? != requested
-        {
-            return Err(Error::Changed);
+        for o in &requested {
+            if (!changes.iter().any(|x| x.package == o.package) && o.freshness != Freshness::Same)
+                || self.offer(&o.package)? != *o
+            {
+                return Err(Error::Changed);
+            }
         }
-        Ok(Preview { requested, changes })
+        Ok(Batch { requested, changes })
     }
 }
 

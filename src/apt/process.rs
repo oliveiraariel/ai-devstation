@@ -77,18 +77,17 @@ impl Runner {
             _ => Err(Error::Unavailable),
         }
     }
-    pub(super) fn simulate(&self, exact: &str) -> Result<String, Error> {
-        match self.run(
-            "/usr/bin/apt-get",
-            &[
-                "--simulate",
-                "-qq",
-                "-o",
-                "APT::Get::Show-User-Simulation-Note=false",
-                "install",
-                exact,
-            ],
-        )? {
+    pub(super) fn simulate(&self, exact: &[String]) -> Result<String, Error> {
+        let mut args = vec![
+            "--simulate",
+            "--no-install-recommends",
+            "-qq",
+            "-o",
+            "APT::Get::Show-User-Simulation-Note=false",
+            "install",
+        ];
+        args.extend(exact.iter().map(String::as_str));
+        match self.run("/usr/bin/apt-get", &args)? {
             (0, text) => Ok(text),
             _ => Err(Error::SolverFailed),
         }

@@ -210,3 +210,15 @@ fn expired_snapshot_is_readable_but_revalidation_needs_current_dates() {
     assert_eq!((old.checked_at, old.expires), (150, 200));
     assert!(matches!(f.1.fallback(), Err(Error::Empty)));
 }
+
+#[test]
+fn arbitrary_selection_reports_cycle_before_planning() {
+    let mut c = Catalog::builtin();
+    c.0.items
+        .iter_mut()
+        .find(|i| i.id == "git")
+        .unwrap()
+        .dependencies
+        .push("gh".into());
+    assert!(matches!(c.resolve(&["git".into()]),Err(Error::Cycle(id)) if id=="git"));
+}
