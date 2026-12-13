@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 8 de 15 entregue para revisão**
+**13/12/2026 · Etapa 9 de 15 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [06 · MER](docs/engineering/06.md) · [revisão b47e320](https://github.com/oliveiraariel/ai-devstation/commit/b47e320e08ec2bb05e8c63073462dd193b371984) |
-| Fases aprovadas | 7 de 15 |
-| Última entrega | [07 · DER lógico](docs/engineering/07.md) |
-| Estado | 07-1 a 07-3 documentadas. 07-4 aguarda revisão do responsável |
-| Próxima etapa | 9 de 15 · ID 08 · Modelo físico, ainda sem autorização |
-| Software | Nenhum aplicativo, banco de dados ou migração criado |
+| Última referência aceita | [07 · DER lógico](docs/engineering/07.md) · [revisão 1774532](https://github.com/oliveiraariel/ai-devstation/commit/1774532a118de5c585a9a2b87ba2d61160dd18f4) |
+| Fases aprovadas | 8 de 15 |
+| Última entrega | [08 · Modelo físico](docs/engineering/08.md) e [evidências](docs/engineering/08-evidencias.txt) |
+| Estado | 08-1 a 08-3 executadas. 08-4 aguarda aceite do responsável |
+| Próxima etapa | 10 de 15 · ID 09 · Arquitetura, ainda sem autorização |
+| Software | Esquema SQLite e utilitário de ensaio. Nenhum aplicativo ou instalador disponível |
 | Adaptive | Conferência local de evidência documental. Sem manifesto ou confirmação de execução no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar chaves, obrigatoriedade, vínculos e política de preservação. Registrar aceite ou ajustes. Iniciar o modelo físico somente após aceite da etapa 8 e autorização para a etapa 9.
+Revisar scripts, recuperação, retenção e limites do modelo físico. Registrar aceite ou ajustes. Iniciar arquitetura somente após aceite da etapa 9 e autorização para a etapa 10.
 
 ## Histórico · DOC-20
 
@@ -36,6 +36,8 @@ Revisar chaves, obrigatoriedade, vínculos e política de preservação. Registr
 | 2026-12-13 | 7 · 06 | [MER conceitual](docs/engineering/06.md) · branch `docs/07-mer` sobre e4e6c43 | 19 entidades em seis vistas, com cardinalidades, propriedade e ciclo de vida. Revisão humana pendente. Sem implementação ou migração |
 | 2026-12-13 | 7 · 06 · aceite | [PR 7](https://github.com/oliveiraariel/ai-devstation/pull/7) · revisão b47e320 | O pedido de prosseguir foi interpretado como aceite do MER e autorização da etapa 8 |
 | 2026-12-13 | 8 · 07 | [DER lógico](docs/engineering/07.md) · branch `docs/08-der-logico` sobre b47e320 | 24 relações, dicionário e regras de integridade. Verificações lógicas locais. Sem banco físico ou migração |
+| 2026-12-13 | 8 · 07 · aceite | [PR 8](https://github.com/oliveiraariel/ai-devstation/pull/8) · revisão 1774532 | O pedido de prosseguir foi interpretado como aceite do DER lógico e autorização da etapa 9 |
+| 2026-12-13 | 9 · 08 | [Modelo físico](docs/engineering/08.md) · branch `db/09-modelo-fisico` sobre 1774532 | Esquema 1 → 2 em arquivos isolados. 15 testes por versão do SQLite. Sem alteração de ambientes reais. Integração pendente |
 
 ## Manutenção deste registro
 

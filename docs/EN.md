@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Current checkpoint](../STATUS.md) · [Product brief](PRODUTO.md) · [Stage plan](ETAPAS.md) · [Handoff protocol](CONTINUIDADE.md)
 
-AI DevStation is a planned Linux desktop and command-line tool for conventional and AI-assisted development. The repository starts with documentation only. Check STATUS.md for the current stage and permission to proceed.
+AI DevStation is a planned Linux desktop and command-line tool for conventional and AI-assisted development. The repository includes isolated SQLite migrations and database tests. Check STATUS.md for the current stage and permission to proceed.
 
 ## Intended workflow
 
@@ -20,7 +20,7 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 ## Requirements discovery
 
-[Stage 3, Adaptive ID 02](engineering/02.md) proposes 12 rules, 20 functional requirements and 9 quality requirements. Check service dependencies before removing runtimes, distinguish completed work from verified readiness and preserve independent workflows when an account is unavailable. Four decisions were carried into specification. No product tests have run.
+[Stage 3, Adaptive ID 02](engineering/02.md) proposes 12 rules, 20 functional requirements and 9 quality requirements. Check service dependencies before removing runtimes, distinguish completed work from verified readiness and preserve independent workflows when an account is unavailable. Four decisions were carried into specification. End-to-end application tests are pending.
 
 ## Requirements specification
 
@@ -40,7 +40,11 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 ## Logical data model
 
-[Stage 8](engineering/07.md) maps 19 entities and five many-to-many associations into 24 relations. Its dictionary identifies keys, optional fields, uniqueness and the division of responsibility between database constraints, transactions and external checks. Physical schema design and migration tests await authorization.
+[Stage 8](engineering/07.md) maps 19 entities and five many-to-many associations into 24 relations. Its dictionary identifies keys, optional fields, uniqueness and the division of responsibility between database constraints, transactions and external checks. See the physical model for migration checks.
+
+## Physical storage
+
+[Stage 9](engineering/08.md) adds a SQLite schema, two transactional migration steps and recovery tests. Run `python3 -B -m unittest discover -s tests -v` from the repository root. The suite uses disposable files. The Python helper is for database evaluation. Desktop implementation and target platform qualification remain pending.
 
 ## Delivery control
 
