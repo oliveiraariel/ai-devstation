@@ -41,6 +41,7 @@ import {
   plans,
   restore,
   styles,
+  terminalPlan,
   type Plan,
 } from "./plans";
 import { Settings, Plus, Monitor, Database } from "lucide-react";
@@ -657,6 +658,33 @@ function App() {
                       </div>
                     ))}
                   </dl>
+                  {items.length > 0 && (
+                    <details className="terminal-plan">
+                      <summary>
+                        {tr(
+                          "Consultar roteiro no terminal",
+                          "View roadmap in terminal",
+                        )}
+                      </summary>
+                      <p>
+                        {tr(
+                          "Com o AI DevStation instalado, execute este comando no terminal Linux para conferir a ordem das etapas. Ele não altera o sistema.",
+                          "With AI DevStation installed, run this command in your Linux terminal to check step order. It makes no system changes.",
+                        )}
+                      </p>
+                      <textarea
+                        readOnly
+                        rows={3}
+                        aria-label={tr(
+                          "Comando de consulta",
+                          "Read-only command",
+                        )}
+                        value={terminalPlan(items, lang)}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onClick={(e) => e.currentTarget.select()}
+                      />
+                    </details>
+                  )}
                 </section>
               )}
               <section className="tools">
@@ -1238,7 +1266,16 @@ function App() {
                   >
                     {styles.map((n, i) => (
                       <option key={n} value={i}>
-                        {n}
+                        {lang === "en"
+                          ? [
+                              "Original",
+                              "Precision",
+                              "Terminal",
+                              "Editorial",
+                              "Industrial",
+                              "Studio",
+                            ][i]
+                          : n}
                       </option>
                     ))}
                   </select>

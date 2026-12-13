@@ -120,3 +120,7 @@ Batch 11.3 separates standalone tool selection from temporary profile changes. O
 Batch 11.4 adds a preparation walkthrough after plan review. Manual mode advances one step at a time. Automatic mode pauses for simulated folder and sign-in decisions. The progress bar counts completed steps. Closing discards simulation progress. No packages are installed and no credentials are collected. See [checks](engineering/11-4-evidencias.txt).
 
 Batch 11.5 adds simulated network failure, interrupted verification and uncertain outcomes. Select VS Code, advance one manual step, then choose Simulate failure. History retains the most recent 300 events until reload. A separate in-memory restore requires confirmation and never replaces current history. Closing the dialog discards the simulated backups. See [checks](engineering/11-5-evidencias.txt).
+
+## Checking the desktop selection in a terminal
+
+In Installation plan, expand **View roadmap in terminal**. Select and copy the command. From the project root, replace the initial `ai-devstation` with `cargo run --locked --` if the binary is not on PATH. Try `cargo run --locked -- roadmap --profile front --lang en` or `cargo run --locked -- roadmap --item 'Spring Boot' --lang en --json`. The planning presets are essential, adaptive, back and front. Only the roadmap uses these four presets. Older operational commands retain their own catalog and Portuguese messages. [Integration checks](engineering/11-6-evidencias.txt).

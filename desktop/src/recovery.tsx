@@ -125,7 +125,9 @@ export function LogPanel({
           .reverse()
           .map(({ code, tool, time, step, total }, i) => (
             <li key={i}>
-              <time>{new Date(time).toLocaleTimeString()}</time>{" "}
+              <time>
+                {new Date(time).toLocaleTimeString(tr("pt-BR", "en"))}
+              </time>{" "}
               {label(code, tr)} · {step}/{total} {tool}
             </li>
           ))}

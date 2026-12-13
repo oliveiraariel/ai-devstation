@@ -1,0 +1,72 @@
+[
+  {
+    "id": "essential",
+    "pt": "Essencial",
+    "en": "Essential",
+    "description": "Prepare o Linux para baixar ferramentas, versionar código e isolar ambientes Python.",
+    "english": "Prepare Linux for downloads, version control and isolated Python environments.",
+    "items": [
+      "git",
+      "venv",
+      "curl",
+      "ca-certificates",
+      "unzip"
+    ]
+  },
+  {
+    "id": "adaptive",
+    "pt": "OpenClaw + Multiagentes",
+    "en": "OpenClaw + Agents",
+    "description": "Coordene agentes com Adaptive Orchestrator, skills e Control Room.",
+    "english": "Coordinate agents with Adaptive Orchestrator, skills and Control Room.",
+    "items": [
+      "git",
+      "venv",
+      "curl",
+      "ca-certificates",
+      "unzip",
+      "gh",
+      "control-room",
+      "skills"
+    ]
+  },
+  {
+    "id": "back",
+    "pt": "Back-end",
+    "en": "Back-end",
+    "description": "Crie APIs e trabalhe com dados. Comece com Python, FastAPI e SQLite ou troque de linguagem.",
+    "english": "Build APIs with Python, FastAPI and SQLite or switch stacks.",
+    "items": [
+      "git",
+      "venv",
+      "curl",
+      "ca-certificates",
+      "unzip",
+      "FastAPI",
+      "SQLite",
+      "pytest",
+      "Bruno"
+    ]
+  },
+  {
+    "id": "front",
+    "pt": "Front-end",
+    "en": "Front-end",
+    "description": "Construa interfaces com React, TypeScript e Vite. Escolha outras opções no catálogo.",
+    "english": "Build interfaces with React, TypeScript and Vite. Explore alternatives in Tools.",
+    "items": [
+      "git",
+      "venv",
+      "curl",
+      "ca-certificates",
+      "unzip",
+      "React",
+      "TypeScript",
+      "Vite",
+      "ESLint",
+      "Prettier",
+      "Vitest",
+      "Chromium"
+    ]
+  }
+]

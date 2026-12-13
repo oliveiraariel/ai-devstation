@@ -127,3 +127,34 @@ mod tests {
         assert!(c.resolve(&["Laravel".to_owned()]).is_err());
     }
 }
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Preset {
+    pub id: String,
+    pub pt: String,
+    pub en: String,
+    pub description: String,
+    pub english: String,
+    pub items: Vec<String>,
+}
+impl Catalog {
+    pub fn presets(&self) -> Result<Vec<Preset>> {
+        let p: Vec<Preset> =
+            serde_json::from_str(include_str!("presets.json")).map_err(|_| Error::Format)?;
+        let choices = self.choices()?;
+        super::unique(p.iter().map(|x| &x.id))?;
+        for row in &p {
+            super::unique(row.items.iter())?;
+            if row.items.is_empty()
+                || row
+                    .items
+                    .iter()
+                    .any(|id| !choices.iter().any(|c| &c.id == id))
+            {
+                return Err(Error::Format);
+            }
+        }
+        Ok(p)
+    }
+}

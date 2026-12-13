@@ -19,6 +19,7 @@ const HELP:&str="AI DevStation · consulta local
   ai-devstation maintenance update|clean (--profile ID | --item ID ...) [--json]
   ai-devstation verify --item git [--json]
   ai-devstation catalog [--json]
+  ai-devstation roadmap (--profile essential|adaptive|back|front | --item ID ...) [--lang pt-BR|en] [--json]
   ai-devstation preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
   ai-devstation --help | --version
 Os modos guided e automatic apenas simulam pacotes. Nenhuma instalação é autorizada.
@@ -166,6 +167,7 @@ fn main() -> ExitCode {
     let cmd = args.first().map(String::as_str).unwrap_or("--help");
     let c = Catalog::builtin();
     match cmd {
+        "roadmap" => return cli::roadmap::run(&args[1..], structured),
         "integrations" => return cli::integrations::run(&args[1..], structured),
         "history" => return cli::history::run(&args[1..], structured),
         "adjust" => return cli::adjust::run(&args[1..], structured),

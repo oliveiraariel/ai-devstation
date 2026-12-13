@@ -23,6 +23,6 @@ fn main() {
         .collect();
     println!(
         "{}",
-        json!({"revision":catalog.revision(),"profiles":profiles,"choices":catalog.choices().expect("valid planning catalog")})
+        json!({"revision":catalog.revision(),"profiles":profiles,"presets":catalog.presets().expect("valid planning presets"),"choices":catalog.choices().expect("valid planning catalog")})
     );
 }

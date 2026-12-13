@@ -37,57 +37,7 @@ export function resolve(ids: string[]) {
   ids.forEach(add);
   return [...set];
 }
-const base = ["git", "venv", "curl", "ca-certificates", "unzip"];
-export const plans: Plan[] = [
-  {
-    id: "essential",
-    pt: "Essencial",
-    en: "Essential",
-    description:
-      "Prepare o Linux para baixar ferramentas, versionar código e isolar ambientes Python.",
-    english:
-      "Prepare Linux for downloads, version control and isolated Python environments.",
-    items: base,
-  },
-  {
-    id: "adaptive",
-    pt: "OpenClaw + Multiagentes",
-    en: "OpenClaw + Agents",
-    description:
-      "Coordene agentes com Adaptive Orchestrator, skills e Control Room.",
-    english:
-      "Coordinate agents with Adaptive Orchestrator, skills and Control Room.",
-    items: [...base, "gh", "control-room", "skills"],
-  },
-  {
-    id: "back",
-    pt: "Back-end",
-    en: "Back-end",
-    description:
-      "Crie APIs e trabalhe com dados. Comece com Python, FastAPI e SQLite ou troque de linguagem.",
-    english: "Build APIs with Python, FastAPI and SQLite or switch stacks.",
-    items: [...base, "FastAPI", "SQLite", "pytest", "Bruno"],
-  },
-  {
-    id: "front",
-    pt: "Front-end",
-    en: "Front-end",
-    description:
-      "Construa interfaces com React, TypeScript e Vite. Escolha outras opções no catálogo.",
-    english:
-      "Build interfaces with React, TypeScript and Vite. Explore alternatives in Tools.",
-    items: [
-      ...base,
-      "React",
-      "TypeScript",
-      "Vite",
-      "ESLint",
-      "Prettier",
-      "Vitest",
-      "Chromium",
-    ],
-  },
-];
+export const plans: Plan[] = data.presets;
 export function restore(value: string | null): Plan[] {
   try {
     const raw = JSON.parse(value || "[]");
@@ -108,4 +58,16 @@ export function restore(value: string | null): Plan[] {
     /* Ignore corrupted preferences. */
   }
   return [];
+}
+
+// Only catalog identifiers are allowed in the read-only Linux command.
+// Always pass the current direct items, including temporary profile edits.
+export function terminalPlan(items: string[], lang: "pt" | "en") {
+  if (!items.length || items.some((id) => !index.has(id))) return "";
+  const quote = (id: string) => "'" + id.replaceAll("'", "'\\''") + "'";
+  return [
+    "ai-devstation roadmap --lang",
+    lang === "pt" ? "pt-BR" : "en",
+    ...items.map((id) => "--item " + quote(id)),
+  ].join(" ");
 }
