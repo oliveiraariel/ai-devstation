@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 12 de 15 · Lote 11.4 entregue para revisão**
+**13/12/2026 · Etapa 12 de 15 · Lote 11.5 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [11.3 · Catálogo gráfico](https://github.com/oliveiraariel/ai-devstation/commit/268a500ea389eef3fc738660d970c16b7ade0f61) |
+| Última referência aceita | [11.4 · Roteiro interativo](https://github.com/oliveiraariel/ai-devstation/commit/f8314dec4ce081b57048b65ae889d3d2e595ac38) |
 | Fases aprovadas | 11 de 15 |
-| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Três lotes aprovados, quarto em revisão |
-| Última entrega | 11.4 · [Roteiro interativo em simulação](docs/engineering/11.md) · [Testes](docs/engineering/11-4-evidencias.txt) |
-| Próximo lote | 11.5 · Diagnóstico e recuperação. Aguardando autorização |
+| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Quatro lotes aprovados, quinto em revisão |
+| Última entrega | 11.5 · [Diagnóstico e recuperação em simulação](docs/engineering/11.md) · [Testes](docs/engineering/11-5-evidencias.txt) |
+| Próximo lote | 11.6 · Localização e integração final. Aguardando autorização |
 | Software | Leitura local na janela Linux. Amostra identificada no HTML. Sem instalação administrativa pela janela |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar 11.4 e aguardar autorização para 11.5. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
+Revisar 11.5 e aguardar autorização para 11.6. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
 
 ## Histórico · DOC-20
 
@@ -67,6 +67,8 @@ Revisar 11.4 e aguardar autorização para 11.5. A ponte de produção, a autori
 | 2026-12-13 | 12 · 11.3 | [Catálogo gráfico](docs/engineering/11-3-evidencias.txt) · branch `feat/11-3-catalogo` | Seleção avulsa independente e requisitos automáticos. Aguardar revisão antes de 11.4. |
 | 2026-12-13 | 12 · 11.3 · aceite | [PR 23](https://github.com/oliveiraariel/ai-devstation/pull/23) integrada em 268a500 | Pedido de prosseguir interpretado como aceite do catálogo e autorização do roteiro. |
 | 2026-12-13 | 12 · 11.4 | [Roteiro](desktop/src/roadmap.tsx) · branch `feat/11-4-roteiro` | Simulação manual e automática. Aguardar revisão antes de 11.5. |
+| 2026-12-13 | 12 · 11.4 · aceite | [PR 24](https://github.com/oliveiraariel/ai-devstation/pull/24) integrada em f8314de | Pedido de prosseguir interpretado como aceite da simulação e autorização de 11.5. |
+| 2026-12-13 | 12 · 11.5 | [Diagnóstico](desktop/src/recovery.tsx) · branch `feat/11-5-diagnostico` | Falhas, recuperação e histórico em memória. Revisão antes de 11.6. |
 
 ## Manutenção deste registro
 

@@ -1,3 +1,10 @@
+import {
+  Diagnosis,
+  LogPanel,
+  type Fault,
+  type EventCode,
+  type Journal,
+} from "./recovery";
 import { useState, useEffect, useRef } from "react";
 import {
   ShieldCheck,
@@ -12,7 +19,13 @@ import { index, type Tool } from "./plans";
 import "./roadmap.css";
 
 type Translate = (pt: string, en: string) => string;
-type Step = { name: string; detail: string; icon: LucideIcon; prompt?: string };
+type Step = {
+  name: string;
+  detail: string;
+  icon: LucideIcon;
+  tool?: string;
+  prompt?: string;
+};
 
 function sequence(
   tools: Tool[],
@@ -49,6 +62,7 @@ function sequence(
     }
     queue.push({
       name: t.name,
+      tool: t.name,
       detail: t.project
         ? tr("Configurar e testar no projeto", "Configure and test in project")
         : tr(
@@ -86,11 +100,13 @@ function sequence(
 }
 
 export function Roadmap({
+  journal,
   tools,
   icons,
   tr,
   back,
 }: {
+  journal: Journal;
   tools: Tool[];
   icons: Record<string, LucideIcon>;
   tr: Translate;
@@ -101,11 +117,33 @@ export function Roadmap({
   const [running, setRunning] = useState(false);
   const [position, setPosition] = useState(0);
   const active = steps[position];
-  const busy = !!active && !active.prompt && auto && running;
+  const [fault, setFault] = useState<Fault | "choose" | null>(null);
+  const [history, setHistory] = useState(false);
+  const [verified, setVerified] = useState<EventCode | null>(null);
+  function record(code: EventCode, i = position) {
+    journal.append({
+      code,
+      time: Date.now(),
+      step: Math.min(i + 1, steps.length),
+      total: steps.length,
+      tool: steps[i]?.tool,
+    });
+  }
+  useEffect(() => {
+    record("start", 0);
+  }, []);
+  function advance() {
+    record("done");
+    if (position === steps.length - 1) record("finish", steps.length);
+    setVerified(null);
+    setPosition(position + 1);
+  }
+  const busy =
+    !fault && !history && !!active && !active.prompt && auto && running;
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (!busy) return;
-    const timer = window.setTimeout(() => setPosition((p) => p + 1), 1600);
+    const timer = window.setTimeout(advance, 1600);
     return () => window.clearTimeout(timer);
   }, [busy, position]);
   useEffect(() => {
@@ -116,13 +154,15 @@ export function Roadmap({
         ? row.offsetTop - el.clientHeight / 3
         : el.scrollHeight;
   }, [position]);
-  const state = active?.prompt
-    ? tr("Intervenção necessária", "Action required")
-    : busy
-      ? tr("Em andamento", "In progress")
-      : auto
-        ? tr("Aguardando início ou retomada", "Ready to start or resume")
-        : tr("Passo manual", "Manual step");
+  const state = fault
+    ? tr("Roteiro interrompido", "Walkthrough stopped")
+    : active?.prompt
+      ? tr("Intervenção necessária", "Action required")
+      : busy
+        ? tr("Em andamento", "In progress")
+        : auto
+          ? tr("Aguardando início ou retomada", "Ready to start or resume")
+          : tr("Passo manual", "Manual step");
   return (
     <section className="road">
       <p>
@@ -139,7 +179,7 @@ export function Roadmap({
         {[false, true].map((m) => (
           <button
             key={String(m)}
-            disabled={!active}
+            disabled={!active || !!fault}
             aria-pressed={auto === m}
             onClick={() => {
               if (m !== auto) {
@@ -151,8 +191,20 @@ export function Roadmap({
             {m ? tr("Automático", "Automatic") : "Manual"}
           </button>
         ))}
+        <button
+          aria-expanded={history}
+          onClick={() => {
+            setRunning(false);
+            setHistory(!history);
+          }}
+        >
+          {tr("Histórico", "History")}
+        </button>
       </div>
-      <div className="road-focus">
+      <div hidden={!history}>
+        <LogPanel tr={tr} entries={journal.entries} record={record} />
+      </div>
+      <div hidden={history} className="road-focus">
         <div className="between">
           <strong>{tr("Etapas concluídas", "Completed steps")}</strong>
           <span>
@@ -169,7 +221,20 @@ export function Roadmap({
             <>
               <small>{state}</small>
               <h3>{active.name}</h3>
-              <p>{active.detail}</p>
+              {!fault && <p>{active.detail}</p>}
+              {verified && (
+                <p>
+                  {verified === "retry"
+                    ? tr(
+                        "Conexão verificada. Continue nesta etapa.",
+                        "Connection checked. Continue this step.",
+                      )
+                    : tr(
+                        "Etapa anterior verificada sem reinstalação.",
+                        "Previous step verified without reinstalling.",
+                      )}
+                </p>
+              )}
             </>
           ) : (
             <h3>
@@ -186,11 +251,34 @@ export function Roadmap({
             aria-label={tr("Duração desconhecida", "Unknown duration")}
           />
         )}
-        {active ? (
+        {fault ? (
+          <Diagnosis
+            tr={tr}
+            fault={fault}
+            component={!!active.tool}
+            cancel={() => setFault(null)}
+            choose={(x) => {
+              setFault(x);
+              record(x);
+              if (x === "unknown") record("blocked");
+            }}
+            resolve={() => {
+              setFault(null);
+              if (fault === "receipt") {
+                record("verify");
+                advance();
+                setVerified("verify");
+              } else {
+                record("retry");
+                setVerified("retry");
+              }
+            }}
+          />
+        ) : active ? (
           <button
             className="primary"
             onClick={() => {
-              if (active.prompt || !auto) setPosition((p) => p + 1);
+              if (active.prompt || !auto) advance();
               else setRunning(!running);
             }}
           >
@@ -209,13 +297,28 @@ export function Roadmap({
             onClick={() => {
               setRunning(false);
               setPosition(0);
+              record("start", 0);
             }}
           >
             {tr("Simular novamente", "Run again")}
           </button>
         )}
+        {active && !active.prompt && !fault && (
+          <div className="mode">
+            <button
+              onClick={() => {
+                setRunning(false);
+                setVerified(null);
+                setFault("choose");
+              }}
+            >
+              {tr("Simular falha", "Simulate failure")}
+            </button>
+          </div>
+        )}
       </div>
       <ol
+        hidden={history}
         ref={list}
         tabIndex={0}
         aria-label={tr("Roteiro de preparação", "Setup roadmap")}
@@ -231,7 +334,11 @@ export function Roadmap({
                   {tr("Concluída", "Done")}
                 </>
               ) : i === position ? (
-                tr("Atual", "Current")
+                fault ? (
+                  tr("Pendente", "Pending")
+                ) : (
+                  tr("Atual", "Current")
+                )
               ) : prompt ? (
                 tr("Intervenção", "Action")
               ) : (
