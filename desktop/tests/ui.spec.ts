@@ -10,7 +10,7 @@ async function open(page: Page) {
     return route.fulfill({ path: resolve("dist", "." + url.pathname) });
   });
   await page.goto(origin + "/index.html");
-  await expect(page.getByRole("radio")).toHaveCount(3);
+  await expect(page.getByRole("radio")).toHaveCount(4);
   await page.evaluate(() => document.fonts.ready);
 }
 async function layout(page: Page) {
@@ -52,11 +52,11 @@ for (const [width, height, deviceScaleFactor] of [
         if (light) await page.getByRole("button", { name: "Claro" }).click();
         for (const en of [false, true]) {
           if (en) await page.getByRole("button", { name: "English" }).click();
-          await page.locator(".profile").last().click();
-          await expect(page.locator(".chips span")).toHaveCount(12);
+          await page.locator(".profile").nth(1).click();
+          await expect(page.locator(".chips span")).toHaveCount(15);
           await layout(page);
           await page.locator(".primary").click();
-          await expect(page.locator(".tool")).toHaveCount(12);
+          await expect(page.locator(".tool")).toHaveCount(15);
           await layout(page);
           await page.locator("footer .link").click();
           await layout(page);
@@ -76,7 +76,7 @@ test("keyboard, dialogs, language and persistence", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio").first()).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".chips span")).toHaveCount(8);
+  await expect(page.locator(".chips span")).toHaveCount(15);
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog").getByRole("textbox")).toBeFocused();
   await page.keyboard.type("python");
@@ -106,7 +106,7 @@ test("mobile menu, empty state, review and change", async ({ page }) => {
   await page.getByRole("textbox").fill("zzz");
   await expect(page.getByRole("status")).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca" }).click();
-  await expect(page.locator(".tool")).toHaveCount(3);
+  expect(await page.locator(".tool").count()).toBeGreaterThan(100);
   await page.locator(".primary").click();
   await page.locator(".primary").click();
   await expect(page.getByText("Seleção revisada")).toBeVisible();
@@ -159,12 +159,59 @@ test("offline HTML opens from disk without network", async ({ page }) => {
     if (/^https?:/.test(request.url())) remote.push(request.url());
   });
   await page.goto(new URL("../AI-DevStation.html", import.meta.url).href);
-  await page.locator(".profile").last().click();
-  await expect(page.locator(".chips span")).toHaveCount(12);
+  await page.locator(".profile").nth(1).click();
+  await expect(page.locator(".chips span")).toHaveCount(15);
   expect(
     await page.evaluate(() =>
       [...document.images].every((i) => i.complete && i.naturalWidth > 0),
     ),
   ).toBeTruthy();
   expect(remote).toEqual([]);
+});
+test("manual selection, custom profiles and dependencies", async ({ page }) => {
+  await open(page);
+  await page.getByText("Adicionar perfil").click();
+  await expect(page.locator(".tool")).toHaveCount(137);
+  await page.getByLabel("VS Code", { exact: true }).check();
+  await expect(page.locator(".badge")).toHaveText("1");
+  await page.getByText("Salvar como perfil").click();
+  await page.getByLabel("Nome", { exact: true }).fill("Editor");
+  await page.getByLabel("Descrição").fill("Só o editor");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await page.reload();
+  await page.locator(".profile").last().click();
+  await expect(page.locator(".chips span")).toHaveCount(1);
+  await page.getByText("Editar perfil").click();
+  await page.getByLabel("Nome", { exact: true }).fill("Edição");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await page.reload();
+  await expect(page.locator(".profile").last()).toContainText("Edição");
+  await page.locator(".profile").nth(1).click();
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".chips").getByLabel("Node.js").uncheck();
+  await expect(
+    page.locator(".chips").getByLabel("Adaptive Control Room"),
+  ).not.toBeChecked();
+  await page.getByText("Restaurar seleção").click();
+  await expect(
+    page.locator(".chips").getByLabel("Adaptive Control Room"),
+  ).toBeChecked();
+});
+test("six persisted designs across common widths", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("html")).toHaveClass("s2");
+  for (const i of [0, 1, 3, 4, 5, 2]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator("aside .extra button").first().click();
+    await page.locator("dialog select").selectOption(String(i));
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass("s" + i);
+    for (const width of [390, 768, 1024, 1440, 2560, 3840]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.locator("h1")).toBeInViewport();
+      await layout(page);
+    }
+  }
 });

@@ -32,13 +32,22 @@ import {
   Braces,
   FolderCode,
 } from "lucide-react";
-import data from "./profiles.json";
+import {
+  catalog,
+  index,
+  resolve,
+  plans,
+  restore,
+  styles,
+  type Plan,
+} from "./plans";
+import { Settings, Plus, Monitor, Database } from "lucide-react";
 import stack from "./stack.svg";
 import mark from "./mark.svg";
 import "./style.css";
 
 import { copy } from "./copy";
-const variants = ["essential", "openclaw", "adaptive"];
+import "./themes.css";
 const nav = [Layers3, Package, ClipboardCheck];
 const icons: Record<string, typeof Box> = {
   git: GitBranch,
@@ -54,8 +63,7 @@ const icons: Record<string, typeof Box> = {
   "control-room": Server,
   openclaw: Command,
 };
-type Modal = "help" | "settings" | "search" | "menu";
-type Profile = (typeof data.profiles)[number];
+type Modal = "help" | "settings" | "search" | "menu" | "save";
 function read(key: string) {
   try {
     return localStorage.getItem("devstation." + key);
@@ -64,6 +72,8 @@ function read(key: string) {
   }
 }
 function ProfileIcon({ index }: { index: number }) {
+  if (index === 2) return <Database />;
+  if (index === 3) return <Monitor />;
   if (index === 1)
     return (
       <svg
@@ -146,45 +156,135 @@ function App() {
   const [filter, setFilter] = useState("");
   const [reviewed, setReviewed] = useState(false);
   const [selected, select] = useState(0);
-  const [profiles, setProfiles] = useState<Profile[] | null>(null);
-  const [failed, setFailed] = useState(false);
+
+  const [custom, setCustom] = useState(() => restore(read("profiles")));
+  const profiles = [...plans, ...custom];
+  const profile = profiles[selected];
+  const [style, setStyle] = useState(() => {
+    const n = Number(read("style") ?? 2);
+    return Number.isInteger(n) && styles[n] ? n : 2;
+  });
+  const [items, setItems] = useState(plans[0].items);
+  const [category, setCategory] = useState("");
+  const [name, setName] = useState("");
+  const [desc, setDesc] = useState("");
+  const [editing, setEditing] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const t = copy[lang],
-    profile = profiles?.[selected];
-  const tools = profile?.tools ?? [];
-  const deps = tools.filter((x) => x.dependency).length;
+    tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
+  const chosen = resolve(items);
+  const tools = chosen.map((id) => index.get(id)!);
+  const deps = chosen.filter((id) => !items.includes(id)).length;
+  const pool = [...new Set([...resolve(profile.items), ...chosen])].map((id) =>
+    index.get(id)!,
+  );
+  function update(next: string[]) {
+    setItems(next);
+    setReviewed(false);
+  }
+  function toggle(id: string) {
+    if (!chosen.includes(id)) {
+      update([...items, id]);
+      return;
+    }
+    const next = items.filter((x) => !resolve([x]).includes(id));
+    const removed = chosen.filter(
+      (x) => x !== id && !resolve(next).includes(x),
+    );
+    if (
+      removed.length &&
+      !window.confirm(
+        tr("Também sairão da seleção", "Also removed from selection") +
+          " — " +
+          removed.map((x) => index.get(x)!.name).join(", ") +
+          ".",
+      )
+    )
+      return;
+    update(next);
+  }
+  function save(edit: boolean) {
+    setEditing(edit);
+    setName(edit ? profile.pt : "");
+    setDesc(edit ? profile.description : "");
+    setModal("save");
+  }
+  function persist() {
+    const plan: Plan = {
+      id: editing ? profile.id : "user-" + Date.now(),
+      pt: name.trim(),
+      en: name.trim(),
+      description: desc.trim(),
+      english: desc.trim(),
+      items,
+    };
+    const next = editing
+      ? custom.map((x) => (x.id === plan.id ? plan : x))
+      : [...custom, plan];
+    try {
+      localStorage.setItem("devstation.profiles", JSON.stringify(next));
+    } catch {
+      setLocked(true);
+    }
+    setCustom(next);
+    select(plans.length + next.indexOf(plan));
+    setModal(null);
+    setReviewed(false);
+    go(0);
+  }
   const normalize = (s: string) =>
     s
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .trim();
+
   const match = (term: string) =>
-    tools.filter((x) =>
-      normalize(x.name + " " + x[lang]).includes(normalize(term)),
+    catalog.filter((x) =>
+      normalize(x.name + " " + x[lang] + " " + x.group).includes(
+        normalize(term),
+      ),
     );
-  function load() {
-    setFailed(false);
-    setProfiles(null);
-    requestAnimationFrame(() => {
-      if (
-        !Array.isArray(data.profiles) ||
-        data.profiles.some(
-          (p) =>
-            !variants.includes(p.id) ||
-            !Array.isArray(p.tools) ||
-            !p.tools.length ||
-            !p.pt ||
-            !p.en,
-        )
-      ) {
-        setFailed(true);
-        return;
-      }
-      setProfiles(data.profiles);
-    });
-  }
-  useEffect(load, []);
+  const forProfile = (group: string) => {
+    if (["Base", "IDE"].includes(group)) return true;
+    if (profile.id === "front")
+      return (
+        group.startsWith("Front-end") ||
+        ["Node.js", "JavaScript", "Web", "Desktop", "SDK"].includes(group)
+      );
+    if (profile.id === "back")
+      return (
+        group.startsWith("Back-end") ||
+        [
+          "Node.js",
+          "JavaScript",
+          "SDK",
+          "Python",
+          "PHP",
+          "JVM",
+          "SQL",
+          "NoSQL",
+          "API",
+          "DevOps",
+        ].includes(group)
+      );
+    return profile.id === "adaptive"
+      ? ["OpenClaw", "Node.js", "Python"].includes(group)
+      : false;
+  };
+  const visible =
+    page === 2
+      ? tools
+      : match(filter).filter((x) =>
+          category === "related"
+            ? forProfile(x.group)
+            : category === "chosen"
+              ? chosen.includes(x.id)
+              : !category || x.group === category,
+        );
+  useLayoutEffect(() => {
+    document.documentElement.className = "s" + style;
+  }, [style]);
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
     document.title = t.pages[page] + " · AI DevStation";
@@ -192,6 +292,7 @@ function App() {
     try {
       for (const [k, v] of Object.entries({
         lang,
+        style: String(style),
         theme: light ? "light" : "dark",
         menu: collapsed ? "small" : "large",
       }))
@@ -199,7 +300,7 @@ function App() {
     } catch {
       setLocked(true);
     }
-  }, [lang, light, collapsed, page, t]);
+  }, [lang, light, collapsed, page, t, style]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -216,6 +317,7 @@ function App() {
   function go(next: number, value = "") {
     setPage(next);
     setFilter(value);
+    setCategory("");
     setModal(null);
     requestAnimationFrame(() => {
       window.scrollTo(0, 0);
@@ -347,204 +449,386 @@ function App() {
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
               </h1>
-              <p>{page ? profile?.[lang] : t.subtitle}</p>
+              <p>
+                {page === 1
+                  ? tr(
+                      "Selecione aplicações e configurações manualmente. Limpe a seleção para começar do zero.",
+                      "Select tools and settings manually. Clear the selection to start from scratch.",
+                    )
+                  : page === 2
+                    ? tr(
+                        "Confira os itens e requisitos antes de prosseguir. Esta prévia não executa instalações.",
+                        "Check items and requirements. This preview does not install anything.",
+                      )
+                    : t.subtitle}
+              </p>
             </div>
           </div>
-          {!profile ? (
-            <div className="empty" role="status">
-              {failed ? t.error : profiles ? t.empty : t.loading}
-              {(failed || profiles) && (
-                <button onClick={load}>{t.retry}</button>
+          {page === 0 && (
+            <fieldset>
+              <legend>{t.choose}</legend>
+              <div className="profiles">
+                {profiles.map((p, i) => (
+                  <label
+                    className={
+                      "profile p" + i + (i === selected ? " selected" : "")
+                    }
+                    key={p.id}
+                  >
+                    <input
+                      type="radio"
+                      name="profile"
+                      checked={i === selected}
+                      onChange={() => {
+                        select(i);
+                        update(p.items);
+                      }}
+                    />
+                    <span className="profile-icon">
+                      <ProfileIcon index={i} />
+                    </span>
+                    <span className="radio">
+                      {i === selected && <Check size={14} strokeWidth={3} />}
+                    </span>
+                    <strong>{p[lang]}</strong>
+                    <span className="desc">{tr(p.description, p.english)}</span>
+                    <span className="count">
+                      <Package size={15} />
+                      {resolve(p.items).length} {t.tools}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div className="actions">
+                <button
+                  className="link"
+                  onClick={() => {
+                    update([]);
+                    go(1);
+                  }}
+                >
+                  <Plus size={16} />
+                  {tr("Adicionar perfil", "Add profile")}
+                </button>
+                <button className="link" onClick={() => update(profile.items)}>
+                  {tr("Restaurar seleção", "Reset selection")}
+                </button>
+                <button
+                  className="link"
+                  disabled={!items.length}
+                  onClick={() => save(false)}
+                >
+                  {tr("Salvar como novo", "Save as new")}
+                </button>
+                {selected >= plans.length && (
+                  <button
+                    className="link"
+                    disabled={!items.length}
+                    onClick={() => save(true)}
+                  >
+                    {tr("Editar perfil", "Edit profile")}
+                  </button>
+                )}
+              </div>
+            </fieldset>
+          )}
+          {page === 2 && (
+            <section className="summary">
+              <h2>
+                {reviewed ? (
+                  <>
+                    <Check />
+                    {t.done}
+                  </>
+                ) : (
+                  t.summary
+                )}
+              </h2>
+              <p role="status">{reviewed ? t.saved : t.notice}</p>
+              <dl>
+                {[
+                  [t.count, tools.length],
+                  [t.base, tools.length - deps],
+                  [t.deps, deps],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <section className="tools">
+            <div className="prep">
+              <Settings />
+              <div>
+                <strong>
+                  {tr(
+                    "Preparação do sistema · Essencial",
+                    "System preparation · Required",
+                  )}
+                </strong>
+                <p>
+                  {tr(
+                    "Verificar compatibilidade, permissões e dependências antes de instalar. Apenas o necessário para a seleção.",
+                    "Check compatibility, permissions and dependencies before installation. Only what your selection requires.",
+                  )}
+                </p>
+                {chosen.length > 0 && (
+                  <p>
+                    {tr("Requisitos", "Requirements")} ·{" "}
+                    {[...new Set(tools.flatMap((t) => t.dependencies))]
+                      .map((id) => index.get(id)!.name)
+                      .join(", ") ||
+                      tr(
+                        "Nenhum adicional previsto",
+                        "No extra requirements planned",
+                      )}
+                  </p>
+                )}
+                {tools.some((x) => x.project) && (
+                  <p>
+                    {tr(
+                      "Frameworks e bibliotecas ficam no diretório do projeto.",
+                      "Frameworks and libraries belong in the project directory.",
+                    )}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="between">
+              <h2>
+                {page === 1 ? tr("Seleção", "Selection") : t.includes}
+                <span className="badge">{tools.length}</span>
+              </h2>
+              {page === 0 ? (
+                <button className="link" onClick={() => go(1)}>
+                  {tr("Catálogo", "Catalog")}
+                  <ChevronRight size={16} />
+                </button>
+              ) : (
+                <button className="link" onClick={() => go(0)}>
+                  {t.change}
+                </button>
               )}
             </div>
-          ) : (
-            <>
-              {page === 0 && (
-                <fieldset>
-                  <legend>{t.choose}</legend>
-                  <div className="profiles">
-                    {profiles!.map((p, i) => (
-                      <label
-                        className={
-                          "profile p" +
-                          variants.indexOf(p.id) +
-                          (i === selected ? " selected" : "")
-                        }
-                        key={p.id}
-                      >
-                        <input
-                          type="radio"
-                          name="profile"
-                          checked={i === selected}
-                          onChange={() => {
-                            select(i);
-                            setReviewed(false);
-                          }}
-                        />
-                        <span className="profile-icon">
-                          <ProfileIcon index={variants.indexOf(p.id)} />
-                        </span>
-                        <span className="radio">
-                          {i === selected && (
-                            <Check size={14} strokeWidth={3} />
-                          )}
-                        </span>
-                        <strong>{p[lang]}</strong>
-                        <span className="desc">
-                          {t.descriptions[variants.indexOf(p.id)]}
-                        </span>
-                        <span className="count">
-                          <Package size={15} />
-                          {p.tools.length} {t.tools}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
-              {page === 2 && (
-                <section className="summary">
-                  <h2>
-                    {reviewed ? (
-                      <>
-                        <Check />
-                        {t.done}
-                      </>
-                    ) : (
-                      t.summary
+            {page === 1 && (
+              <>
+                <div className="actions">
+                  <select
+                    aria-label={tr("Categoria", "Category")}
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
+                    <option value="">
+                      {tr("Todas as categorias", "All categories")} (
+                      {catalog.length})
+                    </option>
+                    <option value="chosen">
+                      {tr("Somente selecionadas", "Selected only")}
+                    </option>
+                    {selected < plans.length && (
+                      <option value="related">
+                        {tr("Opções para ", "Options for ")}
+                        {profile[lang]}
+                      </option>
                     )}
-                  </h2>
-                  <p role="status">{reviewed ? t.saved : t.notice}</p>
-                  <dl>
-                    {[
-                      [t.count, tools.length],
-                      [t.base, tools.length - deps],
-                      [t.deps, deps],
-                    ].map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{k}</dt>
-                        <dd>{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
-              )}
-              <section className="tools">
-                <div className="between">
-                  <h2>
-                    {t.includes}
-                    <span className="badge">{tools.length}</span>
-                  </h2>
-                  {page === 0 ? (
-                    <button className="link" onClick={() => go(1)}>
-                      {t.all}
-                      <ChevronRight size={16} />
-                    </button>
-                  ) : (
-                    <button className="link" onClick={() => go(0)}>
-                      {t.change}
+                    {[...new Set(catalog.map((t) => t.group))]
+                      .sort()
+                      .map((g) => (
+                        <option key={g}>{g}</option>
+                      ))}
+                  </select>
+                  <button className="link" onClick={() => update([])}>
+                    {tr("Limpar seleção", "Clear selection")}
+                  </button>
+                  <button
+                    className="link"
+                    disabled={!items.length}
+                    onClick={() => save(false)}
+                  >
+                    {tr("Salvar como perfil", "Save as profile")}
+                  </button>
+                </div>
+                <div className="filter">
+                  <Search size={18} />
+                  <input
+                    aria-label={t.filter}
+                    placeholder={t.filter}
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  />
+                  {filter && (
+                    <button
+                      aria-label={t.clear}
+                      className="square"
+                      onClick={() => setFilter("")}
+                    >
+                      <X />
                     </button>
                   )}
                 </div>
-                {page === 1 && (
-                  <div className="filter">
-                    <Search size={18} />
-                    <input
-                      aria-label={t.filter}
-                      placeholder={t.filter}
-                      value={filter}
-                      onChange={(e) => setFilter(e.target.value)}
-                    />
-                    {filter && (
-                      <button
-                        aria-label={t.clear}
-                        className="square"
-                        onClick={() => setFilter("")}
-                      >
-                        <X />
-                      </button>
-                    )}
-                  </div>
-                )}
-                {page === 0 ? (
-                  <div className="chips" aria-live="polite">
-                    {tools.map((item) => {
-                      const Icon = icons[item.id] ?? Box;
-                      return (
-                        <span key={item.id}>
-                          <Icon size={17} className={item.id} />
-                          {item.name}
-                        </span>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="list">
-                    {match(filter).map((item) => {
-                      const Icon = icons[item.id] ?? Box;
-                      return (
-                        <div className="tool" key={item.id}>
-                          <Icon className={item.id} />
-                          <div>
-                            <strong>{item.name}</strong>
-                            <p>{item[lang]}</p>
-                          </div>
-                          <small>
-                            {item.dependency ? t.dependency : t.direct}
-                          </small>
-                        </div>
-                      );
-                    })}
-                    {!match(filter).length && <p role="status">{t.none}</p>}
-                  </div>
-                )}
-              </section>
-              <footer>
-                {page === 0 ? (
-                  <div>
-                    <Info size={17} />
-                    {t.notice}
-                  </div>
-                ) : (
-                  <button className="link" onClick={() => go(page - 1)}>
-                    <ArrowLeft size={17} />
-                    {t.back}
-                  </button>
-                )}
-                {page !== 2 ? (
-                  <button className="primary" onClick={() => go(2)}>
-                    {t.next}
-                    <ArrowRight size={18} />
-                  </button>
-                ) : reviewed ? (
-                  <button className="primary" onClick={() => go(0)}>
-                    {t.change}
-                  </button>
-                ) : (
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      setReviewed(true);
-                      go(2);
-                    }}
-                  >
-                    {t.confirm}
-                    <Check size={18} />
-                  </button>
-                )}
-              </footer>
-            </>
-          )}
+              </>
+            )}
+            {page === 0 ? (
+              <div className="chips" aria-live="polite">
+                {pool.map((item) => {
+                  const Icon = icons[item.id] ?? Box;
+                  return (
+                    <label key={item.id}>
+                      <span>
+                        <input
+                          type="checkbox"
+                          checked={chosen.includes(item.id)}
+                          onChange={() => toggle(item.id)}
+                        />
+                        <Icon size={17} className={item.id} />
+                        {item.name}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="list">
+                {visible.map((item) => {
+                  const Icon = icons[item.id] ?? Box;
+                  return (
+                    <div className="tool" key={item.id}>
+                      {page === 1 && (
+                        <input
+                          type="checkbox"
+                          aria-label={item.name}
+                          checked={chosen.includes(item.id)}
+                          onChange={() => toggle(item.id)}
+                        />
+                      )}
+                      <Icon className={item.id} />
+                      <div>
+                        <strong>{item.name}</strong>
+                        <p>
+                          {item.group} · {item[lang]}
+                          {item.dependencies.length
+                            ? " · " +
+                              tr("Requer ", "Requires ") +
+                              item.dependencies
+                                .map((x) => index.get(x)!.name)
+                                .join(", ")
+                            : ""}
+                        </p>
+                      </div>
+                      <small>
+                        {chosen.includes(item.id) && !items.includes(item.id)
+                          ? t.dependency
+                          : item.project
+                            ? tr("Projeto", "Project")
+                            : tr("Ambiente", "Environment")}
+                      </small>
+                    </div>
+                  );
+                })}
+                {!visible.length && <p role="status">{t.none}</p>}
+              </div>
+            )}
+          </section>
+          <footer>
+            {page === 0 ? (
+              <div>
+                <Info size={17} />
+                {t.notice}
+              </div>
+            ) : (
+              <button className="link" onClick={() => go(page - 1)}>
+                <ArrowLeft size={17} />
+                {t.back}
+              </button>
+            )}
+            {page !== 2 ? (
+              <button
+                disabled={!items.length}
+                className="primary"
+                onClick={() => go(2)}
+              >
+                {t.next}
+                <ArrowRight size={18} />
+              </button>
+            ) : reviewed ? (
+              <button className="primary" onClick={() => go(0)}>
+                {t.change}
+              </button>
+            ) : (
+              <button
+                className="primary"
+                disabled={!items.length}
+                onClick={() => {
+                  setReviewed(true);
+                  go(2);
+                }}
+              >
+                {t.confirm}
+                <Check size={18} />
+              </button>
+            )}
+          </footer>
         </main>
       </div>
       {modal && (
         <Dialog
           key={modal}
-          title={modal === "menu" ? "AI DevStation" : t[modal]}
+          title={
+            modal === "save"
+              ? tr("Salvar perfil", "Save profile")
+              : modal === "menu"
+                ? "AI DevStation"
+                : t[modal]
+          }
           label={t.close}
           close={() => setModal(null)}
         >
-          {modal === "menu" ? (
+          {modal === "save" ? (
+            <>
+              <label>
+                {tr("Nome", "Name")}
+                <input
+                  className="entry"
+                  maxLength={42}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <label>
+                {tr("Descrição", "Description")}
+                <input
+                  className="entry"
+                  maxLength={150}
+                  value={desc}
+                  onChange={(e) => setDesc(e.target.value)}
+                />
+              </label>
+              <p>
+                {tools.length} {t.tools}
+              </p>
+              <button
+                className="primary"
+                disabled={
+                  !name.trim() ||
+                  !desc.trim() ||
+                  profiles.some(
+                    (p) =>
+                      (!editing || profile.id !== p.id) &&
+                      [p.pt, p.en].some(
+                        (n) => normalize(n) === normalize(name),
+                      ),
+                  )
+                }
+                onClick={persist}
+              >
+                {tr("Salvar", "Save")}
+              </button>
+            </>
+          ) : modal === "menu" ? (
             <>
               {links}
               {extra}
@@ -557,6 +841,21 @@ function App() {
             </>
           ) : modal === "settings" ? (
             <>
+              <div className="setting">
+                <label>
+                  {tr("Estilo visual", "Visual style")}{" "}
+                  <select
+                    value={style}
+                    onChange={(e) => setStyle(Number(e.target.value))}
+                  >
+                    {styles.map((n, i) => (
+                      <option key={n} value={i}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
               <div className="setting">
                 {t.theme}
                 <button className="link" onClick={() => setLight(!light)}>

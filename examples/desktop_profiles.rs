@@ -14,6 +14,7 @@ fn main() {
                 .iter()
                 .map(|tool| {
                     json!({"id":tool.id,"name":tool.name,"pt":tool.pt,"en":tool.en,
+                        "dependencies":tool.dependencies,
                         "dependency":!profile.items.contains(&tool.id)})
                 })
                 .collect();

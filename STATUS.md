@@ -7,9 +7,9 @@
 | Última referência aceita | [10.9 · Integrações opcionais](https://github.com/oliveiraariel/ai-devstation/commit/2e16c550b34d86d2ae897cb1cb50facc75d59294) |
 | Fases aprovadas | 11 de 15 |
 | Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Primeiro de seis lotes entregue |
-| Última entrega | 11.1 · Identidade, navegação e componentes · [Evidências](docs/engineering/11-1-evidencias.txt) |
+| Última entrega | 11.1 · [Perfis, catálogo e aparência](docs/engineering/11-1-perfis.md) · [Evidências](docs/engineering/11-1-evidencias.txt) |
 | Próximo lote | 11.2 · Visão geral. Aguardando autorização |
-| Software | Prévia gráfica com perfis do núcleo, seleção e revisão locais. Sem instalação administrativa pela janela |
+| Software | Prévia gráfica com quatro perfis e catálogo ampliado, seleção e revisão locais. Sem instalação administrativa pela janela |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
@@ -64,3 +64,7 @@ Revisar a navegação e a identidade da prévia. Após aceite e autorização, i
 ## Manutenção deste registro
 
 Atualizar o quadro e acrescentar uma linha ao histórico a cada entrega ou pausa, sem apagar decisões anteriores. Vincular evidências, revisão anterior ou PR. Para trabalho parcial, registrar a branch e o último ponto verificável. Nunca registrar um hash futuro ou afirmar que uma aprovação foi dada sem confirmação.
+
+## Revisão de perfis · 13/12/2026
+
+A prévia ampliada passou em 11 testes Playwright no Chromium 158, incluindo persistência de perfis pessoais e estilos, seleção individual, remoção de dependências, teclado, acessibilidade no estilo padrão e abertura offline. A tela principal foi testada nas larguras de 390, 768, 1024, 1440, 2560 e 3840 pixels nos seis estilos, com altura de 900 pixels. A homologação nativa segue pendente.
