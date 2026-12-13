@@ -18,6 +18,10 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 [Stage 1 vision](engineering/V.md) defines two outcomes on Mint/Cinnamon and Ubuntu/GNOME. Prepare a working OpenClaw and Adaptive station with a local Git commit and a verified task visible in Control Room, or install VS Code alone without triggering AI setup. Test both guided and automated paths. Require all mandatory checks to pass, no unapproved changes, no protected data loss and no redundant reinstalls on resume. Automated setup should require no typed commands after launch. Account sign-in and consent remain manual. Broader platform and catalog coverage, automatic GitHub synchronization and VPS provisioning are deferred. The owner accepted this scope on 13 December 2026. Its targets still require product testing.
 
+## Requirements discovery
+
+[Stage 3, Adaptive ID 02](engineering/02.md) proposes 12 rules, 20 functional requirements and 9 quality requirements. Check service dependencies before removing runtimes, distinguish completed work from verified readiness and preserve independent workflows when an account is unavailable. Four decisions remain open for specification, covering platform versions, externally managed tools, data retention and quality targets. No product tests have run.
+
 ## Delivery control
 
 The [stage 2 governance plan](engineering/P.md) maps 20 artifacts to owners, evidence and review stages. The owner approves changes to scope, cost and risk. Stage approval and permission to start the next stage are separate. Consult [the decision history](../STATUS.md) for the accepted revision. Stage 3 uses Adaptive ID 02.
