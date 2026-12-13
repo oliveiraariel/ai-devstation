@@ -14,6 +14,10 @@ The planned UI includes searchable cards, icons, a timeline, category bars, over
 
 Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional distributions and desktops individually. The proposed direction includes Rust, Tauri, React, TypeScript, SQLite and a validated catalog. Review these choices at the architecture stage. Packages and supported platforms require evidence.
 
+## Proposed first release
+
+[Stage 1 vision](engineering/V.md) proposes two outcomes on Mint/Cinnamon and Ubuntu/GNOME. Prepare a working OpenClaw and Adaptive station with a local Git commit and a verified task visible in Control Room, or install VS Code alone without triggering AI setup. Test both guided and automated paths. Require all mandatory checks to pass, no unapproved changes, no protected data loss and no redundant reinstalls on resume. Automated setup should require no typed commands after launch. Account sign-in and consent remain manual. Broader platform and catalog coverage, automatic GitHub synchronization and VPS provisioning are deferred. These are targets pending review.
+
 ## Delivery control
 
 The 15 Adaptive phases cover vision, governance, requirements, specification, use cases, domain, conceptual, logical and physical models, architecture, core, UI, qualification, delivery and operations. Core and UI are further split into separately authorized batches. The owner authorizes one stage at a time. Stop at review, even after a successful merge.

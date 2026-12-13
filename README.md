@@ -11,6 +11,7 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 | Quero… | Abrir |
 |---|---|
 | Saber exatamente onde paramos e qual etapa posso autorizar | [Estado atual e histórico](STATUS.md) |
+| Revisar os cenários de sucesso e os limites da primeira versão | [1 · Visão do produto](docs/engineering/V.md) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |
