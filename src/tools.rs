@@ -44,7 +44,7 @@ pub struct Tool {
     pub issue: Option<Issue>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub enum Freshness {
     Outdated,
     Same,

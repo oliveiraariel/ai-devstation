@@ -4,7 +4,20 @@
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O modelo SQLite possui testes isolados. Não há instalador, comando de instalação, binários ou distribuições homologadas.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O modelo SQLite possui testes isolados. A interface de terminal permite planejar. Ainda não há instalador, binários publicados ou distribuições homologadas.
+
+## Testar a prévia no terminal
+
+Na raiz do projeto em Linux x86-64 com Rust e APT, execute sem sudo.
+
+```sh
+cargo run --locked -- catalog
+cargo run --locked -- preview --item code
+cargo run --locked -- preview --item git --item gh
+cargo run --locked -- preview --profile adaptive --mode automatic --json
+```
+
+Mesmo em modo automático, a prévia apenas descreve o plano. Em sistemas fora do alvo, os passos aparecem com bloqueio de plataforma. Não há alteração de pacotes, login ou reinício de serviço.
 
 ## Por onde começar
 
@@ -24,6 +37,7 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 | Testar o diagnóstico Linux em desenvolvimento | [11 · Lote 10.1](docs/engineering/10.md) · [Exemplo](examples/inventory.rs) |
 | Conferir o adaptador APT e as simulações de instalação | [10.2 · Código](src/apt/mod.rs) · [Testes](src/apt/tests.rs) |
 | Consultar ferramentas, perfis e validação das atualizações | [10.3 · Catálogo](src/catalog/builtin.json) · [Testes](src/catalog/tests.rs) · [Como testar](docs/engineering/10.md) |
+| Conferir dependências e impactos pelo terminal | [10.4 · Planejador](src/planner.rs) · [CLI](src/main.rs) · [Evidências](docs/engineering/10-4-evidencias.txt) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |

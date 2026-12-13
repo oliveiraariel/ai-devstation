@@ -46,3 +46,11 @@ A lista checks contém exatamente os códigos obrigatórios da revisão. Conferi
 ## Reprodução da conferência documental
 
 Na raiz do projeto, com Python 3 e jsonschema 4.26.0 disponíveis no ambiente de desenvolvimento, executar `python3 docs/engineering/contracts/validate.py`. O teste confere o esquema Draft 2020-12, dez exemplos válidos, dezenove inválidos e os seis estados de Execucao presentes na migração 001. Não testa processos, assinaturas digitais, consentimentos reais ou o barramento.
+
+## Resposta de prévia local · lote 10.4
+
+A CLI chama a biblioteca em processo. A saída de preview --json é a [resposta tipada](../../../src/planner.rs) com revision e plan. A CLI não recebe envelopes externos nem arquivos de plano para execução. O cliente local escolhe profile ou items. O campo items da resposta conserva as raízes expandidas do perfil quando aplicável.
+
+Para v1, calcular revision como SHA-256 em hexadecimal minúsculo do JSON UTF-8 compacto de plan, sem quebra final. Usar a ordem dos campos declarados nas estruturas Rust, incluindo campos opcionais nulos. Sem chaves dinâmicas, números fracionários, ordenação alfabética de objetos ou escape de caracteres não ASCII. Ordenar raízes por ID. Preservar a ordem de visita das dependências declaradas e a ordem dos impactos nativos. O [leitor independente](preview.py) confere a ordem e o resumo em cinco exemplos da CLI. Os [testes Rust](../../../tests/planner.rs) reconstroem a resposta e confrontam adulterações com a prévia de referência.
+
+O resumo de cada oferta inclui origem APT, prioridade, arquitetura, versões, metadados, tamanho e hash declarado. A saída expõe a política de origem e o resumo sem publicar URLs locais. O campo inventory representa apenas a plataforma e as observações relevantes à seleção. Não identifica uma máquina nem substitui uma reserva. Uma mensagem com revisão ou conteúdo divergente exige novo planejamento. A verificação de identidade do alvo e recibos administrativos permanece pendente para a fronteira de execução.

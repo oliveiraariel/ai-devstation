@@ -1,0 +1,56 @@
+use std::process::{Command, Output};
+fn run(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_ai-devstation"))
+        .args(args)
+        .env("XDG_CURRENT_DESKTOP", "test-outside")
+        .output()
+        .unwrap()
+}
+#[test]
+fn help_version_catalog() {
+    for cmd in ["--help", "--version", "catalog"] {
+        assert!(run(&[cmd]).status.success());
+    }
+    let output = run(&["catalog", "--json"]);
+    let v: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(v["items"].as_array().unwrap().len(), 13);
+}
+#[test]
+fn machine_readable_preview_and_text_agree() {
+    let out = run(&["preview", "--item", "code", "--json"]);
+    let p: ai_devstation::planner::Preview = serde_json::from_slice(&out.stdout).unwrap();
+    let text = String::from_utf8(run(&["preview", "--item", "code"]).stdout).unwrap();
+    assert!(text.contains(&p.revision));
+    assert_eq!(p.plan.steps.len(), 1);
+    let out = run(&[
+        "preview",
+        "--profile",
+        "adaptive",
+        "--mode",
+        "automatic",
+        "--json",
+    ]);
+    let p: ai_devstation::planner::Preview = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(p.plan.steps.len(), 12);
+    assert!(p.plan.impacts.is_empty());
+}
+#[test]
+fn cli_refuses_mixed_selections_and_execution() {
+    for input in [
+        "preview",
+        "preview --item code --profile adaptive",
+        "preview --mode invalid --item code",
+        "preview --item secret_arg",
+        "preview --item git --item git",
+        "apply",
+        "preview --item code --execute",
+    ] {
+        let out = run(&format!("{input} --json")
+            .split_whitespace()
+            .collect::<Vec<_>>());
+        assert_eq!(out.status.code(), Some(2));
+        let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(v["error"], "INVALID");
+        assert!(!v.to_string().contains("secret_arg"));
+    }
+}
