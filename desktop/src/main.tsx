@@ -1,3 +1,4 @@
+import type { Entry } from "./recovery";
 import { Roadmap } from "./roadmap";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -158,6 +159,7 @@ function App() {
   const [modal, setModal] = useState<Modal | null>(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
+  const [entries, setEntries] = useState<Entry[]>([]);
   const [reviewed, setReviewed] = useState(false);
   const [selected, select] = useState(0);
 
@@ -1078,7 +1080,17 @@ function App() {
           close={() => setModal(null)}
         >
           {modal === "install" ? (
-            <Roadmap tools={tools} icons={icons} tr={tr} back={() => go(0)} />
+            <Roadmap
+              journal={{
+                entries,
+                append: (entry) =>
+                  setEntries((old) => [...old, entry].slice(-300)),
+              }}
+              tools={tools}
+              icons={icons}
+              tr={tr}
+              back={() => go(0)}
+            />
           ) : modal === "save" || temporary ? (
             <div className="editor">
               {temporary ? (

@@ -60,3 +60,13 @@ Filtre por categoria ou inventário e pesquise pelo nome. Os cartões mostram re
 Escolha um perfil ou uma ferramenta avulsa, revise a seleção e conclua a revisão. **Iniciar instalação e configuração de ambiente** abre a simulação. Em Manual, avance uma etapa por vez. Em Automático, inicie e use Pausar e Retomar. Mudar de modo mantém a etapa e aguarda novo comando.
 
 Experimente Laravel para conferir a ordem PHP → Composer → escolha simulada da pasta → Laravel. Com GitHub CLI ou OpenClaw, o roteiro pede uma confirmação de login simulada. Nenhuma senha é solicitada. Fechar descarta o progresso simulado e preserva o plano.
+
+## Diagnóstico e recuperação · 11.5
+
+Selecione VS Code e inicie a simulação. Em Manual, avance uma vez até o cartão VS Code. Use **Simular falha** para experimentar três situações.
+
+- **Rede indisponível** permite simular a reconexão antes de repetir a etapa pendente.
+- **Interrupção após confirmação** repete apenas a verificação e segue para a etapa seguinte.
+- **Resultado incerto** bloqueia o avanço. Feche o roteiro para voltar ao plano.
+
+Em **Histórico**, crie uma cópia, teste a rejeição de uma cópia corrompida e restaure a cópia válida com confirmação. Expanda o histórico restaurado para comparar as listas. A simulação usa apenas memória. Fechar o roteiro descarta as cópias. Os últimos 300 eventos ficam disponíveis até recarregar ou fechar a aplicação.

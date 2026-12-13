@@ -74,3 +74,42 @@ dialog:has(.road) {
     padding: 9px;
   }
 }
+.road .repair,
+.road .log-panel {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--side);
+}
+.road .repair strong,
+.road .log-panel strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.road .repair [role="alert"] {
+  color: var(--red);
+}
+.road .log-panel ul {
+  max-height: 180px;
+  overflow: auto;
+  list-style: none;
+  padding: 0;
+}
+.road .log-panel li {
+  display: block;
+  font-size: 0.9rem;
+}
+.road .log-panel time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.road .mode button {
+  max-width: 100%;
+  white-space: normal;
+}
+.road .log-panel summary {
+  cursor: pointer;
+  color: var(--mint);
+  padding: 8px 0;
+}

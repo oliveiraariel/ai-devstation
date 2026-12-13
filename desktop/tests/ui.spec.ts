@@ -697,3 +697,88 @@ test("automatic preview waits for login without collecting secrets", async ({
   await login.click();
   await expect(road.locator("h3")).toContainText("Simulação concluída");
 });
+
+test("network interruption stops auto and retry preserves position", async ({
+  page,
+}) => {
+  const road = await previewRun(page, "VS Code");
+  await road.getByText("Automático").click();
+  await road.getByText("Iniciar simulação").click();
+  await road.getByText("Simular falha").click();
+  await road.getByRole("button", { name: "Rede indisponível" }).click();
+  await page.waitForTimeout(1800);
+  await expect(road.locator("progress")).toHaveAttribute("value", "0");
+  await road.getByText("Simular reconexão e testar").click();
+  await expect(road.locator("progress")).toHaveAttribute("value", "0");
+  await road.getByText("Manual").click();
+  await road.getByText("Simular etapa").click();
+  await expect(road.locator("h3")).toHaveText("VS Code");
+  await road.getByText("Simular falha").click();
+  await road.getByText("Interrupção após confirmação", { exact: true }).click();
+  await road.getByText("Verificar novamente").click();
+  await expect(road.locator("h3")).toHaveText("Verificação final");
+  await road.getByRole("button", { name: "Histórico" }).click();
+  await expect(road.locator(".log-panel ul")).toContainText(
+    "Verificação aprovada sem reinstalar",
+  );
+});
+test("uncertain operation remains blocked after viewing history", async ({
+  page,
+}) => {
+  const road = await previewRun(page, "Laravel");
+  await road.getByText("Simular etapa").click();
+  await road.getByText("Simular falha").click();
+  await road.getByText("Resultado incerto", { exact: true }).click();
+  await expect(road.getByText("Automático")).toBeDisabled();
+  await expect(road.locator(".primary")).toHaveCount(0);
+  await road.getByRole("button", { name: "Histórico" }).click();
+  await expect(road.locator(".log-panel ul")).toContainText(
+    "Retomada bloqueada",
+  );
+  await road.getByRole("button", { name: "Histórico" }).click();
+  await expect(road.getByRole("alert")).toHaveText("Resultado incerto");
+  await expect(road.locator("progress")).toHaveAttribute("value", "1");
+});
+test("history restore requires confirmation and keeps current events separate", async ({
+  page,
+}) => {
+  const road = await previewRun(page, "VS Code");
+  const log = road.locator(".log-panel");
+  const history = road.getByRole("button", { name: "Histórico" });
+  await history.click();
+  await expect(log.getByText("Restaurar cópia")).toBeDisabled();
+  await log.getByText("Criar cópia").click();
+  await log.getByText("Restaurar cópia").click();
+  await log.getByText("Cancelar").click();
+  await expect(log.locator("details")).toHaveCount(0);
+  await log.getByText("Testar cópia corrompida").click();
+  await expect(log.getByRole("status")).toHaveText("Cópia inválida recusada");
+  await log.getByText("Restaurar cópia").click();
+  await log.getByText(/Confirmar restauração/).click();
+  await log.locator("summary").click();
+  await expect(log.locator("details li")).toHaveCount(1);
+  await expect(log.locator(":scope > ul li")).toHaveCount(3);
+  await expect(log.locator("input,textarea")).toHaveCount(0);
+  for (const width of [320, 390, 768, 1440, 3840]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page
+        .locator("dialog")
+        .evaluate((d) => d.scrollWidth <= d.clientWidth),
+    ).toBeTruthy();
+  }
+  await page.keyboard.press("Escape");
+  await page.locator("footer .primary").click();
+  await history.click();
+  await expect(log.locator(":scope > ul li")).toHaveCount(4);
+  await page.reload();
+  await openAfterReload();
+  async function openAfterReload() {
+    await page.locator(".overview .primary").click();
+    await page.locator("footer .primary").click();
+    await page.locator("footer .primary").click();
+    await page.locator("footer .primary").click();
+    await history.click();
+    await expect(log.locator(":scope > ul li")).toHaveCount(1);
+  }
+});
