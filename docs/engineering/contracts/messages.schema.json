@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AI DevStation · local protocol v1",
+  "type": "object",
+  "required": ["version", "kind", "request", "payload"],
+  "properties": {
+    "version": {"const": 1},
+    "kind": {"enum": ["preview", "apply", "cancel", "refresh", "status", "system", "error"]},
+    "request": {"$ref": "#/$defs/id"},
+    "payload": {"type": "object"}
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "kind": {"const": "preview"},
+        "payload": {
+          "type": "object",
+          "required": ["inventory", "mode"],
+          "properties": {
+            "inventory": {"$ref": "#/$defs/id"},
+            "mode": {"enum": ["guided", "automatic"]},
+            "profile": {"$ref": "#/$defs/id"},
+            "items": {"type": "array", "uniqueItems": true, "minItems": 1, "maxItems": 256, "items": {"$ref": "#/$defs/id"}}
+          },
+          "oneOf": [{"required": ["profile"]}, {"required": ["items"]}],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {"const": "apply"},
+        "payload": {
+          "type": "object",
+          "required": ["revision", "decision"],
+          "properties": {
+            "revision": {"$ref": "#/$defs/id"},
+            "decision": {"$ref": "#/$defs/id"}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {"enum": ["cancel", "refresh"]},
+        "payload": {
+          "type": "object",
+          "required": ["execution"],
+          "properties": {"execution": {"$ref": "#/$defs/id"}},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {"const": "status"},
+        "payload": {
+          "type": "object",
+          "required": ["execution", "revision", "stream", "sequence", "state", "checks"],
+          "properties": {
+            "execution": {"$ref": "#/$defs/id"},
+            "revision": {"$ref": "#/$defs/id"},
+            "stream": {"$ref": "#/$defs/id"},
+            "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+            "state": {"enum": ["aguardando", "em_curso", "pausada", "cancelamento_solicitado", "interrompida", "encerrada"]},
+            "step": {"$ref": "#/$defs/id"},
+            "attempt": {"$ref": "#/$defs/id"},
+            "task": {"$ref": "#/$defs/id"},
+            "checks": {
+              "type": "object",
+              "propertyNames": {"$ref": "#/$defs/id"},
+              "additionalProperties": {"enum": ["pending", "blocked", "failed", "invalidated", "passed", "skipped"]}
+            }
+          },
+          "dependentRequired": {"attempt": ["step"], "task": ["attempt"]},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {"const": "system"},
+        "payload": {
+          "type": "object",
+          "required": ["execution", "revision", "step", "attempt", "operation", "item", "digest"],
+          "properties": {
+            "execution": {"$ref": "#/$defs/id"},
+            "revision": {"$ref": "#/$defs/id"},
+            "step": {"$ref": "#/$defs/id"},
+            "attempt": {"$ref": "#/$defs/id"},
+            "operation": {"enum": ["apt.install", "apt.upgrade", "apt.reinstall", "apt.remove"]},
+            "item": {"$ref": "#/$defs/id"},
+            "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {"const": "error"},
+        "payload": {
+          "type": "object",
+          "required": ["code"],
+          "properties": {
+            "code": {"enum": ["INVALID", "VERSION", "UNSUPPORTED", "BUSY", "DRIFT", "DENIED", "OFFLINE", "UNKNOWN_EFFECT", "MISMATCH", "STORAGE"]},
+            "execution": {"$ref": "#/$defs/id"},
+            "step": {"$ref": "#/$defs/id"}
+          },
+          "dependentRequired": {"step": ["execution"]},
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$", "maxLength": 96, "not": {"pattern": "[^A-Za-z0-9._-]"}}
+  }
+}
