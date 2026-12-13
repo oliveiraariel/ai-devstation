@@ -78,3 +78,7 @@ Abra Plano de instalação e expanda **Consultar roteiro no terminal**. Clique n
 O comando reproduz os itens diretos, inclusive alterações temporárias, sem copiar nomes pessoais ou descrições dos perfis. O terminal recalcula os requisitos. Para consultar perfis originais, use `roadmap --profile` com `essential`, `adaptive`, `back` ou `front`. Para ferramentas avulsas, repita `--item`. Combine com `--lang en`, `--lang pt-BR` ou `--json`.
 
 A consulta roadmap é local. Os quatro perfis e as 137 opções de planejamento são independentes das permissões mais restritas de preview e maintenance. O HTML não executa comandos.
+
+## Histórico real · Etapa 13
+
+Na janela Linux, abra **Visão geral → Consultar histórico local**. A leitura usa o diário do executor em XDG_STATE_HOME/ai-devstation ou, na ausência dessa variável, ~/.local/state/ai-devstation. O diário pode estar vazio. O painel mostra até 50 resumos e não executa manutenção no banco. A versão HTML continua sem acesso ao SQLite. Consulte a [ata de homologação](../docs/engineering/12.md).

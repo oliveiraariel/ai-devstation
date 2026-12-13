@@ -218,3 +218,30 @@ fn cleanup_requires_current_approval_and_keeps_receipts_and_backup() {
     );
     assert_eq!(f.actions, ["git"]);
 }
+
+#[test]
+fn desktop_reads_existing_history_without_writes_or_private_fields() {
+    let dir = Temp::new();
+    let path = dir.0.join("history.sqlite");
+    assert!(history::recent(&dir.0.join("missing")).unwrap().is_empty());
+    assert!(history::recent(&dir.0).unwrap().is_empty());
+    assert!(!path.exists());
+    let mut fixture = Fixture::new(&["git"], "");
+    fixture.run(&dir);
+    let before = fs::read(&path).unwrap();
+    let records = history::recent(&dir.0).unwrap();
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].status, "closed");
+    assert_eq!(records[0].checks, 1);
+    assert_eq!(records[0].passed, 1);
+    assert_eq!(fs::read(&path).unwrap(), before);
+    let json = serde_json::to_value(&records[0]).unwrap();
+    assert_eq!(json.as_object().unwrap().len(), 4);
+    assert!(json.get("execution").is_none() && json.get("revision").is_none());
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(history::recent(&dir.0).is_err());
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::write(&path, b"broken").unwrap();
+    assert!(history::recent(&dir.0).is_err());
+    assert_eq!(fs::read(&path).unwrap(), b"broken");
+}

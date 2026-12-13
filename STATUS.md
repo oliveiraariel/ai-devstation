@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 12 de 15 · Lote 11.6 entregue para revisão**
+**13/12/2026 · Etapa 13 de 15 · Homologação bloqueada**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [11.5 · Diagnóstico e recuperação](https://github.com/oliveiraariel/ai-devstation/commit/8f5b359b0adc3c36f8ed6dbd23b24c796a4e6cba) |
-| Fases aprovadas | 11 de 15 |
-| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Cinco lotes aprovados, sexto em revisão |
-| Última entrega | 11.6 · [Localização e integração do roteiro](docs/engineering/11.md) · [Testes](docs/engineering/11-6-evidencias.txt) |
-| Próxima etapa | 13 de 15 · ID 12 · Homologação. Aguardando autorização |
+| Última referência aceita | [11.6 · Interface e terminal](https://github.com/oliveiraariel/ai-devstation/commit/7acbf70c238a4c1c23df57095e9694b592432f73) |
+| Fases aprovadas | 12 de 15 |
+| Fase atual | [12 · Homologação](docs/engineering/12.md) · 0 de 8 combinações nos alvos |
+| Última entrega | [Diagnóstico inicial e histórico SQLite](docs/engineering/12.md) · [Testes](docs/engineering/12-evidencias.txt) |
+| Próxima etapa | 14 de 15 · ID 13 · Entrega bloqueada |
 | Software | Leitura local na janela Linux. Amostra identificada no HTML. Sem instalação administrativa pela janela |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar 11.6 e solicitar aceite da etapa de interface antes da homologação. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
+Continuar a etapa 13. Priorizar o cenário B com instalação real e verificação do editor em alvo descartável. Ver pendências na ata. Não emitir pacote de entrega nem declarar homologação.
 
 ## Histórico · DOC-20
 
@@ -71,6 +71,8 @@ Revisar 11.6 e solicitar aceite da etapa de interface antes da homologação. A 
 | 2026-12-13 | 12 · 11.5 | [Diagnóstico](desktop/src/recovery.tsx) · branch `feat/11-5-diagnostico` | Falhas, recuperação e histórico em memória. Revisão antes de 11.6. |
 | 2026-12-13 | 12 · 11.5 · aceite | [PR 25](https://github.com/oliveiraariel/ai-devstation/pull/25) integrada em 8f5b359 | Pedido de prosseguir interpretado como aceite da prévia e autorização de 11.6. |
 | 2026-12-13 | 12 · 11.6 | [Roteiro bilíngue](src/cli/roadmap.rs) · branch `feat/11-6-integracao` | Perfis compartilhados, consulta pelo terminal e revisão dos fluxos gráficos. Aguardar aceite. Homologação não iniciada. |
+| 2026-12-13 | 12 · 11.6 · aceite | [PR 26](https://github.com/oliveiraariel/ai-devstation/pull/26) integrada em 7acbf70 | Pedido de prosseguir interpretado como aceite da prévia com pendências e autorização de homologação. |
+| 2026-12-13 | 13 · ID 12 · parcial | [Ata](docs/engineering/12.md) · branch `feat/12-homologacao` | Consulta real do diário, teste nativo e matriz de 49 critérios. Debian fora da matriz, 0/7 consultas externas utilizáveis. Entrega bloqueada. |
 
 ## Manutenção deste registro
 

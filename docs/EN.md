@@ -124,3 +124,7 @@ Batch 11.5 adds simulated network failure, interrupted verification and uncertai
 ## Checking the desktop selection in a terminal
 
 In Installation plan, expand **View roadmap in terminal**. Select and copy the command. From the project root, replace the initial `ai-devstation` with `cargo run --locked --` if the binary is not on PATH. Try `cargo run --locked -- roadmap --profile front --lang en` or `cargo run --locked -- roadmap --item 'Spring Boot' --lang en --json`. The planning presets are essential, adaptive, back and front. Only the roadmap uses these four presets. Older operational commands retain their own catalog and Portuguese messages. [Integration checks](engineering/11-6-evidencias.txt).
+
+## Qualification in progress
+
+The Linux Overview can read the 50 most recent local executor summaries on request. The read-only query does not initialize or migrate SQLite. HTML simulation events remain separate. No target desktop has been qualified. See [evidence and gaps](engineering/12.md).
