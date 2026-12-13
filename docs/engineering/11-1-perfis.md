@@ -4,9 +4,9 @@ Revisão de 13/12/2026. Atualiza o fluxo da [primeira prévia](11.md). A CLI man
 
 ## Decisões de uso
 
-1. **Preparação** apresenta quatro modelos com finalidade e quantidade. Desmarcar um item altera a seleção da sessão. Restaurar seleção recupera o modelo. Trocar de perfil substitui a seleção temporária. Salvar como novo cria uma cópia independente. Para atualizar um perfil pessoal, selecione-o, ajuste os itens e use Editar perfil.
+1. **Preparação** oferece Editar perfil em cada cartão. Salvar grava localmente a definição, inclusive nos quatro perfis iniciais. As caixas de seleção da tela principal continuam temporárias. Restaurar seleção recupera a definição salva. Adicionar perfil começa vazio e Salvar como novo copia a seleção. Cancelar, Esc e fechar descartam o rascunho e preservam a seleção anterior.
 2. **Ferramentas** permite buscar no catálogo inteiro, filtrar pela área do perfil, conferir os selecionados e escolher itens avulsos. Para começar vazio, use Limpar seleção ou Adicionar perfil. Salvar como perfil pede nome único e descrição. A seleção vazia não pode ser salva ou confirmada.
-3. **Plano de instalação** separa itens diretos e dependências. Concluir revisão apenas registra a leitura na sessão. Ao retirar uma dependência, a interface pede confirmação antes de remover os itens afetados.
+3. **Plano de instalação** separa itens diretos e dependências. Concluir revisão libera Iniciar instalação e configuração do ambiente. O HTML mostra uma simulação com os itens do plano, sem executar comandos. Ao retirar uma dependência, a interface pede confirmação antes de remover os itens afetados.
 4. **Preparação do sistema** identifica o que verificar antes de instalar. Na integração futura, verificar distribuição, permissões, compatibilidade, origens, versões e conflitos. Exibir as mudanças propostas e pedir autorização antes de aplicá-las. Instalar drivers, alterar PATH, habilitar serviços ou elevar privilégios requer uma justificativa específica. Instalar somente um editor não deve trazer todo o perfil Essencial.
 5. **Preferências** guarda localmente Original, Precisão, Terminal (padrão), Editorial, Industrial ou Estúdio. O tema claro ou escuro é independente. Perfis pessoais e preferências dependem do armazenamento local da aplicação ou navegador. Mover o HTML ou limpar dados pode impedir sua recuperação.
 

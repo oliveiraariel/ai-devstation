@@ -273,7 +273,7 @@ export function restore(value: string | null): Plan[] {
         (p) =>
           p &&
           typeof p.id === "string" &&
-          p.id.startsWith("user-") &&
+          (p.id.startsWith("user-") || plans.some((x) => x.id === p.id)) &&
           ["pt", "en", "description", "english"].every(
             (k) => typeof p[k] === "string",
           ) &&

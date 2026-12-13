@@ -63,7 +63,7 @@ const icons: Record<string, typeof Box> = {
   "control-room": Server,
   openclaw: Command,
 };
-type Modal = "help" | "settings" | "search" | "menu" | "save";
+type Modal = "help" | "settings" | "search" | "menu" | "save" | "install";
 function read(key: string) {
   try {
     return localStorage.getItem("devstation." + key);
@@ -158,17 +158,24 @@ function App() {
   const [selected, select] = useState(0);
 
   const [custom, setCustom] = useState(() => restore(read("profiles")));
-  const profiles = [...plans, ...custom];
+  const profiles = [
+    ...plans.map((p) => custom.find((x) => x.id === p.id) ?? p),
+    ...custom.filter((x) => x.id.startsWith("user-")),
+  ];
   const profile = profiles[selected];
   const [style, setStyle] = useState(() => {
     const n = Number(read("style") ?? 2);
     return Number.isInteger(n) && styles[n] ? n : 2;
   });
-  const [items, setItems] = useState(plans[0].items);
+  const [items, setItems] = useState(profiles[0].items);
   const [category, setCategory] = useState("");
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<Plan | null>(null);
+  const [draft, setDraft] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [only, setOnly] = useState(false);
+  const picked = resolve(draft);
   const title = useRef<HTMLHeadingElement>(null);
   const t = copy[lang],
     tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
@@ -182,7 +189,12 @@ function App() {
     setItems(next);
     setReviewed(false);
   }
-  function toggle(id: string) {
+  const current = items,
+    commitSelection = update;
+  function toggle(id: string, editor = false) {
+    const items = editor ? draft : current;
+    const chosen = resolve(items);
+    const update = editor ? setDraft : commitSelection;
     if (!chosen.includes(id)) {
       update([...items, id]);
       return;
@@ -203,22 +215,30 @@ function App() {
       return;
     update(next);
   }
-  function save(edit: boolean) {
-    setEditing(edit);
-    setName(edit ? profile.pt : "");
-    setDesc(edit ? profile.description : "");
+  function edit(plan: Plan | null = null, initial: string[] = []) {
+    setEditing(plan);
+    setName(plan?.[lang] ?? "");
+    setDesc(plan ? tr(plan.description, plan.english) : "");
+    setDraft(plan?.items ?? initial);
+    setQuery("");
+    setOnly(false);
     setModal("save");
   }
   function persist() {
+    const nameText = name.trim(),
+      description = desc.trim();
+    const originalName = editing && nameText === editing[lang];
+    const originalDescription =
+      editing && description === tr(editing.description, editing.english);
     const plan: Plan = {
-      id: editing ? profile.id : "user-" + Date.now(),
-      pt: name.trim(),
-      en: name.trim(),
-      description: desc.trim(),
-      english: desc.trim(),
-      items,
+      id: editing?.id ?? "user-" + Date.now(),
+      pt: originalName ? editing.pt : nameText,
+      en: originalName ? editing.en : nameText,
+      description: originalDescription ? editing.description : description,
+      english: originalDescription ? editing.english : description,
+      items: draft,
     };
-    const next = editing
+    const next = custom.some((x) => x.id === plan.id)
       ? custom.map((x) => (x.id === plan.id ? plan : x))
       : [...custom, plan];
     try {
@@ -227,7 +247,8 @@ function App() {
       setLocked(true);
     }
     setCustom(next);
-    select(plans.length + next.indexOf(plan));
+    select(editing ? profiles.indexOf(editing) : profiles.length);
+    update(draft);
     setModal(null);
     setReviewed(false);
     go(0);
@@ -239,6 +260,11 @@ function App() {
       .toLowerCase()
       .trim();
 
+  const duplicate = profiles.some(
+    (p) =>
+      editing?.id !== p.id &&
+      [p.pt, p.en].some((n) => normalize(n) === normalize(name)),
+  );
   const match = (term: string) =>
     catalog.filter((x) =>
       normalize(x.name + " " + x[lang] + " " + x.group).includes(
@@ -469,44 +495,51 @@ function App() {
               <legend>{t.choose}</legend>
               <div className="profiles">
                 {profiles.map((p, i) => (
-                  <label
-                    className={
-                      "profile p" + i + (i === selected ? " selected" : "")
-                    }
-                    key={p.id}
-                  >
-                    <input
-                      type="radio"
-                      name="profile"
-                      checked={i === selected}
-                      onChange={() => {
-                        select(i);
-                        update(p.items);
-                      }}
-                    />
-                    <span className="profile-icon">
-                      <ProfileIcon index={i} />
-                    </span>
-                    <span className="radio">
-                      {i === selected && <Check size={14} strokeWidth={3} />}
-                    </span>
-                    <strong>{p[lang]}</strong>
-                    <span className="desc">{tr(p.description, p.english)}</span>
-                    <span className="count">
-                      <Package size={15} />
-                      {resolve(p.items).length} {t.tools}
-                    </span>
-                  </label>
+                  <div className="profile-box" key={p.id}>
+                    <label
+                      className={
+                        "profile p" + i + (i === selected ? " selected" : "")
+                      }
+                    >
+                      <input
+                        type="radio"
+                        name="profile"
+                        checked={i === selected}
+                        onChange={() => {
+                          select(i);
+                          update(p.items);
+                        }}
+                      />
+                      <span className="profile-icon">
+                        <ProfileIcon index={i} />
+                      </span>
+                      <span className="radio">
+                        {i === selected && <Check size={14} strokeWidth={3} />}
+                      </span>
+                      <strong>{p[lang]}</strong>
+                      <span className="desc">
+                        {tr(p.description, p.english)}
+                      </span>
+                      <span className="count">
+                        <Package size={15} />
+                        {resolve(p.items).length} {t.tools}
+                      </span>
+                    </label>
+                    <button
+                      className="edit-profile link"
+                      aria-label={
+                        tr("Editar perfil", "Edit profile") + " · " + p[lang]
+                      }
+                      onClick={() => edit(p)}
+                    >
+                      <Settings2 size={15} />
+                      {tr("Editar perfil", "Edit profile")}
+                    </button>
+                  </div>
                 ))}
               </div>
               <div className="actions">
-                <button
-                  className="link"
-                  onClick={() => {
-                    update([]);
-                    go(1);
-                  }}
-                >
+                <button className="link" onClick={() => edit()}>
                   <Plus size={16} />
                   {tr("Adicionar perfil", "Add profile")}
                 </button>
@@ -516,19 +549,10 @@ function App() {
                 <button
                   className="link"
                   disabled={!items.length}
-                  onClick={() => save(false)}
+                  onClick={() => edit(null, items)}
                 >
                   {tr("Salvar como novo", "Save as new")}
                 </button>
-                {selected >= plans.length && (
-                  <button
-                    className="link"
-                    disabled={!items.length}
-                    onClick={() => save(true)}
-                  >
-                    {tr("Editar perfil", "Edit profile")}
-                  </button>
-                )}
               </div>
             </fieldset>
           )}
@@ -647,7 +671,7 @@ function App() {
                   <button
                     className="link"
                     disabled={!items.length}
-                    onClick={() => save(false)}
+                    onClick={() => edit(null, items)}
                   >
                     {tr("Salvar como perfil", "Save as profile")}
                   </button>
@@ -755,8 +779,14 @@ function App() {
                 <ArrowRight size={18} />
               </button>
             ) : reviewed ? (
-              <button className="primary" onClick={() => go(0)}>
-                {t.change}
+              <button
+                className="primary start"
+                onClick={() => setModal("install")}
+              >
+                {tr(
+                  "Iniciar instalação e configuração do ambiente",
+                  "Start installation and environment setup",
+                )}
               </button>
             ) : (
               <button
@@ -764,7 +794,11 @@ function App() {
                 disabled={!items.length}
                 onClick={() => {
                   setReviewed(true);
-                  go(2);
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLButtonElement>(".start")
+                      ?.focus(),
+                  );
                 }}
               >
                 {t.confirm}
@@ -778,56 +812,138 @@ function App() {
         <Dialog
           key={modal}
           title={
-            modal === "save"
-              ? tr("Salvar perfil", "Save profile")
-              : modal === "menu"
-                ? "AI DevStation"
-                : t[modal]
+            modal === "install"
+              ? tr("Simulação da instalação", "Installation preview")
+              : modal === "save"
+                ? editing
+                  ? tr("Editar perfil", "Edit profile")
+                  : tr("Adicionar perfil", "Add profile")
+                : modal === "menu"
+                  ? "AI DevStation"
+                  : t[modal]
           }
           label={t.close}
           close={() => setModal(null)}
         >
-          {modal === "save" ? (
+          {modal === "install" ? (
             <>
-              <label>
-                {tr("Nome", "Name")}
-                <input
-                  className="entry"
-                  maxLength={42}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </label>
-              <label>
-                {tr("Descrição", "Description")}
-                <input
-                  className="entry"
-                  maxLength={150}
-                  value={desc}
-                  onChange={(e) => setDesc(e.target.value)}
-                />
-              </label>
-              <p>
-                {tools.length} {t.tools}
-              </p>
-              <button
-                className="primary"
-                disabled={
-                  !name.trim() ||
-                  !desc.trim() ||
-                  profiles.some(
-                    (p) =>
-                      (!editing || profile.id !== p.id) &&
-                      [p.pt, p.en].some(
-                        (n) => normalize(n) === normalize(name),
-                      ),
-                  )
-                }
-                onClick={persist}
-              >
-                {tr("Salvar", "Save")}
+              <p role="status">{t.notice}</p>
+              <ol>
+                <li>
+                  {tr(
+                    "Verificar requisitos do Linux",
+                    "Check Linux requirements",
+                  )}
+                </li>
+                <li>
+                  {tr("Preparar e configurar o ambiente", "Set up environment")}{" "}
+                  ·{" "}
+                  {tools
+                    .filter((x) => !x.project)
+                    .map((x) => x.name)
+                    .join(", ") || "—"}
+                </li>
+                {tools.some((x) => x.project) && (
+                  <li>
+                    {tr("Configurar no projeto", "Set up in project")} ·{" "}
+                    {tools
+                      .filter((x) => x.project)
+                      .map((x) => x.name)
+                      .join(", ")}
+                  </li>
+                )}
+                <li>
+                  {tr("Validar cada componente", "Verify each component")}
+                </li>
+              </ol>
+              <button className="primary" onClick={() => go(0)}>
+                {tr("Voltar aos perfis", "Return to profiles")}
               </button>
             </>
+          ) : modal === "save" ? (
+            <div className="editor">
+              <div className="fields">
+                <label>
+                  {tr("Nome", "Name")}
+                  <input
+                    className="entry"
+                    maxLength={42}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {tr("Descrição", "Description")}
+                  <input
+                    className="entry"
+                    maxLength={150}
+                    value={desc}
+                    onChange={(e) => setDesc(e.target.value)}
+                  />
+                </label>
+              </div>
+              {duplicate && (
+                <p role="alert">
+                  {tr("Este nome já está em uso.", "This name is taken.")}
+                </p>
+              )}
+              <div className="between">
+                <input
+                  type="search"
+                  className="entry"
+                  aria-label={t.filter}
+                  placeholder={t.filter}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={only}
+                    onChange={(e) => setOnly(e.target.checked)}
+                  />{" "}
+                  {tr("Só selecionadas", "Selected only")} ({picked.length})
+                </label>
+              </div>
+              <div className="choices" key={query + only}>
+                {match(query)
+                  .filter((x) => !only || picked.includes(x.id))
+                  .map((x) => (
+                    <label key={x.id}>
+                      <input
+                        type="checkbox"
+                        checked={picked.includes(x.id)}
+                        aria-label={x.name}
+                        onChange={() => toggle(x.id, true)}
+                      />
+                      <span>{x.name}</span>
+                      <small>
+                        {x.group}
+                        {picked.includes(x.id) && !draft.includes(x.id)
+                          ? " · " + t.dependency
+                          : ""}
+                      </small>
+                    </label>
+                  ))}
+                {!match(query).some((x) => !only || picked.includes(x.id)) && (
+                  <p>{t.none}</p>
+                )}
+              </div>
+              <div className="between editor-actions">
+                <button className="link" onClick={() => setModal(null)}>
+                  {tr("Cancelar", "Cancel")}
+                </button>
+                <button
+                  className="primary"
+                  disabled={
+                    !name.trim() || !desc.trim() || !draft.length || duplicate
+                  }
+                  onClick={persist}
+                >
+                  {tr("Salvar", "Save")}
+                </button>
+              </div>
+            </div>
           ) : modal === "menu" ? (
             <>
               {links}

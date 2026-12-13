@@ -110,7 +110,9 @@ test("mobile menu, empty state, review and change", async ({ page }) => {
   await page.locator(".primary").click();
   await page.locator(".primary").click();
   await expect(page.getByText("Seleção revisada")).toBeVisible();
-  await page.locator(".primary").click();
+  await page.getByRole("button", { name: /Iniciar instalação/ }).click();
+  await expect(page.getByText("Simulação da instalação")).toBeVisible();
+  await page.getByRole("button", { name: "Voltar aos perfis" }).click();
   await expect(page.getByRole("radio").first()).toBeChecked();
 });
 test("accessibility checks on both themes", async ({ page }) => {
@@ -171,17 +173,15 @@ test("offline HTML opens from disk without network", async ({ page }) => {
 test("manual selection, custom profiles and dependencies", async ({ page }) => {
   await open(page);
   await page.getByText("Adicionar perfil").click();
-  await expect(page.locator(".tool")).toHaveCount(137);
+  await expect(page.locator(".choices label")).toHaveCount(137);
   await page.getByLabel("VS Code", { exact: true }).check();
-  await expect(page.locator(".badge")).toHaveText("1");
-  await page.getByText("Salvar como perfil").click();
   await page.getByLabel("Nome", { exact: true }).fill("Editor");
   await page.getByLabel("Descrição").fill("Só o editor");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.reload();
   await page.locator(".profile").last().click();
   await expect(page.locator(".chips span")).toHaveCount(1);
-  await page.getByText("Editar perfil").click();
+  await page.locator(".edit-profile").last().click();
   await page.getByLabel("Nome", { exact: true }).fill("Edição");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.reload();
@@ -214,4 +214,38 @@ test("six persisted designs across common widths", async ({ page }) => {
       await layout(page);
     }
   }
+});
+test("create and edit in isolation, cancel, save and reopen built-in profile", async ({
+  page,
+}) => {
+  await open(page);
+  const dialog = page.getByRole("dialog");
+  const cancel = dialog.getByText("Cancelar");
+  const code = dialog.getByLabel("VS Code", { exact: true });
+  await expect(page.locator(".edit-profile")).toHaveCount(4);
+  await page.locator(".profile").nth(2).click();
+  await page.locator(".chips").getByLabel("Bruno").uncheck();
+  await page.getByText("Adicionar perfil").click();
+  await expect(dialog.getByLabel("Nome", { exact: true })).toHaveValue("");
+  await expect(dialog.locator("input:checked")).toHaveCount(0);
+  await code.check();
+  await cancel.click();
+  await expect(page.getByRole("radio").nth(2)).toBeChecked();
+  await expect(page.locator(".chips").getByLabel("Bruno")).not.toBeChecked();
+  await page.locator(".edit-profile").first().click();
+  await expect(dialog.getByLabel("Nome", { exact: true })).toHaveValue(
+    "Essencial",
+  );
+  await code.check();
+  await cancel.click();
+  await expect(page.getByRole("radio").nth(2)).toBeChecked();
+  await page.locator(".edit-profile").first().click();
+  await expect(code).not.toBeChecked();
+  await code.check();
+  await dialog.getByLabel("curl", { exact: true }).uncheck();
+  await dialog.getByText("Salvar", { exact: true }).click();
+  await page.reload();
+  await expect(page.locator(".profile")).toHaveCount(4);
+  await expect(page.locator(".chips").getByLabel("VS Code")).toBeChecked();
+  await expect(page.locator(".chips").getByLabel("curl")).toHaveCount(0);
 });

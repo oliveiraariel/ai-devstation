@@ -1013,3 +1013,97 @@ button:disabled {
     margin-left: 0;
   }
 }
+.profile-box {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.profile-box .profile {
+  flex-grow: 1;
+}
+.profile-box .edit-profile {
+  font-size: 0.85rem;
+  justify-content: flex-end;
+  background: var(--card);
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-top: none;
+}
+.profile-box .edit-profile:hover {
+  background: var(--hover);
+}
+.s2 .profile-box {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.s2 .profile-box .edit-profile {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+dialog:has(.editor) {
+  width: min(760px, 94vw);
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.fields label {
+  min-width: 0;
+}
+.editor input[type="search"] {
+  width: 55%;
+}
+.editor .between {
+  flex-wrap: wrap;
+}
+.choices {
+  height: clamp(145px, 40dvh, 425px);
+  overflow: auto;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+}
+.choices label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.choices label:has(:checked) {
+  background: var(--wash);
+}
+.choices label:hover {
+  background: var(--hover);
+}
+.choices small {
+  margin-left: auto;
+}
+.editor-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--card);
+  padding: 6px 0;
+}
+.primary.start {
+  white-space: normal;
+  max-width: 100%;
+  height: auto;
+}
+@media (max-width: 800px) {
+  .s2 .profile-box {
+    display: flex;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .editor input[type="search"] {
+    width: 100%;
+  }
+  .choices small {
+    display: none;
+  }
+}

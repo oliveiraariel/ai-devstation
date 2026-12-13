@@ -31,7 +31,7 @@ A geração do ícone, a resolução dos perfis e a compilação da interface de
 - Use Tab e Enter para navegar. As setas alternam o perfil quando o grupo está em foco.
 - Use Ctrl + K para encontrar uma página ou ferramenta do catálogo. Esc fecha o diálogo.
 - Em Ferramentas, filtre por nome ou finalidade. O filtro não muda a seleção.
-- Em Plano de instalação, confira itens diretos e dependências. Concluir revisão confirma somente a leitura da prévia.
+- Em Plano de instalação, confira itens diretos e dependências. Concluir revisão libera uma simulação da instalação sem modificar o computador.
 - As preferências permitem alternar o estilo, o tema e o idioma. O painel lateral recolhe no desktop e vira um menu em telas estreitas.
 
 ## Verificação

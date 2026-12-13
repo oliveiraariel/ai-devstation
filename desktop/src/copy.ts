@@ -38,7 +38,7 @@ export const copy = {
     done: "Seleção revisada",
     confirm: "Concluir revisão",
     saved:
-      "Você pode trocar de perfil ou consultar os detalhes das ferramentas.",
+      "Tudo pronto para simular a instalação. A prévia não altera o sistema.",
     error: "Não foi possível abrir os perfis.",
     retry: "Tentar novamente",
     loading: "Carregando perfis…",
@@ -86,7 +86,8 @@ export const copy = {
     summary: "Selection summary",
     done: "Selection reviewed",
     confirm: "Finish review",
-    saved: "You can switch profiles or inspect individual tools.",
+    saved:
+      "Ready to simulate installation. This preview makes no system changes.",
     error: "Could not open profiles.",
     retry: "Try again",
     loading: "Loading profiles…",
