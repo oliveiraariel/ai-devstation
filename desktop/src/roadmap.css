@@ -1,0 +1,76 @@
+dialog:has(.road) {
+  width: min(660px, 94vw);
+}
+.road {
+  overflow-wrap: anywhere;
+}
+.road .mode {
+  margin: 10px 0;
+}
+.road-focus {
+  background: var(--wash);
+  padding: 14px;
+  border-left: 3px solid var(--mint);
+}
+.road-focus h3,
+.road p {
+  margin: 6px 0 10px;
+}
+.road-focus small,
+.road li[aria-current] {
+  color: var(--mint);
+}
+.road progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: var(--mint);
+  margin: 8px 0 12px;
+}
+.road progress.working {
+  height: 5px;
+}
+.road ol {
+  list-style: none;
+  position: relative;
+  padding: 0;
+  max-height: clamp(130px, 28dvh, 310px);
+  overflow: auto;
+}
+.road li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px;
+  border-bottom: 1px solid var(--line);
+}
+.road li[aria-current] {
+  background: var(--wash);
+  font-weight: bold;
+}
+.road li small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.road .primary {
+  white-space: normal;
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  dialog:has(.road) .dialog-body {
+    padding: 12px;
+  }
+  .road li {
+    gap: 6px;
+    font-size: 0.88rem;
+    padding: 8px 4px;
+  }
+  .road .mode button {
+    padding: 8px;
+  }
+  .road-focus {
+    padding: 9px;
+  }
+}
