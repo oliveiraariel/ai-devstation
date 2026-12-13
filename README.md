@@ -6,6 +6,18 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 
 **Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. Ainda não há instalador, binários publicados ou distribuições homologadas.
 
+## Verificar integrações opcionais
+
+Na raiz do projeto, sem sudo, escolha o perfil que deseja conferir.
+
+```sh
+cargo run --locked -- integrations --profile essential
+cargo run --locked -- integrations --profile openclaw --json
+cargo run --locked -- integrations --profile adaptive
+```
+
+O primeiro comando testa Git e Python em diretórios temporários. Os demais também consultam serviços locais. A opção `--github DONO/REPO` nos perfis OpenClaw e Adaptive solicita uma leitura remota pela CLI oficial `gh` usando a conta já configurada. Omita a opção para adiar. O aplicativo não solicita senhas, envia commits ou dispara tarefas de IA. O diagnóstico mantém pendente o que depende da ponte de produção. Veja o [contrato](docs/engineering/contracts/README.md).
+
 ## Consultar o histórico
 
 Use `cargo run --locked -- history list` para consultar execuções do núcleo. O histórico começa vazio e não mede a prontidão atual. Prévia e ajuste de ambiente não geram uma instalação. Use `history backup` e guarde a referência impressa. O comando `history restore REFERÊNCIA` recupera uma cópia separada, preservando o diário ativo. Veja os [limites da retomada](docs/engineering/10.md#108--histórico-backup-e-retomada--13122026).
@@ -81,6 +93,7 @@ O teste executa /usr/bin/git, cria um repositório temporário, grava um commit 
 | Revisar atualização, reinstalação e recuperação seletiva | [10.6 · Manutenção](src/executor/maintenance/mod.rs) · [Testes](src/executor/tests/upkeep.rs) · [Resultados](docs/engineering/10-6-evidencias.txt) |
 | Revisar os ajustes do ambiente do usuário | [10.7 · Núcleo](src/adjustments/mod.rs) · [Testes](src/adjustments/tests.rs) · [Resultados](docs/engineering/10-7-evidencias.txt) |
 | Verificar recuperação após queda | [10.8 · Retomada](src/executor/recovery.rs) · [Testes](src/executor/tests/restart.rs) · [Resultados](docs/engineering/10-8-evidencias.txt) |
+| Verificar contas e tarefas opcionais | [10.9 · Diagnóstico](src/integrations/mod.rs) · [Demonstração](src/executor/demo.rs) · [Resultados](docs/engineering/10-9-evidencias.txt) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |

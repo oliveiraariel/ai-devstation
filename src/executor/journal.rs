@@ -25,7 +25,7 @@ fn sync(dir: &Path) -> Result<(), Error> {
         .and_then(|f| f.sync_all())
         .map_err(|_| Error::Storage)
 }
-fn persist(dir: &Path, name: &str, data: &impl Serialize) -> Result<(), Error> {
+pub(super) fn persist(dir: &Path, name: &str, data: &impl Serialize) -> Result<(), Error> {
     let bytes = serde_json::to_vec(data).map_err(|_| Error::Storage)?;
     let mut f = OpenOptions::new()
         .write(true)

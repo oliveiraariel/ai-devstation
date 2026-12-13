@@ -80,3 +80,18 @@ A [CLI de ajustes](../../../src/cli/adjust.rs) chama o [núcleo](../../../src/ad
 A resposta JSON contém version, changed e review. O objeto review apresenta perfil, ajuste, decisão, revisão, arquivo relativo a environment.d, variável, tamanho e modelo fixo, escopo, indicador de nova sessão e presença no processo que fez a consulta. Nenhum valor privado de variável é exportado. A decisão representa a prévia avaliada antes da operação. changed confirma uma alteração verificada em disco. Um código de saída 0 pode significar somente consulta ou preservação.
 
 O resumo SHA-256 cobre o domínio adjust/v1, alvo e diretórios, identidade do usuário, perfil, ajuste, sentido, decisão, identidade do arquivo gerenciado quando existe, valor em processo, referência do gerador e modelo. A confirmação usa a revisão inteira. Dados alterados invalidam a confirmação. A retirada precisa de outra prévia. O escopo da verificação é a saída do gerador para o valor analisado. A confirmação não prova o ambiente de um processo que já estava em execução.
+
+## Integrações opcionais · lote 10.9
+
+A [CLI](../../../src/cli/integrations.rs) aceita `integrations --profile essential|openclaw|adaptive [--github DONO/REPO] [--json]`. O código 0 confirma que o diagnóstico terminou. Consulte cada verificação. O código 2 sinaliza argumentos inválidos. A resposta de versão 1 contém profile, base_local e checks. Cada verificação tem item, state e guidance. Apenas Git e Python compõem base_local. O perfil essential rejeita consultas remotas. O diagnóstico é separado da seleção avulsa.
+
+| Operação | Origem e escopo | Resultado insuficiente |
+|---|---|---|
+| Git e Python | Git local descartável, sem push. Python do sistema cria venv sem pip e executa o interpretador isolado | Ausência ou falha mantém base_local falsa |
+| GitHub | Só com a opção explícita. gh api em github.com consulta permissões de leitura do repositório indicado. Login externo com gh auth login | Acesso adiado, erro de rede ou conta sem permissão preservam a base local. Verificar novamente após login |
+| Gateway | systemctl do usuário e GET em 127.0.0.1 na porta 18789, rota /readyz. Exige HTTP 200 e ready verdadeiro | Processo sem resposta fica separado da saúde. A consulta HTTP não prova versões efetivas. A CLI mantém a revisão de versões pendente |
+| Control Room | GET na porta local 8787 em /api/health com ok verdadeiro. A ponte usa /api/snapshot para correlacionar tarefa | Saúde do painel não valida o trabalho. Sessão ambígua, aberta, parcial ou divergente impede aprovação |
+
+O [contrato Bridge](../../../src/executor/demo.rs) depende de implementação confiável. capabilities deve verificar saúde e versões efetivas contra o plano aprovado, ambiente isolado, protocolo, skills e conta. holder_authorized deve validar o titular e a decisão específica de uso de cota. O resumo da prévia não substitui autenticação. A aprovação cobre execução, estação, revisão, provedor, versões e skills. Usar identificadores opacos únicos. submit_once deve garantir idempotência no provedor pela referência recebida. lookup só consulta essa referência. Nunca iniciar uma demonstração a partir de uma leitura.
+
+O marcador privado `demo-<resumo>` armazena somente o resumo da operação e é sincronizado antes da chamada. A proteção local vale para o mesmo diário intacto. Backups SQLite não incluem esses marcadores. Se o diretório for perdido, exigir reconciliação externa antes de reutilizar o identificador. O contrato não concede permissão de produção. A CLI não expõe envio, login ou consumo de IA.

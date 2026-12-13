@@ -13,6 +13,7 @@ use std::{env, process::ExitCode};
 
 const HELP:&str="AI DevStation · consulta local
   ai-devstation history cleanup ID [--confirm REV] [--json]
+  ai-devstation integrations --profile essential|openclaw|adaptive [--github DONO/REPO] [--json]
   ai-devstation history list|backup|restore REFERÊNCIA [--json]
   ai-devstation adjust add|undo --profile ID local-bin|nvm-dir [--confirm REV] [--json]
   ai-devstation maintenance update|clean (--profile ID | --item ID ...) [--json]
@@ -165,6 +166,7 @@ fn main() -> ExitCode {
     let cmd = args.first().map(String::as_str).unwrap_or("--help");
     let c = Catalog::builtin();
     match cmd {
+        "integrations" => return cli::integrations::run(&args[1..], structured),
         "history" => return cli::history::run(&args[1..], structured),
         "adjust" => return cli::adjust::run(&args[1..], structured),
         "--help" | "-h" if args.len() <= 1 && !structured => println!("{HELP}"),
