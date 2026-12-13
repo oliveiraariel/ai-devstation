@@ -48,3 +48,9 @@ npm test
 ```
 
 Para usar um Chromium compatível já instalado, defina CHROMIUM_PATH com o caminho absoluto do executável e execute npm test. A suíte intercepta os arquivos locais de dist e também abre o HTML por file. A [ata do lote](../docs/engineering/11.md) registra os limites dos ensaios.
+
+## Catálogo gráfico · 11.3
+
+Abra **Ferramentas** para começar com a seleção avulsa vazia. Marque VS Code e revise. Apenas o editor deve aparecer. Volte e alterne para **Ajustar perfil** para trabalhar com a seleção de Preparação. A alternância mantém as listas separadas durante a sessão. Salvar um perfil é uma ação explícita.
+
+Filtre por categoria ou inventário e pesquise pelo nome. Os cartões mostram requisitos e quem os incluiu. O HTML usa dados de demonstração. A janela nativa lê sete ferramentas. As 137 opções servem para planejar, sem autorização administrativa na interface.

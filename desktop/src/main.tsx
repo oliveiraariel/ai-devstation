@@ -48,7 +48,8 @@ import "./style.css";
 
 import { copy } from "./copy";
 import "./themes.css";
-import { Overview } from "./overview";
+import "./catalog.css";
+import { Overview, useInventory } from "./overview";
 const nav = [Layers3, Package, ClipboardCheck, Monitor];
 const icons: Record<string, typeof Box> = {
   git: GitBranch,
@@ -169,7 +170,11 @@ function App() {
     const n = Number(read("style") ?? 2);
     return Number.isInteger(n) && styles[n] ? n : 2;
   });
-  const [items, setItems] = useState(profiles[0].items);
+  const [profileItems, setProfileItems] = useState(profiles[0].items);
+  const [singleItems, setSingleItems] = useState<string[]>([]);
+  const [standalone, setStandalone] = useState(false);
+  const items = standalone ? singleItems : profileItems;
+  const setItems = standalone ? setSingleItems : setProfileItems;
   const [category, setCategory] = useState("");
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -181,13 +186,19 @@ function App() {
   const factory = plans.find((p) => p.id === editing?.id);
   const temporary = modal === "selection";
   const modified =
-    items.length !== profile.items.length ||
-    items.some((id) => !profile.items.includes(id));
+    !standalone &&
+    (items.length !== profile.items.length ||
+      items.some((id) => !profile.items.includes(id)));
 
   const title = useRef<HTMLHeadingElement>(null);
   const t = copy[lang],
     tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
   const chosen = resolve(items);
+  const inventory = useInventory(lang, chosen);
+  const scope = standalone
+    ? tr("Seleção avulsa", "Individual selection")
+    : profile[lang];
+  const facts = new Map(inventory.entries.map((row) => [row.t.id, row]));
   const tools = chosen.map((id) => index.get(id)!);
   const deps = chosen.filter((id) => !items.includes(id)).length;
   const pool = [...new Set([...resolve(profile.items), ...chosen])].map((id) =>
@@ -273,7 +284,7 @@ function App() {
         ? profiles.findIndex((p) => p.id === editing.id)
         : profiles.length,
     );
-    update(draft);
+    setProfileItems(draft);
     setModal(null);
     setReviewed(false);
     go(0);
@@ -327,11 +338,17 @@ function App() {
     page === 2
       ? tools
       : match(filter).filter((x) =>
-          category === "related"
-            ? forProfile(x.group)
-            : category === "chosen"
-              ? chosen.includes(x.id)
-              : !category || x.group === category,
+          category === "system"
+            ? !x.project
+            : category === "project"
+              ? x.project
+              : category === "observed"
+                ? facts.has(x.id)
+                : category === "related"
+                  ? forProfile(x.group)
+                  : category === "chosen"
+                    ? chosen.includes(x.id)
+                    : !category || x.group === category,
         );
   useLayoutEffect(() => {
     document.documentElement.className = "s" + style;
@@ -365,7 +382,12 @@ function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [modal]);
-  function go(next: number, value = "") {
+  function go(next: number, value = "", separate = next === 1) {
+    if (next === 0 || next === 1) {
+      const target = next === 1 && separate;
+      if (target !== standalone) setReviewed(false);
+      setStandalone(target);
+    }
     setPage(next);
     setFilter(value);
     setCategory("");
@@ -511,8 +533,8 @@ function App() {
                     )
                   : page === 1
                     ? tr(
-                        "Selecione aplicações e configurações manualmente. Limpe a seleção para começar do zero.",
-                        "Select tools and settings manually. Clear the selection to start from scratch.",
+                        "Escolha uma ou mais ferramentas. A seleção avulsa fica separada do perfil.",
+                        "Select one or more tools. Individual selections are kept separate from your profile.",
                       )
                     : page === 2
                       ? tr(
@@ -525,9 +547,8 @@ function App() {
           </div>
           <div hidden={page !== 3}>
             <Overview
-              lang={lang}
-              chosen={chosen}
-              profile={profile[lang]}
+              inventory={inventory}
+              profile={scope}
               start={() => go(0)}
             />
           </div>
@@ -641,7 +662,7 @@ function App() {
                   <div>
                     <strong>
                       {tr("Preparação do sistema", "System preparation")} ·{" "}
-                      {profile[lang]}
+                      {scope}
                     </strong>
                     <p>
                       {tr(
@@ -686,7 +707,7 @@ function App() {
                     <span className="badge">{tools.length}</span>
                   </h2>
                   {page === 0 ? (
-                    <button className="link" onClick={() => go(1)}>
+                    <button className="link" onClick={() => go(1, "", false)}>
                       {tr("Catálogo", "Catalog")}
                       <ChevronRight size={16} />
                     </button>
@@ -716,6 +737,27 @@ function App() {
                 )}
                 {page === 1 && (
                   <>
+                    <div className="mode">
+                      {[true, false].map((m) => (
+                        <button
+                          type="button"
+                          key={String(m)}
+                          aria-pressed={standalone === m}
+                          onClick={() => {
+                            setStandalone(m);
+                            setReviewed(false);
+                            setCategory("");
+                            setFilter("");
+                          }}
+                        >
+                          {m
+                            ? tr("Seleção avulsa", "Individual selection")
+                            : tr("Ajustar perfil", "Adjust profile") +
+                              " · " +
+                              profile[lang]}
+                        </button>
+                      ))}
+                    </div>
                     <div className="actions">
                       <select
                         aria-label={tr("Categoria", "Category")}
@@ -725,6 +767,21 @@ function App() {
                         <option value="">
                           {tr("Todas as categorias", "All categories")} (
                           {catalog.length})
+                        </option>
+                        <option value="system">
+                          {tr("Ferramentas do ambiente", "Environment tools")}
+                        </option>
+                        <option value="project">
+                          {tr(
+                            "Bibliotecas e componentes de projeto",
+                            "Project libraries and components",
+                          )}
+                        </option>
+                        <option value="observed">
+                          {tr(
+                            "Com leitura de inventário",
+                            "Inventory supported",
+                          )}
                         </option>
                         <option value="chosen">
                           {tr("Somente selecionadas", "Selected only")}
@@ -792,24 +849,134 @@ function App() {
                     })}
                   </div>
                 ) : (
-                  <div className="list">
+                  <div className={page === 1 ? "list tool-grid" : "list"}>
+                    {page === 1 && (
+                      <div className="catalog-bar">
+                        <div>
+                          <strong>
+                            {visible.length} / {catalog.length}{" "}
+                            {tr("opções", "options")}
+                          </strong>
+                          <p>
+                            {items.length} {tr("diretas", "direct")} · {deps}{" "}
+                            {tr("dependências", "dependencies")}
+                          </p>
+                        </div>
+                        <button
+                          className="primary"
+                          disabled={!items.length}
+                          onClick={() => go(2)}
+                        >
+                          {t.next} ({chosen.length})
+                        </button>
+                      </div>
+                    )}
+                    {page === 1 && (
+                      <p className="catalog-hint">
+                        {inventory.demo
+                          ? tr(
+                              "Versões ilustrativas. ",
+                              "Illustrative versions. ",
+                            )
+                          : ""}
+                        {tr(
+                          "A prévia só planeja a instalação. Selecione um cartão para incluir seus requisitos.",
+                          "Planning preview only. Select a card to include its requirements.",
+                        )}
+                      </p>
+                    )}
                     {visible.map((item) => {
-                      const Icon = icons[item.id] ?? Box;
+                      const Icon =
+                        icons[item.id] ??
+                        (item.group.includes("SQL")
+                          ? Database
+                          : item.group === "IDE"
+                            ? Monitor
+                            : item.group === "DevOps"
+                              ? Server
+                              : item.group === "API"
+                                ? Globe2
+                                : item.project
+                                  ? Braces
+                                  : Package);
+                      const fact = facts.get(item.id);
+                      const needed =
+                        chosen.includes(item.id) && !items.includes(item.id);
+                      const roots = needed
+                        ? items
+                            .filter((id) => resolve([id]).includes(item.id))
+                            .map((id) => index.get(id)!.name)
+                        : [];
+                      if (page === 1)
+                        return (
+                          <label
+                            className={
+                              "tool card" +
+                              (chosen.includes(item.id) ? " picked" : "")
+                            }
+                            key={item.id}
+                          >
+                            <div className="card-top">
+                              <Icon size={20} />
+                              <strong>{item.name}</strong>
+                              <input
+                                type="checkbox"
+                                aria-label={item.name}
+                                checked={chosen.includes(item.id)}
+                                onChange={() => toggle(item.id)}
+                              />
+                            </div>
+                            <span>
+                              {item.group} · {item[lang]}
+                            </span>
+                            <span className="source">
+                              {item.origin ??
+                                (item.project
+                                  ? tr(
+                                      "Projeto · planejamento",
+                                      "Project · planning",
+                                    )
+                                  : tr(
+                                      "Ambiente · planejamento",
+                                      "Environment · planning",
+                                    ))}
+                            </span>
+                            {fact && (
+                              <span className={"status-dot state" + fact.state}>
+                                {inventory.states[fact.state]}
+                                <br />
+                                {tr("Local", "Local")} {fact.t.version ?? "—"} ·{" "}
+                                {tr("Canal", "Channel")} {fact.candidate ?? "—"}
+                              </span>
+                            )}
+                            {item.dependencies.length > 0 && (
+                              <span>
+                                {tr("Requer ", "Requires ") +
+                                  item.dependencies
+                                    .map((x) => index.get(x)!.name)
+                                    .join(", ")}
+                              </span>
+                            )}
+                            {needed && (
+                              <span className="required">
+                                {tr("Incluída por ", "Included by ") +
+                                  roots.join(", ")}
+                              </span>
+                            )}
+                          </label>
+                        );
                       return (
                         <div className="tool" key={item.id}>
-                          {page === 1 && (
-                            <input
-                              type="checkbox"
-                              aria-label={item.name}
-                              checked={chosen.includes(item.id)}
-                              onChange={() => toggle(item.id)}
-                            />
-                          )}
                           <Icon className={item.id} />
                           <div>
                             <strong>{item.name}</strong>
                             <p>
                               {item.group} · {item[lang]}
+                              {needed
+                                ? " · " +
+                                  tr("Incluída por ", "Included by ") +
+                                  roots.join(", ")
+                                : ""}
                               {item.dependencies.length
                                 ? " · " +
                                   tr("Requer ", "Requires ") +
@@ -841,7 +1008,10 @@ function App() {
                     {t.notice}
                   </div>
                 ) : (
-                  <button className="link" onClick={() => go(page - 1)}>
+                  <button
+                    className="link"
+                    onClick={() => go(page - 1, "", standalone)}
+                  >
                     <ArrowLeft size={17} />
                     {t.back}
                   </button>
@@ -945,7 +1115,7 @@ function App() {
             <div className="editor">
               {temporary ? (
                 <p>
-                  {profile[lang]} ·{" "}
+                  {scope} ·{" "}
                   {tr(
                     "Ajuste apenas esta instalação. O perfil salvo não será alterado.",
                     "Change only this installation. The saved profile will stay the same.",
