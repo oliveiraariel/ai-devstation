@@ -1,12 +1,12 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 12 de 15 · Lote 11.1 entregue para revisão**
+**13/12/2026 · Etapa 12 de 15 · Lote 11.1 aprovado**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [10.9 · Integrações opcionais](https://github.com/oliveiraariel/ai-devstation/commit/2e16c550b34d86d2ae897cb1cb50facc75d59294) |
+| Última referência aceita | [11.1 · Prévia aprovada](https://github.com/oliveiraariel/ai-devstation/commit/7e7199e604a1940978e991ce2cd36b5b5c0c9f70) |
 | Fases aprovadas | 11 de 15 |
-| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Primeiro de seis lotes entregue |
+| Fase atual | [11 · Interface e integração](docs/engineering/11.md) em andamento. Primeiro de seis lotes aprovado |
 | Última entrega | 11.1 · [Perfis, catálogo e aparência](docs/engineering/11-1-perfis.md) · [Evidências](docs/engineering/11-1-evidencias.txt) |
 | Próximo lote | 11.2 · Visão geral. Aguardando autorização |
 | Software | Prévia gráfica com quatro perfis e catálogo ampliado, seleção e revisão locais. Sem instalação administrativa pela janela |
@@ -14,7 +14,7 @@
 
 ## Próxima ação permitida
 
-Revisar a navegação e a identidade da prévia. Após aceite e autorização, iniciar somente 11.2 com o inventário real. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
+Aguardar autorização para iniciar 11.2 com o inventário real. A ponte de produção, a autorização administrativa e a homologação nos dois desktops continuam pendentes.
 
 ## Histórico · DOC-20
 
@@ -60,6 +60,7 @@ Revisar a navegação e a identidade da prévia. Após aceite e autorização, i
 | 2026-12-13 | 11 · 10.9 | [Integrações](src/integrations/mod.rs) · branch `feat/10-9-integracoes` sobre 7c4214c | Base Git e Python, verificações opcionais, decisão de cota e correlação com painel. Ponte simulada. Nove lotes para revisão. 11.1 aguarda autorização |
 | 2026-12-13 | 11 · 10.9 · aceite | [PR 19](https://github.com/oliveiraariel/ai-devstation/pull/19) · revisão 2e16c55 | Pedido de iniciar interpretado como aceite do núcleo com as pendências registradas e autorização de 11.1 |
 | 2026-12-13 | 12 · 11.1 | [Interface](desktop/README.md) · branch `feat/11-1-interface` sobre 2e16c55 | Temas, idiomas, navegação, perfis e revisão sem efeitos administrativos. 11.2 aguarda autorização |
+| 2026-12-13 | 12 · 11.1 · aceite | [PR 21](https://github.com/oliveiraariel/ai-devstation/pull/21) · 7e7199e | Ariel aprovou a prévia após os ajustes de perfis, restauração e seleção temporária. 14 testes aprovados no Chromium. 11.2 não iniciado. |
 
 ## Manutenção deste registro
 
