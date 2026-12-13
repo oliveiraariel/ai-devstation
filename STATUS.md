@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 7 de 15 entregue para revisão**
+**13/12/2026 · Etapa 8 de 15 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [05 · Domínio](docs/engineering/05.md) · [revisão e4e6c43](https://github.com/oliveiraariel/ai-devstation/commit/e4e6c4365a8bf893a30fac11cda92344d07418a2) |
-| Fases aprovadas | 6 de 15 |
-| Última entrega | [06 · MER conceitual](docs/engineering/06.md) |
-| Estado | 06-1 a 06-7 documentadas. 06-8 aguarda revisão do responsável |
-| Próxima etapa | 8 de 15 · ID 07 · DER lógico, ainda sem autorização |
-| Software | Nenhum aplicativo, esquema físico ou teste funcional do produto |
+| Última referência aceita | [06 · MER](docs/engineering/06.md) · [revisão b47e320](https://github.com/oliveiraariel/ai-devstation/commit/b47e320e08ec2bb05e8c63073462dd193b371984) |
+| Fases aprovadas | 7 de 15 |
+| Última entrega | [07 · DER lógico](docs/engineering/07.md) |
+| Estado | 07-1 a 07-3 documentadas. 07-4 aguarda revisão do responsável |
+| Próxima etapa | 9 de 15 · ID 08 · Modelo físico, ainda sem autorização |
+| Software | Nenhum aplicativo, banco de dados ou migração criado |
 | Adaptive | Conferência local de evidência documental. Sem manifesto ou confirmação de execução no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar o MER, especialmente a identidade após reinstalação e a preservação de fatos operacionais após excluir um relatório. Registrar aceite ou ajustes. Iniciar o DER lógico somente após aceite da etapa 7 e autorização para a etapa 8.
+Revisar chaves, obrigatoriedade, vínculos e política de preservação. Registrar aceite ou ajustes. Iniciar o modelo físico somente após aceite da etapa 8 e autorização para a etapa 9.
 
 ## Histórico · DOC-20
 
@@ -34,6 +34,8 @@ Revisar o MER, especialmente a identidade após reinstalação e a preservação
 | 2026-12-13 | 6 · 05 | [DOC-09 e complemento de DOC-08](docs/engineering/05.md) · branch `docs/06-dominio` sobre 73249f4 | Identidades, transições e valores derivados. Conferência dos 14 casos e 12 regras. Interpretação de retomada sujeita a aceite. Sem implementação ou migração |
 | 2026-12-13 | 6 · 05 · aceite | [PR 6](https://github.com/oliveiraariel/ai-devstation/pull/6) · revisão e4e6c43 | O pedido de prosseguir foi interpretado como aceite do domínio e autorização da etapa 7 |
 | 2026-12-13 | 7 · 06 | [MER conceitual](docs/engineering/06.md) · branch `docs/07-mer` sobre e4e6c43 | 19 entidades em seis vistas, com cardinalidades, propriedade e ciclo de vida. Revisão humana pendente. Sem implementação ou migração |
+| 2026-12-13 | 7 · 06 · aceite | [PR 7](https://github.com/oliveiraariel/ai-devstation/pull/7) · revisão b47e320 | O pedido de prosseguir foi interpretado como aceite do MER e autorização da etapa 8 |
+| 2026-12-13 | 8 · 07 | [DER lógico](docs/engineering/07.md) · branch `docs/08-der-logico` sobre b47e320 | 24 relações, dicionário e regras de integridade. Verificações lógicas locais. Sem banco físico ou migração |
 
 ## Manutenção deste registro
 

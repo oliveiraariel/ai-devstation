@@ -36,7 +36,11 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 ## Conceptual data model
 
-[Stage 7](engineering/06.md) presents six views of the same conceptual model. The draft distinguishes a fresh installation after removal from an in-place update and separates disposable reports from evidence required for recovery. Each relationship has minimum and maximum participation in both directions. Logical schema design awaits review and authorization.
+[Stage 7](engineering/06.md) presents six views of the same conceptual model. The draft distinguishes a fresh installation after removal from an in-place update and separates disposable reports from evidence required for recovery. Each relationship has minimum and maximum participation in both directions.
+
+## Logical data model
+
+[Stage 8](engineering/07.md) maps 19 entities and five many-to-many associations into 24 relations. Its dictionary identifies keys, optional fields, uniqueness and the division of responsibility between database constraints, transactions and external checks. Physical schema design and migration tests await authorization.
 
 ## Delivery control
 
