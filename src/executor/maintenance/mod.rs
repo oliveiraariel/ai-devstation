@@ -153,7 +153,7 @@ impl Review {
         if p.revision != self.base {
             return Err(Error::Drift);
         }
-        super::run(p, id, approved, journal, b, Some((self, store)))
+        super::run(p, id, approved, journal, b, Some((self, store)), false)
     }
 }
 

@@ -67,7 +67,7 @@ class Physical(unittest.TestCase):
             self.sql(statement)
 
     def test_logical_dictionary(self):
-        m.migrate(self.db)
+        m.migrate(self.db, 2)
         doc = (m.ROOT.parent / 'docs/engineering/07.md').read_text(encoding='utf8')
         names = set()
         count = 0
@@ -102,11 +102,11 @@ class Physical(unittest.TestCase):
         self.assertTrue(all(before.values()))
         m.migrate(self.db)
         m.migrate(self.db)
-        self.assertEqual(before, rows(self.db))
+        self.assertEqual(dict(before, ExecutionLog=[], ExecutionEvent=[]), rows(self.db))
         with closing(m.connect(self.root / 'clean')) as clean:
             m.migrate(clean)
             self.assertEqual(m.schema(clean), m.schema(self.db))
-            self.assertEqual(m.validate(clean), 2)
+            self.assertEqual(m.validate(clean), 3)
         with self.assertRaises(ValueError):
             m.migrate(self.db, 1)
 
@@ -116,7 +116,7 @@ class Physical(unittest.TestCase):
         bad.write_text("DELETE FROM Relatorio;\nCREATE TABLE erro(;\n")
         with patch.object(m, 'SCRIPTS', (m.SCRIPTS[0], bad)):
             with self.assertRaises(sqlite3.OperationalError):
-                m.migrate(self.db)
+                m.migrate(self.db, 2)
         self.assertEqual(m.validate(self.db), 1)
         self.assertEqual(before, rows(self.db))
 
@@ -141,7 +141,7 @@ class Physical(unittest.TestCase):
             self.assertEqual(m.validate(recovered), 1)
             self.assertEqual(rows(recovered), before)
             m.migrate(recovered)
-            self.assertEqual(rows(recovered), before)
+            self.assertEqual(rows(recovered), dict(before, ExecutionLog=[], ExecutionEvent=[]))
         source.write_bytes(source.read_bytes()[:256])
         with self.assertRaises(ValueError):
             m.restore(source, digest, self.root / 'damaged')
@@ -194,7 +194,7 @@ class Physical(unittest.TestCase):
         query = 'SELECT id FROM Evidencia WHERE verificacao_id=1 ORDER BY instante DESC,id DESC LIMIT 1'
         self.assertEqual(self.sql(query).fetchone(), (10000,))
         self.assertIn('ix_evidencia_recente', str(self.sql('EXPLAIN QUERY PLAN '+query).fetchall()))
-        self.assertEqual(m.validate(self.db), 2)
+        self.assertEqual(m.validate(self.db), 3)
 
     def test_time_windows(self):
         self.sql('UPDATE Instalacao SET fim=30 WHERE id=1')

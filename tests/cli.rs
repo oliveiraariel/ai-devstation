@@ -124,3 +124,41 @@ fn adjustments_outside_target_are_diagnostic_only() {
         assert_eq!(run(&argv).status.code(), Some(2));
     }
 }
+
+#[test]
+fn history_private_archive_roundtrip_and_invalid_parameters() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+    let root = std::env::temp_dir().join(format!("ai-devstation-xdg-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let history = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ai-devstation"))
+            .arg("history")
+            .args(args)
+            .arg("--json")
+            .env("XDG_STATE_HOME", &root)
+            .output()
+            .unwrap()
+    };
+    let json = |out: Output| {
+        assert!(out.status.success(), "{out:?}");
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap()
+    };
+    assert!(!history(&["list", "bad"]).status.success());
+    assert!(!root.join("ai-devstation").exists());
+    assert_eq!(json(history(&["list"]))["historical"], true);
+    let backup = json(history(&["backup"]));
+    let key = backup["backup"].as_str().unwrap();
+    assert_eq!(
+        json(history(&["restore", key]))["entries"],
+        serde_json::json!([])
+    );
+    assert!(!history(&["restore", key]).status.success());
+    let dir = root.join("ai-devstation");
+    assert_eq!(
+        fs::metadata(&dir).unwrap().permissions().mode() & 0o777,
+        0o700
+    );
+    fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(!history(&["list"]).status.success());
+    fs::remove_dir_all(root).unwrap();
+}

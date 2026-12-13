@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 11 de 15 · Lote 10.7 entregue para revisão**
+**13/12/2026 · Etapa 11 de 15 · Lote 10.8 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [10.6 · Atualização, reinstalação e limpeza](https://github.com/oliveiraariel/ai-devstation/commit/45f897fe458970ac0573a7b7577fd4309df7ec71) |
+| Última referência aceita | [10.7 · Ajustes Linux](https://github.com/oliveiraariel/ai-devstation/commit/e5a639435c08e438cabc5b33afa32ac406022355) |
 | Fases aprovadas | 10 de 15 |
-| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Sete dos nove lotes entregues |
-| Última entrega | 10.7 · Ajustes Linux · [Evidências](docs/engineering/10-7-evidencias.txt) |
-| Próximo lote | 10.8 · Histórico, backup e retomada, ainda sem autorização |
-| Software | CLI com prévia, aplicação e reversão de dois ajustes de ambiente do usuário. Sem instalação administrativa na estação ou GUI |
+| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Oito dos nove lotes entregues |
+| Última entrega | 10.8 · Histórico, backup e retomada · [Evidências](docs/engineering/10-8-evidencias.txt) |
+| Próximo lote | 10.9 · Integrações opcionais, ainda sem autorização |
+| Software | CLI com histórico, backup, recuperação separada e limpeza de exportações. Retomada pela biblioteca. Sem instalação administrativa na estação ou GUI |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar o escopo dos ajustes de ambiente, a reversão e os testes de compatibilidade. Registrar aceite ou ajustes. Iniciar apenas 10.8 após autorização. A etapa 11 permanece aberta.
+Revisar a recuperação de instalações, os bloqueios por incerteza e a política de cópias. Registrar aceite ou ajustes. Iniciar apenas 10.9 após autorização. A etapa 11 permanece aberta.
 
 ## Histórico · DOC-20
 
@@ -54,6 +54,8 @@ Revisar o escopo dos ajustes de ambiente, a reversão e os testes de compatibili
 | 2026-12-13 | 11 · 10.6 | [Manutenção](src/executor/maintenance/mod.rs) · branch `feat/10-6-manutencao` sobre 01ce94c | Reinstalação seletiva, bloqueios, proteção de vínculos e restauração das preferências gerenciadas. Sem migração. Serviço de produção pendente. 10.7 aguarda autorização |
 | 2026-12-13 | 11 · 10.6 · aceite | [PR 16](https://github.com/oliveiraariel/ai-devstation/pull/16) · revisão 45f897f | Pedido de prosseguir interpretado como aceite de 10.6 e autorização de 10.7 |
 | 2026-12-13 | 11 · 10.7 | [Ajustes Linux](src/adjustments/mod.rs) · branch `feat/10-7-ajustes-linux` sobre 45f897f | PATH e NVM_DIR para serviços do usuário. Gerador real e ambientes temporários, sem homologação gráfica ou migração de banco. 10.8 aguarda autorização |
+| 2026-12-13 | 11 · 10.7 · aceite | [PR 17](https://github.com/oliveiraariel/ai-devstation/pull/17) · revisão e5a6394 | Pedido de prosseguir interpretado como aceite de 10.7 e autorização de 10.8 |
+| 2026-12-13 | 11 · 10.8 | [Histórico](src/executor/history.rs) · branch `feat/10-8-historico` sobre e5a6394 | Esquema 3, testes de queda, restauração isolada e retomada de instalação com recibo. Serviço administrativo e homologação nos desktops pendentes. 10.9 aguarda autorização |
 
 ## Manutenção deste registro
 

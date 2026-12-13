@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing
 
 ROOT = Path(__file__).resolve().parent
-SCRIPTS = (ROOT / '001_base.sql', ROOT / '002_consultas.sql')
+SCRIPTS = (ROOT / '001_base.sql', ROOT / '002_consultas.sql', ROOT / '003_historico.sql')
 APP = 0x41494453
 
 

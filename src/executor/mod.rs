@@ -1,5 +1,8 @@
 //! Policy and sequencing. No host package manager or privilege escalation in this module.
+pub mod history;
 mod journal;
+mod recovery;
+pub use recovery::resume;
 pub mod maintenance;
 use maintenance::{
     settings::{CopyInfo, Settings},
@@ -331,7 +334,7 @@ pub fn execute(
     journal: &Journal,
     b: &mut impl Backend,
 ) -> Result<Report, Error> {
-    run(p, execution, approved, journal, b, None)
+    run(p, execution, approved, journal, b, None, false)
 }
 
 fn run(
@@ -341,6 +344,7 @@ fn run(
     journal: &Journal,
     b: &mut impl Backend,
     maintenance: Option<(&Review, Option<&Settings>)>,
+    recovering: bool,
 ) -> Result<Report, Error> {
     if approved != maintenance.map_or(p.revision.as_str(), |(r, _)| r.revision()) {
         return Err(Error::Denied);
@@ -359,9 +363,7 @@ fn run(
         }
         return Ok(report);
     }
-    let initial = b.current()?;
-    p.compare(&initial).map_err(|_| Error::Drift)?;
-    guard.start(approved)?;
+
     let mut report = Report {
         execution: execution.into(),
         revision: approved.into(),
@@ -369,8 +371,15 @@ fn run(
     };
     let mut passed = HashSet::new();
     let mut changed = HashSet::new();
+    if recovering {
+        recovery::recover(p, &guard, b, &mut report, &mut changed, &mut passed)?;
+    } else {
+        let initial = b.current()?;
+        p.compare(&initial).map_err(|_| Error::Drift)?;
+        guard.start(approved, p)?;
+    }
     let mut stopped = false;
-    for (n, s) in p.plan.steps.iter().enumerate() {
+    for (n, s) in p.plan.steps.iter().enumerate().skip(report.outcomes.len()) {
         let mut out = Outcome {
             step: s.id.clone(),
             state: State::Blocked,

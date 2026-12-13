@@ -1,7 +1,9 @@
 //! Single-target receipt store for a trusted, private service directory.
 //! A stale reservation or unfinished intent requires explicit reconciliation.
-use super::{Error, Report, State};
+use super::{history, Error, Report, State};
 use crate::{Issue, Local, Source};
+use fs2::FileExt;
+use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use std::{
     fs::{self, DirBuilder, File, OpenOptions},
@@ -10,9 +12,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub struct Journal(PathBuf);
+pub struct Journal(pub(super) PathBuf);
 pub(super) struct Reservation<'a> {
-    root: &'a Path,
+    _lock: File,
+    pub(super) db: Connection,
     dir: PathBuf,
     id: &'a str,
 }
@@ -54,32 +57,72 @@ impl Journal {
         {
             return Err(Error::Invalid);
         }
-        OpenOptions::new()
+        let exists = |name: &str| self.0.join(name).try_exists().map_err(|_| Error::Storage);
+        if exists("reserved")? || exists("pending")? {
+            return Err(Error::Uncertain);
+        }
+        let path = self.0.join("history.lock");
+        let lock = OpenOptions::new()
             .write(true)
-            .create_new(true)
+            .create(true)
+            .truncate(false)
             .mode(0o600)
-            .open(self.0.join("reserved"))
-            .map_err(|e| {
-                if e.kind() == std::io::ErrorKind::AlreadyExists {
-                    Error::Busy
-                } else {
-                    Error::Storage
-                }
-            })?;
+            .custom_flags(0x20000)
+            .open(path)
+            .map_err(|_| Error::Storage)?;
+        lock.try_lock_exclusive().map_err(|_| Error::Busy)?;
+        if lock.metadata().map_err(|_| Error::Storage)?.len() > 0 && !exists("history.sqlite")? {
+            return Err(Error::Storage);
+        }
+        let db = history::open(&self.0)?;
+        lock.set_len(1)
+            .and_then(|_| lock.sync_all())
+            .map_err(|_| Error::Storage)?;
+        sync(&self.0)?;
         Ok(Reservation {
-            root: &self.0,
+            _lock: lock,
+            db,
             dir: self.0.join(format!("run-{id}")),
             id,
         })
     }
 }
-impl Drop for Reservation<'_> {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(self.root.join("reserved"));
-    }
-}
 impl Reservation<'_> {
+    pub(super) fn read<T: serde::de::DeserializeOwned>(
+        &self,
+        name: &str,
+    ) -> Result<Option<T>, Error> {
+        history::get(&self.db, self.id, name)
+    }
     pub(super) fn previous(&self, revision: &str) -> Result<Option<Report>, Error> {
+        if let Some(report) = self.read::<Report>("report")? {
+            if report.execution != self.id || report.revision != revision {
+                return Err(Error::Drift);
+            }
+            for (n, out) in report.outcomes.iter().enumerate() {
+                if self
+                    .read::<super::Outcome>(&format!("outcome-{}", n + 1))?
+                    .as_ref()
+                    != Some(out)
+                {
+                    return Err(Error::Storage);
+                }
+            }
+            match Local.text(&self.dir.join("report"), 1024 * 1024) {
+                Ok(raw) if serde_json::from_str::<Report>(&raw).ok().as_ref() == Some(&report) => {}
+                Err(Issue::Missing) => {}
+                _ => return Err(Error::Storage),
+            }
+            return Ok(Some(report));
+        }
+        if self
+            .db
+            .prepare("SELECT 1 FROM ExecutionLog WHERE execution=?")?
+            .exists([self.id])?
+        {
+            return Ok(None);
+        }
+        // Closed legacy journals are still readable.
         match Local.text(&self.dir.join("report"), 1024 * 1024) {
             Ok(raw) => {
                 let report: Report = serde_json::from_str(&raw).map_err(|_| Error::Storage)?;
@@ -102,30 +145,64 @@ impl Reservation<'_> {
             _ => Err(Error::Storage),
         }
     }
-    pub(super) fn start(&self, revision: &str) -> Result<(), Error> {
+    pub(super) fn start(&self, revision: &str, preview: &super::Preview) -> Result<(), Error> {
         if self
-            .root
-            .join("pending")
-            .try_exists()
-            .map_err(|_| Error::Storage)?
+            .db
+            .prepare("SELECT 1 FROM ExecutionLog WHERE status!='closed'")?
+            .exists([])?
         {
             return Err(Error::Uncertain);
         }
+        if self.dir.try_exists().map_err(|_| Error::Storage)? {
+            return Err(Error::Storage);
+        }
+        let tx = self.db.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO ExecutionLog VALUES(?,?,unixepoch(),NULL,'open')",
+            [self.id, revision],
+        )?;
+        history::put(&tx, self.id, "preview", preview)?;
+        tx.commit()?;
+        Ok(())
+    }
+    pub(super) fn active(&self, revision: &str) -> Result<(), Error> {
+        let saved = self
+            .db
+            .query_row(
+                "SELECT revision FROM ExecutionLog WHERE execution=? AND status='open'",
+                [self.id],
+                |r| r.get::<_, String>(0),
+            )
+            .optional()?;
+        if saved.as_deref() != Some(revision) {
+            return Err(Error::Uncertain);
+        }
+        Ok(())
+    }
+    pub(super) fn write(&self, name: &str, data: &impl Serialize) -> Result<(), Error> {
+        history::put(&self.db, self.id, name, data)
+    }
+    pub(super) fn finish(&self, report: &Report) -> Result<(), Error> {
+        let status = if report.outcomes.iter().any(|o| o.state == State::Uncertain) {
+            "uncertain"
+        } else {
+            "closed"
+        };
+        let tx = self.db.unchecked_transaction()?;
+        history::put(&tx, self.id, "report", report)?;
+        if tx.execute("UPDATE ExecutionLog SET finished=unixepoch(), status=? WHERE execution=? AND status='open'",[status,self.id])?!=1{return Err(Error::Storage)}
+        tx.commit()?;
         DirBuilder::new()
             .mode(0o700)
             .create(&self.dir)
             .map_err(|_| Error::Storage)?;
-        persist(self.root, "pending", &(self.id, revision))
+        persist(&self.dir, "report", report)
     }
-    pub(super) fn write(&self, name: &str, data: &impl Serialize) -> Result<(), Error> {
-        persist(&self.dir, name, data)
-    }
-    pub(super) fn finish(&self, report: &Report) -> Result<(), Error> {
-        self.write("report", report)?;
-        if !report.outcomes.iter().any(|o| o.state == State::Uncertain) {
-            fs::remove_file(self.root.join("pending")).map_err(|_| Error::Storage)?;
-            sync(self.root)?;
-        }
-        Ok(())
+}
+
+impl Drop for Reservation<'_> {
+    fn drop(&mut self) {
+        // Release even when a concurrent fork briefly inherited a descriptor.
+        let _ = FileExt::unlock(&self._lock);
     }
 }
