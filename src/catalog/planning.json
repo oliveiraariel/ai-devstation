@@ -1,0 +1,597 @@
+[
+  {
+    "group": "Base",
+    "pt": "Transferir arquivos",
+    "en": "Transfer files",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "curl",
+      "wget"
+    ]
+  },
+  {
+    "group": "Base",
+    "pt": "Compilar módulos nativos",
+    "en": "Build native modules",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "build-essential",
+      "CMake",
+      "pkg-config"
+    ]
+  },
+  {
+    "group": "Base",
+    "pt": "Gerenciar arquivos compactados",
+    "en": "Manage archives",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "zip",
+      "unzip"
+    ]
+  },
+  {
+    "group": "Base",
+    "pt": "Validar certificados HTTPS",
+    "en": "Validate HTTPS certificates",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "ca-certificates"
+    ]
+  },
+  {
+    "group": "IDE",
+    "pt": "Editar e depurar código",
+    "en": "Edit and debug code",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "VSCodium",
+      "Neovim",
+      "IntelliJ IDEA",
+      "PyCharm",
+      "WebStorm",
+      "PhpStorm",
+      "Eclipse",
+      "Android Studio"
+    ]
+  },
+  {
+    "group": "Node.js",
+    "pt": "Gerenciar pacotes",
+    "en": "Manage packages",
+    "project": false,
+    "dependencies": [
+      "node"
+    ],
+    "names": [
+      "pnpm",
+      "Yarn"
+    ]
+  },
+  {
+    "group": "JavaScript",
+    "pt": "Executar JavaScript e TypeScript",
+    "en": "Run JavaScript and TypeScript",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "Deno",
+      "Bun"
+    ]
+  },
+  {
+    "group": "Python",
+    "pt": "Gerenciar ambientes Python",
+    "en": "Manage Python environments",
+    "project": false,
+    "dependencies": [
+      "python3"
+    ],
+    "names": [
+      "uv",
+      "Poetry",
+      "pip"
+    ]
+  },
+  {
+    "group": "PHP",
+    "pt": "Executar aplicações PHP",
+    "en": "Run PHP apps",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "PHP"
+    ]
+  },
+  {
+    "group": "PHP",
+    "pt": "Gerenciar pacotes PHP",
+    "en": "Manage PHP packages",
+    "project": false,
+    "dependencies": [
+      "PHP"
+    ],
+    "names": [
+      "Composer"
+    ]
+  },
+  {
+    "group": "JVM",
+    "pt": "Compilar e executar Java",
+    "en": "Build and run Java",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "OpenJDK"
+    ]
+  },
+  {
+    "group": "JVM",
+    "pt": "Construir projetos JVM",
+    "en": "Build JVM projects",
+    "project": false,
+    "dependencies": [
+      "OpenJDK"
+    ],
+    "names": [
+      "Maven",
+      "Gradle",
+      "Kotlin"
+    ]
+  },
+  {
+    "group": "SDK",
+    "pt": "Desenvolver aplicações",
+    "en": "Build apps",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "Go",
+      ".NET SDK",
+      "Ruby",
+      "Elixir",
+      "Rust + Cargo",
+      "Dart"
+    ]
+  },
+  {
+    "group": "SDK",
+    "pt": "Desenvolver interfaces multiplataforma",
+    "en": "Build cross-platform interfaces",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "Flutter SDK"
+    ]
+  },
+  {
+    "group": "SQL",
+    "pt": "Banco relacional",
+    "en": "Relational database",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "PostgreSQL",
+      "MariaDB",
+      "MySQL",
+      "SQLite"
+    ]
+  },
+  {
+    "group": "SQL",
+    "pt": "Consultar bancos de dados",
+    "en": "Query databases",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "DBeaver",
+      "pgAdmin",
+      "MySQL Workbench"
+    ]
+  },
+  {
+    "group": "NoSQL",
+    "pt": "Armazenar documentos",
+    "en": "Store documents",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "MongoDB"
+    ]
+  },
+  {
+    "group": "NoSQL",
+    "pt": "Cache de dados",
+    "en": "Data cache",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "Redis",
+      "Valkey"
+    ]
+  },
+  {
+    "group": "API",
+    "pt": "Testar requisições HTTP",
+    "en": "Test HTTP requests",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "Postman",
+      "Insomnia",
+      "Bruno",
+      "HTTPie"
+    ]
+  },
+  {
+    "group": "DevOps",
+    "pt": "Executar contêineres",
+    "en": "Run containers",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "Docker Engine",
+      "Podman"
+    ]
+  },
+  {
+    "group": "DevOps",
+    "pt": "Orquestrar serviços locais",
+    "en": "Orchestrate local services",
+    "project": false,
+    "dependencies": [
+      "Docker Engine"
+    ],
+    "names": [
+      "Docker Compose"
+    ]
+  },
+  {
+    "group": "DevOps",
+    "pt": "Servir aplicações web",
+    "en": "Serve web apps",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "Nginx",
+      "Apache HTTP Server",
+      "Caddy"
+    ]
+  },
+  {
+    "group": "DevOps",
+    "pt": "Gerenciar clusters",
+    "en": "Manage clusters",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "kubectl",
+      "Helm"
+    ]
+  },
+  {
+    "group": "Web",
+    "pt": "Testar interfaces web",
+    "en": "Test web interfaces",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "Firefox",
+      "Chromium"
+    ]
+  },
+  {
+    "group": "Back-end · Node.js",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "npm"
+    ],
+    "names": [
+      "Express",
+      "Fastify",
+      "NestJS",
+      "Koa",
+      "Hono",
+      "Prisma",
+      "TypeORM"
+    ]
+  },
+  {
+    "group": "Back-end · Python",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "venv"
+    ],
+    "names": [
+      "FastAPI",
+      "Django",
+      "Flask",
+      "SQLAlchemy",
+      "pytest"
+    ]
+  },
+  {
+    "group": "Back-end · Python",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "venv",
+      "Django"
+    ],
+    "names": [
+      "Django REST Framework"
+    ]
+  },
+  {
+    "group": "Back-end · PHP",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "Composer"
+    ],
+    "names": [
+      "Laravel",
+      "Symfony",
+      "Slim",
+      "PHPUnit"
+    ]
+  },
+  {
+    "group": "Back-end · JVM",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "OpenJDK"
+    ],
+    "names": [
+      "Spring Boot",
+      "Quarkus",
+      "Micronaut",
+      "JUnit"
+    ]
+  },
+  {
+    "group": "Back-end · Kotlin",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "Kotlin"
+    ],
+    "names": [
+      "Ktor"
+    ]
+  },
+  {
+    "group": "Back-end · C#",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      ".NET SDK"
+    ],
+    "names": [
+      "ASP.NET Core",
+      "Entity Framework Core"
+    ]
+  },
+  {
+    "group": "Back-end · Go",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "Go"
+    ],
+    "names": [
+      "Gin",
+      "Fiber",
+      "Echo"
+    ]
+  },
+  {
+    "group": "Back-end · Ruby",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "Ruby"
+    ],
+    "names": [
+      "Rails",
+      "Sinatra"
+    ]
+  },
+  {
+    "group": "Back-end · Rust",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "Rust + Cargo"
+    ],
+    "names": [
+      "Axum",
+      "Actix Web"
+    ]
+  },
+  {
+    "group": "Back-end · Elixir",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "Elixir"
+    ],
+    "names": [
+      "Phoenix"
+    ]
+  },
+  {
+    "group": "Front-end · Web",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "npm"
+    ],
+    "names": [
+      "TypeScript",
+      "Vite",
+      "React",
+      "Vue",
+      "Svelte",
+      "SolidJS",
+      "Astro",
+      "Preact",
+      "Lit"
+    ]
+  },
+  {
+    "group": "Front-end · Web",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "npm",
+      "TypeScript"
+    ],
+    "names": [
+      "Angular"
+    ]
+  },
+  {
+    "group": "Front-end · React",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "React"
+    ],
+    "names": [
+      "Next.js",
+      "React Router",
+      "React Native"
+    ]
+  },
+  {
+    "group": "Front-end · Vue",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "Vue"
+    ],
+    "names": [
+      "Nuxt",
+      "Pinia"
+    ]
+  },
+  {
+    "group": "Front-end · Svelte",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "Svelte"
+    ],
+    "names": [
+      "SvelteKit"
+    ]
+  },
+  {
+    "group": "Front-end · CSS",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "npm"
+    ],
+    "names": [
+      "Tailwind CSS",
+      "Bootstrap",
+      "Sass",
+      "PostCSS"
+    ]
+  },
+  {
+    "group": "Front-end · QA",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "npm"
+    ],
+    "names": [
+      "ESLint",
+      "Prettier",
+      "Vitest",
+      "Jest",
+      "Playwright",
+      "Cypress",
+      "Storybook",
+      "Testing Library"
+    ]
+  },
+  {
+    "group": "Front-end · C#",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      ".NET SDK"
+    ],
+    "names": [
+      "Blazor"
+    ]
+  },
+  {
+    "group": "Desktop",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "npm"
+    ],
+    "names": [
+      "Electron"
+    ]
+  },
+  {
+    "group": "Desktop",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "Rust + Cargo",
+      "npm"
+    ],
+    "names": [
+      "Tauri"
+    ]
+  },
+  {
+    "group": "Desktop",
+    "pt": "No projeto",
+    "en": "In project",
+    "project": true,
+    "dependencies": [
+      "venv"
+    ],
+    "names": [
+      "PySide6"
+    ]
+  }
+]

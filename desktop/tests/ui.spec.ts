@@ -120,6 +120,7 @@ test("mobile menu, empty state, review and change", async ({ page }) => {
   await expect(page.getByRole("status")).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca" }).click();
   expect(await page.locator(".tool").count()).toBeGreaterThan(100);
+  await page.getByLabel("VS Code", { exact: true }).check();
   await page.locator("footer .primary").click();
   await page.locator("footer .primary").click();
   await expect(page.getByText("Seleção revisada")).toBeVisible();
@@ -527,4 +528,96 @@ test("remote references respect APT and NVM channel and show multiple installati
   await page.locator(".ov-row").first().click();
   await expect(page.locator(".explain").first()).toContainText("v22.0.0");
   await expect(page.locator(".explain").first()).toContainText("26.1.0");
+});
+test("standalone editor does not inherit the AI profile", async ({ page }) => {
+  await open(page);
+  await page.locator(".profile").nth(1).click();
+  await page.locator("aside").getByText("Ferramentas").click();
+  await expect(page.locator(".card")).toHaveCount(137);
+  await expect(page.locator(".catalog-bar button")).toBeDisabled();
+  await page.getByLabel("Filtrar ferramentas").fill("vs code");
+  await expect(page.locator(".card")).toHaveCount(1);
+  await page.locator(".card").click();
+  await page.locator(".catalog-bar button").click();
+  await expect(page.locator(".tool strong")).toHaveText(["VS Code"]);
+  await page.locator("footer .link").click();
+  await page.locator(".mode button").last().click();
+  await expect(page.locator(".card input:checked")).toHaveCount(15);
+  await expect(page.getByLabel("VS Code", { exact: true })).not.toBeChecked();
+  await page.locator(".mode button").first().click();
+  await expect(page.locator(".card input:checked")).toHaveCount(1);
+  await expect(page.getByLabel("VS Code", { exact: true })).toBeChecked();
+});
+test("shared dependencies, category filters and review", async ({ page }) => {
+  await open(page);
+  await page.locator("aside").getByText("Ferramentas").click();
+  const cat = page.getByLabel("Categoria", { exact: true });
+  await cat.selectOption("observed");
+  await expect(page.locator(".card")).toHaveCount(7);
+  await expect(
+    page.locator(".card").filter({ hasText: "GitHub CLI" }),
+  ).toContainText("2.80.0");
+  await cat.selectOption("Back-end · PHP");
+  await page.getByLabel("Laravel", { exact: true }).check();
+  await page.getByLabel("Symfony", { exact: true }).check();
+  await cat.selectOption("chosen");
+  await expect(page.locator(".card")).toHaveCount(4);
+  await page.getByLabel("Symfony", { exact: true }).click();
+  await expect(page.locator(".card")).toHaveCount(3);
+  await expect(
+    page
+      .locator(".card")
+      .filter({ hasText: "Composer" })
+      .filter({ hasText: "Incluída por Laravel" }),
+  ).toHaveCount(1);
+  await cat.selectOption("Front-end · React");
+  await page.getByLabel("Next.js", { exact: true }).check();
+  await page.locator(".catalog-bar button").click();
+  const names = await page.locator(".tool strong").allTextContents();
+  expect(names.sort()).toEqual(
+    ["Laravel", "PHP", "Composer", "Node.js", "npm", "React", "Next.js"].sort(),
+  );
+});
+test("all catalog entries resolve only their own declared dependencies", async ({
+  page,
+}) => {
+  await open(page);
+  await page.locator("aside").getByText("Ferramentas").click();
+  const choices = JSON.parse(readFileSync("src/profiles.json", "utf8")).choices;
+  const failures = await page.evaluate(
+    async (rows: { id: string; name: string; dependencies: string[] }[]) => {
+      const all = new Map(rows.map((x) => [x.id, x]));
+      const boxes = [
+        ...document.querySelectorAll<HTMLInputElement>(".card input"),
+      ];
+      const clear = [...document.querySelectorAll("button")].find(
+        (x) => x.textContent === "Limpar seleção",
+      )!;
+      const wait = () => new Promise((r) => setTimeout(r, 0));
+      const errors: string[] = [];
+      for (const t of rows) {
+        const expected = new Set<string>();
+        const stack = [t.id];
+        while (stack.length) {
+          const item = all.get(stack.pop()!)!;
+          if (expected.has(item.name)) continue;
+          expected.add(item.name);
+          stack.push(...item.dependencies);
+        }
+        boxes.find((b) => b.ariaLabel === t.name)!.click();
+        await wait();
+        const checked = boxes.filter((x) => x.checked);
+        if (
+          checked.length !== expected.size ||
+          checked.some((x) => !expected.has(x.ariaLabel!))
+        )
+          errors.push(t.name);
+        clear.click();
+        await wait();
+      }
+      return errors;
+    },
+    choices,
+  );
+  expect(failures).toEqual([]);
 });

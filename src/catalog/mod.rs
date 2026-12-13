@@ -1,6 +1,8 @@
 //! Declarative options only. An origin is a policy ID, never a command.
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
+mod planning;
+pub use planning::Choice;
 mod update;
 pub use update::{Cache, Snapshot};
 #[cfg(test)]

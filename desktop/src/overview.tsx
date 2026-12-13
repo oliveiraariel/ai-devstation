@@ -94,17 +94,7 @@ const invoke = (
   }
 ).__TAURI__?.core.invoke;
 
-export function Overview({
-  lang,
-  chosen,
-  profile,
-  start,
-}: {
-  lang: "pt" | "en";
-  chosen: string[];
-  profile: string;
-  start: () => void;
-}) {
+export function useInventory(lang: "pt" | "en", chosen: string[]) {
   const tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
   const [filter, setFilter] = useState<number | null>(null);
   const [demo, setDemo] = useState(!invoke);
@@ -300,6 +290,68 @@ export function Overview({
     };
   });
   const shown = entries.filter((x) => filter === null || x.state === filter);
+  return {
+    tr,
+    lang,
+    filter,
+    setFilter,
+    demo,
+    setDemo,
+    online,
+    busy,
+    fetching,
+    refresh,
+    checked,
+    feeds,
+    failed,
+    data,
+    rows,
+    detected,
+    missing,
+    unverified,
+    labels,
+    states,
+    entries,
+    shown,
+    name,
+    services,
+  };
+}
+export function Overview({
+  inventory,
+  profile,
+  start,
+}: {
+  inventory: ReturnType<typeof useInventory>;
+  profile: string;
+  start: () => void;
+}) {
+  const {
+    tr,
+    lang,
+    filter,
+    setFilter,
+    demo,
+    setDemo,
+    online,
+    busy,
+    fetching,
+    refresh,
+    checked,
+    feeds,
+    failed,
+    data,
+    rows,
+    detected,
+    missing,
+    unverified,
+    labels,
+    states,
+    entries,
+    shown,
+    name,
+    services,
+  } = inventory;
   return (
     <section className="overview" aria-label={tr("Inventário", "Inventory")}>
       <div className="ov-line">

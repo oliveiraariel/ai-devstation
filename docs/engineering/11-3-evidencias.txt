@@ -1,0 +1,41 @@
+AI DevStation · 11.3 · 13/12/2026 · Debian 13
+cargo test --locked --offline --all-targets
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.80s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Clippy com -D warnings e Prettier aprovados. Compilação da prévia e do aplicativo Tauri concluída.
+Chromium · Playwright · arquivo local
+  ✓   1 tests/ui.spec.ts:45:3 › layout 1024x600 @1 (9.6s)
+  ✓   2 tests/ui.spec.ts:45:3 › layout 1920x1080 @1 (9.9s)
+  ✓   3 tests/ui.spec.ts:45:3 › layout 960x540 @2 (6.7s)
+  ✓   4 tests/ui.spec.ts:45:3 › layout 320x520 @1 (5.3s)
+  ✓   5 tests/ui.spec.ts:73:1 › keyboard, dialogs, language and persistence (3.1s)
+  ✓   6 tests/ui.spec.ts:114:1 › mobile menu, empty state, review and change (2.3s)
+  ✓   7 tests/ui.spec.ts:132:1 › accessibility checks on both themes (6.5s)
+  ✓   8 tests/ui.spec.ts:159:1 › preferences remain usable without browser storage (858ms)
+  ✓   9 tests/ui.spec.ts:172:1 › offline HTML opens from disk without network (1.3s)
+  ✓  10 tests/ui.spec.ts:188:1 › manual selection, custom profiles and dependencies (2.8s)
+  ✓  11 tests/ui.spec.ts:217:1 › six persisted designs across common widths (13.7s)
+  ✓  12 tests/ui.spec.ts:238:1 › create and edit in isolation, cancel, save and reopen built-in profile (2.5s)
+  ✓  13 tests/ui.spec.ts:273:1 › factory reset restores names and tools only after saving (2.4s)
+  ✓  14 tests/ui.spec.ts:300:1 › review adjusts only the current selection (2.9s)
+  ✓  15 tests/ui.spec.ts:333:1 › overview distinguishes offline and failed refresh from absence (792ms)
+  ✓  16 tests/ui.spec.ts:389:1 › sample is explicit and changes scope without losing selection (1.4s)
+  ✓  17 tests/ui.spec.ts:410:1 › overview never falls back to sample when native read fails (839ms)
+  ✓  18 tests/ui.spec.ts:429:1 › overview accessibility, both themes (1.6s)
+  ✓  19 tests/ui.spec.ts:449:1 › five filters, clear and recorded sample (1.6s)
+  ✓  20 tests/ui.spec.ts:471:1 › remote references respect APT and NVM channel and show multiple installations (796ms)
+  ✓  21 tests/ui.spec.ts:532:1 › standalone editor does not inherit the AI profile (2.3s)
+  ✓  22 tests/ui.spec.ts:551:1 › shared dependencies, category filters and review (2.0s)
+  ✓  23 tests/ui.spec.ts:581:1 › all catalog entries resolve only their own declared dependencies (8.3s)
+  23 passed (1.5m)
+Verificação adicional do catálogo com filtro de inventário em 320, 390, 768, 1024, 1440 e 3840 px. Sem transbordamento horizontal.
+Abertura nativa no Xvfb. Aviso de rede do ambiente. Consultas externas e homologação em Mint e Ubuntu pendentes.
+     0x200003 "AI DevStation": ("ai-devstation-desktop" "Ai-devstation-desktop")  1280x800+0+0  +0+0
+Warning: getifaddrs returns Operation not permitted
+d67094faee44c4b2b37e46944da5e03503b356e0bca23c8140b46d0261b6db43  desktop/AI-DevStation.html

@@ -107,7 +107,7 @@ O teste executa /usr/bin/git, cria um repositório temporário, grava um commit 
 | Revisar os ajustes do ambiente do usuário | [10.7 · Núcleo](src/adjustments/mod.rs) · [Testes](src/adjustments/tests.rs) · [Resultados](docs/engineering/10-7-evidencias.txt) |
 | Verificar recuperação após queda | [10.8 · Retomada](src/executor/recovery.rs) · [Testes](src/executor/tests/restart.rs) · [Resultados](docs/engineering/10-8-evidencias.txt) |
 | Verificar contas e tarefas opcionais | [10.9 · Diagnóstico](src/integrations/mod.rs) · [Demonstração](src/executor/demo.rs) · [Resultados](docs/engineering/10-9-evidencias.txt) |
-| Experimentar a interface e revisar acessibilidade | [11.2 · Visão geral](docs/engineering/11.md) · [Testes](desktop/tests/ui.spec.ts) · [Resultados](docs/engineering/11-2-evidencias.txt) |
+| Experimentar a interface e revisar acessibilidade | [11.3 · Catálogo gráfico](docs/engineering/11.md) · [Testes](desktop/tests/ui.spec.ts) · [Resultados](docs/engineering/11-3-evidencias.txt) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |
