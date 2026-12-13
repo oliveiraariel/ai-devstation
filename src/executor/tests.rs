@@ -159,6 +159,9 @@ impl Backend for Fixture {
                 .is_none_or(|d| s.item == "git" && d.digest() == s.package.as_ref().unwrap().sha256)
     }
     fn cancelled(&self) -> bool {
+        if self.fault == "exit_after_first" && !self.actions.is_empty() {
+            std::process::exit(73)
+        }
         (self.fault == "cancel" && self.prompts > 0)
             || (self.fault == "after_first" && !self.actions.is_empty())
     }
@@ -211,6 +214,9 @@ impl Backend for Fixture {
         receipt
     }
     fn verify(&mut self, _s: &Step) -> Option<Evidence> {
+        if self.fault == "exit_after_receipt" {
+            std::process::exit(73)
+        }
         self.checks += 1;
         if let Some(d) = &self.package {
             return Some(d.check());
@@ -355,7 +361,7 @@ fn interrupted_journal_is_not_retried() {
     let j = dir.journal();
     let mut f = Fixture::new(&["git"], "");
     let p = f.current().unwrap();
-    j.reserve("lost").unwrap().start(&p.revision).unwrap();
+    j.reserve("lost").unwrap().start(&p.revision, &p).unwrap();
     assert_eq!(
         execute(&p, "lost", &p.revision, &j, &mut f),
         Err(Error::Uncertain)
@@ -535,4 +541,5 @@ fn malformed_history_fails_without_repeating_the_effect() {
     assert_eq!(f.actions, ["git"]);
 }
 
+mod restart;
 mod upkeep;
