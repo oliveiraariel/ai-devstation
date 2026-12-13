@@ -2,6 +2,7 @@
 use ai_devstation::{
     apt::Apt,
     catalog::Catalog,
+    executor::maintenance::{self, Action, Facts, Kind, Review},
     inspect,
     planner::{self, Block, Effect, Mode, Privilege, Selection},
     Context, Local,
@@ -10,6 +11,7 @@ use serde_json::json;
 use std::{env, process::ExitCode};
 
 const HELP:&str="AI DevStation · consulta local
+  ai-devstation maintenance update|clean (--profile ID | --item ID ...) [--json]
   ai-devstation verify --item git [--json]
   ai-devstation catalog [--json]
   ai-devstation preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
@@ -206,8 +208,17 @@ fn main() -> ExitCode {
                 println!("Git {version} · commit local criado e conteúdo conferido em repositório descartável.");
             }
         }
-        "preview" => {
-            let Some((selection, mode)) = parse(&args[1..]) else {
+        "preview" | "maintenance" => {
+            let (kind, start) = if cmd == "maintenance" {
+                match args.get(1).map(String::as_str) {
+                    Some("update") => (Some(Kind::Update), 2),
+                    Some("clean") => (Some(Kind::Clean), 2),
+                    _ => return bad(),
+                }
+            } else {
+                (None, 1)
+            };
+            let Some((selection, mode)) = parse(&args[start..]) else {
                 return bad();
             };
             let Ok(apt) = Apt::local() else {
@@ -219,6 +230,69 @@ fn main() -> ExitCode {
             let inventory = inspect(&Local, &Context::current());
             let result = planner::preview(&c, &inventory, selection, mode, &apt);
             match result {
+                Ok(p) if kind.is_some() => {
+                    // Local discovery cannot attest ownership. No install receipts
+                    // from a production service are available to this CLI yet.
+                    let Ok(review) = Review::build(&p, kind.unwrap(), |_| Facts::default(), &[])
+                    else {
+                        return bad();
+                    };
+                    if structured {
+                        #[derive(serde::Serialize)]
+                        struct ResultView<'a> {
+                            maintenance: &'a Review,
+                            preview: &'a planner::Preview,
+                        }
+                        println!(
+                            "{}",
+                            serde_json::to_string(&ResultView {
+                                maintenance: &review,
+                                preview: &p
+                            })
+                            .unwrap()
+                        );
+                    } else {
+                        println!("Prévia de manutenção · {}", review.revision());
+                        println!("Nenhum pacote ou preferência será removido.");
+                        for (line, step) in review.lines().iter().zip(&p.plan.steps) {
+                            let reason = match line.action {
+                                Action::Keep => "preservar",
+                                Action::Upgrade => "atualização proposta",
+                                Action::Reinstall => "reinstalação proposta",
+                                Action::Protected => "protegido pelo sistema",
+                                Action::External => "externo, consultar somente",
+                                Action::Unknown => "gestão não comprovada, consultar somente",
+                                Action::Blocked => {
+                                    "plataforma, instalação ou impacto não confirmado"
+                                }
+                                Action::InUse => "vínculos ativos ou incertos",
+                                Action::Incompatible => "compatibilidade não confirmada",
+                            };
+                            println!("{} · {}", line.item, reason);
+                            if let Some(pkg) = &step.package {
+                                println!(
+                                    "  APT {} → {}",
+                                    pkg.installed.as_deref().unwrap_or("ausente"),
+                                    pkg.candidate
+                                );
+                            }
+                            if line.item == "node" {
+                                if let Some(t) = inventory.tools.iter().find(|t| t.name == "node") {
+                                    for x in &t.installations {
+                                        let links =
+                                            maintenance::node_consumers(&inventory, &x.resolved);
+                                        println!(
+                                            "  {} · vínculos {:?} · incerteza {}",
+                                            x.resolved.display().to_string().escape_default(),
+                                            links.users,
+                                            if links.unknown { "sim" } else { "não" }
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 Ok(p) if structured => println!("{}", serde_json::to_string(&p).unwrap()),
                 Ok(p) => render(&p, &c),
                 Err(planner::Error::Selection(_)) => return fail(

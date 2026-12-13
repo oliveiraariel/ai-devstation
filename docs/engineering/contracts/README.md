@@ -64,3 +64,11 @@ A operação admitida nesta entrega é apt.install. O resumo SHA-256 usa a mesma
 A partir deste lote, o fingerprint da oferta normaliza installed para nulo e freshness para Unknown antes do hash. A versão instalada e o efeito continuam vinculados à revisão do plano. Isso permite reconhecer o mesmo arquivo depois da instalação e detectar troca de origem. Recalcular prévias antigas.
 
 O [adaptador](../../../src/executor/mod.rs) é uma dependência confiável do núcleo. A interface externa não pode injetar esse adaptador. Na implementação de sistema ainda pendente, reconstruir a operação a partir de política local, autenticar o remetente, vincular alvo e cliente, validar novamente origem e bytes do pacote e obter autorização específica. Nunca elevar a CLI.
+
+## Revisão de manutenção · lote 10.6
+
+A [interface Package1](Package1.xml) acrescenta Upgrade e Reinstall, associados a apt.upgrade e apt.reinstall. O [teste binário](bus.py) confere os três métodos e recibos de recusa em memória. apt.remove segue fora do executor. A reinstalação substitui o pacote no lugar, sem desinstalação prévia. O adaptador APT precisa ensaiar a operação exata antes de autorizar e novamente antes de aplicar. Qualquer mudança adicional impede o passo.
+
+A resposta local de maintenance contém preview e maintenance. A revisão de manutenção usa SHA-256 sobre o JSON compacto da sequência maintenance/v1, revisão da prévia, modalidade e linhas em ordem. Cada linha associa ID, ação, gestão, compatibilidade, estado dos vínculos e cópia opcional. A decisão sobre a prévia simples não vale para manutenção. O pedido administrativo usa a revisão de manutenção. A decisão de remover preferências é independente por item e exige nova conferência da cópia e das condições do alvo. O arquivo de preferências e seus dados não atravessam o barramento.
+
+A [implementação](../../../src/executor/maintenance/mod.rs) exige um adaptador confiável para provar gestão e ausência de consumidores. Por padrão o adaptador não autoriza manutenção. Não usar IDs ou afirmações recebidas da interface como comprovação. Um resultado histórico não comprova o estado atual. A restauração recebe decisão própria vinculada ao resumo da cópia.

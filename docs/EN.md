@@ -86,3 +86,7 @@ Human output is currently in Brazilian Portuguese. Both modes only preview. Exit
 ## Execution and verification
 
 [Batch 10.5](../src/executor/mod.rs) implements step sequencing, refusal, independent failure handling, receipt checks and replay protection. Run `cargo run --locked -- verify --item git --json` to exercise /usr/bin/git in a temporary repository with no remote. The development tests build a scriptless Git package and install it with dpkg in a private test root. The host package manager is never targeted. The D-Bus binary contract was tested in memory. Live Polkit, system service integration, editor launch and target distribution qualification remain pending. See [test evidence](engineering/10-5-evidencias.txt).
+
+## Selective maintenance
+
+[Batch 10.6](../src/executor/maintenance/mod.rs) separates upgrades, reinstalls and per-item preference removal. Try `cargo run --locked -- maintenance update --item git` or `cargo run --locked -- maintenance clean --item code --json`. These commands only preview. The CLI cannot establish ownership from package presence alone. Local Node output may show personal paths. Only AI DevStation preferences can be reset with separate consent and a verified copy. Restore refuses to overwrite newer data. Package rollback, host execution and general backup are outside this batch. See [test evidence](engineering/10-6-evidencias.txt).

@@ -1,5 +1,10 @@
 //! Policy and sequencing. No host package manager or privilege escalation in this module.
 mod journal;
+pub mod maintenance;
+use maintenance::{
+    settings::{CopyInfo, Settings},
+    Action, Facts, Review,
+};
 pub mod verify;
 use crate::planner::{hash, Block, Effect, Mode, Preview, Privilege, Step};
 pub use journal::Journal;
@@ -36,6 +41,8 @@ pub enum State {
     Paused,
     Cancelled,
     Manual,
+    BackupBlocked,
+    ResetDeclined,
 }
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -63,6 +70,10 @@ impl Report {
 pub enum Operation {
     #[serde(rename = "apt.install")]
     Install,
+    #[serde(rename = "apt.upgrade")]
+    Upgrade,
+    #[serde(rename = "apt.reinstall")]
+    Reinstall,
 }
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -92,20 +103,20 @@ pub struct Receipt {
     pub timestamp: u64,
 }
 impl Request {
-    fn new(execution: &str, p: &Preview, s: &Step, n: usize) -> Self {
+    fn new(execution: &str, revision: &str, s: &Step, n: usize, operation: Operation) -> Self {
         let attempt = format!("attempt-{n}");
-        let operation = Operation::Install;
+
         let digest = hash(&(
             "ai-devstation/system/v1",
             execution,
-            &p.revision,
+            revision,
             &attempt,
             &operation,
             s,
         ));
         Self {
             execution: execution.into(),
-            revision: p.revision.clone(),
+            revision: revision.into(),
             step: s.id.clone(),
             attempt,
             operation,
@@ -138,6 +149,20 @@ pub trait Backend {
     fn trusted(&mut self, step: &Step) -> bool;
     fn authorize(&mut self, request: &Request) -> bool;
     fn install(&mut self, request: &Request) -> Receipt;
+    fn maintenance_facts(&mut self, _step: &Step) -> Facts {
+        Facts::default()
+    }
+    /// The backend must independently simulate this exact operation, including
+    /// reinstall effects. Installation support alone does not opt into maintenance.
+    fn maintenance_allowed(&mut self, _request: &Request) -> bool {
+        false
+    }
+    fn maintain(&mut self, r: &Request) -> Receipt {
+        r.receipt(ResultCode::Denied)
+    }
+    fn authorize_reset(&mut self, _request: &Request, _copy: &CopyInfo) -> bool {
+        false
+    }
     fn verify(&mut self, step: &Step) -> Option<Evidence>;
     fn cancelled(&self) -> bool {
         false
@@ -244,7 +269,7 @@ fn inspect(b: &mut impl Backend, s: &Step, out: &mut Outcome) {
     };
 }
 
-fn eligible(s: &Step, p: &Preview) -> bool {
+fn eligible(s: &Step, p: &Preview, maintenance: bool) -> bool {
     let Some(pkg) = s.package.as_ref() else {
         return false;
     };
@@ -273,7 +298,17 @@ fn eligible(s: &Step, p: &Preview) -> bool {
                 && s.blocked.is_empty()
                 && pkg.installed.as_ref() == Some(&pkg.candidate)
         }
-        Effect::Install => {
+        Effect::Upgrade if maintenance && s.item != "python3" => {
+            s.privilege == Privilege::System
+                && pkg.installed.is_some()
+                && s.blocked == [Block::SourceUnverified]
+                && p.plan
+                    .impacts
+                    .iter()
+                    .filter(|x| x.name == pkg.name)
+                    .eq([pkg])
+        }
+        Effect::Install if !maintenance => {
             s.privilege == Privilege::System
                 && pkg.installed.is_none()
                 && s.blocked == [Block::SourceUnverified]
@@ -296,7 +331,18 @@ pub fn execute(
     journal: &Journal,
     b: &mut impl Backend,
 ) -> Result<Report, Error> {
-    if approved != p.revision {
+    run(p, execution, approved, journal, b, None)
+}
+
+fn run(
+    p: &Preview,
+    execution: &str,
+    approved: &str,
+    journal: &Journal,
+    b: &mut impl Backend,
+    maintenance: Option<(&Review, Option<&Settings>)>,
+) -> Result<Report, Error> {
+    if approved != maintenance.map_or(p.revision.as_str(), |(r, _)| r.revision()) {
         return Err(Error::Denied);
     }
     validate(p)?;
@@ -331,6 +377,11 @@ pub fn execute(
             receipt: None,
             observed_version: None,
         };
+        let line = maintenance.map(|(r, _)| &r.lines()[n]);
+        let action = line.map(|l| l.action);
+        let reset = line.and_then(|l| l.reset.as_ref());
+        let store = maintenance.and_then(|(_, store)| store);
+        let backup_ok = || reset.is_none_or(|c| store.is_some_and(|st| st.check(c).is_ok()));
         if stopped {
             out.state = State::Paused
         } else if b.cancelled() {
@@ -338,32 +389,56 @@ pub fn execute(
             stopped = true
         } else if !s.dependencies.iter().all(|d| passed.contains(d)) {
             out.state = State::Dependency
-        } else if eligible(s, p) {
+        } else if eligible(s, p, maintenance.is_some())
+            && matches!(
+                action,
+                None | Some(Action::Keep | Action::Upgrade | Action::Reinstall)
+            )
+        {
             let current = |backend: &mut dyn Backend| {
-                backend
-                    .current()
-                    .is_ok_and(|v| matches_remaining(p, &v, &changed))
+                line.is_none_or(|l| backend.maintenance_facts(s) == l.facts)
+                    && backend
+                        .current()
+                        .is_ok_and(|v| matches_remaining(p, &v, &changed))
             };
             if !current(b) {
                 out.state = State::Drift
-            } else if s.effect == Effect::Keep {
+            } else if !backup_ok() {
+                out.state = State::BackupBlocked
+            } else if s.effect == Effect::Keep && action != Some(Action::Reinstall) {
                 inspect(b, s, &mut out)
             } else if p.plan.mode == Mode::Guided {
                 out.state = State::Manual
             } else if !b.trusted(s) {
                 out.state = State::Untrusted
             } else {
-                let req = Request::new(execution, p, s, n + 1);
+                let op = match action {
+                    Some(Action::Upgrade) => Operation::Upgrade,
+                    Some(Action::Reinstall) => Operation::Reinstall,
+                    _ => Operation::Install,
+                };
+                let req = Request::new(execution, approved, s, n + 1, op);
+                let allowed = |backend: &mut dyn Backend| {
+                    maintenance.is_none() || backend.maintenance_allowed(&req)
+                };
                 guard.write(&req.attempt, &req)?;
-                if !b.authorize(&req) {
+                if !allowed(b) {
+                    out.state = State::Blocked
+                } else if !b.authorize(&req) {
                     out.state = State::Denied;
                     out.receipt = Some(req.receipt(ResultCode::Denied));
                 } else if b.cancelled() {
                     out.state = State::Cancelled
-                } else if !current(b) || !b.trusted(s) {
+                } else if !backup_ok() {
+                    out.state = State::BackupBlocked
+                } else if !current(b) || !b.trusted(s) || !allowed(b) {
                     out.state = State::Drift
                 } else {
-                    let r = b.install(&req);
+                    let r = if maintenance.is_some() {
+                        b.maintain(&req)
+                    } else {
+                        b.install(&req)
+                    };
                     let r =
                         if r.attempt != req.attempt || r.digest != req.digest || r.timestamp == 0 {
                             req.receipt(ResultCode::Uncertain)
@@ -377,7 +452,34 @@ pub fn execute(
                             if b.current()
                                 .is_ok_and(|next| matches_remaining(p, &next, &changed))
                             {
-                                inspect(b, s, &mut out)
+                                let status = if let (Some(c), Some(line), Some(store)) =
+                                    (reset, line, store)
+                                {
+                                    maintenance::reset_after_install(
+                                        b,
+                                        &req,
+                                        s,
+                                        c,
+                                        store,
+                                        |backend| {
+                                            backend.maintenance_facts(s) == line.facts
+                                                && backend.current().is_ok_and(|v| {
+                                                    matches_remaining(p, &v, &changed)
+                                                })
+                                        },
+                                        || guard.write(&format!("reset-{}", n + 1), c),
+                                    )?
+                                } else {
+                                    None
+                                };
+                                if status.is_none() || status == Some(State::ResetDeclined) {
+                                    inspect(b, s, &mut out);
+                                    if out.state == State::Passed && status.is_some() {
+                                        out.state = State::ResetDeclined
+                                    }
+                                } else if let Some(state) = status {
+                                    out.state = state
+                                }
                             } else {
                                 out.state = State::Uncertain
                             }

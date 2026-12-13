@@ -77,7 +77,7 @@ impl Runner {
             _ => Err(Error::Unavailable),
         }
     }
-    pub(super) fn simulate(&self, exact: &[String]) -> Result<String, Error> {
+    pub(super) fn simulate(&self, exact: &[String], reinstall: bool) -> Result<String, Error> {
         let mut args = vec![
             "--simulate",
             "--no-install-recommends",
@@ -86,6 +86,9 @@ impl Runner {
             "APT::Get::Show-User-Simulation-Note=false",
             "install",
         ];
+        if reinstall {
+            args.push("--reinstall");
+        }
         args.extend(exact.iter().map(String::as_str));
         match self.run("/usr/bin/apt-get", &args)? {
             (0, text) => Ok(text),
