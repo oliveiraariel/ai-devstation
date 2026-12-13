@@ -1,0 +1,84 @@
+{
+  "arch": "x86_64",
+  "desktop": null,
+  "os": "debian",
+  "release": "13",
+  "services": [
+    { "relation": "Unknown", "unit": "openclaw-gateway.service" },
+    { "relation": "Unknown", "unit": "adaptive-control-room.service" }
+  ],
+  "target": "Outside",
+  "time": 1797183666,
+  "tools": [
+    {
+      "candidate": null,
+      "copies": 3,
+      "freshness": "Unknown",
+      "id": "git",
+      "partial": false,
+      "presence": "Present",
+      "source": "unknown",
+      "version": null
+    },
+    {
+      "candidate": null,
+      "copies": 1,
+      "freshness": "Unknown",
+      "id": "gh",
+      "partial": false,
+      "presence": "Present",
+      "source": "unknown",
+      "version": null
+    },
+    {
+      "candidate": null,
+      "copies": 0,
+      "freshness": "Unknown",
+      "id": "code",
+      "partial": false,
+      "presence": "AbsentInScope",
+      "source": "unknown",
+      "version": null
+    },
+    {
+      "candidate": null,
+      "copies": 2,
+      "freshness": "Unknown",
+      "id": "python3",
+      "partial": false,
+      "presence": "Present",
+      "source": "unknown",
+      "version": null
+    },
+    {
+      "candidate": null,
+      "copies": 1,
+      "freshness": "Unknown",
+      "id": "node",
+      "partial": false,
+      "presence": "Present",
+      "source": "unknown",
+      "version": null
+    },
+    {
+      "candidate": null,
+      "copies": 1,
+      "freshness": "Unknown",
+      "id": "npm",
+      "partial": false,
+      "presence": "Present",
+      "source": "unknown",
+      "version": null
+    },
+    {
+      "candidate": null,
+      "copies": 0,
+      "freshness": "Unknown",
+      "id": "openclaw",
+      "partial": false,
+      "presence": "AbsentInScope",
+      "source": "unknown",
+      "version": null
+    }
+  ]
+}

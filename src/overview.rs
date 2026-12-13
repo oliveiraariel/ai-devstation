@@ -1,0 +1,204 @@
+//! Read-only projection for the desktop. Never expose paths, unit contents or environment values.
+use crate::{
+    apt::{Apt, PackageSource},
+    *,
+};
+use serde_json::{json, Value};
+
+fn local_version(id: &str, inst: &Installation) -> Option<(String, &'static str)> {
+    use std::os::unix::fs::MetadataExt;
+    let path = &inst.resolved;
+    match &inst.version {
+        Version::Package(s)
+            if s.len() <= 128
+                && s.starts_with(|c: char| c.is_ascii_digit())
+                && s.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b".+:~-".contains(&c)) =>
+        {
+            return Some((s.clone(), "dpkg"))
+        }
+        Version::NvmLabel(s) if tools::triplet(s).is_some() => return Some((s.clone(), "NVM")),
+        _ => (),
+    }
+    if matches!(id, "npm" | "openclaw" | "code") {
+        let parent = path.parent()?;
+        let file = match id {
+            "code" => parent.join("../resources/app/package.json"),
+            "npm" => parent.parent()?.join("package.json"),
+            _ => parent.join("package.json"),
+        };
+        let raw = Local.text(&file, 1024 * 1024).ok()?;
+        let obj: Value = serde_json::from_str(&raw).ok()?;
+        let v = obj["version"].as_str()?;
+        if (obj["name"] == id || (id == "code" && obj["name"] == "code-oss"))
+            && tools::triplet(v).is_some()
+        {
+            return Some((v.into(), "package.json"));
+        }
+        return None;
+    }
+    // Never execute a workspace binary, shim or user-supplied PATH command.
+    let dir = path.parent()?;
+    let file = path.file_name()?.to_str()?;
+    let trusted = path.ancestors().all(|p| {
+        std::fs::symlink_metadata(p)
+            .is_ok_and(|m| m.uid() == 0 && m.mode() & 0o022 == 0 && !m.is_symlink())
+    });
+    if !trusted
+        || !(dir == std::path::Path::new("/usr/bin")
+            || dir == std::path::Path::new("/usr/local/bin"))
+    {
+        return None;
+    }
+    let python = id == "python3"
+        && file
+            .strip_prefix("python3.")?
+            .bytes()
+            .all(|c| c.is_ascii_digit());
+    if !python && (!matches!(id, "git" | "gh" | "node") || file != id) {
+        return None;
+    }
+    let mut cmd = std::process::Command::new("/usr/bin/timeout");
+    cmd.args(["--kill-after=1s", "2s"]).arg(path);
+    if python {
+        cmd.args(["-I", "-S"]);
+    }
+    let out = cmd
+        .env_clear()
+        .current_dir("/")
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", "/nonexistent")
+        .arg("--version")
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = std::str::from_utf8(&out.stdout).ok()?;
+    let v = text
+        .lines()
+        .next()?
+        .split_whitespace()
+        .find(|v| tools::triplet(v).is_some())?;
+    Some((v.into(), "--version"))
+}
+fn row(t: &Tool, apt: Option<&dyn PackageSource>) -> Value {
+    let versions: Vec<_> = t
+        .installations
+        .iter()
+        .enumerate()
+        .map(|(i, inst)| {
+            let value = local_version(t.name, inst);
+            json!({
+                "active": Some(i) == t.selected,
+                "version": value.as_ref().map(|x| &x.0),
+                "source": value.map(|x| x.1)
+            })
+        })
+        .collect();
+    let active = t.selected.and_then(|i| versions.get(i));
+    let version = active.and_then(|a| a["version"].as_str());
+    let source = active
+        .and_then(|a| a["source"].as_str())
+        .unwrap_or("unknown");
+    let pkg = match t.name {
+        "node" => "nodejs",
+        name => name,
+    };
+    let offer = version.filter(|_| source == "dpkg").and_then(|v| {
+        apt?.offer(pkg)
+            .ok()
+            .filter(|o| o.package == pkg && o.installed.as_deref() == Some(v))
+    });
+    json!({"id":t.name,"presence":format!("{:?}",t.presence),"copies":t.installations.len(),"versions":versions,
+        "version":version,"source":source,"candidate":offer.as_ref().map(|o|&o.candidate),
+        "freshness":offer.map_or(Freshness::Unknown,|o|o.freshness),"partial":t.issue.is_some()})
+}
+pub fn overview() -> Value {
+    let inv = inspect(&Local, &Context::current());
+    let p = &inv.platform;
+    let desktop = p.desktop.as_deref().and_then(|s| {
+        s.split(':')
+            .find_map(|v| match v.to_ascii_lowercase().as_str() {
+                "gnome" => Some("GNOME"),
+                "cinnamon" | "x-cinnamon" => Some("Cinnamon"),
+                "kde" => Some("KDE"),
+                "xfce" => Some("Xfce"),
+                _ => None,
+            })
+    });
+    let rows = std::thread::scope(|scope| {
+        let handles: Vec<_> = inv
+            .tools
+            .iter()
+            .map(|t| {
+                scope.spawn(move || {
+                    row(
+                        t,
+                        Apt::local().ok().as_ref().map(|a| a as &dyn PackageSource),
+                    )
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().expect("inventory worker"))
+            .collect::<Vec<_>>()
+    });
+    let services: Vec<_> = inv
+        .services
+        .iter()
+        .map(|s| json!({"unit":s.unit,"relation":format!("{:?}",inv.node_relation(s.unit))}))
+        .collect();
+    json!({"time":inv.observed_at.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs(),
+    "os":p.distribution,"release":p.version,"arch":p.architecture,"desktop":desktop,
+    "target":format!("{:?}",p.target),"tools":rows,"services":services})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn multiple_node_versions_use_selected_only() {
+        let installs = ["v22.0.0", "v24.1.0"].map(|v| Installation {
+            path: "/private".into(),
+            resolved: "/private".into(),
+            version: Version::NvmLabel(v.into()),
+        });
+        let t = Tool {
+            name: "node",
+            presence: Presence::Present,
+            installations: Vec::from(installs),
+            selected: Some(1),
+            issue: None,
+        };
+        let view = row(&t, None);
+        assert_eq!(view["versions"][0]["active"], false);
+        assert_eq!(view["versions"][1]["active"], true);
+        assert_eq!(view["version"], "v24.1.0");
+        assert!(!view.to_string().contains("private"));
+    }
+    #[test]
+    fn no_paths_or_unverified_updates() {
+        let mut t = Tool {
+            name: "node",
+            presence: Presence::Present,
+            installations: vec![Installation {
+                path: "/secret".into(),
+                resolved: "/secret".into(),
+                version: Version::NvmLabel("v24.0.0".into()),
+            }],
+            selected: Some(0),
+            issue: None,
+        };
+        let v = row(&t, None);
+        assert_eq!(v["version"], "v24.0.0");
+        assert_eq!(v["freshness"], "Unknown");
+        assert!(!v.to_string().contains("secret"));
+        t.selected = None;
+        assert!(row(&t, None)["version"].is_null());
+        t.installations.clear();
+        t.presence = Presence::Unknown;
+        assert_eq!(row(&t, None)["presence"], "Unknown");
+    }
+}

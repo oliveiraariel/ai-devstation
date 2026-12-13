@@ -1,0 +1,578 @@
+import React, { useEffect, useState, useRef } from "react";
+import {
+  RefreshCw,
+  ArrowRight,
+  Monitor,
+  WifiOff,
+  ShieldCheck,
+} from "lucide-react";
+import { index } from "./plans";
+import sample from "./sample.json";
+import "./overview.css";
+
+type Snapshot = Omit<typeof sample, "tools" | "desktop" | "release" | "os"> & {
+  desktop: string | null;
+  release: string | null;
+  os: string | null;
+  tools: (Omit<(typeof sample.tools)[number], "candidate" | "version"> & {
+    versions?: {
+      active: boolean;
+      version: string | null;
+      source: string | null;
+    }[];
+    candidate: string | null;
+    version: string | null;
+  })[];
+};
+type Releases = Record<
+  string,
+  { latest: string; lines: Record<string, string> } | null
+>;
+const sites: Record<string, string> = {
+  git: "kernel.org · Git",
+  gh: "GitHub · cli/cli",
+  code: "update.code.visualstudio.com",
+  python3: "python.org",
+  node: "nodejs.org",
+  npm: "registry.npmjs.org/npm",
+  openclaw: "registry.npmjs.org/openclaw",
+};
+const example: Snapshot = {
+  ...sample,
+  services: sample.services.map((s, i) => ({
+    ...s,
+    relation: i ? "SameNode" : "DifferentNode",
+  })),
+  tools: sample.tools.map((t, i) => {
+    const version = [
+      "2.50.0",
+      "2.80.0",
+      null,
+      "3.13.2",
+      "24.24.0",
+      "11.21.3",
+      null,
+    ][i];
+    const candidate = [
+      "2.52.0",
+      "2.80.0",
+      null,
+      null,
+      "24.24.0",
+      "11.21.3",
+      null,
+    ][i];
+    return {
+      ...t,
+      copies: version ? 1 : 0,
+      version,
+      candidate,
+      source: version ? "dpkg" : "unknown",
+      freshness: candidate
+        ? candidate === version
+          ? "Same"
+          : "Outdated"
+        : "Unknown",
+    };
+  }),
+};
+function compare(local: string | null, ref: string | null) {
+  const parts = (s: string | null) =>
+    s && /^v?\d+\.\d+\.\d+$/.test(s)
+      ? s.replace(/^v/, "").split(".").map(Number)
+      : null;
+  const a = parts(local),
+    b = parts(ref);
+  if (!a || !b || ![...a, ...b].every(Number.isSafeInteger)) return "Unknown";
+  for (let i = 0; i < 3; i++)
+    if (a[i] !== b[i]) return a[i] < b[i] ? "Outdated" : "LocalNewer";
+  return "Same";
+}
+const invoke = (
+  window as Window & {
+    __TAURI__?: { core: { invoke: (cmd: string) => Promise<Snapshot> } };
+  }
+).__TAURI__?.core.invoke;
+
+export function Overview({
+  lang,
+  chosen,
+  profile,
+  start,
+}: {
+  lang: "pt" | "en";
+  chosen: string[];
+  profile: string;
+  start: () => void;
+}) {
+  const tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
+  const [filter, setFilter] = useState<number | null>(null);
+  const [demo, setDemo] = useState(!invoke);
+  const [feeds, setFeeds] = useState<Releases>({});
+  const inFlight = useRef(false);
+  const [fetching, setFetching] = useState(false);
+  const [checked, setChecked] = useState(false);
+  async function query() {
+    if (!invoke || !navigator.onLine || inFlight.current) return;
+    inFlight.current = true;
+    setFetching(true);
+    try {
+      setFeeds((await invoke("releases")) as unknown as Releases);
+    } catch {
+      setFeeds({});
+    } finally {
+      inFlight.current = false;
+      setFetching(false);
+      setChecked(true);
+    }
+  }
+  const [online, setOnline] = useState(navigator.onLine);
+  const [data, setData] = useState<Snapshot | null>(invoke ? null : sample);
+  const [busy, setBusy] = useState(!!invoke);
+  const [failed, setFailed] = useState(false);
+  const generation = useRef(0);
+  async function refresh() {
+    if (!invoke) return;
+    const id = ++generation.current;
+    setBusy(true);
+    setFeeds({});
+    setChecked(false);
+    void query();
+    setFailed(false);
+    let timer: number | undefined;
+    try {
+      const next = await Promise.race([
+        invoke("inventory"),
+        new Promise<never>((_, reject) => {
+          timer = window.setTimeout(reject, 15000);
+        }),
+      ]);
+      if (
+        !Array.isArray(next.tools) ||
+        !Array.isArray(next.services) ||
+        !Number.isFinite(next.time)
+      )
+        throw Error();
+      if (id === generation.current) setData(next);
+    } catch {
+      if (id === generation.current) setFailed(true);
+    } finally {
+      clearTimeout(timer);
+      if (id === generation.current) setBusy(false);
+    }
+  }
+  useEffect(() => {
+    const update = () => {
+      setOnline(navigator.onLine);
+      if (navigator.onLine) void query();
+    };
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    void refresh();
+    return () => {
+      generation.current++;
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  const rows = (demo ? example : data)?.tools ?? [];
+  const present = rows.filter((t) => t.presence === "Present");
+  const required = rows.filter((t) => chosen.includes(t.id));
+  const detected = required.filter((t) => t.presence === "Present").length;
+  const missing = required.filter((t) => t.presence === "AbsentInScope");
+  const unverified =
+    chosen.length - required.filter((t) => t.presence !== "Unknown").length;
+  const name = (id: string) => index.get(id)?.name ?? id;
+  const labels = [
+    tr("Atualizadas", "Up to date"),
+    tr("Atualizações disponíveis", "Updates available"),
+    tr("Não instaladas", "Not installed"),
+    tr("Configurações pendentes", "Setup pending"),
+    tr("Verificação inconclusiva", "Inconclusive"),
+  ];
+  const states = [
+    tr("Atualizada", "Up to date"),
+    tr("Atualização disponível", "Update available"),
+    tr("Não instalada", "Not installed"),
+    tr("Configuração pendente", "Setup pending"),
+    labels[4],
+  ];
+  const services = (demo ? example : data)?.services ?? [];
+  const entries = rows.map((t) => {
+    const feed = online ? feeds[t.id] : null;
+    const parts = t.version?.replace(/^v/, "").split(".");
+    const line =
+      parts &&
+      (t.id === "node"
+        ? parts[0]
+        : t.id === "python3"
+          ? parts.slice(0, 2).join(".")
+          : null);
+    const official = line ? feed?.lines?.[line] : feed?.latest;
+    const apt = t.source === "dpkg";
+    const candidate = apt ? t.candidate : (official ?? null);
+    const status = apt ? t.freshness : compare(t.version, candidate);
+    const mismatch =
+      t.id === "node" && services.some((s) => s.relation === "DifferentNode");
+    const absent = t.presence === "AbsentInScope";
+    const state =
+      t.partial || t.presence === "Unknown"
+        ? 4
+        : absent
+          ? 2
+          : mismatch
+            ? 3
+            : !t.version || !candidate
+              ? 4
+              : status === "Same"
+                ? 0
+                : status === "Outdated"
+                  ? 1
+                  : 4;
+    const reason =
+      t.partial || t.presence === "Unknown"
+        ? tr(
+            "Busca incompleta. Confira permissões e caminhos.",
+            "Incomplete scan. Check permissions and paths.",
+          )
+        : absent
+          ? tr(
+              "Executável não encontrado nos caminhos pesquisados. Outras instalações podem existir.",
+              "Executable not found in searched locations. Other installations may exist.",
+            )
+          : mismatch
+            ? tr(
+                "Um serviço aponta para outro Node.js. Confira as definições abaixo.",
+                "A service references another Node.js. Check its configuration below.",
+              )
+            : !t.version
+              ? tr(
+                  "Executável encontrado sem versão local confirmada.",
+                  "Executable found without a verified version.",
+                )
+              : !candidate
+                ? apt
+                  ? tr(
+                      "O índice local do APT não forneceu uma versão comparável.",
+                      "No comparable local APT candidate.",
+                    )
+                  : !online
+                    ? tr(
+                        "Sem rede para consultar a fonte.",
+                        "Offline. Source unavailable.",
+                      )
+                    : fetching
+                      ? tr(
+                          "Consultando a fonte oficial…",
+                          "Contacting official source…",
+                        )
+                      : feed
+                        ? tr(
+                            "A linha instalada não tem referência compatível.",
+                            "No compatible release for this line.",
+                          )
+                        : tr(
+                            "Fonte indisponível ou resposta inválida.",
+                            "Source unavailable or invalid response.",
+                          )
+                : status === "LocalNewer"
+                  ? tr(
+                      "Versão local superior à referência. Confira o canal.",
+                      "Local version newer than reference. Check channel.",
+                    )
+                  : status === "Unknown"
+                    ? tr(
+                        "Formatos de versão incompatíveis.",
+                        "Incompatible version formats.",
+                      )
+                    : states[state];
+    return {
+      t,
+      state,
+      reason,
+      candidate,
+      channel: apt
+        ? "APT"
+        : t.id === "node" && line
+          ? "LTS " + line
+          : line || sites[t.id],
+      latest: feed?.latest,
+    };
+  });
+  const shown = entries.filter((x) => filter === null || x.state === filter);
+  return (
+    <section className="overview" aria-label={tr("Inventário", "Inventory")}>
+      <div className="ov-line">
+        <strong>
+          {invoke
+            ? tr("Leitura local", "Local scan")
+            : tr(
+                "Amostra de teste · não é o seu computador",
+                "Sample · Debian 13 · not your computer",
+              )}
+        </strong>
+        {invoke && (
+          <button
+            className="link"
+            disabled={busy || fetching}
+            onClick={refresh}
+          >
+            <RefreshCw size={16} />
+            {tr("Atualizar leitura", "Refresh inventory")}
+          </button>
+        )}
+      </div>
+      {!invoke && (
+        <p>
+          {tr(
+            "O HTML permite comparar exemplos e uma leitura gravada do Debian 13. A leitura do seu PC exige o aplicativo Linux.",
+            "Switch between examples and a recorded Debian scan. Open the Linux app for your machine.",
+          )}
+        </p>
+      )}
+      {!invoke && (
+        <div className="actions">
+          <button
+            className="link"
+            onClick={() => {
+              setDemo(!demo);
+              setFilter(null);
+            }}
+          >
+            {demo
+              ? tr("Ver leitura gravada", "Show recorded scan")
+              : tr("Ver exemplo ilustrativo", "Show illustration")}
+          </button>
+        </div>
+      )}
+      {online && invoke && (
+        <p role="status">
+          {fetching
+            ? tr("Consultando fontes oficiais…", "Checking official sources…")
+            : checked
+              ? tr(
+                  "Fontes oficiais disponíveis",
+                  "Available official sources",
+                ) +
+                " · " +
+                Object.keys(sites).filter((id) => feeds[id]).length +
+                " / 7"
+              : null}
+        </p>
+      )}
+      {!online && (
+        <p role="status">
+          <WifiOff size={16} />{" "}
+          {tr(
+            "Sem rede. A leitura local continua disponível.",
+            "Offline. Local scanning remains available.",
+          )}
+        </p>
+      )}
+      {busy && (
+        <p role="status">
+          {tr("Lendo o inventário local…", "Reading local inventory…")}
+        </p>
+      )}
+      {failed && (
+        <p role="alert">
+          {tr("Falha na leitura. Tente novamente.", "Scan failed. Try again.")}{" "}
+          {data && tr("Mantida a última leitura.", "Last scan retained.")}
+        </p>
+      )}
+      {data && (
+        <>
+          {demo ? (
+            <p className="machine">
+              {tr(
+                "Demonstração · versões e situações fictícias",
+                "Demo · illustrative versions and statuses",
+              )}
+            </p>
+          ) : (
+            <>
+              <div className="ov-line machine">
+                <strong>
+                  <Monitor size={19} />{" "}
+                  {[data.os, data.release, data.arch, data.desktop]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </strong>
+                <time dateTime={new Date(data.time * 1000).toISOString()}>
+                  {tr("Leitura", "Scan")} ·{" "}
+                  {new Date(data.time * 1000).toLocaleString(
+                    lang === "pt" ? "pt-BR" : "en",
+                  )}
+                </time>
+              </div>
+              <p>
+                {data.target === "Planned"
+                  ? tr(
+                      "Plataforma prevista para homologação",
+                      "Target platform for testing",
+                    )
+                  : data.target === "Outside"
+                    ? tr(
+                        "Fora dos ambientes previstos para homologação",
+                        "Outside the planned test platforms",
+                      )
+                    : tr(
+                        "Compatibilidade não determinada",
+                        "Compatibility unknown",
+                      )}
+              </p>
+            </>
+          )}
+          <div className="metrics">
+            {labels.map((label, i) => (
+              <button
+                key={label}
+                className={"state" + i}
+                aria-pressed={filter === i}
+                onClick={() => setFilter(filter === i ? null : i)}
+              >
+                <b>{entries.filter((e) => e.state === i).length}</b>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="scope">
+            <strong>
+              <ShieldCheck size={19} />{" "}
+              {tr("Seleção atual", "Current selection")} · {profile}
+            </strong>
+            <p>
+              {detected}{" "}
+              {tr(detected === 1 ? "detectada" : "detectadas", "detected")} ·{" "}
+              {missing.length}{" "}
+              {tr(
+                missing.length === 1 ? "não encontrada" : "não encontradas",
+                "not found",
+              )}{" "}
+              · {unverified}{" "}
+              {tr(
+                unverified === 1 ? "não verificada" : "não verificadas",
+                "not verified",
+              )}
+            </p>
+            {!!missing.length && (
+              <p>
+                {tr(
+                  "Não encontradas na busca local",
+                  "Not found in local search",
+                )}{" "}
+                · {missing.map((t) => name(t.id)).join(", ")}
+              </p>
+            )}
+          </div>
+        </>
+      )}
+      <div className="ov-line">
+        <h2>
+          {tr("Ferramentas verificadas", "Checked tools")} ·{" "}
+          {data ? rows.length : "—"}
+        </h2>
+        <button className="primary" onClick={start}>
+          {tr("Escolher perfil", "Choose profile")}
+          <ArrowRight size={17} />
+        </button>
+      </div>
+      {data && (
+        <>
+          <p>
+            {tr(
+              "Os indicadores cobrem as sete ferramentas. Abra uma linha para ver a origem e o diagnóstico. APT usa o índice local.",
+              "Indicators cover seven tools. Open a row for details. APT uses the local index.",
+            )}
+          </p>
+          {filter !== null && (
+            <div className="ov-line">
+              <strong role="status">
+                {labels[filter]} · {shown.length}
+              </strong>
+              <button className="link" onClick={() => setFilter(null)}>
+                {tr("Mostrar todas", "Show all")}
+              </button>
+            </div>
+          )}
+          <div className="ov-head">
+            <span>{tr("Ferramenta", "Tool")}</span>
+            <span>{tr("Versão instalada", "Installed version")}</span>
+            <span>{tr("Disponível no canal", "Channel version")}</span>
+            <span>{tr("Situação", "Status")}</span>
+          </div>
+          {shown.map(({ t, state, candidate, channel, reason, latest }) => (
+            <details key={t.id} className="tool-detail">
+              <summary className={"ov-row state" + state}>
+                <strong>{name(t.id)}</strong>
+                <span>
+                  {t.version ??
+                    (t.presence === "Present"
+                      ? tr("Não confirmada", "Unconfirmed")
+                      : "—")}
+                </span>
+                <span>{candidate ?? "—"}</span>
+                <span className="status-dot">{states[state]}</span>
+              </summary>
+              <div className="explain">
+                <strong>{reason}</strong>
+                <p>
+                  {tr("Origem local", "Local source")} ·{" "}
+                  {t.source === "unknown" ? "—" : t.source} ·{" "}
+                  {tr("Canal", "Channel")} · {channel}
+                </p>
+                <p>
+                  {tr("Fonte oficial", "Official source")} · {sites[t.id]} ·{" "}
+                  {latest ??
+                    tr("Sem referência externa", "No upstream reference")}
+                </p>
+                {t.versions?.map((v, i) => (
+                  <p key={i}>
+                    {v.active
+                      ? tr("Ativa no PATH", "Active on PATH")
+                      : tr("Outra instalação", "Other installation")}{" "}
+                    · {v.source || "—"} ·{" "}
+                    {v.version ??
+                      tr("Versão não confirmada", "Unconfirmed version")}
+                  </p>
+                ))}
+                {t.copies > 1 && (
+                  <p>
+                    {tr("Caminhos distintos", "Distinct paths")} · {t.copies}
+                  </p>
+                )}
+              </div>
+            </details>
+          ))}
+          {!shown.length && (
+            <p>
+              {tr(
+                "Nenhuma ferramenta neste filtro.",
+                "No tools match this filter.",
+              )}
+            </p>
+          )}
+          <h2>{tr("Configuração do Node.js", "Node.js configuration")}</h2>
+          <p>
+            {tr(
+              "Compara o executável configurado nos serviços com o do PATH. Não verifica se o serviço está ativo.",
+              "Compares configured service executables to PATH. Service health is not checked.",
+            )}
+          </p>
+          {services.map((s) => (
+            <div className="ov-line" key={s.unit}>
+              <span>{s.unit}</span>
+              <strong>
+                {s.relation === "SameNode"
+                  ? tr("Mesmo Node.js", "Same Node.js")
+                  : s.relation === "DifferentNode"
+                    ? tr("Node.js diferente", "Different Node.js")
+                    : tr("Não confirmado", "Unconfirmed")}
+              </strong>
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}

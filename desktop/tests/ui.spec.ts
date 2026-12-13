@@ -3,13 +3,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const origin = "http://devstation.test";
-async function open(page: Page) {
+async function open(page: Page, overview = false) {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) throw new Error("Unexpected external request");
     return route.fulfill({ path: resolve("dist", "." + url.pathname) });
   });
   await page.goto(origin + "/index.html");
+  if (overview) return;
+  await page.locator(".overview .primary").click();
   await expect(page.getByRole("radio")).toHaveCount(4);
   await page.evaluate(() => document.fonts.ready);
 }
@@ -55,7 +57,7 @@ for (const [width, height, deviceScaleFactor] of [
           await page.locator(".profile").nth(1).click();
           await expect(page.locator(".chips span")).toHaveCount(15);
           await layout(page);
-          await page.locator(".primary").click();
+          await page.locator("footer .primary").click();
           await expect(page.locator(".tool")).toHaveCount(15);
           await layout(page);
           await page.locator("footer .link").click();
@@ -69,10 +71,21 @@ for (const [width, height, deviceScaleFactor] of [
   );
 }
 test("keyboard, dialogs, language and persistence", async ({ page }) => {
-  await open(page);
+  await open(page, true);
   await page.keyboard.press("Tab");
   await expect(page.locator(".skip")).toBeFocused();
   await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Ver leitura gravada")).toBeFocused();
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".metrics button").nth(i)).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".overview .primary")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("h1")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio").first()).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -107,8 +120,8 @@ test("mobile menu, empty state, review and change", async ({ page }) => {
   await expect(page.getByRole("status")).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca" }).click();
   expect(await page.locator(".tool").count()).toBeGreaterThan(100);
-  await page.locator(".primary").click();
-  await page.locator(".primary").click();
+  await page.locator("footer .primary").click();
+  await page.locator("footer .primary").click();
   await expect(page.getByText("Seleção revisada")).toBeVisible();
   await page.getByRole("button", { name: /Iniciar instalação/ }).click();
   await expect(page.getByText("Simulação da instalação")).toBeVisible();
@@ -137,7 +150,7 @@ test("accessibility checks on both themes", async ({ page }) => {
       });
       expect(issues).toEqual([]);
       if (step === 0) await page.locator(".tools .link").click();
-      if (step === 1) await page.locator(".primary").click();
+      if (step === 1) await page.locator("footer .primary").click();
       if (step === 2) await page.locator(".tools > .between .link").click();
     }
   }
@@ -161,6 +174,7 @@ test("offline HTML opens from disk without network", async ({ page }) => {
     if (/^https?:/.test(request.url())) remote.push(request.url());
   });
   await page.goto(new URL("../AI-DevStation.html", import.meta.url).href);
+  await page.locator(".overview .primary").click();
   await page.locator(".profile").nth(1).click();
   await expect(page.locator(".chips span")).toHaveCount(15);
   expect(
@@ -179,12 +193,14 @@ test("manual selection, custom profiles and dependencies", async ({ page }) => {
   await page.getByLabel("Descrição").fill("Só o editor");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.reload();
+  await page.locator(".overview .primary").click();
   await page.locator(".profile").last().click();
   await expect(page.locator(".chips span")).toHaveCount(1);
   await page.locator(".edit-profile").last().click();
   await page.getByLabel("Nome", { exact: true }).fill("Edição");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.reload();
+  await page.locator(".overview .primary").click();
   await expect(page.locator(".profile").last()).toContainText("Edição");
   await page.locator(".profile").nth(1).click();
   page.once("dialog", (d) => d.accept());
@@ -207,11 +223,14 @@ test("six persisted designs across common widths", async ({ page }) => {
     await page.keyboard.press("Escape");
     await page.reload();
     await expect(page.locator("html")).toHaveClass("s" + i);
-    for (const width of [390, 768, 1024, 1440, 2560, 3840]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await expect(page.locator("h1")).toBeInViewport();
-      await layout(page);
+    for (const view of [3, 0]) {
+      if (view === 0) await page.locator(".overview .primary").click();
+      for (const width of [390, 768, 1024, 1440, 2560, 3840]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(page.locator("h1")).toBeInViewport();
+        await layout(page);
+      }
     }
   }
 });
@@ -245,6 +264,7 @@ test("create and edit in isolation, cancel, save and reopen built-in profile", a
   await dialog.getByLabel("curl", { exact: true }).uncheck();
   await dialog.getByText("Salvar", { exact: true }).click();
   await page.reload();
+  await page.locator(".overview .primary").click();
   await expect(page.locator(".profile")).toHaveCount(4);
   await expect(page.locator(".chips").getByLabel("VS Code")).toBeChecked();
   await expect(page.locator(".chips").getByLabel("curl")).toHaveCount(0);
@@ -271,6 +291,7 @@ test("factory reset restores names and tools only after saving", async ({
   await reset.click();
   await save.click();
   await page.reload();
+  await page.locator(".overview .primary").click();
   await page.locator(".profile").nth(2).click();
   await expect(page.locator(".prep strong")).toContainText("Back-end");
   await expect(page.locator(".chips").getByLabel("Bruno")).toBeChecked();
@@ -307,4 +328,203 @@ test("review adjusts only the current selection", async ({ page }) => {
   await page.locator(".edit-profile").last().click();
   await expect(dialog.getByLabel("Chromium", { exact: true })).toBeChecked();
   await expect(dialog.getByLabel("VS Code", { exact: true })).not.toBeChecked();
+});
+test("overview distinguishes offline and failed refresh from absence", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "onLine", { value: false });
+    let calls = 0;
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string) => {
+          if (cmd !== "inventory" || calls++) throw Error("unavailable");
+          return {
+            time: 1780000000,
+            os: "linuxmint",
+            release: "22.3",
+            arch: "x86_64",
+            desktop: "Cinnamon",
+            target: "Planned",
+            services: [],
+            tools: [
+              {
+                id: "git",
+                presence: "Present",
+                version: "1",
+                source: "dpkg",
+                candidate: "2",
+                freshness: "Outdated",
+              },
+              {
+                id: "python3",
+                presence: "AbsentInScope",
+                freshness: "Unknown",
+              },
+              { id: "node", presence: "Unknown", freshness: "Unknown" },
+            ],
+          };
+        },
+      },
+    };
+  });
+  await open(page, true);
+  await expect(page.locator(".machine")).toContainText("Cinnamon");
+  await expect(page.getByText(/Sem rede/)).toBeVisible();
+  await expect(page.locator(".scope")).toContainText(
+    "1 detectada · 1 não encontrada · 4 não verificadas",
+  );
+  await expect(page.locator(".metrics b")).toHaveText([
+    "0",
+    "1",
+    "1",
+    "0",
+    "1",
+  ]);
+  await page.getByText("Atualizar leitura").click();
+  await expect(page.getByRole("alert")).toContainText("Mantida");
+  await expect(page.locator(".machine")).toContainText("22.3");
+});
+test("sample is explicit and changes scope without losing selection", async ({
+  page,
+}) => {
+  await open(page, true);
+  await expect(page.locator(".overview")).toContainText("Amostra de teste");
+  await expect(page.locator(".ov-row")).toHaveCount(7);
+  await expect(page.locator(".metrics b")).toHaveText([
+    "2",
+    "1",
+    "2",
+    "1",
+    "1",
+  ]);
+  await page.locator(".overview .primary").click();
+  await page.locator(".profile").nth(1).click();
+  await page.locator("aside").getByText("Visão geral").click();
+  await expect(page.locator(".scope")).toContainText("OpenClaw");
+  await expect(page.locator(".scope")).toContainText(
+    "5 detectadas · 1 não encontrada · 9 não verificadas",
+  );
+});
+test("overview never falls back to sample when native read fails", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async () => {
+          throw Error("not available");
+        },
+      },
+    };
+  });
+  await open(page, true);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator(".metrics")).toHaveCount(0);
+  await expect(page.locator(".overview")).not.toContainText("Debian");
+  await page.locator(".overview .primary").click();
+  await expect(page.getByRole("radio")).toHaveCount(4);
+});
+test("overview accessibility, both themes", async ({ page }) => {
+  await page.addInitScript({
+    content: readFileSync("node_modules/axe-core/axe.min.js", "utf8"),
+  });
+  await open(page, true);
+  for (const light of [false, true]) {
+    if (light) await page.getByRole("button", { name: "Claro" }).click();
+    const errors = await page.evaluate(async () =>
+      (
+        await (window as any).axe.run(document, {
+          runOnly: {
+            type: "tag",
+            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+          },
+        })
+      ).violations.map((v: any) => v.id),
+    );
+    expect(errors).toEqual([]);
+  }
+});
+test("five filters, clear and recorded sample", async ({ page }) => {
+  await open(page, true);
+  const tiles = page.locator(".metrics button");
+  await expect(tiles).toHaveCount(5);
+  for (const [i, count] of [2, 1, 2, 1, 1].entries()) {
+    await tiles.nth(i).click();
+    await expect(page.locator(".ov-row")).toHaveCount(count);
+    await expect(page.locator(".ov-row.state" + i)).toHaveCount(count);
+  }
+  await page.locator(".ov-row").first().click();
+  await expect(page.locator(".explain").first()).toContainText("APT");
+  await page.getByText("Mostrar todas").click();
+  await expect(page.locator(".ov-row")).toHaveCount(7);
+  await page.getByText("Ver leitura gravada").click();
+  await expect(page.locator(".metrics b")).toHaveText([
+    "0",
+    "0",
+    "2",
+    "0",
+    "5",
+  ]);
+});
+test("remote references respect APT and NVM channel and show multiple installations", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string) =>
+          cmd === "releases"
+            ? {
+                node: { latest: "26.1.0", lines: { 24: "24.9.0" } },
+                git: { latest: "2.60.0", lines: {} },
+                npm: null,
+              }
+            : {
+                os: "ubuntu",
+                arch: "x86_64",
+                time: 1780000000,
+                services: [],
+                tools: [
+                  {
+                    id: "node",
+                    source: "NVM",
+                    version: "v24.8.0",
+                    presence: "Present",
+                    versions: [
+                      { active: true, version: "v24.8.0", source: "NVM" },
+                      { active: false, version: "v22.0.0", source: "NVM" },
+                    ],
+                  },
+                  {
+                    id: "git",
+                    source: "dpkg",
+                    version: "2.51.0-1",
+                    candidate: "2.51.0-1",
+                    presence: "Present",
+                    freshness: "Same",
+                  },
+                  {
+                    id: "npm",
+                    source: "package.json",
+                    version: "11.0.0",
+                    presence: "Present",
+                  },
+                ],
+              },
+      },
+    };
+  });
+  await open(page, true);
+  await expect(page.locator(".metrics b")).toHaveText([
+    "1",
+    "1",
+    "0",
+    "0",
+    "1",
+  ]);
+  await expect(page.locator(".ov-row").first()).toContainText("24.9.0");
+  await page.locator(".ov-row").first().click();
+  await expect(page.locator(".explain").first()).toContainText("v22.0.0");
+  await expect(page.locator(".explain").first()).toContainText("26.1.0");
 });

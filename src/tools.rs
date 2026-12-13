@@ -63,7 +63,7 @@ impl Installation {
     }
 }
 
-fn triplet(v: &str) -> Option<[u64; 3]> {
+pub(crate) fn triplet(v: &str) -> Option<[u64; 3]> {
     let mut parts = v.strip_prefix('v').unwrap_or(v).split('.');
     let mut result = [0; 3];
     for part in &mut result {

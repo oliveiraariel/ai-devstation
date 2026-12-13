@@ -221,7 +221,7 @@ main {
   display: none;
 }
 .s2 .eyebrow:before {
-  content: "[ 01 / 03 ]";
+  content: "[ 0" attr(data-step) " / 04 ]";
   letter-spacing: 0;
 }
 .s2 .profile,
