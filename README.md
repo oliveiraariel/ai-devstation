@@ -16,6 +16,7 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 | Revisar regras, requisitos e decisões abertas | [3 · Levantamento](docs/engineering/02.md) |
 | Consultar critérios de aceitação, segurança e testes | [4 · Especificação](docs/engineering/03.md) · [Matriz](docs/engineering/trace.json) |
 | Percorrer instalação, permissões, falhas e recuperação | [5 · Casos de uso](docs/engineering/04.md) |
+| Entender estados, vínculos entre serviços e cálculo da prontidão | [6 · Mapa de domínio](docs/engineering/05.md) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |
