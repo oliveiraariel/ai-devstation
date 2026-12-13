@@ -46,6 +46,10 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 [Stage 9](engineering/08.md) adds a SQLite schema, two transactional migration steps and recovery tests. Run `python3 -B -m unittest discover -s tests -v` from the repository root. The suite uses disposable files. The Python helper is for database evaluation. Desktop implementation and target platform qualification remain pending.
 
+## Architecture
+
+[Stage 10](engineering/09.md) proposes a shared Rust core, standalone CLI, Tauri 2 desktop with React and TypeScript, SQLite and a restricted system service for authorized changes. The [local contracts](engineering/contracts/README.md) include a versioned schema and validation examples. Real privilege isolation, cross-user locking, provider integration and package tests remain pending. After acceptance, the first separately authorized implementation batch is 10.1, read-only Linux inventory.
+
 ## Delivery control
 
 The [stage 2 governance plan](engineering/P.md) maps 20 artifacts to owners, evidence and review stages. The owner approves changes to scope, cost and risk. Stage approval and permission to start the next stage are separate. Consult [the decision history](../STATUS.md) for the accepted revision. Stage 3 uses Adaptive ID 02.

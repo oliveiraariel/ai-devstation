@@ -1,0 +1,48 @@
+# DOC-13 · Contratos locais v1
+
+[Arquitetura](../09.md) · [Esquema JSON](messages.schema.json) · [Exemplos e validação](validate.py)
+
+**Proposta para os lotes 10.1 a 11.6.** Engenharia mantém o vocabulário. O esquema define o núcleo de mensagens que atravessam fronteiras de processo. Funções de domínio internas usam valores tipados. O contrato D-Bus é um mapeamento da operação permitida e não expõe um despachante genérico para a interface. Os nomes abaixo pertencem ao AI DevStation e não presumem endpoints de terceiros.
+
+## Operações, projeções e propriedade
+
+Todo envelope inclui version, kind, request e payload. IDs são opacos e sem segredos. A versão 1 rejeita campos desconhecidos e chaves repetidas na decodificação. Validar JSON Schema após decodificar e antes de qualquer efeito. O esquema valida forma. O núcleo verifica autoridade, correspondência com dados persistidos, estado e validade. O canal deve ser verificado separadamente.
+
+| Mensagem | Produtor → consumidor | Resposta e condição |
+|---|---|---|
+| preview | GUI ou CLI → planejador | Um perfil ou uma seleção não vazia, com inventário e modo. Retorna prévia tipada ou erro. A prévia nunca concede permissão |
+| apply | GUI ou CLI → executor | Referências à revisão e à decisão. Conferir origem, alvo, validade e consentimentos. Retorna status ou erro. Repetição da mesma solicitação recupera o vínculo existente |
+| cancel | GUI ou CLI → executor | Sinalizar parada no ponto seguro. Repetição encaminha o estado atual, sem abrir outra tentativa |
+| refresh | GUI ou CLI → projeção local | Obter estado completo por execução. Operação de leitura, sem retomada automática |
+| status | Executor → GUI ou CLI | Projeção completa persistida, com estado de execução e uma entrada por obrigação obrigatória. Plano vazio significa sem avaliação |
+| system | Núcleo → adaptador de sistema | Única família administrativa prevista nesta revisão para pacotes. O serviço revalida a ação e devolve recibo ou erro. A webview não pode enviar esta mensagem diretamente |
+| error | Adaptador ou núcleo → solicitante | Código estável, referência de execução e passo quando aplicáveis. Texto localizado pelo cliente sem repasse da saída bruta |
+
+**Respostas internas tipadas.** A prévia contém revisão, alvo, inventário, perfil opcional, passos ordenados e verificações. Cada passo informa ID, item, origem, versão quando aplicável, dependências, efeito, privilégio e alcance da remoção. O recibo de sistema informa tentativa, resumo criptográfico, resultado (concluído, recusado ou incerto) e instante. Resultado concluído ainda exige verificação funcional. Os formatos serializados dessas respostas e a definição D-Bus precisam de testes de contrato bidirecionais nos lotes 10.4 e 10.5 antes de liberar efeitos.
+
+**Identidade e repetição.** Para apply, usar o identificador de solicitação como referência única da execução local. O mesmo identificador com revisão diferente é conflito. Uma nova solicitação sobre revisão já aplicada exige reavaliar o inventário. Para system, identificar o pedido por cliente autenticado, execução e tentativa. Recibo já existente com o mesmo resumo retorna o resultado conhecido. Divergência bloqueia. Incerteza exige inspeção, sem novo envio automático.
+
+**Resumo do plano.** O digest representa SHA-256 de uma representação determinística do plano efetivo. Incluir alvo, ação, versão, origem, dependências, efeitos, revisão e permissões. O serviço reconstrói a proposta a partir da política instalada e de fontes verificadas, compara seu resumo com o confirmado e recusa qualquer diferença. Definir serialização canônica e vetores de teste compartilhados antes de habilitar o adaptador. O digest não concede autorização.
+
+## Sincronização com a interface
+
+Uma leitura inicial associa o consumidor a uma execução e a um stream de projeção. Em cada stream, sequence é crescente e começa em 1. O consumidor ignora duplicatas, rejeita IDs estranhos e pede refresh ao detectar lacuna. Só uma leitura solicitada pelo cliente pode substituir o stream depois de reconexão. O contador é transitório. Após reinício, reconstruir a projeção do banco e emitir nova identidade de stream. Nenhuma alteração se baseia apenas em evento recebido.
+
+A lista checks contém exatamente os códigos obrigatórios da revisão. Conferir o conjunto antes de computar a fração. Ausência de chave esperada, versão desconhecida ou valor inválido torna a projeção incompleta. Manter a última leitura com aviso e solicitar atualização. Nunca promover um resultado antigo a pronto. O campo task é mapeado localmente para a referência externa verificada, sem expor credencial ou confundir usuário, execução e tarefa.
+
+## Interfaces externas e testes de integração futuros
+
+| Adaptador | Entrada e retorno normalizado | Falha que deve ser testada |
+|---|---|---|
+| Linux | Leitura de distribuição, arquitetura, desktop, serviços e caminhos → inventário com alcance e incerteza | Acesso negado gera desconhecido. Alvo não elegível permanece consultável |
+| APT | ID autorizado → origem, candidata compatível, dependências, impacto e resultado | Bloqueio do gerenciador, origem alterada ou remoção nova interrompem o plano |
+| Catálogo | Manifesto com versão de formato, revisão, validade, hash, identificador de chave e assinatura → conjunto validado | Rejeitar assinatura inexistente, revisão regressiva, duplicidade e chave desconhecida. A reversão local só recupera cópia previamente confiável para consulta até revalidação |
+| Git e GitHub | Repositório descartável local → referência de commit. Acesso remoto opcional → autorização confirmada ou pendente | Ausência de conta mantém commit local válido, sem push. Fluxo oficial sempre externo à coleta de dados |
+| Gateway | Versão e capacidades detectadas → saúde funcional local, versão efetiva e estado de conexão | Processo ativo sem resposta não libera tarefas |
+| Adaptive e Control Room | Contexto autorizado → IDs de orquestração, unidade e tarefa, estado final e resultado | ID antigo ou divergente, indisponibilidade e resposta incerta mantêm pendência. Nunca reenviar consumo de cota por perda de resposta |
+
+**Compatibilidade.** Versão desconhecida impede mutações. Evoluir produtor, consumidor, exemplos válidos e inválidos na mesma revisão. Sinalizar INVALID ou VERSION para formatos incompatíveis, UNSUPPORTED para capacidade ausente, BUSY para disputa, DRIFT para mudança de plano, DENIED para recusa, OFFLINE para rede, UNKNOWN_EFFECT para efeito incerto, MISMATCH para correlação inválida e STORAGE para falha de persistência. As interfaces de fornecedores serão confirmadas contra versões reais no lote de integração. Não supor suporte antes desse teste.
+
+## Reprodução da conferência documental
+
+Na raiz do projeto, com Python 3 e jsonschema 4.26.0 disponíveis no ambiente de desenvolvimento, executar `python3 docs/engineering/contracts/validate.py`. O teste confere o esquema Draft 2020-12, dez exemplos válidos, dezenove inválidos e os seis estados de Execucao presentes na migração 001. Não testa processos, assinaturas digitais, consentimentos reais ou o barramento.

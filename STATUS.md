@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 9 de 15 entregue para revisão**
+**13/12/2026 · Etapa 10 de 15 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [07 · DER lógico](docs/engineering/07.md) · [revisão 1774532](https://github.com/oliveiraariel/ai-devstation/commit/1774532a118de5c585a9a2b87ba2d61160dd18f4) |
-| Fases aprovadas | 8 de 15 |
-| Última entrega | [08 · Modelo físico](docs/engineering/08.md) e [evidências](docs/engineering/08-evidencias.txt) |
-| Estado | 08-1 a 08-3 executadas. 08-4 aguarda aceite do responsável |
-| Próxima etapa | 10 de 15 · ID 09 · Arquitetura, ainda sem autorização |
-| Software | Esquema SQLite e utilitário de ensaio. Nenhum aplicativo ou instalador disponível |
-| Adaptive | Conferência local de evidência documental. Sem manifesto ou confirmação de execução no OpenClaw do operador |
+| Última referência aceita | [08 · Modelo físico](docs/engineering/08.md) · [revisão 425103d](https://github.com/oliveiraariel/ai-devstation/commit/425103dce858d84581a56896f31bbdf11a672dbe) |
+| Fases aprovadas | 9 de 15 |
+| Última entrega | [09 · Arquitetura](docs/engineering/09.md) e [contratos locais](docs/engineering/contracts/README.md) |
+| Estado | 09-1 a 09-3 documentadas. 09-4 aguarda aceite das decisões e riscos |
+| Próxima etapa | 11 de 15 · ID 10 · Núcleo e serviços. Primeiro lote 10.1, inventário Linux, ainda sem autorização |
+| Software | Modelo físico testado em isolamento. Contrato em revisão. Sem aplicativo, instalador ou serviço administrativo |
+| Adaptive | Validação documental local. Sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar scripts, recuperação, retenção e limites do modelo físico. Registrar aceite ou ajustes. Iniciar arquitetura somente após aceite da etapa 9 e autorização para a etapa 10.
+Revisar os sete ADRs e os limites de autorização. Registrar aceite ou ajustes. Após aceite e autorização, iniciar somente 10.1 com diagnóstico de leitura. Não iniciar 10.2 ou alterar a estação por consequência.
 
 ## Histórico · DOC-20
 
@@ -38,6 +38,8 @@ Revisar scripts, recuperação, retenção e limites do modelo físico. Registra
 | 2026-12-13 | 8 · 07 | [DER lógico](docs/engineering/07.md) · branch `docs/08-der-logico` sobre b47e320 | 24 relações, dicionário e regras de integridade. Verificações lógicas locais. Sem banco físico ou migração |
 | 2026-12-13 | 8 · 07 · aceite | [PR 8](https://github.com/oliveiraariel/ai-devstation/pull/8) · revisão 1774532 | O pedido de prosseguir foi interpretado como aceite do DER lógico e autorização da etapa 9 |
 | 2026-12-13 | 9 · 08 | [Modelo físico](docs/engineering/08.md) · branch `db/09-modelo-fisico` sobre 1774532 | Esquema 1 → 2 em arquivos isolados. 15 testes por versão do SQLite. Sem alteração de ambientes reais. Integração pendente |
+| 2026-12-13 | 9 · 08 · aceite | [PR 9](https://github.com/oliveiraariel/ai-devstation/pull/9) · revisão 425103d | O pedido de prosseguir foi interpretado como aceite do modelo físico e autorização da etapa 10 |
+| 2026-12-13 | 10 · 09 | [Arquitetura](docs/engineering/09.md) · branch `docs/10-arquitetura` sobre 425103d | Sete decisões propostas e contratos locais testados com exemplos. Sem novas migrações. Integrações reais e autorização de 10.1 pendentes |
 
 ## Manutenção deste registro
 

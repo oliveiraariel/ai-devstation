@@ -20,6 +20,7 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 | Explorar entidades, atributos e cardinalidades | [7 · MER conceitual](docs/engineering/06.md) |
 | Conferir chaves, associações e integridade relacional | [8 · DER lógico](docs/engineering/07.md) |
 | Revisar o banco SQLite, migrações e recuperação | [9 · Modelo físico](docs/engineering/08.md) · [Testes](tests/test_database.py) |
+| Conferir decisões técnicas, permissões e interfaces | [10 · Arquitetura](docs/engineering/09.md) · [Contratos](docs/engineering/contracts/README.md) |
 | Entender a experiência desejada, o escopo e as decisões já tomadas | [Guia do produto](docs/PRODUTO.md) |
 | Conferir a ordem de trabalho e as condições de encerramento | [Roteiro por etapas](docs/ETAPAS.md) |
 | Continuar em outro chat, com o Adaptive ou com outra pessoa | [Protocolo de continuidade e mensagem pronta](docs/CONTINUIDADE.md) |
