@@ -1,0 +1,115 @@
+AI DevStation · 2026-12-13 · 10.2 · Debian 13 x86_64 · índices temporários sintéticos
+rustc 1.100.1 (20ddd0171 2026-11-25)
+apt 3.0.3 (amd64)
+Debian 'dpkg' package management program version 1.22.22 (amd64).
+4cfc3979a5417585683577e6f963b69101eb8d17ab7514b26b21352d9879c490  Cargo.toml
+511bd13f7ec808652e5fa96b0878a1eeb6dda04677d2b89ec615240069fb9092  Cargo.lock
+d2551946434abcfd03ce67a7bcf7eddd73bdd800d0c9e023217a1b950caad227  src/lib.rs
+907ce84f81c6d04e670f21cff950be8b213ea9a59bfe616c1ae23c9f2136492f  src/apt/mod.rs
+a76bf5d173edde3bfe092150b186052ed25ae17be60b66a4f7bc06310e16b706  src/apt/parse.rs
+1201adfe6ec9a786a299a8fc091c9e289f7a4e4fe53eb30a3d07cd3ba03a1bf5  src/apt/process.rs
+25b28640cb2df52ff6b8e7abec1f0474da5fab7096a9f118857ec6cfbadd063f  src/apt/tests.rs
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+   Compiling ai-devstation v0.1.0 (project)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.73s
+     Running unittests src/lib.rs (target/debug/build/ai-devstation/0c50dde4a00541a1/out/ai_devstation-0c50dde4a00541a1)
+
+running 12 tests
+test apt::tests::exact_names_only ... ok
+test apt::tests::fail_closed_on_bad_metadata ... ok
+test apt::tests::source_matches_only_selected_version ... ok
+test apt::tests::unknown_effects_are_not_silently_dropped ... ok
+test apt::tests::source_ambiguity_or_missing_candidate ... ok
+test apt::tests::native_debian_order ... ok
+test apt::tests::no_index_is_not_an_absent_installation ... ok
+test apt::tests::unsatisfied_dependency_blocks_preview ... ok
+test apt::tests::solver_removal_is_rejected ... ok
+test apt::tests::first_install_can_use_an_architecture_independent_package ... ok
+test apt::tests::native_policy_solver_and_read_only_repetition ... ok
+test apt::tests::changed_dependency_and_origin_invalidate_previous_preview ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/inventory.rs (target/debug/build/ai-devstation/de7481e6b6e216fa/out/inventory-de7481e6b6e216fa)
+
+running 13 tests
+test comparable_candidates_only ... ok
+test ambiguous_units_are_not_resolved ... ok
+test old_node_still_declared_after_gateway_migration ... ok
+test real_files_are_never_executed ... ok
+test absence_is_scoped ... ok
+test target_matrix ... ok
+test os_release_is_data ... ok
+test package_version_requires_matching_file ... ok
+test unresolved_path_and_partial_nvm ... ok
+test path_capacity_is_reported_instead_of_claiming_absence ... ok
+test aliases_do_not_duplicate_installations ... ok
+test no_interpretation_of_package_versions_as_upstream_releases ... ok
+test real_inventory_does_not_change_fixture_or_leak_arguments ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/inventory.rs (target/debug/build/ai-devstation/b3c7dcc2147f487f/out/inventory-b3c7dcc2147f487f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ai-devstation v0.1.0 (project)
+    Finished `release` profile [optimized] target(s) in 5.49s
+     Running unittests src/lib.rs (target/release/build/ai-devstation/77d794ce09535e59/out/ai_devstation-77d794ce09535e59)
+
+running 12 tests
+test apt::tests::exact_names_only ... ok
+test apt::tests::fail_closed_on_bad_metadata ... ok
+test apt::tests::unknown_effects_are_not_silently_dropped ... ok
+test apt::tests::source_ambiguity_or_missing_candidate ... ok
+test apt::tests::source_matches_only_selected_version ... ok
+test apt::tests::no_index_is_not_an_absent_installation ... ok
+test apt::tests::native_debian_order ... ok
+test apt::tests::solver_removal_is_rejected ... ok
+test apt::tests::unsatisfied_dependency_blocks_preview ... ok
+test apt::tests::first_install_can_use_an_architecture_independent_package ... ok
+test apt::tests::native_policy_solver_and_read_only_repetition ... ok
+test apt::tests::changed_dependency_and_origin_invalidate_previous_preview ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+     Running tests/inventory.rs (target/release/build/ai-devstation/9d91ce2c8a751272/out/inventory-9d91ce2c8a751272)
+
+running 13 tests
+test absence_is_scoped ... ok
+test aliases_do_not_duplicate_installations ... ok
+test package_version_requires_matching_file ... ok
+test target_matrix ... ok
+test path_capacity_is_reported_instead_of_claiming_absence ... ok
+test comparable_candidates_only ... ok
+test unresolved_path_and_partial_nvm ... ok
+test os_release_is_data ... ok
+test old_node_still_declared_after_gateway_migration ... ok
+test no_interpretation_of_package_versions_as_upstream_releases ... ok
+test real_files_are_never_executed ... ok
+test ambiguous_units_are_not_resolved ... ok
+test real_inventory_does_not_change_fixture_or_leak_arguments ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/inventory.rs (target/release/build/ai-devstation/83633c3b5fa79835/out/inventory-83633c3b5fa79835)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+OK: 10 valid, 19 invalid, 6 SQLite states
+SQLite 3.53.1
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.634s
+
+OK
+SQLite 3.46.1
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.560s
+
+OK

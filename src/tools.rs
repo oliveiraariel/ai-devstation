@@ -44,7 +44,7 @@ pub struct Tool {
     pub issue: Option<Issue>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Freshness {
     Outdated,
     Same,

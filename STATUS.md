@@ -1,20 +1,20 @@
 # Estado do AI DevStation
 
-**13/12/2026 · Etapa 11 de 15 · Lote 10.1 entregue para revisão**
+**13/12/2026 · Etapa 11 de 15 · Lote 10.2 entregue para revisão**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [09 · Arquitetura](docs/engineering/09.md) · [revisão 16ac974](https://github.com/oliveiraariel/ai-devstation/commit/16ac9741d65016d8e7fa15d2c85eb1175139bab4) |
+| Última referência aceita | [10.1 · Inventário](https://github.com/oliveiraariel/ai-devstation/commit/c1c397468db0e5d27c41c91dc86df60350e4066a) |
 | Fases aprovadas | 10 de 15 |
-| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Um dos nove lotes entregue |
-| Última entrega | 10.1 · Inventário Linux · [Evidências](docs/engineering/10-1-evidencias.txt) |
-| Próximo lote | 10.2 · Adaptadores de pacotes, ainda sem autorização |
-| Software | Biblioteca Rust e exemplo de leitura, modelo físico SQLite e contratos. Sem instalador ou GUI |
+| Fase atual | [10 · Núcleo e serviços](docs/engineering/10.md) em andamento. Dois dos nove lotes entregues |
+| Última entrega | 10.2 · Adaptador APT · [Evidências](docs/engineering/10-2-evidencias.txt) |
+| Próximo lote | 10.3 · Catálogo e perfis, ainda sem autorização |
+| Software | Biblioteca Rust de inventário e prévia APT, SQLite e contratos. Sem instalador ou GUI |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Revisar os limites da detecção e as evidências do lote 10.1. Registrar aceite ou ajustes. Iniciar 10.2 somente após autorização. Não considerar a etapa 11 completa.
+Revisar as limitações do APT local e o resultado dos testes. Registrar aceite ou ajustes. Iniciar apenas 10.3 após autorização. A etapa 11 permanece aberta.
 
 ## Histórico · DOC-20
 
@@ -42,6 +42,8 @@ Revisar os limites da detecção e as evidências do lote 10.1. Registrar aceite
 | 2026-12-13 | 10 · 09 | [Arquitetura](docs/engineering/09.md) · branch `docs/10-arquitetura` sobre 425103d | Sete decisões propostas e contratos locais testados com exemplos. Sem novas migrações. Integrações reais e autorização de 10.1 pendentes |
 | 2026-12-13 | 10 · 09 · aceite | [PR 10](https://github.com/oliveiraariel/ai-devstation/pull/10) · revisão 16ac974 | Pedido de prosseguir interpretado como aceite da arquitetura e autorização de 10.1 |
 | 2026-12-13 | 11 · 10.1 | [Inventário](docs/engineering/10.md) · branch `feat/10-1-inventario` sobre 16ac974 | Biblioteca de leitura e 13 testes. Sem migração, consulta online de candidatas ou escrita na estação examinada. 10.2 pendente |
+| 2026-12-13 | 11 · 10.1 · aceite | [PR 11](https://github.com/oliveiraariel/ai-devstation/pull/11) · revisão c1c3974 | Pedido de avançar ao próximo lote interpretado como aceite do inventário e autorização de 10.2 |
+| 2026-12-13 | 11 · 10.2 | [Adaptador APT](src/apt/mod.rs) · branch `feat/10-2-apt` sobre c1c3974 | Doze testes adicionais. Simulação local com índices isolados, sem instalar pacotes. Validação em Mint e Ubuntu pendente. Sem migração |
 
 ## Manutenção deste registro
 
