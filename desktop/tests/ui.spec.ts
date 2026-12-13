@@ -924,3 +924,66 @@ for (const locale of ["pt-BR", "en"]) {
     );
   }
 }
+
+test("native history is separate from inventory and rejects invalid data", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let reads = 0;
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string) => {
+          if (cmd !== "local_history") throw Error("unavailable");
+          reads++;
+          if (reads === 1)
+            return [
+              {
+                started: 1780000000,
+                status: "closed",
+                passed: 1,
+                checks: 2,
+                revision: "private-canary",
+              },
+            ];
+          if (reads === 2)
+            return [
+              {
+                started: 1780000000,
+                status: "private-canary",
+                passed: 3,
+                checks: 2,
+              },
+            ];
+          if (reads === 3) return [];
+          throw Error("private-canary");
+        },
+      },
+    };
+  });
+  await open(page, true);
+  const section = page.locator(".local-history");
+  const button = section.getByRole("button");
+  await expect(section.locator("time")).toHaveCount(0);
+  await button.click();
+  await expect(section).toContainText("Etapas aprovadas · 1/2");
+  await expect(section).not.toContainText("private-canary");
+  await page.locator(".language").click();
+  await expect(section).toContainText("Steps passed · 1/2");
+  await button.click();
+  await expect(section).toContainText("History unavailable");
+  await expect(section.locator("time")).toHaveCount(0);
+  await button.click();
+  await expect(section).toContainText("No executions recorded");
+  await button.click();
+  await expect(section).toContainText("History unavailable");
+  await expect(section).not.toContainText("private-canary");
+});
+test("HTML preview never offers a local database operation", async ({
+  page,
+}) => {
+  await open(page, true);
+  await expect(page.locator(".local-history")).toContainText(
+    "Abra o aplicativo Linux",
+  );
+  await expect(page.locator(".local-history button")).toHaveCount(0);
+});

@@ -1,18 +1,8 @@
 use ai_devstation::executor::{Error, Journal};
 use serde_json::json;
-use std::{env, fs::DirBuilder, os::unix::fs::DirBuilderExt, path::PathBuf, process::ExitCode};
+use std::{fs::DirBuilder, os::unix::fs::DirBuilderExt, process::ExitCode};
 fn journal() -> Result<Journal, Error> {
-    let root = env::var_os("XDG_STATE_HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .or_else(|| {
-            env::var_os("HOME")
-                .map(PathBuf::from)
-                .filter(|p| p.is_absolute())
-                .map(|p| p.join(".local/state"))
-        })
-        .ok_or(Error::Storage)?;
-    let dir = root.join("ai-devstation");
+    let dir = ai_devstation::executor::history::user_directory()?;
     DirBuilder::new()
         .recursive(true)
         .mode(0o700)

@@ -348,3 +348,67 @@ impl Journal {
         })
     }
 }
+
+/// Shared by the CLI and the desktop. Only the CLI may initialize the ledger.
+pub fn user_directory() -> Result<std::path::PathBuf, Error> {
+    use std::{env, path::PathBuf};
+    let root = env::var_os("XDG_STATE_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| {
+            env::var_os("HOME")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .map(|p| p.join(".local/state"))
+        })
+        .ok_or(Error::Storage)?;
+
+    Ok(root.join("ai-devstation"))
+}
+
+#[derive(Serialize)]
+pub struct Summary {
+    pub started: i64,
+    pub status: String,
+    pub checks: usize,
+    pub passed: usize,
+}
+
+/// No identifiers, paths, payloads or free-form diagnostics cross the desktop boundary.
+pub fn recent(dir: &Path) -> Result<Vec<Summary>, Error> {
+    if !dir.is_absolute() {
+        return Err(Error::Storage);
+    }
+    if !storage(dir.try_exists())? {
+        return Ok(vec![]);
+    }
+    Journal::open(dir)?;
+    let path = dir.join("history.sqlite");
+    if !storage(path.try_exists())? {
+        return Ok(vec![]);
+    }
+    let mut db = connect(&path, true)?;
+    let tx = db.transaction()?;
+    if validate(&tx)? != SCRIPTS.len() {
+        return Err(Error::Storage);
+    }
+    let mut result = vec![];
+    for entry in entries(&tx)?.into_iter().take(50) {
+        if !matches!(entry.status.as_str(), "open" | "closed" | "uncertain")
+            || !(1..=253402300799).contains(&entry.started)
+        {
+            return Err(Error::Storage);
+        }
+        result.push(Summary {
+            started: entry.started,
+            status: entry.status,
+            checks: entry.outcomes.len(),
+            passed: entry
+                .outcomes
+                .iter()
+                .filter(|s| **s == State::Passed)
+                .count(),
+        });
+    }
+    Ok(result)
+}

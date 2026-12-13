@@ -625,6 +625,106 @@ export function Overview({
           ))}
         </>
       )}
+      <LocalHistory lang={lang} />
+    </section>
+  );
+}
+
+type Past = {
+  started: number;
+  status: "closed" | "open" | "uncertain";
+  checks: number;
+  passed: number;
+};
+function LocalHistory({ lang }: { lang: "pt" | "en" }) {
+  const tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
+  const [rows, setRows] = useState<Past[] | null>(null);
+  const [state, setState] = useState<"ready" | "busy" | "failed">("ready");
+  async function read() {
+    if (!invoke || state === "busy") return;
+    setState("busy");
+    setRows(null);
+    try {
+      const data = (await invoke("local_history")) as unknown;
+      if (
+        !Array.isArray(data) ||
+        data.length > 50 ||
+        data.some(
+          (x) =>
+            !x ||
+            !Number.isSafeInteger(x.started) ||
+            x.started <= 0 ||
+            x.started > 253402300799 ||
+            !["closed", "open", "uncertain"].includes(x.status) ||
+            !Number.isSafeInteger(x.checks) ||
+            !Number.isSafeInteger(x.passed) ||
+            x.passed < 0 ||
+            x.passed > x.checks,
+        )
+      )
+        throw Error();
+      setRows(data);
+      setState("ready");
+    } catch {
+      setState("failed");
+    }
+  }
+  return (
+    <section className="local-history">
+      <h2>{tr("Histórico local de execuções", "Local execution history")}</h2>
+      {invoke ? (
+        <>
+          <p>
+            {tr(
+              "Até 50 registros do executor neste computador. Resultados anteriores não confirmam a prontidão atual. As simulações ficam separadas.",
+              "Up to 50 executor records on this computer. Past results do not establish current readiness. Simulations stay separate.",
+            )}
+          </p>
+          <button className="link" onClick={read} disabled={state === "busy"}>
+            <RefreshCw size={16} />
+            {tr("Consultar histórico local", "Read local history")}
+          </button>
+          <div role="status">
+            {state === "busy"
+              ? tr("Consultando…", "Reading…")
+              : state === "failed"
+                ? tr(
+                    "Histórico indisponível. Confira as permissões, a versão e a integridade do banco local.",
+                    "History unavailable. Check local database permissions, version and integrity.",
+                  )
+                : rows?.length === 0
+                  ? tr(
+                      "Nenhuma execução registrada.",
+                      "No executions recorded.",
+                    )
+                  : null}
+          </div>
+          {rows?.map((x, i) => (
+            <div className="ov-line" key={i}>
+              <time>
+                {new Date(x.started * 1000).toLocaleString(tr("pt-BR", "en"))}
+              </time>
+              <strong>
+                {x.status === "closed"
+                  ? tr("Encerrada", "Closed")
+                  : x.status === "open"
+                    ? tr("Em aberto", "Open")
+                    : tr("Resultado incerto", "Uncertain result")}
+              </strong>
+              <span>
+                {tr("Etapas aprovadas", "Steps passed")} · {x.passed}/{x.checks}
+              </span>
+            </div>
+          ))}
+        </>
+      ) : (
+        <p>
+          {tr(
+            "Abra o aplicativo Linux para consultar o histórico SQLite. Esta prévia não acessa o disco da estação.",
+            "Open the Linux app to read SQLite history. This preview cannot access the workstation database.",
+          )}
+        </p>
+      )}
     </section>
   );
 }
