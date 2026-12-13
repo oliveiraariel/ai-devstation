@@ -6,23 +6,23 @@ A preparação documental F0 apenas registra a intenção e as regras de continu
 
 ## Ordem e condições de encerramento
 
-| ID | Peso | Entrega futura | Evidência que deve ser submetida à revisão |
-|---|---:|---|---|
-| V | 2 | Visão e limites | Público, problema, cenário de sucesso mensurável e exclusão explícita da primeira versão |
-| P | 2 | Plano de governança | Classificar DOC-01 a DOC-20, atribuir responsáveis, fontes, riscos e critérios de aceite |
-| 02 | 5 | Levantamento | Regras, RF e RNF priorizados com exemplos, contraexemplos, fontes e dúvidas |
-| 03 | 3 | Especificação | Matriz trace.json relacionando regra, requisito, cenário, critério e resultado esperado |
-| 04 | 3 | Casos de uso | Percursos de sucesso, recusa de permissão, falha, cancelamento e retomada |
-| 05 | 3 | Domínio | Glossário, estados, invariantes e distinção entre instalado, configurado e verificado |
-| 06 | 3 | MER conceitual | Entidades, vínculos, cardinalidades e ciclos de vida conferidos com cenários reais |
-| 07 | 3 | DER lógico | Chaves, integridade, normalização e responsabilidades da aplicação |
-| 08 | 2 | Modelo físico | DDL revisado, plano de migração, recuperação e teste isolado |
-| 09 | 4 | Arquitetura | Decisões justificadas, contratos, fronteiras de privilégio e estratégia de distribuição |
-| 10 | 22 | Núcleo e serviços | Evidências das nove entregas abaixo, testes de contrato e isolamento |
-| 11 | 18 | Interface e integração | Evidências das seis entregas abaixo e conferência de acessibilidade |
-| 12 | 20 | Homologação | Registro results.json por critério, versão comum, ambientes reais, falhas e omissões |
-| 13 | 6 | Entrega | Pacote exato, hash, relatório, instalação e reversão testadas. Publicação exige autorização própria |
-| 14 | 4 | Operação | Manual de suporte, recuperação exercitada, manutenção, atualizações e próximo ciclo |
+| Ordem | ID | Peso | Entrega | Evidência que deve ser submetida à revisão |
+|---:|---|---:|---|---|
+| 1 | V | 2 | Visão e limites | Público, problema, cenário de sucesso mensurável e exclusão explícita da primeira versão |
+| 2 | P | 2 | Plano de governança | Classificar DOC-01 a DOC-20, atribuir responsáveis, fontes, riscos e critérios de aceite |
+| 3 | 02 | 5 | Levantamento | Regras, RF e RNF priorizados com exemplos, contraexemplos, fontes e dúvidas |
+| 4 | 03 | 3 | Especificação | Matriz trace.json relacionando regra, requisito, cenário, critério e resultado esperado |
+| 5 | 04 | 3 | Casos de uso | Percursos de sucesso, recusa de permissão, falha, cancelamento e retomada |
+| 6 | 05 | 3 | Domínio | Glossário, estados, invariantes e distinção entre instalado, configurado e verificado |
+| 7 | 06 | 3 | MER conceitual | Entidades, vínculos, cardinalidades e ciclos de vida conferidos com cenários reais |
+| 8 | 07 | 3 | DER lógico | Chaves, integridade, normalização e responsabilidades da aplicação |
+| 9 | 08 | 2 | Modelo físico | DDL revisado, plano de migração, recuperação e teste isolado |
+| 10 | 09 | 4 | Arquitetura | Decisões justificadas, contratos, fronteiras de privilégio e estratégia de distribuição |
+| 11 | 10 | 22 | Núcleo e serviços | Evidências das nove entregas abaixo, testes de contrato e isolamento |
+| 12 | 11 | 18 | Interface e integração | Evidências das seis entregas abaixo e conferência de acessibilidade |
+| 13 | 12 | 20 | Homologação | Registro results.json por critério, versão comum, ambientes reais, falhas e omissões |
+| 14 | 13 | 6 | Entrega | Pacote exato, hash, relatório, instalação e reversão testadas. Publicação exige autorização própria |
+| 15 | 14 | 4 | Operação | Manual de suporte, recuperação exercitada, manutenção, atualizações e próximo ciclo |
 
 Para cada fase autorizada, conservar a ata em `docs/engineering/ID.md` com decisões, pendências e referências às evidências. Os arquivos trace.json e results.json pertencem a essa mesma pasta. A fase 13 usa `releases/delivery-manifest.json`. Não criar resultados fictícios para preencher o roteiro.
 
