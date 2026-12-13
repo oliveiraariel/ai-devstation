@@ -54,6 +54,10 @@ Prioritize Linux Mint with Cinnamon and Ubuntu with GNOME. Validate additional d
 
 [Stage 11, batch 10.1](engineering/10.md) introduces the Rust library. On a Linux development machine with Cargo, run `cargo test --locked --offline --all-targets` and `cargo run --locked --offline --example inventory`. The probe reads metadata without running detected programs. Service declarations are not proof of health. Missing evidence remains unknown. Online candidate resolution and real Mint and Ubuntu qualification are pending.
 
+## APT adapter
+
+[Batch 10.2](../src/apt/mod.rs) queries local APT policy and simulates one exact candidate, rejecting ambiguous sources, unexpected removals and changed previews. It never refreshes repository indexes or performs installations. Native tests require apt-cache, apt-get and dpkg in /usr/bin and use temporary synthetic indexes. [Test evidence](engineering/10-2-evidencias.txt) covers Debian 13. Deployment on Mint and Ubuntu remains unverified.
+
 ## Delivery control
 
 The [stage 2 governance plan](engineering/P.md) maps 20 artifacts to owners, evidence and review stages. The owner approves changes to scope, cost and risk. Stage approval and permission to start the next stage are separate. Consult [the decision history](../STATUS.md) for the accepted revision. Stage 3 uses Adaptive ID 02.
