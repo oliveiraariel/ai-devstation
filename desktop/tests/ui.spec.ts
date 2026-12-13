@@ -987,3 +987,61 @@ test("HTML preview never offers a local database operation", async ({
   );
   await expect(page.locator(".local-history button")).toHaveCount(0);
 });
+
+test("editor approval is separate, single-use and distinguishes failed file save", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (snapshot) => {
+      let installed = false;
+      (window as any).applies = 0;
+      (window as any).__TAURI__ = {
+        core: {
+          Channel: class {
+            onmessage = () => {};
+          },
+          invoke: async (cmd: string, args: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd !== "editor") throw Error();
+            if (!args.revision)
+              return {
+                existing: installed,
+                version: "1.2.3",
+                size: installed ? 0 : 2000,
+                digest: "a".repeat(64),
+                revision: "b".repeat(64),
+              };
+            if (args.revision !== "b".repeat(64)) throw Error();
+            (window as any).applies++;
+            args.progress.onmessage("ready");
+            await new Promise((done) => setTimeout(done, 300));
+            const verified = installed;
+            installed = true;
+            return { installed, verified, error: verified ? null : "timeout" };
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await previewRun(page, "VS Code");
+  const panel = page.locator(".real-code");
+  const check = panel.getByText("Consultar instalação real");
+  await check.click();
+  await panel.getByText("Cancelar").click();
+  expect(await page.evaluate(() => (window as any).applies)).toBe(0);
+  await check.click();
+  await panel.getByText("Confirmar instalação e teste").click();
+  await expect(panel).toContainText("Verificação incompleta");
+  await check.click();
+  await panel.getByText("Testar sem reinstalar").click();
+  await expect(panel).toContainText("VS Code verificado");
+  expect(await page.evaluate(() => (window as any).applies)).toBe(2);
+});
+test("offline preview cannot request a real editor install", async ({
+  page,
+}) => {
+  await previewRun(page, "VS Code");
+  await expect(page.locator(".real-code button")).toHaveCount(0);
+  await expect(page.locator(".real-code")).toContainText("apenas a simulação");
+});

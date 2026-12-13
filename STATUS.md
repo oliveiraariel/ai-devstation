@@ -4,17 +4,17 @@
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [11.6 · Interface e terminal](https://github.com/oliveiraariel/ai-devstation/commit/7acbf70c238a4c1c23df57095e9694b592432f73) |
+| Última referência aceita | [13 · Diagnóstico inicial](https://github.com/oliveiraariel/ai-devstation/commit/d97dc2aeddbc32b42beccdeeddb070b125b98b19) |
 | Fases aprovadas | 12 de 15 |
 | Fase atual | [12 · Homologação](docs/engineering/12.md) · 0 de 8 combinações nos alvos |
-| Última entrega | [Diagnóstico inicial e histórico SQLite](docs/engineering/12.md) · [Testes](docs/engineering/12-evidencias.txt) |
+| Última entrega | [Cenário B · editor](docs/engineering/12-editor.md) · [Testes](docs/engineering/12-editor-evidencias.txt) |
 | Próxima etapa | 14 de 15 · ID 13 · Entrega bloqueada |
-| Software | Leitura local na janela Linux. Amostra identificada no HTML. Sem instalação administrativa pela janela |
+| Software | VS Code por usuário em teste na janela Linux e CLI. HTML sem instalação. Sem elevação administrativa |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Continuar a etapa 13. Priorizar o cenário B com instalação real e verificação do editor em alvo descartável. Ver pendências na ata. Não emitir pacote de entrega nem declarar homologação.
+Continuar a etapa 13. Executar o cenário B pela janela Linux em Mint e Ubuntu descartáveis. A versão respondeu em contêiner, mas o editor não conseguiu abrir o socket da sessão. Ver pendências na ata. Não emitir pacote de entrega nem declarar homologação.
 
 ## Histórico · DOC-20
 
@@ -73,6 +73,7 @@ Continuar a etapa 13. Priorizar o cenário B com instalação real e verificaç�
 | 2026-12-13 | 12 · 11.6 | [Roteiro bilíngue](src/cli/roadmap.rs) · branch `feat/11-6-integracao` | Perfis compartilhados, consulta pelo terminal e revisão dos fluxos gráficos. Aguardar aceite. Homologação não iniciada. |
 | 2026-12-13 | 12 · 11.6 · aceite | [PR 26](https://github.com/oliveiraariel/ai-devstation/pull/26) integrada em 7acbf70 | Pedido de prosseguir interpretado como aceite da prévia com pendências e autorização de homologação. |
 | 2026-12-13 | 13 · ID 12 · parcial | [Ata](docs/engineering/12.md) · branch `feat/12-homologacao` | Consulta real do diário, teste nativo e matriz de 49 critérios. Debian fora da matriz, 0/7 consultas externas utilizáveis. Entrega bloqueada. |
+| 2026-12-13 | 13 · ID 12 · B | [PR 27](https://github.com/oliveiraariel/ai-devstation/pull/27) integrada em d97dc2a · branch `feat/12-vscode` | Continuação autorizada para o editor. Instalação por usuário e consulta de versão em diretório isolado. Verificação gráfica real bloqueada. Sem aceite da etapa 13. |
 
 ## Manutenção deste registro
 

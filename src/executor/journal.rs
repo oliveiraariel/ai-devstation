@@ -145,7 +145,7 @@ impl Reservation<'_> {
             _ => Err(Error::Storage),
         }
     }
-    pub(super) fn start(&self, revision: &str, preview: &super::Preview) -> Result<(), Error> {
+    pub(super) fn start(&self, revision: &str, preview: &impl Serialize) -> Result<(), Error> {
         if self
             .db
             .prepare("SELECT 1 FROM ExecutionLog WHERE status!='closed'")?

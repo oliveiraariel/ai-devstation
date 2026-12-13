@@ -128,3 +128,7 @@ In Installation plan, expand **View roadmap in terminal**. Select and copy the c
 ## Qualification in progress
 
 The Linux Overview can read the 50 most recent local executor summaries on request. The read-only query does not initialize or migrate SQLite. HTML simulation events remain separate. No target desktop has been qualified. See [evidence and gaps](engineering/12.md).
+
+## Experimental user-scoped VS Code operation
+
+On a disposable target desktop, select only VS Code, finish review and choose Check real installation. The CLI equivalent is `ai-devstation editor`. Verify the preview before confirming. The application can deploy the Microsoft editor in the current user's home without changing APT. Type OK on line two of the disposable file and save within three minutes. The isolated Debian test verified the package and version, but a socket error prevented the real file test. [Qualification notes](engineering/12-editor.md).

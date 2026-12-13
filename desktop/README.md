@@ -82,3 +82,7 @@ A consulta roadmap é local. Os quatro perfis e as 137 opções de planejamento 
 ## Histórico real · Etapa 13
 
 Na janela Linux, abra **Visão geral → Consultar histórico local**. A leitura usa o diário do executor em XDG_STATE_HOME/ai-devstation ou, na ausência dessa variável, ~/.local/state/ai-devstation. O diário pode estar vazio. O painel mostra até 50 resumos e não executa manutenção no banco. A versão HTML continua sem acesso ao SQLite. Consulte a [ata de homologação](../docs/engineering/12.md).
+
+## Cenário B · Operação real experimental
+
+No aplicativo Linux, selecione apenas VS Code, conclua a revisão e escolha Consultar instalação real. Esta consulta não instala o editor. A etapa seguinte exige confirmação. Consulte o [procedimento e os limites](../docs/engineering/12-editor.md) antes de usar uma estação descartável. Os demais itens e todo o HTML continuam em simulação.
