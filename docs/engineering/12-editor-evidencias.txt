@@ -1,0 +1,88 @@
+AI DevStation · cenário B parcial · 13/12/2026 · Debian 13 x86-64 · Xvfb
+CLI · recusa por plataforma fora da matriz
+{"error":"platform","message":"VS Code · instalação ou verificação indisponível. Confira o alvo, a rede e as permissões.","version":1}
+Ensaio isolado do adaptador em pasta pessoal descartável. Sem sudo.
+{"version": "1.150.0", "size": 261846202, "digest": "62f0f3444fd6da00b5cbb5112e35c32d974913be7d19aa9c3b42eafc20dd706e", "existing": false, "revision": "201de7fc317679e200ab7eeb4cdfecfe3ca1dcd37cabfac001169b0d35239bb6"}
+62f0f3444fd6da00b5cbb5112e35c32d974913be7d19aa9c3b42eafc20dd706e
+{"ready": true, "version": "1.150.0"}
+1.150.0
+c1c08d4bc39acf595a956a93846b9cd257d466af
+x64
+{"version": "1.150.0", "size": 0, "digest": "d63bd6ee75ac73ec5941bd9ae43b3b418e8dc1eb5b58595e2d6445b6d3cce56b", "existing": true, "revision": "1eb1f0f2c14a631ed42e733670dd379e9703642b108f343bb2f56f6fcb010526"}
+Janela de erro do VS Code · listen EPERM em socket da sessão · documento não confirmado
+{"error": "timeout"}
+Rust
+test result: ok. 84 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.28s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Python · cenários controlados
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 0.689s
+
+OK
+Chromium · UI com ponte simulada · suíte completa
+  ✓   1 tests/ui.spec.ts:46:3 › layout 1024x600 @1 (2.7s)
+  ✓   2 tests/ui.spec.ts:46:3 › layout 1920x1080 @1 (2.8s)
+  ✓   3 tests/ui.spec.ts:46:3 › layout 960x540 @2 (3.3s)
+  ✓   4 tests/ui.spec.ts:46:3 › layout 320x520 @1 (2.6s)
+  ✓   5 tests/ui.spec.ts:74:1 › keyboard, dialogs, language and persistence (2.0s)
+  ✓   6 tests/ui.spec.ts:115:1 › mobile menu, empty state, review and change (1.3s)
+  ✓   7 tests/ui.spec.ts:133:1 › accessibility checks on both themes (2.8s)
+  ✓   8 tests/ui.spec.ts:160:1 › preferences remain usable without browser storage (516ms)
+  ✓   9 tests/ui.spec.ts:173:1 › offline HTML opens from disk without network (493ms)
+  ✓  10 tests/ui.spec.ts:189:1 › manual selection, custom profiles and dependencies (2.6s)
+  ✓  11 tests/ui.spec.ts:218:1 › six persisted designs across common widths (10.6s)
+  ✓  12 tests/ui.spec.ts:239:1 › create and edit in isolation, cancel, save and reopen built-in profile (2.1s)
+  ✓  13 tests/ui.spec.ts:274:1 › factory reset restores names and tools only after saving (2.0s)
+  ✓  14 tests/ui.spec.ts:301:1 › review adjusts only the current selection (2.0s)
+  ✓  15 tests/ui.spec.ts:334:1 › overview distinguishes offline and failed refresh from absence (382ms)
+  ✓  16 tests/ui.spec.ts:390:1 › sample is explicit and changes scope without losing selection (752ms)
+  ✓  17 tests/ui.spec.ts:411:1 › overview never falls back to sample when native read fails (521ms)
+  ✓  18 tests/ui.spec.ts:430:1 › overview accessibility, both themes (920ms)
+  ✓  19 tests/ui.spec.ts:450:1 › five filters, clear and recorded sample (920ms)
+  ✓  20 tests/ui.spec.ts:472:1 › remote references respect APT and NVM channel and show multiple installations (329ms)
+  ✓  21 tests/ui.spec.ts:533:1 › standalone editor does not inherit the AI profile (1.4s)
+  ✓  22 tests/ui.spec.ts:552:1 › shared dependencies, category filters and review (1.0s)
+  ✓  23 tests/ui.spec.ts:582:1 › all catalog entries resolve only their own declared dependencies (3.6s)
+  ✓  24 tests/ui.spec.ts:635:1 › roadmap isolates editor, switches modes, pauses and resets (7.1s)
+  ✓  25 tests/ui.spec.ts:664:1 › roadmap orders prerequisites and requests project destination once (1.9s)
+  ✓  26 tests/ui.spec.ts:688:1 › automatic preview waits for login without collecting secrets (10.1s)
+  ✓  27 tests/ui.spec.ts:702:1 › network interruption stops auto and retry preserves position (3.9s)
+  ✓  28 tests/ui.spec.ts:726:1 › uncertain operation remains blocked after viewing history (1.5s)
+  ✓  29 tests/ui.spec.ts:743:1 › history restore requires confirmation and keeps current events separate (3.3s)
+  ✓  30 tests/ui.spec.ts:799:3 › desktop and CLI agree on all four planning presets · pt-BR (2.1s)
+  ✓  31 tests/ui.spec.ts:835:5 › bilingual planning and recovery pt-BR 1024 @1 (3.8s)
+  ✓  32 tests/ui.spec.ts:835:5 › bilingual planning and recovery pt-BR 1920 @1 (4.4s)
+  ✓  33 tests/ui.spec.ts:835:5 › bilingual planning and recovery pt-BR 960 @2 (4.6s)
+  ✓  34 tests/ui.spec.ts:799:3 › desktop and CLI agree on all four planning presets · en (3.8s)
+  ✓  35 tests/ui.spec.ts:835:5 › bilingual planning and recovery en 1024 @1 (2.5s)
+  ✓  36 tests/ui.spec.ts:835:5 › bilingual planning and recovery en 1920 @1 (4.5s)
+  ✓  37 tests/ui.spec.ts:835:5 › bilingual planning and recovery en 960 @2 (3.3s)
+  ✓  38 tests/ui.spec.ts:928:1 › native history is separate from inventory and rejects invalid data (1.2s)
+  ✓  39 tests/ui.spec.ts:981:1 › HTML preview never offers a local database operation (452ms)
+  ✓  40 tests/ui.spec.ts:991:1 › editor approval is separate, single-use and distinguishes failed file save (2.3s)
+  ✓  41 tests/ui.spec.ts:1041:1 › offline preview cannot request a real editor install (1.1s)
+  41 passed (1.9m)
+Repetição direcionada após revisão de textos
+  ✓   1 tests/ui.spec.ts:74:1 › keyboard, dialogs, language and persistence (2.3s)
+  ✓   2 tests/ui.spec.ts:115:1 › mobile menu, empty state, review and change (1.3s)
+  ✓   3 tests/ui.spec.ts:133:1 › accessibility checks on both themes (4.4s)
+  ✓   4 tests/ui.spec.ts:301:1 › review adjusts only the current selection (2.0s)
+  ✓   5 tests/ui.spec.ts:430:1 › overview accessibility, both themes (1.1s)
+  ✓   6 tests/ui.spec.ts:533:1 › standalone editor does not inherit the AI profile (928ms)
+  ✓   7 tests/ui.spec.ts:635:1 › roadmap isolates editor, switches modes, pauses and resets (6.7s)
+  ✓   8 tests/ui.spec.ts:928:1 › native history is separate from inventory and rejects invalid data (904ms)
+  ✓   9 tests/ui.spec.ts:991:1 › editor approval is separate, single-use and distinguishes failed file save (2.5s)
+  ✓  10 tests/ui.spec.ts:1041:1 › offline preview cannot request a real editor install (1.4s)
+  10 passed (24.7s)
+Compilação nativa de depuração. Abertura do aplicativo em Debian.
+     0x200003 "AI DevStation": ("ai-devstation-desktop" "Ai-devstation-desktop")  1280x800+0+0  +0+0
+Warning: getifaddrs returns Operation not permitted
+dd4a74a7a0bdd2eee5ca505ec7d5e67d0e29ce8f27752ea8acff76291784f5f5  desktop/AI-DevStation.html

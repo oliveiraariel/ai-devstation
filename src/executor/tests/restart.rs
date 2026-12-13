@@ -245,3 +245,40 @@ fn desktop_reads_existing_history_without_writes_or_private_fields() {
     assert!(history::recent(&dir.0).is_err());
     assert_eq!(fs::read(&path).unwrap(), b"broken");
 }
+
+#[test]
+fn editor_save_proof_is_required_and_reported_in_history() {
+    for (installed, verified, expected) in [
+        (false, false, State::Failed),
+        (true, false, State::VerificationFailed),
+        (true, true, State::Passed),
+    ] {
+        let dir = Temp::new();
+        let j = dir.journal();
+        let lock = j.reserve("code-test").unwrap();
+        lock.start("revision", &serde_json::json!({"kind":"user-code"}))
+            .unwrap();
+        let mut notified = false;
+        let result = editor::record(
+            &lock,
+            "code-test",
+            "revision",
+            |ready| {
+                if installed {
+                    ready()
+                }
+                if verified {
+                    Ok(serde_json::json!({"verified":true}))
+                } else {
+                    Err("open")
+                }
+            },
+            &mut || notified = true,
+        )
+        .unwrap();
+        assert_eq!(notified, installed);
+        assert_eq!(result["verified"], verified);
+        drop(lock);
+        assert_eq!(j.history().unwrap()[0].outcomes, [expected]);
+    }
+}

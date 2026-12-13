@@ -17,12 +17,13 @@ const HELP:&str="AI DevStation · consulta local
   ai-devstation history list|backup|restore REFERÊNCIA [--json]
   ai-devstation adjust add|undo --profile ID local-bin|nvm-dir [--confirm REV] [--json]
   ai-devstation maintenance update|clean (--profile ID | --item ID ...) [--json]
+  ai-devstation editor [--confirm REV] [--json]
   ai-devstation verify --item git [--json]
   ai-devstation catalog [--json]
   ai-devstation roadmap (--profile essential|adaptive|back|front | --item ID ...) [--lang pt-BR|en] [--json]
   ai-devstation preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
   ai-devstation --help | --version
-Os modos guided e automatic apenas simulam pacotes. Nenhuma instalação é autorizada.
+Os modos guided e automatic apenas simulam pacotes. Somente editor --confirm pode instalar o VS Code para o usuário.
 O comando adjust só altera arquivos do usuário com --confirm e a revisão exibida.
 Exemplo    ai-devstation preview --item code";
 
@@ -167,6 +168,29 @@ fn main() -> ExitCode {
     let cmd = args.first().map(String::as_str).unwrap_or("--help");
     let c = Catalog::builtin();
     match cmd {
+        "editor" => {
+            use ai_devstation::executor::editor;
+            let result = match &args[1..] {
+                [] => editor::preview(),
+                [flag, key] if flag == "--confirm" => editor::apply(key, || {
+                    if !structured {
+                        eprintln!("Arquivo de teste · digite OK na segunda linha e salve em até 3 minutos. A janela de teste será fechada.")
+                    }
+                }),
+                _ => return bad(),
+            };
+            match result{
+             Err(reason)=>return fail(reason,"VS Code · instalação ou verificação indisponível. Confira o alvo, a rede e as permissões."),
+             Ok(value)=>{
+              if structured {println!("{value}")}
+              else if let Some(revision)=value["revision"].as_str(){
+               println!("VS Code {} · {} bytes · SHA-256 {} · {}",value["version"],value["size"],value["digest"],if value["existing"]==true{"preservar instalação e testar"}else{"instalar em ~/.local/share/ai-devstation/vscode, criar ~/.local/bin/code e entrada do menu"});
+               println!("Confirmar · ai-devstation editor --confirm {revision}");
+              }else {println!("VS Code · {value}")}
+              if value["verified"]==false{return ExitCode::from(1)}
+             }
+            }
+        }
         "roadmap" => return cli::roadmap::run(&args[1..], structured),
         "integrations" => return cli::integrations::run(&args[1..], structured),
         "history" => return cli::history::run(&args[1..], structured),

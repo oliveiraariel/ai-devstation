@@ -10,7 +10,7 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 
 ## Experimentar a interface
 
-A [prévia gráfica](desktop/README.md) permite navegar pelos perfis Essencial, OpenClaw + Multiagentes, Back-end e Front-end. A seleção mostra as ferramentas resolvidas pelo catálogo Rust. Revise as dependências em português ou inglês, no tema escuro ou claro. A prévia não instala software.
+A [prévia gráfica](desktop/README.md) permite navegar pelos perfis Essencial, OpenClaw + Multiagentes, Back-end e Front-end. A seleção mostra as ferramentas resolvidas pelo catálogo Rust. Revise as dependências em português ou inglês, no tema escuro ou claro. O HTML não instala software. Na janela Linux e na CLI, o [fluxo experimental de VS Code](docs/engineering/12-editor.md) permite instalação por usuário com confirmação separada nos alvos de teste.
 
 Com Rust, Cargo, Node.js 24 e npm, execute na raiz do projeto.
 

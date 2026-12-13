@@ -1,5 +1,6 @@
 //! Policy and sequencing. No host package manager or privilege escalation in this module.
 pub mod demo;
+pub mod editor;
 pub mod history;
 mod journal;
 mod recovery;

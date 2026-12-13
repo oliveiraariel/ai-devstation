@@ -113,3 +113,29 @@ dialog:has(.road) {
   color: var(--mint);
   padding: 8px 0;
 }
+.real-code {
+  padding: 14px;
+  background: var(--wash);
+  border-left: 3px solid var(--mint);
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+}
+.real-code strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.real-code progress {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+}
+.real-code .primary {
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  padding: 12px;
+}
+.real-code [role="status"]:not(:empty) {
+  margin-top: 12px;
+}

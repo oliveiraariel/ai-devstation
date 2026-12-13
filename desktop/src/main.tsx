@@ -1,3 +1,4 @@
+import { Editor } from "./editor";
 import type { Entry } from "./recovery";
 import { Roadmap } from "./roadmap";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -107,6 +108,7 @@ function ProfileIcon({ index }: { index: number }) {
   return index === 0 ? <Terminal size={26} /> : <Boxes size={27} />;
 }
 function Dialog({
+  locked = false,
   title,
   close,
   children,
@@ -114,6 +116,7 @@ function Dialog({
 }: {
   title: string;
   close: () => void;
+  locked?: boolean;
   children: React.ReactNode;
   label: string;
 }) {
@@ -132,7 +135,10 @@ function Dialog({
     <dialog
       ref={ref}
       aria-labelledby="dialog-title"
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close();
       }}
@@ -140,7 +146,12 @@ function Dialog({
       <div className="dialog-body">
         <div className="between">
           <h2 id="dialog-title">{title}</h2>
-          <button className="square" onClick={close} aria-label={label}>
+          <button
+            disabled={locked}
+            className="square"
+            onClick={close}
+            aria-label={label}
+          >
             <X />
           </button>
         </div>
@@ -161,6 +172,7 @@ function App() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [editorBusy, setEditorBusy] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [selected, select] = useState(0);
 
@@ -197,6 +209,15 @@ function App() {
   const title = useRef<HTMLHeadingElement>(null);
   const t = copy[lang],
     tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
+  const editorOnly = items.length === 1 && items[0] === "code";
+  const nativeEditor = editorOnly && "__TAURI__" in window;
+  const notice =
+    "__TAURI__" in window
+      ? tr(
+          "A instalação real exige selecionar somente VS Code e confirmar a operação separadamente.",
+          "Live installation requires VS Code alone and separate confirmation.",
+        )
+      : t.notice;
   const chosen = resolve(items);
   const inventory = useInventory(lang, chosen);
   const scope = standalone
@@ -541,10 +562,15 @@ function App() {
                         "Select one or more tools. Individual selections are kept separate from your profile.",
                       )
                     : page === 2
-                      ? tr(
-                          "Confira os itens e requisitos antes de prosseguir. Esta prévia não executa instalações.",
-                          "Check items and requirements. This preview does not install anything.",
-                        )
+                      ? nativeEditor
+                        ? tr(
+                            "Confira a seleção antes de consultar a instalação real ou simular o roteiro.",
+                            "Review your selection before checking live installation or simulating the plan.",
+                          )
+                        : tr(
+                            "Confira os itens e requisitos antes de prosseguir. Esta prévia não executa instalações.",
+                            "Check items and requirements. This preview does not install anything.",
+                          )
                       : t.subtitle}
               </p>
             </div>
@@ -645,7 +671,9 @@ function App() {
                       t.summary
                     )}
                   </h2>
-                  <p role="status">{reviewed ? t.saved : t.notice}</p>
+                  <p role="status">
+                    {nativeEditor ? notice : reviewed ? t.saved : t.notice}
+                  </p>
                   <dl>
                     {[
                       [t.count, tools.length],
@@ -1036,7 +1064,7 @@ function App() {
                 {page === 0 ? (
                   <div>
                     <Info size={17} />
-                    {t.notice}
+                    {notice}
                   </div>
                 ) : (
                   <button
@@ -1095,7 +1123,9 @@ function App() {
             temporary
               ? tr("Editar seleção", "Edit selection")
               : modal === "install"
-                ? tr("Simulação da instalação", "Installation preview")
+                ? nativeEditor
+                  ? tr("Instalação do VS Code", "VS Code installation")
+                  : tr("Simulação da instalação", "Installation preview")
                 : modal === "save"
                   ? editing
                     ? tr("Editar perfil", "Edit profile")
@@ -1105,20 +1135,40 @@ function App() {
                     : t[modal]
           }
           label={t.close}
-          close={() => setModal(null)}
+          locked={editorBusy}
+          close={() => {
+            if (!editorBusy) setModal(null);
+          }}
         >
           {modal === "install" ? (
-            <Roadmap
-              journal={{
-                entries,
-                append: (entry) =>
-                  setEntries((old) => [...old, entry].slice(-300)),
-              }}
-              tools={tools}
-              icons={icons}
-              tr={tr}
-              back={() => go(0)}
-            />
+            <>
+              {editorOnly && (
+                <Editor
+                  tr={tr}
+                  busy={editorBusy}
+                  setBusy={setEditorBusy}
+                  refresh={inventory.refresh}
+                />
+              )}
+              {nativeEditor && !editorBusy && (
+                <h3>
+                  {tr("Simulação sem alterações", "Simulation without changes")}
+                </h3>
+              )}
+              {!editorBusy && (
+                <Roadmap
+                  journal={{
+                    entries,
+                    append: (entry) =>
+                      setEntries((old) => [...old, entry].slice(-300)),
+                  }}
+                  tools={tools}
+                  icons={icons}
+                  tr={tr}
+                  back={() => go(0)}
+                />
+              )}
+            </>
           ) : modal === "save" || temporary ? (
             <div className="editor">
               {temporary ? (
@@ -1253,7 +1303,7 @@ function App() {
             <>
               <p>{t.guide}</p>
               <p>{t.keys}</p>
-              <p>{t.notice}</p>
+              <p>{notice}</p>
             </>
           ) : modal === "settings" ? (
             <>

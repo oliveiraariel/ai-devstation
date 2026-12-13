@@ -30,7 +30,8 @@ fn local_version(id: &str, inst: &Installation) -> Option<(String, &'static str)
         let raw = Local.text(&file, 1024 * 1024).ok()?;
         let obj: Value = serde_json::from_str(&raw).ok()?;
         let v = obj["version"].as_str()?;
-        if (obj["name"] == id || (id == "code" && obj["name"] == "code-oss"))
+        if (obj["name"] == id
+            || (id == "code" && (obj["name"] == "code-oss" || obj["name"] == "Code")))
             && tools::triplet(v).is_some()
         {
             return Some((v.into(), "package.json"));
@@ -96,7 +97,13 @@ fn row(t: &Tool, apt: Option<&dyn PackageSource>) -> Value {
             })
         })
         .collect();
-    let active = t.selected.and_then(|i| versions.get(i));
+    let active = t.selected.and_then(|i| versions.get(i)).or_else(|| {
+        if t.name == "code" && versions.len() == 1 {
+            versions.first()
+        } else {
+            None
+        }
+    });
     let version = active.and_then(|a| a["version"].as_str());
     let source = active
         .and_then(|a| a["source"].as_str())
@@ -115,7 +122,30 @@ fn row(t: &Tool, apt: Option<&dyn PackageSource>) -> Value {
         "freshness":offer.map_or(Freshness::Unknown,|o|o.freshness),"partial":t.issue.is_some()})
 }
 pub fn overview() -> Value {
-    let inv = inspect(&Local, &Context::current());
+    let mut inv = inspect(&Local, &Context::current());
+    // A running desktop may predate the creation of ~/.local/bin.
+    if let Some(home) = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .filter(|h| h.is_absolute())
+    {
+        let path = home.join(".local/bin/code");
+        if let Ok(resolved) = Local.executable(&path) {
+            if resolved == home.join(".local/share/ai-devstation/vscode/bin/code") {
+                if let Some(t) = inv
+                    .tools
+                    .iter_mut()
+                    .find(|t| t.name == "code" && t.installations.is_empty())
+                {
+                    t.installations.push(Installation {
+                        path,
+                        resolved,
+                        version: Version::Unknown,
+                    });
+                    t.presence = Presence::Present;
+                }
+            }
+        }
+    }
     let p = &inv.platform;
     let desktop = p.desktop.as_deref().and_then(|s| {
         s.split(':')

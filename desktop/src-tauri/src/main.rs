@@ -32,9 +32,35 @@ async fn local_history() -> Result<Vec<ai_devstation::executor::history::Summary
         .map_err(|_| "unavailable")
 }
 
+static EDITOR: AtomicBool = AtomicBool::new(false);
+#[tauri::command]
+async fn editor(
+    window: tauri::Window,
+    revision: Option<String>,
+    progress: tauri::ipc::Channel<String>,
+) -> Result<serde_json::Value, &'static str> {
+    use ai_devstation::executor::editor;
+    if window.label() != "main" || EDITOR.swap(true, Ordering::AcqRel) {
+        return Err("busy");
+    }
+    let result = tauri::async_runtime::spawn_blocking(move || match revision {
+        None => editor::preview(),
+        Some(key) => editor::apply(&key, || {
+            let _ = progress.send("ready".into());
+        }),
+    })
+    .await;
+    EDITOR.store(false, Ordering::Release);
+    result.map_err(|_| "unavailable")?
+}
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![inventory, releases, local_history])
+        .invoke_handler(tauri::generate_handler![
+            inventory,
+            releases,
+            local_history,
+            editor
+        ])
         .run(tauri::generate_context!())
         .expect("AI DevStation");
 }
