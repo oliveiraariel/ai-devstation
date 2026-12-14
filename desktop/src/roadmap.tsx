@@ -167,8 +167,8 @@ export function Roadmap({
     <section className="road">
       <p>
         {tr(
-          "Prévia sem alterações no computador. Fechar encerra a simulação.",
-          "Preview only. No changes to this computer. Closing ends the simulation.",
+          "Manual avança uma etapa por vez. Automático ensaia a sequência. Histórico mostra apenas simulações desta sessão. Nenhum programa será instalado.",
+          "Manual steps through the plan. Automatic rehearses the sequence. History lists simulations in this session only. No software is installed.",
         )}
       </p>
       <div
@@ -179,9 +179,10 @@ export function Roadmap({
         {[false, true].map((m) => (
           <button
             key={String(m)}
-            disabled={!active || !!fault}
-            aria-pressed={auto === m}
+            disabled={(!active || !!fault) && (!history || m !== auto)}
+            aria-pressed={!history && auto === m}
             onClick={() => {
+              setHistory(false);
               if (m !== auto) {
                 setAuto(m);
                 setRunning(false);
@@ -192,6 +193,7 @@ export function Roadmap({
           </button>
         ))}
         <button
+          aria-pressed={history}
           aria-expanded={history}
           onClick={() => {
             setRunning(false);

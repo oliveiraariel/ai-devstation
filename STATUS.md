@@ -7,7 +7,7 @@
 | Última referência aceita | [13 · Cenário B](https://github.com/oliveiraariel/ai-devstation/commit/4ba7fd37cdc1d33727b262c9e2bbaad1027cdb2c) |
 | Fases aprovadas | 12 de 15 |
 | Fase atual | [12 · Homologação](docs/engineering/12.md) · 0 de 8 combinações nos alvos |
-| Última entrega | [Alpha 1 · Pacote para ensaio em VM](docs/engineering/12-alpha.md) |
+| Última entrega | [Alpha 1.1 · Interface compacta e zoom](docs/engineering/12-compact.md) |
 | Próxima etapa | 14 de 15 · ID 13 · Entrega bloqueada |
 | Software | VS Code por usuário em teste na janela Linux e CLI. HTML sem instalação. APT instala a Alpha com autorização administrativa. Aplicativo executado como usuário comum |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |

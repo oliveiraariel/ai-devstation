@@ -131,7 +131,7 @@ The Linux Overview can read the 50 most recent local executor summaries on reque
 
 ## Experimental user-scoped VS Code operation
 
-On a disposable target desktop, select only VS Code, finish review and choose Check real installation. The CLI equivalent is `ai-devstation editor`. Verify the preview before confirming. The application can deploy the Microsoft editor in the current user's home without changing APT. Type OK on line two of the disposable file and save within three minutes. The isolated Debian test verified the package and version, but a socket error prevented the real file test. [Qualification notes](engineering/12-editor.md).
+On a disposable target desktop, select only VS Code, finish review and choose Check real installation. The CLI equivalent is `ai-devstation editor`. Verify the preview before confirming. The application can deploy the Microsoft editor in the current user's home without changing APT. Type OK on line three of the disposable file and save within three minutes. The isolated Debian test verified the package and version, but a socket error prevented the real file test. [Qualification notes](engineering/12-editor.md).
 
 ## Alpha 1 desktop test
 

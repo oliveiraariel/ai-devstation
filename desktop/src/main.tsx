@@ -53,6 +53,8 @@ import "./style.css";
 import { copy } from "./copy";
 import "./themes.css";
 import "./catalog.css";
+import "./compact.css";
+import { useZoom } from "./zoom";
 import { Overview, useInventory } from "./overview";
 const nav = [Layers3, Package, ClipboardCheck, Monitor];
 const icons: Record<string, typeof Box> = {
@@ -108,12 +110,14 @@ function ProfileIcon({ index }: { index: number }) {
   return index === 0 ? <Terminal size={26} /> : <Boxes size={27} />;
 }
 function Dialog({
+  zoom,
   locked = false,
   title,
   close,
   children,
   label,
 }: {
+  zoom: React.ReactNode;
   title: string;
   close: () => void;
   locked?: boolean;
@@ -144,8 +148,9 @@ function Dialog({
       }}
     >
       <div className="dialog-body">
-        <div className="between">
+        <div className="between dialog-head">
           <h2 id="dialog-title">{title}</h2>
+          {zoom}
           <button
             disabled={locked}
             className="square"
@@ -164,6 +169,7 @@ function App() {
   const [lang, setLang] = useState<"pt" | "en">(
     read("lang") === "en" ? "en" : "pt",
   );
+  const zoom = useZoom(lang === "pt");
   const [light, setLight] = useState(read("theme") === "light");
   const [collapsed, setCollapsed] = useState(read("menu") === "small");
   const [locked, setLocked] = useState(false);
@@ -476,6 +482,18 @@ function App() {
     .map((name, i) => ({ name, i }))
     .filter((x) => normalize(x.name).includes(normalize(search)));
   const matches = match(search);
+  const simulation = modal === "install" && (
+    <Roadmap
+      journal={{
+        entries,
+        append: (entry) => setEntries((old) => [...old, entry].slice(-300)),
+      }}
+      tools={tools}
+      icons={icons}
+      tr={tr}
+      back={() => go(0)}
+    />
+  );
   return (
     <div className={"shell" + (collapsed ? " collapsed" : "")}>
       <a className="skip" href="#content">
@@ -490,7 +508,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>v0.1.0-alpha.1</span>
+          <span>v0.1.0-alpha.1.1</span>
           <span>{t.preview}</span>
         </div>
       </aside>
@@ -537,8 +555,9 @@ function App() {
             {lang.toUpperCase()}
           </button>
           {themeButton}
+          {zoom}
         </header>
-        <main id="content" tabIndex={-1}>
+        <main data-page={page} id="content" tabIndex={-1}>
           {locked && <p role="alert">{t.blocked}</p>}
           <div className={"hero" + (page ? " compact" : "")}>
             {!page && <img src={stack} alt="" />}
@@ -672,6 +691,11 @@ function App() {
                     )}
                   </h2>
                   <p role="status">
+                    {!nativeEditor && (
+                      <strong>
+                        {tr("Somente simulação · ", "Simulation only · ")}
+                      </strong>
+                    )}
                     {nativeEditor ? notice : reviewed ? t.saved : t.notice}
                   </p>
                   <dl>
@@ -776,14 +800,8 @@ function App() {
                     </button>
                   )}
                 </div>
-                {page === 2 && (
+                {page === 2 && modified && (
                   <div className="actions">
-                    <button
-                      className="link"
-                      onClick={() => edit(null, items, true)}
-                    >
-                      {tr("Editar seleção", "Edit selection")}
-                    </button>
                     {modified && (
                       <button
                         className="link"
@@ -1061,6 +1079,14 @@ function App() {
                 )}
               </section>
               <footer>
+                {page === 2 && (
+                  <button
+                    className="link adjust"
+                    onClick={() => edit(null, items, true)}
+                  >
+                    {tr("Editar seleção", "Edit selection")}
+                  </button>
+                )}
                 {page === 0 ? (
                   <div>
                     <Info size={17} />
@@ -1089,10 +1115,9 @@ function App() {
                     className="primary start"
                     onClick={() => setModal("install")}
                   >
-                    {tr(
-                      "Iniciar instalação e configuração do ambiente",
-                      "Start installation and environment setup",
-                    )}
+                    {nativeEditor
+                      ? tr("Instalação do VS Code", "VS Code installation")
+                      : tr("Abrir simulação", "Open simulation")}
                   </button>
                 ) : (
                   <button
@@ -1118,6 +1143,7 @@ function App() {
       </div>
       {modal && (
         <Dialog
+          zoom={zoom}
           key={modal}
           title={
             temporary
@@ -1150,24 +1176,20 @@ function App() {
                   refresh={inventory.refresh}
                 />
               )}
-              {nativeEditor && !editorBusy && (
-                <h3>
-                  {tr("Simulação sem alterações", "Simulation without changes")}
-                </h3>
-              )}
-              {!editorBusy && (
-                <Roadmap
-                  journal={{
-                    entries,
-                    append: (entry) =>
-                      setEntries((old) => [...old, entry].slice(-300)),
-                  }}
-                  tools={tools}
-                  icons={icons}
-                  tr={tr}
-                  back={() => go(0)}
-                />
-              )}
+              {!editorBusy &&
+                (nativeEditor ? (
+                  <details className="simulation">
+                    <summary>
+                      {tr(
+                        "Simulação sem alterações",
+                        "Simulation without changes",
+                      )}
+                    </summary>
+                    {simulation}
+                  </details>
+                ) : (
+                  simulation
+                ))}
             </>
           ) : modal === "save" || temporary ? (
             <div className="editor">

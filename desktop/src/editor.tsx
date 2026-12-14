@@ -106,8 +106,8 @@ export function Editor({
       progress.onmessage = () =>
         setStatus(
           tr(
-            "VS Code disponível. Digite OK na segunda linha do arquivo aberto e salve em até 3 minutos. A janela de teste fechará automaticamente.",
-            "VS Code available. Type OK on line two of the open file and save within 3 minutes. The test window will close automatically.",
+            "VS Code disponível. Digite OK na terceira linha do arquivo aberto e salve em até 3 minutos. A janela de teste fechará automaticamente.",
+            "VS Code available. Type OK on line three of the open file and save within 3 minutes. The test window will close automatically.",
           ),
         );
       const response = await core.invoke("editor", {
@@ -189,8 +189,8 @@ export function Editor({
               <small>SHA-256 · {offer.digest}</small>
               <p>
                 {tr(
-                  "O teste abre uma janela isolada. Digite OK na segunda linha e salve. A janela será fechada e os arquivos de teste serão removidos.",
-                  "The test opens an isolated window. Type OK on line two and save. The window will close and the test files will be removed.",
+                  "O teste abre uma janela isolada. Digite OK na terceira linha e salve. A janela será fechada e os arquivos de teste serão removidos.",
+                  "The test opens an isolated window. Type OK on line three and save. The window will close and the test files will be removed.",
                 )}
               </p>
               <div className="mode">

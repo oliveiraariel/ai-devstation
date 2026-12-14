@@ -53,9 +53,20 @@ async fn editor(
     EDITOR.store(false, Ordering::Release);
     result.map_err(|_| "unavailable")?
 }
+#[tauri::command]
+fn interface_zoom(webview: tauri::Webview, percent: u16) -> Result<(), &'static str> {
+    if webview.label() != "main" || !(70..=200).contains(&percent) {
+        return Err("invalid zoom");
+    }
+    webview
+        .set_zoom(f64::from(percent) / 100.0)
+        .map_err(|_| "zoom unavailable")
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            interface_zoom,
             inventory,
             releases,
             local_history,

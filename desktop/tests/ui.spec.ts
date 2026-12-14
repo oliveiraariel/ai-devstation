@@ -61,9 +61,9 @@ for (const [width, height, deviceScaleFactor] of [
           await page.locator("footer .primary").click();
           await expect(page.locator(".tool")).toHaveCount(15);
           await layout(page);
-          await page.locator("footer .link").click();
+          await page.locator("footer .link:not(.adjust)").click();
           await layout(page);
-          await page.locator("footer .link").click();
+          await page.locator("footer .link:not(.adjust)").click();
           if (en) await page.getByRole("button", { name: "Português" }).click();
         }
       }
@@ -125,7 +125,7 @@ test("mobile menu, empty state, review and change", async ({ page }) => {
   await page.locator("footer .primary").click();
   await page.locator("footer .primary").click();
   await expect(page.getByText("Seleção revisada")).toBeVisible();
-  await page.getByRole("button", { name: /Iniciar instalação/ }).click();
+  await page.getByRole("button", { name: /Abrir simulação/ }).click();
   await expect(page.getByText("Simulação da instalação")).toBeVisible();
   await page.getByRole("button", { name: "Voltar aos perfis" }).click();
   await expect(page.getByRole("radio").first()).toBeChecked();
@@ -541,7 +541,7 @@ test("standalone editor does not inherit the AI profile", async ({ page }) => {
   await page.locator(".card").click();
   await page.locator(".catalog-bar button").click();
   await expect(page.locator(".tool strong")).toHaveText(["VS Code"]);
-  await page.locator("footer .link").click();
+  await page.locator("footer .link:not(.adjust)").click();
   await page.locator(".mode button").last().click();
   await expect(page.locator(".card input:checked")).toHaveCount(15);
   await expect(page.getByLabel("VS Code", { exact: true })).not.toBeChecked();
@@ -641,16 +641,16 @@ test("roadmap isolates editor, switches modes, pauses and resets", async ({
     "VS Code",
     "Verificação final",
   ]);
-  await road.getByText("Automático").click();
+  await road.getByRole("button", { name: "Automático", exact: true }).click();
   await road.getByText("Iniciar simulação").click();
   await expect(road.locator("progress:not([value])")).toBeVisible();
   await road.getByText("Pausar").click();
   await page.waitForTimeout(1800);
   await expect(road.locator("progress")).toHaveAttribute("value", "0");
-  await road.getByText("Manual").click();
+  await road.getByRole("button", { name: "Manual", exact: true }).click();
   await road.locator(".primary").click();
   await expect(road.locator("h3")).toHaveText("VS Code");
-  await road.getByText("Automático").click();
+  await road.getByRole("button", { name: "Automático", exact: true }).click();
   await road.getByText("Retomar").click();
   await expect(road.locator("h3")).toContainText("Simulação concluída", {
     timeout: 8000,
@@ -689,7 +689,7 @@ test("automatic preview waits for login without collecting secrets", async ({
   page,
 }) => {
   const road = await previewRun(page, "GitHub CLI");
-  await road.getByText("Automático").click();
+  await road.getByRole("button", { name: "Automático", exact: true }).click();
   await road.getByText("Iniciar simulação").click();
   const login = road.getByText("Simular login");
   await expect(login).toBeVisible({ timeout: 12000 });
@@ -703,7 +703,7 @@ test("network interruption stops auto and retry preserves position", async ({
   page,
 }) => {
   const road = await previewRun(page, "VS Code");
-  await road.getByText("Automático").click();
+  await road.getByRole("button", { name: "Automático", exact: true }).click();
   await road.getByText("Iniciar simulação").click();
   await road.getByText("Simular falha").click();
   await road.getByRole("button", { name: "Rede indisponível" }).click();
@@ -711,7 +711,7 @@ test("network interruption stops auto and retry preserves position", async ({
   await expect(road.locator("progress")).toHaveAttribute("value", "0");
   await road.getByText("Simular reconexão e testar").click();
   await expect(road.locator("progress")).toHaveAttribute("value", "0");
-  await road.getByText("Manual").click();
+  await road.getByRole("button", { name: "Manual", exact: true }).click();
   await road.getByText("Simular etapa").click();
   await expect(road.locator("h3")).toHaveText("VS Code");
   await road.getByText("Simular falha").click();
@@ -730,7 +730,9 @@ test("uncertain operation remains blocked after viewing history", async ({
   await road.getByText("Simular etapa").click();
   await road.getByText("Simular falha").click();
   await road.getByText("Resultado incerto", { exact: true }).click();
-  await expect(road.getByText("Automático")).toBeDisabled();
+  await expect(
+    road.getByRole("button", { name: "Automático", exact: true }),
+  ).toBeDisabled();
   await expect(road.locator(".primary")).toHaveCount(0);
   await road.getByRole("button", { name: "Histórico" }).click();
   await expect(road.locator(".log-panel ul")).toContainText(
@@ -1026,8 +1028,20 @@ test("editor approval is separate, single-use and distinguishes failed file save
   );
   await previewRun(page, "VS Code");
   const panel = page.locator(".real-code");
+  await page.setViewportSize({ width: 1280, height: 727 });
+  await expect(page.locator(".simulation .road")).toBeHidden();
+  await expect(page.locator("dialog")).toBeInViewport({ ratio: 0.99 });
+  expect(
+    await page
+      .locator("dialog")
+      .evaluate((d) => d.scrollHeight <= d.clientHeight),
+  ).toBe(true);
   const check = panel.getByText("Consultar instalação real");
   await check.click();
+  await expect(panel.getByText("Confirmar instalação e teste")).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(panel).toContainText("terceira linha");
   await panel.getByText("Cancelar").click();
   expect(await page.evaluate(() => (window as any).applies)).toBe(0);
   await check.click();
@@ -1044,4 +1058,47 @@ test("offline preview cannot request a real editor install", async ({
   await previewRun(page, "VS Code");
   await expect(page.locator(".real-code button")).toHaveCount(0);
   await expect(page.locator(".real-code")).toContainText("apenas a simulação");
+});
+test("zoom controls, wheel, keyboard, persistence and exclusive simulation tabs", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 727 });
+  const road = await previewRun(page, "VS Code");
+  const buttons = road.locator(":scope > .mode button");
+  await buttons.nth(1).click();
+  await buttons.nth(2).click();
+  await expect(road.locator(":scope > .mode [aria-pressed=true]")).toHaveText(
+    "Histórico",
+  );
+  await buttons.first().click();
+  await expect(road.locator(".log-panel")).toBeHidden();
+  await expect(road.locator(":scope > .mode [aria-pressed=true]")).toHaveText(
+    "Manual",
+  );
+  const zoom = page.locator("dialog .zoom");
+  await zoom.locator("button").first().click();
+  await expect(zoom).toContainText("90%");
+  await page.keyboard.press("Control+Equal");
+  await expect(zoom).toContainText("100%");
+  await page.mouse.move(590, 250);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, 100);
+  await page.keyboard.up("Control");
+  await expect(zoom).toContainText("90%");
+  await page.reload();
+  await expect(page.locator("header .zoom")).toContainText("90%");
+  await page.keyboard.press("Control+0");
+  await expect(page.locator("header .zoom")).toContainText("100%");
+});
+test("single tool and review action fit the Mint desktop at default zoom", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 727 });
+  await open(page);
+  await page.locator("aside").getByText("Ferramentas").click();
+  await page.getByLabel("VS Code", { exact: true }).check();
+  await page.locator(".catalog-bar button").click();
+  await expect(page.locator("footer .primary")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".tool").first()).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("footer .adjust")).toBeInViewport({ ratio: 1 });
 });
