@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 const storageKey = "devstation.zoom";
 function initialZoom() {
@@ -18,7 +18,7 @@ export function useZoom(pt: boolean) {
       delta === 0 ? 100 : Math.min(200, Math.max(70, old + delta)),
     );
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const core = (
       window as Window & {
         __TAURI__?: {
