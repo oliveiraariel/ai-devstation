@@ -51,7 +51,7 @@ pub fn run(args: &[String], structured: bool) -> ExitCode {
                     "Planning only. No changes."
                 )
             );
-            println!("ai-devstation roadmap (--profile essential|adaptive|back|front | --item ID ...) [--lang pt-BR|en] [--json]");
+            println!("ai-devstation roadmap (--profile essential|adaptive|back|front|education | --item ID ...) [--lang pt-BR|en] [--json]");
             return ExitCode::SUCCESS;
         }
         let Some(value) = args.next() else {
@@ -60,7 +60,11 @@ pub fn run(args: &[String], structured: bool) -> ExitCode {
         match flag.as_str() {
             "--lang" if !lang && matches!(value.as_str(), "pt-BR" | "pt" | "en") => lang = true,
             "--profile" if ids.is_empty() => {
-                let Some(p) = presets.iter().find(|p| p.id == *value) else {
+                let id = match value.as_str() {
+                    "studies" | "beginner" => "education",
+                    other => other,
+                };
+                let Some(p) = presets.iter().find(|p| p.id == id) else {
                     return invalid();
                 };
                 ids = p.items.clone();

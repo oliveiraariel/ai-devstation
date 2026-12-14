@@ -42,8 +42,8 @@ export function Environment({
       {has("Podman") && (
         <p>
           {tr(
-            "Podman executa o servidor Oracle em um contêiner local. Para estudar SQL sem servidor, escolha Estudos · Programação e SQL.",
-            "Podman runs Oracle in a local container. For serverless SQL choose Programming and SQL basics.",
+            "Podman executa o servidor Oracle em um contêiner local. Para praticar só com SQLite, desmarque Oracle HR e a extensão Oracle SQL Developer.",
+            "Podman runs Oracle in a local container. For SQLite alone, deselect Oracle HR and the Oracle SQL Developer extension.",
           )}
         </p>
       )}

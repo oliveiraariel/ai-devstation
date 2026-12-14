@@ -725,12 +725,16 @@ function LocalHistory({ lang }: { lang: "pt" | "en" }) {
                       ? x.version
                       : ""}
                   </strong>
-                  {" · "}{" "}
                   {x.operation === "install"
-                    ? tr("Instalação", "Installation")
+                    ? tr(" · Instalação", " · Installation")
                     : x.operation === "verify"
-                      ? tr("Verificação", "Verification")
-                      : tr("Tipo desconhecido", "Type unknown")}
+                      ? tr(" · Verificação", " · Verification")
+                      : x.tool === "VS Code" &&
+                          x.status === "closed" &&
+                          x.checks === 1 &&
+                          x.passed === 1
+                        ? tr(" · Teste de gravação", " · File save test")
+                        : null}
                 </div>
                 <time>
                   {new Date(x.started * 1000).toLocaleString(tr("pt-BR", "en"))}
@@ -751,14 +755,6 @@ function LocalHistory({ lang }: { lang: "pt" | "en" }) {
               </div>
             ))}
           </div>
-          {rows?.some((x) => !x.operation) && (
-            <small>
-              {tr(
-                "Tipo desconhecido indica que o registro não distingue instalação de verificação. O resultado aparece na mesma linha.",
-                "Unknown type means this record does not distinguish an installation from a check. The result is shown on the same line.",
-              )}
-            </small>
-          )}
         </>
       ) : (
         <p>
