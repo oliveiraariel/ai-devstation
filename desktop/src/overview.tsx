@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import {
   RefreshCw,
+  ChevronDown,
   ArrowRight,
   Monitor,
   WifiOff,
@@ -11,6 +12,7 @@ import sample from "./sample.json";
 import "./overview.css";
 
 type Snapshot = Omit<typeof sample, "tools" | "desktop" | "release" | "os"> & {
+  limited?: boolean;
   environment?: Record<string, boolean>;
   desktop: string | null;
   release: string | null;
@@ -92,13 +94,16 @@ function compare(local: string | null, ref: string | null) {
 }
 const invoke = (
   window as Window & {
-    __TAURI__?: { core: { invoke: (cmd: string) => Promise<Snapshot> } };
+    __TAURI__?: {
+      core: { invoke: (cmd: string, args?: object) => Promise<Snapshot> };
+    };
   }
 ).__TAURI__?.core.invoke;
 
 export function useInventory(lang: "pt" | "en", chosen: string[]) {
   const tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
   const [filter, setFilter] = useState<number | null>(null);
+  const [registry, setRegistry] = useState<Record<string, string | null>>({});
   const [demo, setDemo] = useState(!invoke);
   const [feeds, setFeeds] = useState<Releases>({});
   const inFlight = useRef(false);
@@ -145,7 +150,25 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
         !Number.isFinite(next.time)
       )
         throw Error();
-      if (id === generation.current) setData(next);
+      if (id === generation.current) {
+        setData(next);
+        setRegistry({});
+        const ids = next.tools
+          .filter(
+            (t) =>
+              t.presence === "Present" &&
+              !sites[t.id] &&
+              ["DevStation", "npm-user", "pip-user"].includes(t.source),
+          )
+          .map((t) => t.id);
+        if (navigator.onLine && ids.length)
+          void invoke("registry_updates", { ids })
+            .then((values) => {
+              if (id === generation.current)
+                setRegistry(values as unknown as Record<string, string | null>);
+            })
+            .catch(() => {});
+      }
     } catch {
       if (id === generation.current) setFailed(true);
     } finally {
@@ -168,7 +191,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     };
   }, []);
   const rows = (demo ? example : data)?.tools ?? [];
-  const present = rows.filter((t) => t.presence === "Present");
+
   const required = rows.filter((t) => chosen.includes(t.id));
   const detected = required.filter((t) => t.presence === "Present").length;
   const missing = required.filter((t) => t.presence === "AbsentInScope");
@@ -202,7 +225,9 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
           : null);
     const official = line ? feed?.lines?.[line] : feed?.latest;
     const apt = t.source === "dpkg";
-    const candidate = apt ? t.candidate : (official ?? null);
+    const candidate = apt
+      ? t.candidate
+      : (t.candidate ?? official ?? (online ? registry[t.id] : null) ?? null);
     const status = apt ? t.freshness : compare(t.version, candidate);
     const mismatch =
       t.id === "node" && services.some((s) => s.relation === "DifferentNode");
@@ -224,12 +249,12 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     const reason =
       t.partial || t.presence === "Unknown"
         ? tr(
-            "Busca incompleta. Confira permissões e caminhos.",
+            "Não foi possível confirmar a presença nas fontes pesquisadas.",
             "Incomplete scan. Check permissions and paths.",
           )
         : absent
           ? tr(
-              "Executável não encontrado nos caminhos pesquisados. Outras instalações podem existir.",
+              "Item não encontrado nas fontes pesquisadas. Outras instalações podem existir.",
               "Executable not found in searched locations. Other installations may exist.",
             )
           : mismatch
@@ -239,7 +264,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
               )
             : !t.version
               ? tr(
-                  "Executável encontrado sem versão local confirmada.",
+                  "Versão local não confirmada.",
                   "Executable found without a verified version.",
                 )
               : !candidate
@@ -285,13 +310,35 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
       candidate,
       channel: apt
         ? "APT"
-        : t.id === "node" && line
-          ? "LTS " + line
-          : line || sites[t.id],
+        : t.source === "Flatpak"
+          ? "Flatpak"
+          : registry[t.id]
+            ? t.source === "pip-user" ||
+              [
+                "FastAPI",
+                "Flask",
+                "Django",
+                "SQLAlchemy",
+                "pytest",
+                "PySide6",
+                "Django REST Framework",
+              ].includes(t.id)
+              ? "PyPI"
+              : "npm"
+            : t.id === "node" && line
+              ? "LTS " + line
+              : line || sites[t.id] || t.source,
       latest: feed?.latest,
     };
   });
-  const shown = entries.filter((x) => filter === null || x.state === filter);
+  const shown = entries
+    .filter((x) => filter === null || x.state === filter)
+    .sort((a, b) =>
+      name(a.t.id).localeCompare(name(b.t.id), lang, {
+        numeric: true,
+        sensitivity: "base",
+      }),
+    );
   return {
     tr,
     lang,
@@ -343,7 +390,6 @@ export function Overview({
     feeds,
     failed,
     data,
-    rows,
     detected,
     missing,
     unverified,
@@ -354,6 +400,71 @@ export function Overview({
     name,
     services,
   } = inventory;
+  const [expanded, setExpanded] = useState(false);
+  const [showUnknown, setShowUnknown] = useState(false);
+  const installed = shown.filter((x) => x.t.presence === "Present");
+  const absent = shown.filter((x) => x.state === 2);
+  const unknown = shown.filter(
+    (x) => x.t.presence !== "Present" && x.state !== 2,
+  );
+  const renderRows = (list: typeof shown) =>
+    list.map(({ t, state, candidate, channel, reason, latest }) => (
+      <details data-tool={t.id} key={t.id} className="tool-detail">
+        <summary className={"ov-row state" + state}>
+          <strong>{name(t.id)}</strong>
+          <span>
+            {t.version ??
+              (t.presence === "Present"
+                ? tr("Não confirmada", "Unconfirmed")
+                : "—")}
+          </span>
+          <span>
+            {candidate ??
+              (t.presence === "Present"
+                ? tr("Não confirmada", "Unconfirmed")
+                : "—")}
+            {latest && latest !== candidate && (
+              <small className="ov-latest">
+                {tr("Oficial", "Upstream")} · {latest}
+              </small>
+            )}
+          </span>
+          <span className="status-dot">
+            {state === 4 && t.presence === "Present"
+              ? tr("Instalada", "Installed")
+              : states[state]}
+          </span>
+        </summary>
+        <div className="explain">
+          <strong>{reason}</strong>
+          <p>
+            {tr("Origem local", "Local source")} ·{" "}
+            {t.source === "unknown" ? "—" : t.source} · {tr("Canal", "Channel")}{" "}
+            · {channel}
+          </p>
+          {sites[t.id] && (
+            <p>
+              {tr("Fonte oficial", "Official source")} · {sites[t.id]} ·{" "}
+              {latest ?? tr("Sem referência externa", "No upstream reference")}
+            </p>
+          )}
+          {t.versions?.map((v, i) => (
+            <p key={i}>
+              {v.active
+                ? tr("Ativa no PATH", "Active on PATH")
+                : tr("Outra instalação", "Other installation")}{" "}
+              · {v.source || "—"} ·{" "}
+              {v.version ?? tr("Versão não confirmada", "Unconfirmed version")}
+            </p>
+          ))}
+          {t.copies > 1 && (
+            <p>
+              {tr("Caminhos distintos", "Distinct paths")} · {t.copies}
+            </p>
+          )}
+        </div>
+      </details>
+    ));
   return (
     <section className="overview" aria-label={tr("Inventário", "Inventory")}>
       <div className="ov-line">
@@ -404,10 +515,7 @@ export function Overview({
           {fetching
             ? tr("Consultando fontes oficiais…", "Checking official sources…")
             : checked
-              ? tr(
-                  "Fontes oficiais disponíveis",
-                  "Available official sources",
-                ) +
+              ? tr("Fontes principais disponíveis", "Available core sources") +
                 " · " +
                 Object.keys(sites).filter((id) => feeds[id]).length +
                 " / 7"
@@ -523,8 +631,10 @@ export function Overview({
       )}
       <div className="ov-line">
         <h2>
-          {tr("Ferramentas verificadas", "Checked tools")} ·{" "}
-          {data ? rows.length : "—"}
+          {filter === null
+            ? tr("Ferramentas instaladas", "Installed tools")
+            : labels[filter]}{" "}
+          · {data ? (filter === null ? installed.length : shown.length) : "—"}
         </h2>
         <button className="primary" onClick={start}>
           {tr("Escolher perfil", "Choose profile")}
@@ -535,70 +645,85 @@ export function Overview({
         <>
           <p>
             {tr(
-              "Os indicadores cobrem as sete ferramentas. Abra uma linha para ver a origem e o diagnóstico. APT usa o índice local.",
-              "Indicators cover seven tools. Open a row for details. APT uses the local index.",
+              "Versões do canal de instalação. APT e Flatpak usam índices locais. Abra uma linha para ver a origem.",
+              "Versions from the installation channel. APT and Flatpak use local indexes. Open a row for details.",
             )}
           </p>
+          {data.limited && (
+            <p role="alert">
+              {tr(
+                "Varredura parcial. Atualize a leitura para tentar novamente.",
+                "Partial inventory. Refresh to retry.",
+              )}
+            </p>
+          )}
           {filter !== null && (
             <div className="ov-line">
               <strong role="status">
                 {labels[filter]} · {shown.length}
               </strong>
               <button className="link" onClick={() => setFilter(null)}>
-                {tr("Mostrar todas", "Show all")}
+                {tr("Limpar filtro", "Clear filter")}
               </button>
             </div>
           )}
           <div className="ov-head">
             <span>{tr("Ferramenta", "Tool")}</span>
             <span>{tr("Versão instalada", "Installed version")}</span>
-            <span>{tr("Disponível no canal", "Channel version")}</span>
+            <span>{tr("Última disponível", "Latest available")}</span>
             <span>{tr("Situação", "Status")}</span>
           </div>
-          {shown.map(({ t, state, candidate, channel, reason, latest }) => (
-            <details data-tool={t.id} key={t.id} className="tool-detail">
-              <summary className={"ov-row state" + state}>
-                <strong>{name(t.id)}</strong>
-                <span>
-                  {t.version ??
-                    (t.presence === "Present"
-                      ? tr("Não confirmada", "Unconfirmed")
-                      : "—")}
-                </span>
-                <span>{candidate ?? "—"}</span>
-                <span className="status-dot">{states[state]}</span>
-              </summary>
-              <div className="explain">
-                <strong>{reason}</strong>
+
+          {filter !== null ? (
+            renderRows(shown)
+          ) : (
+            <>
+              {renderRows(installed)}
+              {!installed.length && !busy && (
                 <p>
-                  {tr("Origem local", "Local source")} ·{" "}
-                  {t.source === "unknown" ? "—" : t.source} ·{" "}
-                  {tr("Canal", "Channel")} · {channel}
+                  {tr(
+                    "Nenhuma ferramenta instalada encontrada.",
+                    "No installed tools found.",
+                  )}
                 </p>
-                <p>
-                  {tr("Fonte oficial", "Official source")} · {sites[t.id]} ·{" "}
-                  {latest ??
-                    tr("Sem referência externa", "No upstream reference")}
-                </p>
-                {t.versions?.map((v, i) => (
-                  <p key={i}>
-                    {v.active
-                      ? tr("Ativa no PATH", "Active on PATH")
-                      : tr("Outra instalação", "Other installation")}{" "}
-                    · {v.source || "—"} ·{" "}
-                    {v.version ??
-                      tr("Versão não confirmada", "Unconfirmed version")}
-                  </p>
-                ))}
-                {t.copies > 1 && (
-                  <p>
-                    {tr("Caminhos distintos", "Distinct paths")} · {t.copies}
-                  </p>
-                )}
-              </div>
-            </details>
-          ))}
-          {!shown.length && (
+              )}
+              {!!absent.length && (
+                <>
+                  <button
+                    type="button"
+                    className="inventory-toggle"
+                    onClick={() => setExpanded((x) => !x)}
+                    aria-controls="absent-tools"
+                    aria-expanded={expanded}
+                  >
+                    <ChevronDown aria-hidden="true" size={17} />
+                    {expanded
+                      ? tr("Ocultar não instaladas", "Hide uninstalled")
+                      : tr("Mostrar não instaladas", "Show uninstalled")}{" "}
+                    <b>{absent.length}</b>
+                  </button>
+                  <div id="absent-tools" hidden={!expanded}>
+                    {expanded && renderRows(absent)}
+                  </div>
+                </>
+              )}
+              {!!unknown.length && (
+                <div className="ov-unknown">
+                  <button
+                    type="button"
+                    className="link"
+                    aria-expanded={showUnknown}
+                    onClick={() => setShowUnknown((x) => !x)}
+                  >
+                    {tr("Presença não confirmada", "Presence unconfirmed")} ·{" "}
+                    {unknown.length} {showUnknown ? "−" : "+"}
+                  </button>
+                  {showUnknown && renderRows(unknown)}
+                </div>
+              )}
+            </>
+          )}
+          {filter !== null && !shown.length && (
             <p>
               {tr(
                 "Nenhuma ferramenta neste filtro.",

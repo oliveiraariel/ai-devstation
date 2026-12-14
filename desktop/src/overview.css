@@ -237,3 +237,43 @@
 .overview .past-line strong {
   display: inline;
 }
+.overview .inventory-toggle {
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--mint);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 10px 0;
+  text-align: left;
+}
+.inventory-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.inventory-toggle b {
+  margin-left: auto;
+}
+.overview .inventory-toggle:hover {
+  border-color: var(--mint);
+}
+.ov-latest {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.ov-unknown {
+  padding: 9px 6px;
+  color: var(--muted);
+}
+.ov-unknown > summary {
+  cursor: pointer;
+}
+.overview .ov-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.overview .ov-row {
+  padding-block: 11px;
+}

@@ -143,3 +143,10 @@
     flex-wrap: wrap;
   }
 }
+.apt-updates {
+  max-height: 12vh;
+  overflow: auto;
+  font-size: 0.95em;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
