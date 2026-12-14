@@ -9,9 +9,51 @@ async fn inventory() -> Result<serde_json::Value, &'static str> {
     if BUSY.swap(true, Ordering::AcqRel) {
         return Err("busy");
     }
-    let result = tauri::async_runtime::spawn_blocking(ai_devstation::overview::overview).await;
+    let result = tauri::async_runtime::spawn_blocking(|| {
+        let mut current = ai_devstation::overview::overview();
+        match batch::provider(serde_json::json!({"scan":current["tools"]}), None) {
+            Ok(rows) if rows.is_array() => current["tools"] = rows,
+            _ => current["limited"] = true.into(),
+        }
+        current
+    })
+    .await;
     BUSY.store(false, Ordering::Release);
     result.map_err(|_| "unavailable")
+}
+
+#[tauri::command]
+async fn refresh_apt(window: tauri::Window) -> Result<serde_json::Value, &'static str> {
+    if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
+        return Err("busy");
+    }
+    let result = tauri::async_runtime::spawn_blocking(|| {
+        if ai_devstation::inspect(&ai_devstation::Local, &ai_devstation::Context::current())
+            .platform
+            .target
+            != ai_devstation::Target::Planned
+        {
+            return Err("platform");
+        }
+        batch::provider(serde_json::json!({"refreshApt":true}), None)
+    })
+    .await;
+    BUSY.store(false, Ordering::Release);
+    result.map_err(|_| "unavailable")?
+}
+
+static REGISTRY: AtomicBool = AtomicBool::new(false);
+#[tauri::command]
+async fn registry_updates(ids: Vec<String>) -> Result<serde_json::Value, &'static str> {
+    if ids.len() > 142 || REGISTRY.swap(true, Ordering::AcqRel) {
+        return Err("busy");
+    }
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        batch::provider(serde_json::json!({"updates":ids}), None)
+    })
+    .await;
+    REGISTRY.store(false, Ordering::Release);
+    result.map_err(|_| "unavailable")?
 }
 
 static FETCHING: AtomicBool = AtomicBool::new(false);
@@ -117,6 +159,8 @@ fn main() {
             interface_zoom,
             inventory,
             releases,
+            registry_updates,
+            refresh_apt,
             local_history,
             editor
         ])

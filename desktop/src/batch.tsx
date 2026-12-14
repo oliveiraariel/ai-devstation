@@ -25,6 +25,7 @@ type Row = {
 type Plan = {
   rows: Row[];
   packages: string[];
+  updates?: string[];
   changes: string[];
   revision: string;
 };
@@ -85,6 +86,18 @@ export function Batch({
     guide: tr("Etapa manual", "Manual step"),
   };
   const reasons: Record<string, string> = {
+    auth_missing: tr(
+      "O Linux não oferece pkexec. Confira o PolicyKit no Gerenciador de Aplicativos.",
+      "pkexec is missing. Check PolicyKit in Software Manager.",
+    ),
+    apt_resolution: tr(
+      "O APT não conseguiu resolver este pacote sem remoções ou conflitos. Atualize o índice e reavalie.",
+      "APT could not resolve this package safely. Refresh package lists and retry.",
+    ),
+    apt_apply: tr(
+      "O APT não concluiu a instalação. Confira a autorização, a conexão e se outro gerenciador está aberto.",
+      "APT did not finish. Check authorization, network and other package managers.",
+    ),
     protected: tr(
       "Item protegido ou sem remoção automática.",
       "Protected or manual item.",
@@ -187,6 +200,28 @@ export function Batch({
       void act(false);
     }
   }, []);
+  async function updateIndex() {
+    if (busy || !core || remove) return;
+    setBusy(true);
+    setStatus("");
+    setPhase(
+      tr("Atualizando o índice do APT…", "Refreshing APT package lists…"),
+    );
+    try {
+      await core.invoke("refresh_apt", {});
+      await act(false);
+    } catch {
+      setPhase(tr("Índice não atualizado", "Index refresh failed"));
+      setStatus(
+        tr(
+          "Confira a autorização e a conexão. Feche o Gerenciador de Atualizações e tente novamente.",
+          "Check permissions and network. Close Update Manager and retry.",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   async function act(approve: boolean) {
     if (!core || busy) return;
     setBusy(true);
@@ -400,6 +435,7 @@ export function Batch({
       <div className="batch-head" aria-live="polite">
         <strong>{phase}</strong>
         <b>
+          {done ? tr("Processados", "Processed") + " · " : ""}
           {processed} / {total}
         </b>
       </div>
@@ -524,7 +560,35 @@ export function Batch({
               </div>
             ))}
           </div>
-          {plan.changes.length > 0 && (
+          {!remove &&
+            !busy &&
+            rows.some(
+              (r) => r.reason === "apt_resolution" || r.reason === "apt_apply",
+            ) && (
+              <button className="link" onClick={updateIndex}>
+                {tr(
+                  "Atualizar índice APT e reavaliar",
+                  "Refresh APT index and retry",
+                )}
+              </button>
+            )}
+          {!!plan.updates?.length && !done && (
+            <div className="remove-note">
+              <strong>
+                {tr(
+                  "Atualizações necessárias para instalar",
+                  "Required dependency upgrades",
+                )}{" "}
+                · {plan.updates.length}
+              </strong>
+              <div className="apt-updates">
+                {plan.updates.map((v) => (
+                  <div key={v}>{v}</div>
+                ))}
+              </div>
+            </div>
+          )}
+          {plan.changes.length > 0 && !done && (
             <details>
               <summary>
                 {tr(
@@ -536,7 +600,7 @@ export function Batch({
               <p>{plan.changes.join(", ")}</p>
             </details>
           )}
-          {plan.packages.length > 0 && (
+          {plan.packages.length > 0 && !done && (
             <p>
               {tr(
                 "APT pode iniciar serviços do sistema. Uma recusa impede esse grupo. Os demais itens independentes continuam.",
@@ -579,7 +643,7 @@ export function Batch({
                 )}
               </p>
             )}
-          {oracle && (
+          {oracle && !done && (
             <label className="oracle-opt">
               <input
                 type="checkbox"

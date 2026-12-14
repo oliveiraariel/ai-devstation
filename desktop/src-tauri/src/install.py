@@ -94,14 +94,64 @@ def installed(names):
     return result
 
 
+class AptChanges(list):
+    def __init__(self):
+        super().__init__()
+        self.updates=[]
+
+
 def apt_plan(missing):
     if not missing:
-        return []
-    out=run('/usr/bin/apt-get','-s','--no-upgrade','--no-remove','install',*missing,optional=True)
-    if out is None or re.search(r'^(Remv|Purg)|^Inst \S+ \[',out,re.M):
+        return AptChanges()
+    out=run('/usr/bin/apt-get','-s','--no-remove','install',*missing,optional=True,seconds=45)
+    if not out or re.search(r'^(Remv|Purg|E:)',out,re.M):
         return None
-    changes=re.findall(r'^Inst ([a-z0-9.+:-]+) \(([^ ]+)',out,re.M)
-    return [f"{p}={v}" for p,v in changes] if all(any(p==m for p,v in changes) for m in missing) else None
+    changes=AptChanges()
+    for line in out.splitlines():
+        if not line.startswith('Inst '):
+            continue
+        match=re.match(r'^Inst ([a-z0-9.+:-]+) (?:\[([^\]]+)\] )?\(([0-9a-zA-Z.+:~-]+) ',line)
+        if not match:
+            return None
+        pkg,old,new=match.groups()
+        if old:
+            # The resolver can require a newer library for a new tool.
+            if pkg in missing or not version_text(old) or not version_text(new):
+                return None
+            if run('/usr/bin/dpkg','--compare-versions',old,'lt',new,optional=True) is None:
+                return None
+            changes.updates.append(f'{pkg} · {old} → {new}')
+        changes.append(f'{pkg}={new}')
+    if not set(missing).issubset({s.split('=')[0] for s in changes}):
+        return None
+    return changes
+
+
+def apt_selection(ids,present):
+    missing=[n for n in packages(ids) if n not in present]
+    if not missing:
+        return [],AptChanges(),{}
+    if not os.access('/usr/bin/pkexec',os.X_OK):
+        return [],AptChanges(),{n:'auth_missing' for n in missing}
+    changes=apt_plan(missing)
+    if changes is not None:
+        return missing,changes,{}
+    # Retry by tool to keep an unavailable package from blocking independent ones.
+    accepted=[]
+    changes=AptChanges()
+    blocked={}
+    for item in ids:
+        group=[n for n in packages([item]) if n in missing and n not in accepted]
+        if not group:
+            continue
+        trial=sorted(accepted+group)
+        result=apt_plan(trial) if trial!=missing else None
+        if result is None:
+            for n in group:
+                blocked[n]='apt_resolution'
+        else:
+            accepted,changes=trial,result
+    return accepted,changes,blocked
 
 
 def preview(ids):
@@ -109,22 +159,23 @@ def preview(ids):
         raise Stop("selection")
     names=packages(ids)
     present=installed(names)
-    missing=[n for n in names if n not in present]
-    changes=apt_plan(missing)
+    missing,changes,blocked=apt_selection(ids,present)
     rows=[]
     for x in ids:
         state='pending'
+        reason=None
         if x in APT:
             if all(p in present for p in APT[x].split()):
                 state='present'
-            elif not changes or not Path('/usr/bin/pkexec').exists():
+            elif any(p in blocked for p in APT[x].split()):
                 state='blocked'
+                reason=next(blocked[p] for p in APT[x].split() if p in blocked)
         if x in GUIDE:
             state='guide'
         if x in FLAT and not Path('/usr/bin/flatpak').is_file():
             state='blocked'
-        rows.append(dict(id=x,route=ROUTES[x],state=state,url=GUIDE.get(x),target=APT.get(x) or FLAT.get(x) or JS.get(x) or PYTHON.get(x) or REPOS.get(x)))
-    plan=dict(rows=rows,packages=missing,changes=changes or [],prior=[p+'='+v for p,v in present.items()])
+        rows.append(dict(id=x,route=ROUTES[x],state=state,reason=reason,url=GUIDE.get(x),target=APT.get(x) or FLAT.get(x) or JS.get(x) or PYTHON.get(x) or REPOS.get(x)))
+    plan=dict(rows=rows,packages=missing,changes=changes,updates=changes.updates,prior=[p+'='+v for p,v in present.items()])
     plan['revision']=hashlib.sha256(json.dumps(plan,sort_keys=True).encode()).hexdigest()
     return plan
 
@@ -763,6 +814,7 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
     rows.sort(key=lambda r:ordered.index(r['id']))
     pending=[r for r in rows if r['route']=='APT' and r['state']=='pending']
     apt_done=False
+    apt_failure=None
     failures=set()
     for row in rows:
         item=row['id']
@@ -792,14 +844,17 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
             rid=con.execute("INSERT INTO operations VALUES (?,?,?)",(int(time.time()),item,'running')).lastrowid
         try:
             if item in APT:
+                if apt_failure:
+                    raise Stop(apt_failure)
                 if pending and not apt_done:
                     apt_done=True
-                    if apt_plan(plan['packages'])!=plan['changes']:
+                    check=apt_plan(plan['packages'])
+                    if check!=plan['changes'] or getattr(check,'updates',[])!=plan.get('updates',[]):
                         raise Stop('changed')
                     chosen=[v for v in plan['changes'] if v.split('=')[0] in plan['packages']]
                     if len(chosen)!=len(plan['packages']) or not all(re.fullmatch('[a-z0-9.+-]+=[0-9A-Za-z.+:~-]+',v) for v in chosen):
                         raise Stop('changed')
-                    run('/usr/bin/pkexec','/usr/bin/apt-get','--no-remove','--no-upgrade','-y','install',*chosen,seconds=3600,cwd=Path('/'))
+                    run('/usr/bin/pkexec','/usr/bin/apt-get','--no-remove','-y','install',*chosen,seconds=3600,cwd=Path('/'))
                 versions=installed(packages([item]))
                 if not all(versions.get(p) and p+"="+versions[p] in plan['changes']+plan.get('prior',[]) for p in APT[item].split()):
                     raise Stop('apt')
@@ -828,6 +883,9 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
 
         except Exception as ex:
             failures.add(item)
+            if item in APT and isinstance(ex,Stop) and str(ex) in ('command','changed'):
+                apt_failure='apt_apply' if str(ex)=='command' else 'changed'
+                ex=Stop(apt_failure)
             row.update(state='failed',reason=str(ex) if isinstance(ex,Stop) else 'unavailable')
         with con:
             con.execute("UPDATE operations SET state=? WHERE rowid=?",(row['state'],rid))
@@ -837,8 +895,284 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
     return dict(rows=rows,folder=", ~/".join(folders) or None)
 
 
+# Read-only catalogue inventory. Do not import project modules or execute PATH tools.
+CORE={'git','gh','python3','node','npm','openclaw','code'}
+DEB_ALT={'Google Chrome':'google-chrome-stable','Firefox':'firefox','Chromium':'chromium',
+         'VSCodium':'codium','DBeaver':'dbeaver-ce','MongoDB':'mongodb-org-server','Dart':'dart',
+         'code':'code','venv':'python3.12-venv','pip':'python3-pip','PHP':'php8.3-cli',
+         'OpenJDK':'openjdk-21-jdk','Go':'golang-1.22-go','Ruby':'ruby','PostgreSQL':'postgresql-16',
+         'Docker Engine':'docker-ce','Node.js':'nodejs','node':'nodejs','npm':'npm'}
+def scan_cmd(*args):
+    return run(*args,optional=True,seconds=4,cwd=Path('/'))
+
+
+DEB_ALT.update({'FastAPI':'python3-fastapi','Django':'python3-django','Flask':'python3-flask',
+    'SQLAlchemy':'python3-sqlalchemy','pytest':'python3-pytest','Django REST Framework':'python3-djangorestframework',
+    'Rails':'rails','Sinatra':'ruby-sinatra','TypeScript':'node-typescript','React':'node-react','Vue':'node-vue',
+    'Express':'node-express','ESLint':'eslint','Bootstrap':'libjs-bootstrap','Jest':'jest','PostCSS':'node-postcss'})
+
+
+def version_text(value):
+    if isinstance(value,str) and re.fullmatch(r'[vV]?[0-9][0-9a-zA-Z.+:~_-]{0,95}',value):
+        return value
+    return None
+
+
+def read_meta(file):
+    if file.is_file() and not file.is_symlink() and file.stat().st_size<=4_000_000:
+        return file.read_text(errors='replace')
+    return ''
+
+
+def package_version(root,name):
+    file=root/'package.json'
+    if file.is_file():
+        data=json.loads(read_meta(file))
+        if data.get('name')==name:
+            return True,version_text(data.get('version'))
+    return False,None
+
+
+def policy_versions(raw):
+    result={}
+    name=None
+    for line in (raw or '').splitlines():
+        if line and not line[0].isspace():
+            name=line.split(':')[0]
+        elif line.strip().startswith('Candidate:'):
+            result[name]=version_text(line.split(':',1)[1].strip())
+    return result
+
+
+def project_info(k,root):
+    if k in JS:
+        return package_version(root/'node_modules'/JS[k],JS[k])
+    if k in PYTHON or k=='uv':
+        pkg=PYTHON.get(k,k).lower().replace('-','_')
+        for p in root.glob('.venv/lib/python*/site-packages/*.dist-info/METADATA' if k!='uv' else 'lib/python*/site-packages/*.dist-info/METADATA'):
+            if p.parent.name.lower().startswith(pkg+'-'):
+                match=re.search(r'^Version: (\S+)',read_meta(p),re.M)
+                return True,version_text(match[1]) if match else None
+    if k in PHP:
+        data=read_meta(root/'vendor/composer/installed.json')
+        if data:
+            for pkg in json.loads(data)['packages']:
+                if pkg['name']==PHP[k]:
+                    return True,version_text(pkg['version'])
+    if k in GO:
+        v=re.search(r'^\s*(?:require\s+)?'+re.escape(GO[k])+r'\s+(\S+)',read_meta(root/'go.mod'),re.M)
+        if v:
+            return True,version_text(v[1])
+    if k in RUST:
+        v=re.search('name = "'+re.escape(RUST[k])+'"\\nversion = "([^"]+)"',read_meta(root/'Cargo.lock'))
+        if v:
+            return True,version_text(v[1])
+    if k in DOTNET:
+        dest=root/('App'+str(list(DOTNET).index(k)))
+        meta=read_meta(dest/'obj/project.assets.json')
+        if meta:
+            if k=='Entity Framework Core':
+                for package in json.loads(meta)['libraries']:
+                    if package.startswith(DOTNET[k]+'/'):
+                        return True,version_text(package.split('/')[1])
+            elif list(dest.glob('*.csproj')):
+                return True,None
+    if k in ('Rails','Sinatra'):
+        for path in root.glob('gems/specifications/'+k.lower()+'-*.gemspec'):
+            return True,version_text(path.stem.split('-',1)[1])
+    return False,None
+
+
+def flat_versions(raw):
+    return {key:version_text(version.strip()) for line in (raw or '').splitlines()
+            for key,_,version in [line.partition('\t')] if key}
+
+
+def scan_catalog():
+    import concurrent.futures
+    names=sorted(set(packages(APT))|set(DEB_ALT.values()))
+    tasks={
+      'installed':('/usr/bin/dpkg-query','-W','-f=${Package} ${db:Status-Abbrev} ${Version}\\n'),
+      'policy':('/usr/bin/apt-cache','policy',*names),
+      'flat':('/usr/bin/flatpak','list','--app','--columns=application,version'),
+      'remote':('/usr/bin/flatpak','remote-ls','--cached','--app','--columns=application,version'),
+    }
+    if (DATA/'oracle-hr.txt').is_file() or (HOME/'.local/share/containers/storage').exists():
+        tasks['pod']=(POD,'inspect','--type','container',ORACLE)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        jobs={k:pool.submit(scan_cmd,*args) for k,args in tasks.items()}
+        raw={k:v.result() for k,v in jobs.items()}
+    dpkg={}
+    for line in (raw['installed'] or '').splitlines():
+        fields=line.split()
+        if len(fields)==3 and fields[1] in ('ii','hi'):
+            dpkg[fields[0]]=version_text(fields[2])
+    policy=policy_versions(raw['policy'])
+    flat=flat_versions(raw['flat'])
+    remote=flat_versions(raw['remote'])
+    records={}
+    ledger=DATA/'operations.sqlite'
+    if ledger.is_file() and not ledger.is_symlink():
+        try:
+            with sqlite3.connect(ledger.as_uri()+'?mode=ro',uri=True,timeout=.3) as dbro:
+                for key,detail in dbro.execute('SELECT tool,detail FROM receipts'):
+                    records[key]=json.loads(detail)
+            dbro.close()
+        except (ValueError,sqlite3.Error):
+            pass
+    roots=[p for p in HOME.glob('DevStation-Projeto-*') if p.is_dir() and not p.is_symlink()]
+    roots.sort(key=lambda f:f.name)
+    result=[]
+    for k,route in ROUTES.items():
+        present=False
+        known=True
+        local=available=None
+        source=route
+        try:
+            if k in APT or k in DEB_ALT:
+                candidates=APT.get(k,'').split()
+                if k in DEB_ALT:
+                    candidates.append(DEB_ALT[k])
+                pkg=next((n for n in candidates if n in dpkg),candidates[0])
+                present=pkg in dpkg
+                known=bool(raw['installed'])
+                local=dpkg.get(pkg)
+                available=policy.get(pkg)
+                source='dpkg'
+            if not present and k in FLAT:
+                app=FLAT[k]
+                present=app in flat
+                known=known and (raw['flat'] is not None or not Path(FP).is_file())
+                if present or app in remote:
+                    source='Flatpak'
+                    local,available=flat.get(app),remote.get(app)
+            elif k in PROJECTS and not present:
+                source='DevStation'
+                available=None
+                for root in roots:
+                    found,v=project_info(k,root)
+                    if found:
+                        present,local=True,v
+                        if root.name==records.get(k,{}).get('folder'):
+                            break
+                if not present and k in JS:
+                    for root in [HOME/'.local/lib/node_modules',Path('/usr/local/lib/node_modules'),Path('/usr/lib/node_modules')]:
+                        present,local=package_version(root/JS[k],JS[k])
+                        if present:
+                            source='npm-user'
+                            break
+                if not present and k in PYTHON:
+                    pkg=PYTHON[k].replace('-','_')
+                    for meta in (HOME/'.local/lib').glob('python*/site-packages/*.dist-info/METADATA'):
+                        if meta.parent.name.lower().startswith(pkg+'-'):
+                            v=re.search(r'^Version: (\S+)',read_meta(meta),re.M)
+                            present,local,source=True,version_text(v[1]) if v else None,'pip-user'
+                            break
+                known=present or (known and k not in records)
+            elif k in GLOBAL:
+                for root in [HOME/'.local/lib/node_modules',Path('/usr/local/lib/node_modules'),Path('/usr/lib/node_modules')]:
+                    present,local=package_version(root/GLOBAL[k],GLOBAL[k])
+                    if present:
+                        break
+            elif k=='uv':
+                present,local=project_info(k,DATA/'uv')
+            elif k in REPOS:
+                present=(HOME/'Projetos'/REPOS[k]/'.git/HEAD').is_file()
+            elif k==EXT:
+                for p in (HOME/'.vscode/extensions').glob('oracle.sql-developer-*/package.json'):
+                    obj=json.loads(read_meta(p))
+                    if str(obj.get('publisher','')).lower()=='oracle' and obj.get('name','').lower()=='sql-developer':
+                        present,local=True,version_text(obj.get('version'))
+                        break
+            elif k in (DBFREE,HR):
+                if raw.get('pod'):
+                    info=json.loads(raw['pod'])[0]
+                    valid=info['Config']['Labels'].get('io.devstation.study')=='1'
+                    present=valid and k==DBFREE
+                    known=present or (k==HR and not (DATA/'oracle-hr.txt').exists())
+                    if present:
+                        local=version_text(info.get('Config',{}).get('Labels',{}).get('version'))
+                else:
+                    known='pod' not in tasks or (DATA/'oracle-volume.json').exists()
+            elif k in GUIDE and not present:
+                known=False
+            if k in ('node','npm') and (NODE/'bin'/k).is_file():
+                present=True
+                source='Node.js'
+                available=None
+                if k=='npm':
+                    local=package_version(NODE/'lib/node_modules/npm','npm')[1]
+                else:
+                    header=read_meta(NODE/'include/node/node_version.h')
+                    local='.'.join(re.findall(r'#define NODE_(?:MAJOR|MINOR|PATCH)_VERSION\s+(\d+)',header)) or None
+        except Exception:
+            known=False
+        if k=='Rust + Cargo' and ('rustc' in dpkg)!=('cargo' in dpkg):
+            known=False
+            present=False
+        state='Present' if present else 'AbsentInScope' if known else 'Unknown'
+        result.append(dict(id=k,source=source,presence=state,version=local,candidate=available,
+             copies=int(present),partial=not known,freshness='Same' if local and available==local else 'Unknown'))
+    return result
+
+
+def merge_catalog(base):
+    rows={row['id']:row for row in base}
+    for row in scan_catalog():
+        old=rows.get(row['id'])
+        if old and old['presence']=='Present':
+            if row['presence']=='Present' and old.get('source')=='dpkg' and old.get('version')==row['version'] and not old.get('candidate'):
+                old.update(candidate=row['candidate'],freshness=row['freshness'])
+            if not old.get('version') and row['source']=='Node.js':
+                old.update(source=row['source'],version=row['version'])
+            continue
+        if old and row['presence']!='Present':
+            if old['presence']=='AbsentInScope' and row.get('candidate'):
+                old['candidate']=row['candidate']
+            continue
+        rows[row['id']]=row
+    for row in rows.values():
+        a,b=row.get('version'),row.get('candidate')
+        if row['source']=='dpkg' and version_text(a) and version_text(b) and row['freshness']=='Unknown':
+            row['freshness']='Same' if a==b else 'Outdated' if scan_cmd('/usr/bin/dpkg','--compare-versions',a,'lt',b) is not None else 'LocalNewer'
+    return list(rows.values())
+
+
+def registry_updates(ids):
+    import concurrent.futures
+    from urllib.parse import quote
+    def get(key):
+        try:
+            if key in JS or key in GLOBAL:
+                pkg=JS.get(key) or GLOBAL[key]
+                url='https://registry.npmjs.org/'+quote(pkg,safe='@')+'/latest'
+            elif key in PYTHON or key=='uv':
+                url='https://pypi.org/pypi/'+PYTHON.get(key,key)+'/json'
+            else:
+                return None
+            with urllib.request.urlopen(url,timeout=3) as response:
+                if not response.geturl().startswith('https://'):
+                    return None
+                data=json.loads(response.read(4_000_000))
+                return version_text(data.get('info',data).get('version'))
+        except Exception:
+            return None
+    ids=sorted(set(ids)&((set(JS)|set(GLOBAL)|set(PYTHON)|{'uv'})-CORE))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        return dict(zip(ids,pool.map(get,ids)))
+
+
 def main():
     req=json.load(sys.stdin)
+    if req.get('refreshApt') is True:
+        if os.geteuid()==0:
+            raise Stop('platform')
+        run('/usr/bin/pkexec','/usr/bin/apt-get','update',cwd=Path('/'),seconds=600)
+        return True
+    if 'scan' in req:
+        return merge_catalog(req['scan'])
+    if 'updates' in req:
+        return registry_updates(req['updates'])
     if req.get('history'):
         return history()
     if 'guide' in req:

@@ -393,7 +393,7 @@ test("sample is explicit and changes scope without losing selection", async ({
 }) => {
   await open(page, true);
   await expect(page.locator(".overview")).toContainText("Amostra de teste");
-  await expect(page.locator(".ov-row")).toHaveCount(7);
+  await expect(page.locator(".ov-row")).toHaveCount(5);
   await expect(page.locator(".metrics b")).toHaveText([
     "2",
     "1",
@@ -459,8 +459,8 @@ test("five filters, clear and recorded sample", async ({ page }) => {
   }
   await page.locator(".ov-row").first().click();
   await expect(page.locator(".explain").first()).toContainText("APT");
-  await page.getByText("Mostrar todas").click();
-  await expect(page.locator(".ov-row")).toHaveCount(7);
+  await page.getByText("Limpar filtro").click();
+  await expect(page.locator(".ov-row")).toHaveCount(5);
   await page.getByText("Ver leitura gravada").click();
   await expect(page.locator(".metrics b")).toHaveText([
     "0",
@@ -526,10 +526,11 @@ test("remote references respect APT and NVM channel and show multiple installati
     "0",
     "1",
   ]);
-  await expect(page.locator(".ov-row").first()).toContainText("24.9.0");
-  await page.locator(".ov-row").first().click();
-  await expect(page.locator(".explain").first()).toContainText("v22.0.0");
-  await expect(page.locator(".explain").first()).toContainText("26.1.0");
+  const node = page.locator('[data-tool="node"]');
+  await expect(node.locator(".ov-row")).toContainText("24.9.0");
+  await node.locator(".ov-row").click();
+  await expect(node.locator(".explain")).toContainText("v22.0.0");
+  await expect(node.locator(".explain")).toContainText("26.1.0");
 });
 test("standalone editor does not inherit the AI profile", async ({ page }) => {
   await open(page);
@@ -1344,3 +1345,69 @@ for (const profile of [true, false]) {
     expect(await page.evaluate(() => (window as any).removed)).toBe(1);
   });
 }
+test("installed first, toggle the absent group without mixing uncertain entries", async ({
+  page,
+}) => {
+  await open(page, true);
+  const btn = page.locator(".inventory-toggle");
+  await expect(btn).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".ov-row.state2")).toHaveCount(0);
+  await btn.click();
+  await expect(btn).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".ov-row")).toHaveCount(7);
+  await expect(page.locator(".ov-row").nth(5)).toHaveClass(/state2/);
+  await expect(page.locator(".ov-row").nth(6)).toHaveClass(/state2/);
+  await btn.click();
+  await expect(page.locator(".ov-row")).toHaveCount(5);
+});
+test("APT index retry shows required dependency changes before approval", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (snapshot) => {
+      let updated = false;
+      (window as any).count = 0;
+      (window as any).__TAURI__ = {
+        core: {
+          Channel: class {
+            onmessage = () => {};
+          },
+          invoke: async (cmd: string, a: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd === "refresh_apt") {
+              updated = true;
+              return true;
+            }
+            if (cmd !== "batch") throw Error();
+            if (a.revision) (window as any).count++;
+            return {
+              revision: "abc",
+              packages: updated ? ["sqlite3"] : [],
+              changes: updated ? ["sqlite3=1"] : [],
+              updates: updated ? ["libsqlite3-0 · 1 → 2"] : [],
+              rows: [
+                {
+                  id: "SQLite",
+                  state: updated
+                    ? a.revision
+                      ? "done"
+                      : "pending"
+                    : "blocked",
+                  reason: updated ? null : "apt_resolution",
+                  route: "APT",
+                },
+              ],
+            };
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await previewRun(page, "SQLite");
+  await page.getByText("Atualizar índice APT e reavaliar").click();
+  await expect(page.locator(".apt-updates")).toContainText("libsqlite3-0");
+  expect(await page.evaluate(() => (window as any).count)).toBe(0);
+  await page.getByText("Autorizar instalação").click();
+  await expect(page.locator(".result-notice")).toContainText("1/1");
+});
