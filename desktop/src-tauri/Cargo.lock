@@ -32,7 +32,7 @@ dependencies = [
 
 [[package]]
 name = "ai-devstation"
-version = "0.1.0-alpha.3.1"
+version = "0.1.0-alpha.3.2"
 dependencies = [
  "ed25519-dalek",
  "fs2",
@@ -44,7 +44,7 @@ dependencies = [
 
 [[package]]
 name = "ai-devstation-desktop"
-version = "0.1.0-alpha.3.1"
+version = "0.1.0-alpha.3.2"
 dependencies = [
  "ai-devstation",
  "serde_json",

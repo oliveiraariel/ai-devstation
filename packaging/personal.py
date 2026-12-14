@@ -10,8 +10,9 @@ import zipapp
 from pathlib import Path
 
 ID = 'io.github.oliveiraariel.aidevstation'
-NAME = 'Instalar AI DevStation'
-VERSION = '0.1.0-alpha.3.1'
+VERSION = '0.1.0-alpha.3.2'
+RELEASE = VERSION.partition('-')[2].replace('.', ' ', 1).capitalize() or VERSION
+NAME = f'Instalar AI DevStation {RELEASE}'
 
 
 def build(deb, target):
@@ -108,7 +109,7 @@ def gui():
     import gi
     gi.require_version('Gtk', '3.0')
     from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
-    window = Gtk.Window(title="AI DevStation")
+    window = Gtk.Window(title=NAME)
     window.set_position(Gtk.WindowPosition.CENTER)
     window.set_resizable(False)
     css = Gtk.CssProvider()
@@ -153,16 +154,16 @@ def gui():
     brand=box(hero,gap=4)
     brand.set_valign(Gtk.Align.CENTER)
     label(brand,"AI DevStation","title")
-    label(brand,"LINUX · ALPHA 3.1 · x64","version")
+    label(brand,f"LINUX · {RELEASE.upper()} · x64","version")
     body=box(root,gap=14,name="body")
-    heading=label(body,"Preparar estação de desenvolvimento","heading")
-    copy=label(body,"Somente para você. Seus projetos e perfis serão preservados.","copy")
+    heading=label(body,"Autorizar a instalação?","heading")
+    copy=label(body,f"O AI DevStation {RELEASE} será instalado apenas para você. Seus projetos e perfis serão preservados.","copy")
     detail=label(body,"Destino  ·  ~/.local/opt/ai-devstation","copy")
     bar=Gtk.ProgressBar()
     body.pack_start(bar,False,False,0)
     buttons=box(body,False,10)
     cancel=Gtk.Button(label="Cancelar")
-    go=Gtk.Button(label="Instalar AI DevStation")
+    go=Gtk.Button(label="Autorizar e instalar")
     go.set_name("go")
     buttons.pack_end(go,False,False,0)
     buttons.pack_end(cancel,False,False,0)
@@ -201,6 +202,7 @@ def gui():
             except OSError as error:
                 copy.set_text(str(error))
             return
+        bar.show()
         go.set_sensitive(False)
         cancel.set_sensitive(False)
         heading.set_text("Instalando AI DevStation")
@@ -210,7 +212,8 @@ def gui():
     window.connect("delete-event",lambda *_:not cancel.get_sensitive())
     window.connect("destroy",Gtk.main_quit)
     window.show_all()
-    go.grab_focus()
+    bar.hide()
+    cancel.grab_focus()
     Gtk.main()
 
 
