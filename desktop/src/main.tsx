@@ -570,8 +570,8 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>v0.1.0-alpha.3.1</span>
-          <span>{native ? "Alpha 3.1" : t.preview}</span>
+          <span>v0.1.0-alpha.3.2</span>
+          <span>{native ? "Alpha 3.2" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -626,7 +626,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Alpha 3.1" : t.preview}
+                {native ? "Alpha 3.2" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
