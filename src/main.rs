@@ -20,7 +20,7 @@ const HELP:&str="AI DevStation · consulta local
   ai-devstation editor [--confirm REV] [--json]
   ai-devstation verify --item git [--json]
   ai-devstation catalog [--json]
-  ai-devstation roadmap (--profile essential|adaptive|back|front | --item ID ...) [--lang pt-BR|en] [--json]
+  ai-devstation roadmap (--profile essential|adaptive|back|front|studies | --item ID ...) [--lang pt-BR|en] [--json]
   ai-devstation preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
   ai-devstation --help | --version
 Os modos guided e automatic apenas simulam pacotes. Somente editor --confirm pode instalar o VS Code para o usuário.
@@ -174,7 +174,7 @@ fn main() -> ExitCode {
                 [] => editor::preview(),
                 [flag, key] if flag == "--confirm" => editor::apply(key, || {
                     if !structured {
-                        eprintln!("Arquivo de teste · digite OK na terceira linha e salve em até 3 minutos. A janela de teste será fechada.")
+                        eprintln!("Verificação automática em andamento. Aguarde o fechamento da janela de teste.")
                     }
                 }),
                 _ => return bad(),

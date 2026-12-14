@@ -68,5 +68,17 @@
       "Vitest",
       "Chromium"
     ]
+  },
+  {
+    "id": "studies",
+    "pt": "Estudos · Banco de Dados",
+    "en": "Database studies",
+    "description": "Planeje exercícios de SQL e PL/SQL com VS Code e Oracle HR. Para usar um banco existente, retire Oracle HR e o servidor local.",
+    "english": "Plan SQL and PL/SQL practice with VS Code and Oracle HR. For an existing database, remove HR and the local server.",
+    "items": [
+      "code",
+      "Oracle SQL Developer for VS Code",
+      "Oracle HR"
+    ]
   }
 ]

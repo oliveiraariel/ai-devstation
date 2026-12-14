@@ -15,6 +15,7 @@ type Snapshot = Omit<typeof sample, "tools" | "desktop" | "release" | "os"> & {
   release: string | null;
   os: string | null;
   tools: (Omit<(typeof sample.tools)[number], "candidate" | "version"> & {
+    download?: number | null;
     versions?: {
       active: boolean;
       version: string | null;
@@ -554,7 +555,7 @@ export function Overview({
             <span>{tr("Situação", "Status")}</span>
           </div>
           {shown.map(({ t, state, candidate, channel, reason, latest }) => (
-            <details key={t.id} className="tool-detail">
+            <details data-tool={t.id} key={t.id} className="tool-detail">
               <summary className={"ov-row state" + state}>
                 <strong>{name(t.id)}</strong>
                 <span>
@@ -631,6 +632,10 @@ export function Overview({
 }
 
 type Past = {
+  tool?: string;
+  version?: string;
+  operation?: string;
+  finished?: number;
   started: number;
   status: "closed" | "open" | "uncertain";
   checks: number;
@@ -701,12 +706,33 @@ function LocalHistory({ lang }: { lang: "pt" | "en" }) {
           </div>
           {rows?.map((x, i) => (
             <div className="ov-line" key={i}>
+              <div>
+                <strong>
+                  {x.tool === "VS Code"
+                    ? x.tool
+                    : tr("Ferramenta não registrada", "Tool not recorded")}{" "}
+                  {x.version && /^\d+\.\d+\.\d+$/.test(x.version)
+                    ? x.version
+                    : ""}
+                </strong>
+                <br />
+                {x.operation === "install"
+                  ? tr("Instalação", "Installation")
+                  : x.operation === "verify"
+                    ? tr(
+                        "Verificação sem reinstalar",
+                        "Check without reinstalling",
+                      )
+                    : tr("Operação não registrada", "Operation not recorded")}
+              </div>
               <time>
                 {new Date(x.started * 1000).toLocaleString(tr("pt-BR", "en"))}
               </time>
               <strong>
                 {x.status === "closed"
-                  ? tr("Encerrada", "Closed")
+                  ? x.checks > 0 && x.passed === x.checks
+                    ? tr("Concluída com sucesso", "Successful")
+                    : tr("Não concluída com sucesso", "Unsuccessful")
                   : x.status === "open"
                     ? tr("Em aberto", "Open")
                     : tr("Resultado incerto", "Uncertain result")}

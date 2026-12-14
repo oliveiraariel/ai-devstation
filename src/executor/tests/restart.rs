@@ -236,7 +236,7 @@ fn desktop_reads_existing_history_without_writes_or_private_fields() {
     assert_eq!(records[0].passed, 1);
     assert_eq!(fs::read(&path).unwrap(), before);
     let json = serde_json::to_value(&records[0]).unwrap();
-    assert_eq!(json.as_object().unwrap().len(), 4);
+    assert_eq!(json.as_object().unwrap().len(), 8);
     assert!(json.get("execution").is_none() && json.get("revision").is_none());
     fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
     assert!(history::recent(&dir.0).is_err());
@@ -265,7 +265,7 @@ fn editor_save_proof_is_required_and_reported_in_history() {
             "revision",
             |ready| {
                 if installed {
-                    ready()
+                    ready(&serde_json::json!({"version":"1.150.0","existing":verified}))
                 }
                 if verified {
                     Ok(serde_json::json!({"verified":true}))
@@ -280,5 +280,39 @@ fn editor_save_proof_is_required_and_reported_in_history() {
         assert_eq!(result["verified"], verified);
         drop(lock);
         assert_eq!(j.history().unwrap()[0].outcomes, [expected]);
+        let rows = history::recent(&dir.0).unwrap();
+        assert_eq!(rows[0].tool, Some("VS Code"));
+        assert_eq!(
+            rows[0].operation,
+            installed.then_some(if verified { "verify" } else { "install" })
+        );
+        assert_eq!(rows[0].version.as_deref(), installed.then_some("1.150.0"));
     }
+}
+
+#[test]
+fn legacy_code_is_identified_without_inventing_action_or_version() {
+    let dir = Temp::new();
+    let j = dir.journal();
+    let lock = j.reserve("legacy").unwrap();
+    lock.start("r", &serde_json::json!({"kind":"user-code","revision":"r"}))
+        .unwrap();
+    let outcome = Outcome {
+        step: "code".into(),
+        state: State::Passed,
+        receipt: None,
+        observed_version: None,
+    };
+    lock.write("outcome-1", &outcome).unwrap();
+    lock.finish(&Report {
+        execution: "legacy".into(),
+        revision: "r".into(),
+        outcomes: vec![outcome],
+    })
+    .unwrap();
+    drop(lock);
+    let rows = history::recent(&dir.0).unwrap();
+    assert_eq!(rows[0].tool, Some("VS Code"));
+    assert_eq!(rows[0].operation, None);
+    assert_eq!(rows[0].version, None);
 }

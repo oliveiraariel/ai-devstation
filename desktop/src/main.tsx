@@ -178,6 +178,10 @@ function App() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [success, setSuccess] = useState<{
+    version: string;
+    existing: boolean;
+  } | null>(null);
   const [editorBusy, setEditorBusy] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [selected, select] = useState(0);
@@ -197,6 +201,23 @@ function App() {
   const [standalone, setStandalone] = useState(false);
   const items = standalone ? singleItems : profileItems;
   const setItems = standalone ? setSingleItems : setProfileItems;
+  const views = [
+    "compact",
+    "medium",
+    "large",
+    "details",
+    "smallIcons",
+    "mediumIcons",
+    "largeIcons",
+    "cards",
+  ];
+  const orders = ["az", "za", "group", "status", "small", "big"];
+  const [view, setView] = useState(
+    () => views.find((v) => v === read("view")) ?? "compact",
+  );
+  const [order, setOrder] = useState(
+    () => orders.find((v) => v === read("order")) ?? "az",
+  );
   const [category, setCategory] = useState("");
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -340,6 +361,8 @@ function App() {
     );
   const forProfile = (group: string) => {
     if (["Base", "IDE"].includes(group)) return true;
+    if (profile.id === "studies")
+      return group === "Oracle" || group === "DevOps";
     if (profile.id === "front")
       return (
         group.startsWith("Front-end") ||
@@ -365,6 +388,17 @@ function App() {
       ? ["OpenClaw", "Node.js", "Python"].includes(group)
       : false;
   };
+  useEffect(() => {
+    if (!success) return;
+    const id = requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>(
+        '[data-tool="code"] summary',
+      );
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [success, inventory.entries.length]);
   const visible =
     page === 2
       ? tools
@@ -381,6 +415,25 @@ function App() {
                     ? chosen.includes(x.id)
                     : !category || x.group === category,
         );
+  if (page === 1) {
+    const cmp = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
+    visible.sort((a, b) => {
+      const name = cmp.compare(a.name, b.name),
+        fa = facts.get(a.id),
+        fb = facts.get(b.id);
+      if (order === "group") return cmp.compare(a.group, b.group) || name;
+      if (order === "status")
+        return (fa?.state ?? 9) - (fb?.state ?? 9) || name;
+      if (order === "small" || order === "big") {
+        const x = fa?.t.download,
+          y = fb?.t.download;
+        if (x == null || y == null)
+          return Number(x == null) - Number(y == null) || name;
+        return (order === "small" ? x - y : y - x) || name;
+      }
+      return order === "za" ? -name : name;
+    });
+  }
   useLayoutEffect(() => {
     document.documentElement.className = "s" + style;
   }, [style]);
@@ -391,6 +444,8 @@ function App() {
     try {
       for (const [k, v] of Object.entries({
         lang,
+        view,
+        order,
         style: String(style),
         theme: light ? "light" : "dark",
         menu: collapsed ? "small" : "large",
@@ -399,7 +454,7 @@ function App() {
     } catch {
       setLocked(true);
     }
-  }, [lang, light, collapsed, page, t, style]);
+  }, [lang, light, collapsed, page, t, style, view, order]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -419,6 +474,7 @@ function App() {
       if (target !== standalone) setReviewed(false);
       setStandalone(target);
     }
+    setSuccess(null);
     setPage(next);
     setFilter(value);
     setCategory("");
@@ -508,7 +564,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>v0.1.0-alpha.1.1</span>
+          <span>v0.1.0-alpha.2</span>
           <span>{t.preview}</span>
         </div>
       </aside>
@@ -595,6 +651,30 @@ function App() {
             </div>
           </div>
           <div hidden={page !== 3}>
+            {success && (
+              <div className="result-notice" role="status">
+                VS Code {success.version} ·{" "}
+                {success.existing
+                  ? tr(
+                      "Verificado sem reinstalar",
+                      "Verified without reinstalling",
+                    )
+                  : tr("Instalado e verificado", "Installed and verified")}{" "}
+                <button
+                  className="link"
+                  onClick={() => {
+                    const b = document.querySelector<HTMLButtonElement>(
+                      ".local-history button",
+                    );
+                    b?.click();
+                    b?.focus();
+                    b?.scrollIntoView({ block: "center" });
+                  }}
+                >
+                  {tr("Ver histórico", "View history")}
+                </button>
+              </div>
+            )}
             <Overview
               inventory={inventory}
               profile={scope}
@@ -926,156 +1006,273 @@ function App() {
                     })}
                   </div>
                 ) : (
-                  <div className={page === 1 ? "list tool-grid" : "list"}>
+                  <>
+                    {" "}
                     {page === 1 && (
-                      <div className="catalog-bar">
-                        <div>
-                          <strong>
-                            {visible.length} / {catalog.length}{" "}
-                            {tr("opções", "options")}
-                          </strong>
-                          <p>
-                            {items.length} {tr("diretas", "direct")} · {deps}{" "}
-                            {tr("dependências", "dependencies")}
-                          </p>
-                        </div>
-                        <button
-                          className="primary"
-                          disabled={!items.length}
-                          onClick={() => go(2)}
-                        >
-                          {t.next} ({chosen.length})
-                        </button>
+                      <div className="display-options">
+                        <label>
+                          {tr("Exibir", "View")}{" "}
+                          <select
+                            value={view}
+                            onChange={(e) => setView(e.target.value)}
+                          >
+                            {views.map((v, i) => (
+                              <option key={v} value={v}>
+                                {
+                                  (lang === "pt"
+                                    ? [
+                                        "Lista compacta",
+                                        "Lista média",
+                                        "Lista grande",
+                                        "Detalhes",
+                                        "Ícones pequenos",
+                                        "Ícones médios",
+                                        "Ícones grandes",
+                                        "Cartões",
+                                      ]
+                                    : [
+                                        "Compact list",
+                                        "Medium list",
+                                        "Large list",
+                                        "Details",
+                                        "Small icons",
+                                        "Medium icons",
+                                        "Large icons",
+                                        "Cards",
+                                      ])[i]
+                                }
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          {tr("Ordenar por", "Sort by")}{" "}
+                          <select
+                            value={order}
+                            onChange={(e) => setOrder(e.target.value)}
+                          >
+                            {orders.map((v, i) => (
+                              <option key={v} value={v}>
+                                {
+                                  (lang === "pt"
+                                    ? [
+                                        "Nome A–Z",
+                                        "Nome Z–A",
+                                        "Categoria",
+                                        "Situação",
+                                        "Download APT ↑",
+                                        "Download APT ↓",
+                                      ]
+                                    : [
+                                        "Name A–Z",
+                                        "Name Z–A",
+                                        "Category",
+                                        "Status",
+                                        "APT download ↑",
+                                        "APT download ↓",
+                                      ])[i]
+                                }
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                       </div>
                     )}
-                    {page === 1 && (
-                      <p className="catalog-hint">
-                        {inventory.demo
-                          ? tr(
-                              "Versões ilustrativas. ",
-                              "Illustrative versions. ",
-                            )
-                          : ""}
-                        {tr(
-                          "A prévia só planeja a instalação. Selecione um cartão para incluir seus requisitos.",
-                          "Planning preview only. Select a card to include its requirements.",
-                        )}
-                      </p>
-                    )}
-                    {visible.map((item) => {
-                      const Icon =
-                        icons[item.id] ??
-                        (item.group.includes("SQL")
-                          ? Database
-                          : item.group === "IDE"
-                            ? Monitor
-                            : item.group === "DevOps"
-                              ? Server
-                              : item.group === "API"
-                                ? Globe2
-                                : item.project
-                                  ? Braces
-                                  : Package);
-                      const fact = facts.get(item.id);
-                      const needed =
-                        chosen.includes(item.id) && !items.includes(item.id);
-                      const roots = needed
-                        ? items
-                            .filter((id) => resolve([id]).includes(item.id))
-                            .map((id) => index.get(id)!.name)
-                        : [];
-                      if (page === 1)
-                        return (
-                          <label
-                            className={
-                              "tool card" +
-                              (chosen.includes(item.id) ? " picked" : "")
-                            }
-                            key={item.id}
-                          >
-                            <div className="card-top">
-                              <Icon size={20} />
-                              <strong>{item.name}</strong>
-                              <input
-                                type="checkbox"
-                                aria-label={item.name}
-                                checked={chosen.includes(item.id)}
-                                onChange={() => toggle(item.id)}
-                              />
-                            </div>
-                            <span>
-                              {item.group} · {item[lang]}
-                            </span>
-                            <span className="source">
-                              {item.origin ??
-                                (item.project
-                                  ? tr(
-                                      "Projeto · planejamento",
-                                      "Project · planning",
-                                    )
-                                  : tr(
-                                      "Ambiente · planejamento",
-                                      "Environment · planning",
-                                    ))}
-                            </span>
-                            {fact && (
-                              <span className={"status-dot state" + fact.state}>
-                                {inventory.states[fact.state]}
-                                <br />
-                                {tr("Local", "Local")} {fact.t.version ?? "—"} ·{" "}
-                                {tr("Canal", "Channel")} {fact.candidate ?? "—"}
-                              </span>
-                            )}
-                            {item.dependencies.length > 0 && (
-                              <span>
-                                {tr("Requer ", "Requires ") +
-                                  item.dependencies
-                                    .map((x) => index.get(x)!.name)
-                                    .join(", ")}
-                              </span>
-                            )}
-                            {needed && (
-                              <span className="required">
-                                {tr("Incluída por ", "Included by ") +
-                                  roots.join(", ")}
-                              </span>
-                            )}
-                          </label>
-                        );
-                      return (
-                        <div className="tool" key={item.id}>
-                          <Icon className={item.id} />
+                    <div
+                      data-view={view}
+                      className={page === 1 ? "list tool-grid" : "list"}
+                    >
+                      {page === 1 && (
+                        <div className="catalog-bar">
                           <div>
-                            <strong>{item.name}</strong>
+                            <strong>
+                              {visible.length} / {catalog.length}{" "}
+                              {tr("opções", "options")}
+                            </strong>
                             <p>
-                              {item.group} · {item[lang]}
-                              {needed
-                                ? " · " +
-                                  tr("Incluída por ", "Included by ") +
-                                  roots.join(", ")
-                                : ""}
-                              {item.dependencies.length
-                                ? " · " +
-                                  tr("Requer ", "Requires ") +
-                                  item.dependencies
-                                    .map((x) => index.get(x)!.name)
-                                    .join(", ")
-                                : ""}
+                              {items.length} {tr("diretas", "direct")} · {deps}{" "}
+                              {tr("dependências", "dependencies")}
                             </p>
                           </div>
-                          <small>
-                            {chosen.includes(item.id) &&
-                            !items.includes(item.id)
-                              ? t.dependency
-                              : item.project
-                                ? tr("Projeto", "Project")
-                                : tr("Ambiente", "Environment")}
-                          </small>
+                          <button
+                            className="primary"
+                            disabled={!items.length}
+                            onClick={() => go(2)}
+                          >
+                            {t.next} ({chosen.length})
+                          </button>
                         </div>
-                      );
-                    })}
-                    {!visible.length && <p role="status">{t.none}</p>}
-                  </div>
+                      )}
+                      {page === 1 && (
+                        <p className="catalog-hint">
+                          {inventory.demo
+                            ? tr(
+                                "Versões ilustrativas. ",
+                                "Illustrative versions. ",
+                              )
+                            : ""}
+                          {tr(
+                            "A prévia só planeja a instalação. Selecione uma ferramenta para incluir seus requisitos.",
+                            "Planning preview only. Select a tool to include its requirements.",
+                          )}
+                        </p>
+                      )}
+                      {page === 1 && view === "details" && (
+                        <div className="sort-head">
+                          {[
+                            ["az", "za", tr("Nome", "Name")],
+                            ["group", "group", tr("Categoria", "Category")],
+                            ["status", "status", tr("Situação", "Status")],
+                            [
+                              "small",
+                              "big",
+                              tr("Download APT", "APT download"),
+                            ],
+                          ].map(([up, down, label]) => (
+                            <button
+                              key={up}
+                              className="link"
+                              onClick={() => setOrder(order === up ? down : up)}
+                            >
+                              {label}
+                              {order === up ? " ↑" : order === down ? " ↓" : ""}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {visible.map((item) => {
+                        const Icon =
+                          icons[item.id] ??
+                          (item.group.includes("SQL")
+                            ? Database
+                            : item.group === "IDE"
+                              ? Monitor
+                              : item.group === "DevOps"
+                                ? Server
+                                : item.group === "API"
+                                  ? Globe2
+                                  : item.project
+                                    ? Braces
+                                    : Package);
+                        const fact = facts.get(item.id);
+                        const needed =
+                          chosen.includes(item.id) && !items.includes(item.id);
+                        const roots = needed
+                          ? items
+                              .filter((id) => resolve([id]).includes(item.id))
+                              .map((id) => index.get(id)!.name)
+                          : [];
+                        if (page === 1)
+                          return (
+                            <label
+                              className={
+                                "tool card" +
+                                (chosen.includes(item.id) ? " picked" : "")
+                              }
+                              key={item.id}
+                            >
+                              <div className="card-top">
+                                <Icon size={20} />
+                                <strong>{item.name}</strong>
+                                <input
+                                  type="checkbox"
+                                  aria-label={item.name}
+                                  checked={chosen.includes(item.id)}
+                                  onChange={() => toggle(item.id)}
+                                />
+                              </div>
+                              <div className="extra-info">
+                                <span>
+                                  {item.group} · {item[lang]}
+                                </span>
+                                <span className="source">
+                                  {item.origin ??
+                                    (item.project
+                                      ? tr(
+                                          "Projeto · planejamento",
+                                          "Project · planning",
+                                        )
+                                      : tr(
+                                          "Ambiente · planejamento",
+                                          "Environment · planning",
+                                        ))}
+                                </span>
+                                {fact && (
+                                  <span
+                                    className={"status-dot state" + fact.state}
+                                  >
+                                    {inventory.states[fact.state]}
+                                    <br />
+                                    {tr("Local", "Local")}{" "}
+                                    {fact.t.version ?? "—"} ·{" "}
+                                    {tr("Canal", "Channel")}{" "}
+                                    {fact.candidate ?? "—"}
+                                  </span>
+                                )}
+                                {item.dependencies.length > 0 && (
+                                  <span>
+                                    {tr("Requer ", "Requires ") +
+                                      item.dependencies
+                                        .map((x) => index.get(x)!.name)
+                                        .join(", ")}
+                                  </span>
+                                )}
+                                {needed && (
+                                  <span className="required">
+                                    {tr("Incluída por ", "Included by ") +
+                                      roots.join(", ")}
+                                  </span>
+                                )}
+                                {view === "details" && (
+                                  <span>
+                                    {!fact
+                                      ? tr("Não verificada · ", "Unchecked · ")
+                                      : ""}
+                                    {tr("Download APT", "APT download")}{" "}
+                                    {fact?.t.download
+                                      ? (fact.t.download / 1048576).toFixed(2) +
+                                        " MiB"
+                                      : "—"}
+                                  </span>
+                                )}
+                              </div>
+                            </label>
+                          );
+                        return (
+                          <div className="tool" key={item.id}>
+                            <Icon className={item.id} />
+                            <div>
+                              <strong>{item.name}</strong>
+                              <p>
+                                {item.group} · {item[lang]}
+                                {needed
+                                  ? " · " +
+                                    tr("Incluída por ", "Included by ") +
+                                    roots.join(", ")
+                                  : ""}
+                                {item.dependencies.length
+                                  ? " · " +
+                                    tr("Requer ", "Requires ") +
+                                    item.dependencies
+                                      .map((x) => index.get(x)!.name)
+                                      .join(", ")
+                                  : ""}
+                              </p>
+                            </div>
+                            <small>
+                              {chosen.includes(item.id) &&
+                              !items.includes(item.id)
+                                ? t.dependency
+                                : item.project
+                                  ? tr("Projeto", "Project")
+                                  : tr("Ambiente", "Environment")}
+                            </small>
+                          </div>
+                        );
+                      })}
+                      {!visible.length && <p role="status">{t.none}</p>}
+                    </div>
+                  </>
                 )}
               </section>
               <footer>
@@ -1173,6 +1370,10 @@ function App() {
                   tr={tr}
                   busy={editorBusy}
                   setBusy={setEditorBusy}
+                  success={(version, existing) => {
+                    go(3);
+                    setSuccess({ version, existing });
+                  }}
                   refresh={inventory.refresh}
                 />
               )}
@@ -1325,6 +1526,12 @@ function App() {
             <>
               <p>{t.guide}</p>
               <p>{t.keys}</p>
+              <p>
+                {tr(
+                  "Abra o AI DevStation pelo menu Desenvolvimento. No primeiro uso ou login, o aplicativo tenta criar o atalho na área de trabalho. Se necessário, habilite os ícones e use Permitir iniciar no menu de contexto do atalho.",
+                  "Open AI DevStation from the Development menu. At first launch or login the app attempts to create a desktop shortcut. Enable desktop icons and allow launching on the shortcut if needed.",
+                )}
+              </p>
               <p>{notice}</p>
             </>
           ) : modal === "settings" ? (

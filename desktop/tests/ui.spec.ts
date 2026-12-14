@@ -13,7 +13,7 @@ async function open(page: Page, overview = false) {
   await page.goto(origin + "/index.html");
   if (overview) return;
   await page.locator(".overview .primary").click();
-  await expect(page.getByRole("radio")).toHaveCount(4);
+  await expect(page.getByRole("radio")).toHaveCount(5);
   await page.evaluate(() => document.fonts.ready);
 }
 async function layout(page: Page) {
@@ -189,7 +189,7 @@ test("offline HTML opens from disk without network", async ({ page }) => {
 test("manual selection, custom profiles and dependencies", async ({ page }) => {
   await open(page);
   await page.getByText("Adicionar perfil").click();
-  await expect(page.locator(".choices label")).toHaveCount(137);
+  await expect(page.locator(".choices label")).toHaveCount(141);
   await page.getByLabel("VS Code", { exact: true }).check();
   await page.getByLabel("Nome", { exact: true }).fill("Editor");
   await page.getByLabel("Descrição").fill("Só o editor");
@@ -243,7 +243,7 @@ test("create and edit in isolation, cancel, save and reopen built-in profile", a
   const dialog = page.getByRole("dialog");
   const cancel = dialog.getByText("Cancelar");
   const code = dialog.getByLabel("VS Code", { exact: true });
-  await expect(page.locator(".edit-profile")).toHaveCount(4);
+  await expect(page.locator(".edit-profile")).toHaveCount(5);
   await page.locator(".profile").nth(2).click();
   await page.locator(".chips").getByLabel("Bruno").uncheck();
   await page.getByText("Adicionar perfil").click();
@@ -267,7 +267,7 @@ test("create and edit in isolation, cancel, save and reopen built-in profile", a
   await dialog.getByText("Salvar", { exact: true }).click();
   await page.reload();
   await page.locator(".overview .primary").click();
-  await expect(page.locator(".profile")).toHaveCount(4);
+  await expect(page.locator(".profile")).toHaveCount(5);
   await expect(page.locator(".chips").getByLabel("VS Code")).toBeChecked();
   await expect(page.locator(".chips").getByLabel("curl")).toHaveCount(0);
 });
@@ -306,6 +306,7 @@ test("review adjusts only the current selection", async ({ page }) => {
       await card.locator("strong").innerText(),
     );
   }
+  await page.locator(".profile").nth(3).click();
   await page.locator("footer .primary").click();
   await page.locator("footer .primary").click();
   const dialog = page.getByRole("dialog");
@@ -327,7 +328,7 @@ test("review adjusts only the current selection", async ({ page }) => {
   ).toBeVisible();
   await page.getByText("Alterar perfil", { exact: true }).click();
   await expect(page.locator(".chips").getByLabel("Chromium")).not.toBeChecked();
-  await page.locator(".edit-profile").last().click();
+  await page.locator(".edit-profile").nth(3).click();
   await expect(dialog.getByLabel("Chromium", { exact: true })).toBeChecked();
   await expect(dialog.getByLabel("VS Code", { exact: true })).not.toBeChecked();
 });
@@ -425,7 +426,7 @@ test("overview never falls back to sample when native read fails", async ({
   await expect(page.locator(".metrics")).toHaveCount(0);
   await expect(page.locator(".overview")).not.toContainText("Debian");
   await page.locator(".overview .primary").click();
-  await expect(page.getByRole("radio")).toHaveCount(4);
+  await expect(page.getByRole("radio")).toHaveCount(5);
 });
 test("overview accessibility, both themes", async ({ page }) => {
   await page.addInitScript({
@@ -534,11 +535,11 @@ test("standalone editor does not inherit the AI profile", async ({ page }) => {
   await open(page);
   await page.locator(".profile").nth(1).click();
   await page.locator("aside").getByText("Ferramentas").click();
-  await expect(page.locator(".card")).toHaveCount(137);
+  await expect(page.locator(".card")).toHaveCount(141);
   await expect(page.locator(".catalog-bar button")).toBeDisabled();
   await page.getByLabel("Filtrar ferramentas").fill("vs code");
-  await expect(page.locator(".card")).toHaveCount(1);
-  await page.locator(".card").click();
+  await expect(page.locator(".card")).toHaveCount(2);
+  await page.getByLabel("VS Code", { exact: true }).check();
   await page.locator(".catalog-bar button").click();
   await expect(page.locator(".tool strong")).toHaveText(["VS Code"]);
   await page.locator("footer .link:not(.adjust)").click();
@@ -799,7 +800,7 @@ function cliRoadmap(args: string[]) {
 
 for (const locale of ["pt-BR", "en"]) {
   test(
-    "desktop and CLI agree on all four planning presets · " + locale,
+    "desktop and CLI agree on all five planning presets · " + locale,
     async ({ page }) => {
       await open(page);
       if (locale === "en") await page.locator(".language").click();
@@ -809,6 +810,7 @@ for (const locale of ["pt-BR", "en"]) {
         "adaptive",
         "back",
         "front",
+        "studies",
       ].entries()) {
         await page.locator(".profile strong").nth(i).click();
         await page.locator("footer .primary").click();
@@ -944,6 +946,9 @@ test("native history is separate from inventory and rejects invalid data", async
                 status: "closed",
                 passed: 1,
                 checks: 2,
+                tool: "VS Code",
+                version: "1.150.0",
+                operation: "install",
                 revision: "private-canary",
               },
             ];
@@ -967,6 +972,8 @@ test("native history is separate from inventory and rejects invalid data", async
   const button = section.getByRole("button");
   await expect(section.locator("time")).toHaveCount(0);
   await button.click();
+  await expect(section).toContainText("VS Code 1.150.0");
+  await expect(section).toContainText("Instalação");
   await expect(section).toContainText("Etapas aprovadas · 1/2");
   await expect(section).not.toContainText("private-canary");
   await page.locator(".language").click();
@@ -1041,7 +1048,7 @@ test("editor approval is separate, single-use and distinguishes failed file save
   await expect(panel.getByText("Confirmar instalação e teste")).toBeInViewport({
     ratio: 1,
   });
-  await expect(panel).toContainText("terceira linha");
+  await expect(panel).toContainText("Verificação automática");
   await panel.getByText("Cancelar").click();
   expect(await page.evaluate(() => (window as any).applies)).toBe(0);
   await check.click();
@@ -1049,7 +1056,10 @@ test("editor approval is separate, single-use and distinguishes failed file save
   await expect(panel).toContainText("Verificação incompleta");
   await check.click();
   await panel.getByText("Testar sem reinstalar").click();
-  await expect(panel).toContainText("VS Code verificado");
+  await expect(panel).toBeHidden();
+  await expect(page.locator(".result-notice")).toContainText(
+    "Verificado sem reinstalar",
+  );
   expect(await page.evaluate(() => (window as any).applies)).toBe(2);
 });
 test("offline preview cannot request a real editor install", async ({
@@ -1101,4 +1111,43 @@ test("single tool and review action fit the Mint desktop at default zoom", async
   await expect(page.locator("footer .primary")).toBeInViewport({ ratio: 1 });
   await expect(page.locator(".tool").first()).toBeInViewport({ ratio: 1 });
   await expect(page.locator("footer .adjust")).toBeInViewport({ ratio: 1 });
+});
+test("catalog remembers layout and order without changing the selection", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  const tools = page.locator("aside").getByText("Ferramentas");
+  await tools.click();
+  const opts = page.locator(".display-options select");
+  await expect(opts.first()).toHaveValue("compact");
+  await expect(opts.last()).toHaveValue("az");
+  const check = page.getByLabel("VS Code", { exact: true });
+  await check.check();
+  for (const view of [
+    "smallIcons",
+    "mediumIcons",
+    "largeIcons",
+    "medium",
+    "large",
+    "cards",
+    "compact",
+    "details",
+  ]) {
+    await opts.first().selectOption(view);
+    await expect(check).toBeChecked();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+  }
+  await opts.last().selectOption("za");
+  await expect(page.locator(".card-top strong").first()).not.toHaveText(
+    "Angular",
+  );
+  await page.reload();
+  await tools.click();
+  await expect(opts.first()).toHaveValue("details");
+  await expect(opts.last()).toHaveValue("za");
 });

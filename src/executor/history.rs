@@ -368,6 +368,10 @@ pub fn user_directory() -> Result<std::path::PathBuf, Error> {
 
 #[derive(Serialize)]
 pub struct Summary {
+    pub tool: Option<&'static str>,
+    pub operation: Option<&'static str>,
+    pub version: Option<String>,
+    pub finished: Option<i64>,
     pub started: i64,
     pub status: String,
     pub checks: usize,
@@ -399,7 +403,31 @@ pub fn recent(dir: &Path) -> Result<Vec<Summary>, Error> {
         {
             return Err(Error::Storage);
         }
+        let preview =
+            get::<serde_json::Value>(&tx, &entry.execution, "preview")?.unwrap_or_default();
+        let code = preview["kind"] == "user-code";
+        let info =
+            get::<serde_json::Value>(&tx, &entry.execution, "editor-info")?.unwrap_or_default();
+        let version = info["version"]
+            .as_str()
+            .filter(|v| {
+                code && v.len() <= 32
+                    && v.split('.').count() == 3
+                    && v.split('.')
+                        .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+            })
+            .map(str::to_owned);
         result.push(Summary {
+            tool: code.then_some("VS Code"),
+            finished: entry.finished,
+            operation: info["existing"].as_bool().filter(|_| code).map(|v| {
+                if v {
+                    "verify"
+                } else {
+                    "install"
+                }
+            }),
+            version,
             started: entry.started,
             status: entry.status,
             checks: entry.outcomes.len(),

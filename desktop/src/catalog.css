@@ -106,3 +106,117 @@
   font: 0.9rem/1.5 monospace;
   overflow-wrap: anywhere;
 }
+.result-notice {
+  position: sticky;
+  top: 54px;
+  background: var(--card);
+  border-left: 4px solid var(--mint);
+  padding: 10px;
+  z-index: 3;
+}
+.result-notice ~ .overview [data-tool="code"] {
+  outline: 2px solid var(--mint);
+}
+.local-history .ov-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.display-options {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.display-options select {
+  background: var(--card);
+  color: inherit;
+  padding: 7px;
+  border: 1px solid var(--line);
+  max-width: 100%;
+}
+.extra-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tool-grid:not([data-view="cards"]) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.tool-grid:not([data-view="cards"]) .card {
+  padding: 6px 12px;
+  min-width: 0;
+  min-height: 34px;
+  justify-content: center;
+}
+.tool-grid[data-view="medium"] .card {
+  padding: 11px;
+}
+.tool-grid[data-view="large"] .card {
+  padding: 16px;
+  font-size: 1.1rem;
+}
+.tool-grid[data-view$="Icons"] {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--width)), 1fr)
+  );
+  gap: 6px;
+}
+[data-view="smallIcons"] {
+  --width: 115px;
+  --size: 24px;
+}
+[data-view="mediumIcons"] {
+  --width: 150px;
+  --size: 36px;
+}
+[data-view="largeIcons"] {
+  --width: 190px;
+  --size: 52px;
+}
+.tool-grid[data-view$="Icons"] .card-top {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+}
+.tool-grid[data-view$="Icons"] .card-top svg {
+  width: var(--size);
+  height: var(--size);
+}
+.tool-grid:not([data-view="cards"]):not([data-view="details"])
+  .card:not(:focus-within):not(.picked)
+  .extra-info {
+  display: none;
+}
+.tool-grid[data-view="details"] .card {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 3fr;
+  align-items: center;
+}
+.tool-grid[data-view="details"] .extra-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  align-items: center;
+}
+.tool-grid[data-view="details"] .source {
+  display: none;
+}
+@media (max-width: 850px) {
+  .tool-grid[data-view="details"] .card {
+    display: flex;
+  }
+}
+.sort-head {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
