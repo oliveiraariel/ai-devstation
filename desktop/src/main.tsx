@@ -1,3 +1,4 @@
+import { Batch } from "./batch";
 import { Environment } from "./environment";
 import { Editor } from "./editor";
 import type { Entry } from "./recovery";
@@ -238,12 +239,14 @@ function App() {
   const t = copy[lang],
     tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
   const editorOnly = items.length === 1 && items[0] === "code";
+  const native = "__TAURI__" in window;
+  const [summary, setSummary] = useState("");
   const nativeEditor = editorOnly && "__TAURI__" in window;
   const notice =
     "__TAURI__" in window
       ? tr(
-          "A instalação real exige selecionar somente VS Code e confirmar a operação separadamente.",
-          "Live installation requires VS Code alone and separate confirmation.",
+          "Confira as dependências e autorize a instalação na revisão.",
+          "Review dependencies and approve installation in the next step.",
         )
       : t.notice;
   const chosen = resolve(items);
@@ -475,6 +478,7 @@ function App() {
       if (target !== standalone) setReviewed(false);
       setStandalone(target);
     }
+    setSummary("");
     setSuccess(null);
     setPage(next);
     setFilter(value);
@@ -565,8 +569,8 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>v0.1.0-alpha.2.2</span>
-          <span>{t.preview}</span>
+          <span>v0.1.0-alpha.3</span>
+          <span>{native ? "Alpha 3" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -621,7 +625,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {t.preview}
+                {native ? "Alpha 3" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -638,7 +642,7 @@ function App() {
                         "Select one or more tools. Individual selections are kept separate from your profile.",
                       )
                     : page === 2
-                      ? nativeEditor
+                      ? native
                         ? tr(
                             "Confira a seleção antes de consultar a instalação real ou simular o roteiro.",
                             "Review your selection before checking live installation or simulating the plan.",
@@ -652,6 +656,24 @@ function App() {
             </div>
           </div>
           <div hidden={page !== 3}>
+            {summary && (
+              <div role="status" className="result-notice">
+                {summary}{" "}
+                <button
+                  className="link"
+                  onClick={() => {
+                    const b = document.querySelector<HTMLButtonElement>(
+                      ".local-history button",
+                    );
+                    b?.click();
+                    b?.focus();
+                    b?.scrollIntoView({ block: "center" });
+                  }}
+                >
+                  {tr("Ver histórico", "View history")}
+                </button>
+              </div>
+            )}
             {success && (
               <div className="result-notice" role="status">
                 VS Code {success.version} ·{" "}
@@ -772,12 +794,12 @@ function App() {
                     )}
                   </h2>
                   <p role="status">
-                    {!nativeEditor && (
+                    {!native && (
                       <strong>
                         {tr("Somente simulação · ", "Simulation only · ")}
                       </strong>
                     )}
-                    {nativeEditor ? notice : reviewed ? t.saved : t.notice}
+                    {native ? notice : reviewed ? t.saved : t.notice}
                   </p>
                   <dl>
                     {[
@@ -1133,8 +1155,8 @@ function App() {
                               )
                             : ""}
                           {tr(
-                            "A prévia só planeja a instalação. Selecione uma ferramenta para incluir seus requisitos.",
-                            "Planning preview only. Select a tool to include its requirements.",
+                            "Selecione uma ferramenta para incluir seus requisitos. Confira a modalidade na revisão.",
+                            "Select a tool to include its requirements. Check the method during review.",
                           )}
                         </p>
                       )}
@@ -1209,14 +1231,8 @@ function App() {
                                 <span className="source">
                                   {item.origin ??
                                     (item.project
-                                      ? tr(
-                                          "Projeto · planejamento",
-                                          "Project · planning",
-                                        )
-                                      : tr(
-                                          "Ambiente · planejamento",
-                                          "Environment · planning",
-                                        ))}
+                                      ? tr("Projeto", "Project")
+                                      : tr("Ambiente", "Environment"))}
                                 </span>
                                 {fact && (
                                   <span
@@ -1328,14 +1344,16 @@ function App() {
                     {t.next}
                     <ArrowRight size={18} />
                   </button>
-                ) : reviewed ? (
+                ) : reviewed || native ? (
                   <button
                     className="primary start"
                     onClick={() => setModal("install")}
                   >
                     {nativeEditor
                       ? tr("Instalação do VS Code", "VS Code installation")
-                      : tr("Abrir simulação", "Open simulation")}
+                      : native
+                        ? tr("Preparar instalação", "Prepare installation")
+                        : tr("Abrir simulação", "Open simulation")}
                   </button>
                 ) : (
                   <button
@@ -1350,7 +1368,7 @@ function App() {
                       );
                     }}
                   >
-                    {t.confirm}
+                    {native ? tr("Conferir plano", "Review plan") : t.confirm}
                     <Check size={18} />
                   </button>
                 )}
@@ -1369,7 +1387,9 @@ function App() {
               : modal === "install"
                 ? nativeEditor
                   ? tr("Instalação do VS Code", "VS Code installation")
-                  : tr("Simulação da instalação", "Installation preview")
+                  : native
+                    ? tr("Instalação", "Installation")
+                    : tr("Simulação da instalação", "Installation preview")
                 : modal === "save"
                   ? editing
                     ? tr("Editar perfil", "Edit profile")
@@ -1386,6 +1406,19 @@ function App() {
         >
           {modal === "install" ? (
             <>
+              {native && !editorOnly && (
+                <Batch
+                  ids={chosen}
+                  tr={tr}
+                  busy={editorBusy}
+                  setBusy={setEditorBusy}
+                  refresh={inventory.refresh}
+                  finish={(message) => {
+                    go(3);
+                    setSummary(message);
+                  }}
+                />
+              )}
               {editorOnly && (
                 <Editor
                   tr={tr}
@@ -1399,7 +1432,7 @@ function App() {
                 />
               )}
               {!editorBusy &&
-                (nativeEditor ? (
+                (native ? (
                   <details className="simulation">
                     <summary>
                       {tr(

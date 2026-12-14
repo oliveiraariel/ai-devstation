@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod batch;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static BUSY: AtomicBool = AtomicBool::new(false);
@@ -24,12 +25,21 @@ async fn releases() -> Result<serde_json::Value, &'static str> {
     result.map_err(|_| "unavailable")
 }
 #[tauri::command]
-async fn local_history() -> Result<Vec<ai_devstation::executor::history::Summary>, &'static str> {
+async fn local_history() -> Result<serde_json::Value, &'static str> {
     use ai_devstation::executor::history::{recent, user_directory};
-    tauri::async_runtime::spawn_blocking(|| user_directory().and_then(|path| recent(&path)))
-        .await
-        .map_err(|_| "unavailable")?
-        .map_err(|_| "unavailable")
+    tauri::async_runtime::spawn_blocking(|| {
+        let old = user_directory()
+            .and_then(|path| recent(&path))
+            .map_err(|_| "history")?;
+        let mut all = batch::history()?;
+        let rows = all.as_array_mut().ok_or("history")?;
+        rows.extend(old.into_iter().map(|r| serde_json::json!(r)));
+        rows.sort_by_key(|row| std::cmp::Reverse(row["started"].as_i64()));
+        rows.truncate(50);
+        Ok(all)
+    })
+    .await
+    .map_err(|_| "unavailable")?
 }
 
 static EDITOR: AtomicBool = AtomicBool::new(false);
@@ -85,6 +95,8 @@ async fn study_lab() -> Result<String, &'static str> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            batch::batch,
+            batch::guide,
             study_lab,
             interface_zoom,
             inventory,

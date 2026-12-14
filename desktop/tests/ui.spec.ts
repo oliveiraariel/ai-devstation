@@ -189,7 +189,7 @@ test("offline HTML opens from disk without network", async ({ page }) => {
 test("manual selection, custom profiles and dependencies", async ({ page }) => {
   await open(page);
   await page.getByText("Adicionar perfil").click();
-  await expect(page.locator(".choices label")).toHaveCount(141);
+  await expect(page.locator(".choices label")).toHaveCount(142);
   await page.getByLabel("VS Code", { exact: true }).check();
   await page.getByLabel("Nome", { exact: true }).fill("Editor");
   await page.getByLabel("Descrição").fill("Só o editor");
@@ -535,7 +535,7 @@ test("standalone editor does not inherit the AI profile", async ({ page }) => {
   await open(page);
   await page.locator(".profile").nth(1).click();
   await page.locator("aside").getByText("Ferramentas").click();
-  await expect(page.locator(".card")).toHaveCount(141);
+  await expect(page.locator(".card")).toHaveCount(142);
   await expect(page.locator(".catalog-bar button")).toBeDisabled();
   await page.getByLabel("Filtrar ferramentas").fill("vs code");
   await expect(page.locator(".card")).toHaveCount(2);
@@ -630,7 +630,8 @@ async function previewRun(page: Page, name: string) {
   await page.getByLabel(name, { exact: true }).check();
   await page.locator(".catalog-bar button").click();
   await page.locator("footer .primary").click();
-  await page.locator("footer .primary").click();
+  if (!(await page.getByRole("dialog").isVisible()))
+    await page.locator("footer .primary").click();
   return page.locator(".road");
 }
 test("roadmap isolates editor, switches modes, pauses and resets", async ({
@@ -1244,4 +1245,49 @@ test("legacy study choices merge without duplicates or lost custom items", async
   await expect(page.locator(".chips input:checked")).toHaveCount(4);
   await expect(page.locator(".chips")).toContainText("Bruno");
   await expect(page.locator(".chips")).toContainText("SQLcl");
+});
+test("real batch requires review, permission and returns only after verification", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (snapshot) => {
+      (window as any).batchApply = 0;
+      (window as any).__TAURI__ = {
+        core: {
+          Channel: class {
+            onmessage = () => {};
+          },
+          invoke: async (cmd: string, args: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd !== "batch") throw Error();
+            const row = {
+              id: "git",
+              route: "APT",
+              state: "pending",
+              target: "git",
+            };
+            if (!args.revision)
+              return {
+                revision: "test",
+                packages: ["git"],
+                changes: ["git=1"],
+                rows: [row],
+              };
+            (window as any).batchApply++;
+            args.progress.onmessage({ ...row, state: "running" });
+            return { rows: [{ ...row, state: "done" }] };
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await previewRun(page, "Git");
+  const panel = page.locator(".batch");
+  await panel.getByText("Verificar instalação").click();
+  await expect(panel).toContainText("autorização do Linux");
+  expect(await page.evaluate(() => (window as any).batchApply)).toBe(0);
+  await panel.getByText("Autorizar instalação").click();
+  await expect(page.locator(".result-notice")).toContainText("1/1");
+  await expect(page.getByRole("dialog")).toBeHidden();
 });

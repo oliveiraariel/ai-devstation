@@ -717,10 +717,12 @@ function LocalHistory({ lang }: { lang: "pt" | "en" }) {
                   <strong>
                     {x.tool === "VS Code"
                       ? x.tool
-                      : tr(
-                          "Ferramenta não registrada",
-                          "Tool not recorded",
-                        )}{" "}
+                      : x.tool && index.has(x.tool)
+                        ? index.get(x.tool)!.name
+                        : tr(
+                            "Ferramenta não registrada",
+                            "Tool not recorded",
+                          )}{" "}
                     {x.version && /^\d+\.\d+\.\d+$/.test(x.version)
                       ? x.version
                       : ""}
