@@ -184,6 +184,7 @@ function App() {
     version: string;
     existing: boolean;
   } | null>(null);
+  const [remove, setRemove] = useState(false);
   const [editorBusy, setEditorBusy] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [selected, select] = useState(0);
@@ -241,7 +242,7 @@ function App() {
   const editorOnly = items.length === 1 && items[0] === "code";
   const native = "__TAURI__" in window;
   const [summary, setSummary] = useState("");
-  const nativeEditor = editorOnly && "__TAURI__" in window;
+
   const notice =
     "__TAURI__" in window
       ? tr(
@@ -569,8 +570,8 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>v0.1.0-alpha.3</span>
-          <span>{native ? "Alpha 3" : t.preview}</span>
+          <span>v0.1.0-alpha.3.1</span>
+          <span>{native ? "Alpha 3.1" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -625,7 +626,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Alpha 3" : t.preview}
+                {native ? "Alpha 3.1" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -644,8 +645,8 @@ function App() {
                     : page === 2
                       ? native
                         ? tr(
-                            "Confira a seleção antes de consultar a instalação real ou simular o roteiro.",
-                            "Review your selection before checking live installation or simulating the plan.",
+                            "Confira as ferramentas. A verificação começa ao clicar em Instalar.",
+                            "Review the tools. Checks start when you click Install.",
                           )
                         : tr(
                             "Confira os itens e requisitos antes de prosseguir. Esta prévia não executa instalações.",
@@ -1345,16 +1346,33 @@ function App() {
                     <ArrowRight size={18} />
                   </button>
                 ) : reviewed || native ? (
-                  <button
-                    className="primary start"
-                    onClick={() => setModal("install")}
-                  >
-                    {nativeEditor
-                      ? tr("Instalação do VS Code", "VS Code installation")
-                      : native
-                        ? tr("Preparar instalação", "Prepare installation")
+                  <>
+                    {native && (!standalone || items.length === 1) && (
+                      <button
+                        className="link remove-action"
+                        onClick={() => {
+                          setRemove(true);
+                          setModal("install");
+                        }}
+                      >
+                        {standalone
+                          ? tr("Desinstalar", "Uninstall")
+                          : tr("Desinstalar perfil", "Uninstall profile")}
+                      </button>
+                    )}
+                    <button
+                      className="primary start"
+                      disabled={!items.length}
+                      onClick={() => {
+                        setRemove(false);
+                        setModal("install");
+                      }}
+                    >
+                      {native
+                        ? tr("Instalar", "Install")
                         : tr("Abrir simulação", "Open simulation")}
-                  </button>
+                    </button>
+                  </>
                 ) : (
                   <button
                     className="primary"
@@ -1385,8 +1403,8 @@ function App() {
             temporary
               ? tr("Editar seleção", "Edit selection")
               : modal === "install"
-                ? nativeEditor
-                  ? tr("Instalação do VS Code", "VS Code installation")
+                ? remove
+                  ? tr("Desinstalação", "Uninstall")
                   : native
                     ? tr("Instalação", "Installation")
                     : tr("Simulação da instalação", "Installation preview")
@@ -1406,9 +1424,11 @@ function App() {
         >
           {modal === "install" ? (
             <>
-              {native && !editorOnly && (
+              {native && (
                 <Batch
-                  ids={chosen}
+                  ids={remove && standalone ? items : chosen}
+                  remove={remove}
+                  profile={standalone ? "single" : profile.id}
                   tr={tr}
                   busy={editorBusy}
                   setBusy={setEditorBusy}
@@ -1419,7 +1439,7 @@ function App() {
                   }}
                 />
               )}
-              {editorOnly && (
+              {!native && editorOnly && (
                 <Editor
                   tr={tr}
                   busy={editorBusy}
@@ -1431,20 +1451,7 @@ function App() {
                   refresh={inventory.refresh}
                 />
               )}
-              {!editorBusy &&
-                (native ? (
-                  <details className="simulation">
-                    <summary>
-                      {tr(
-                        "Simulação sem alterações",
-                        "Simulation without changes",
-                      )}
-                    </summary>
-                    {simulation}
-                  </details>
-                ) : (
-                  simulation
-                ))}
+              {!native && simulation}
             </>
           ) : modal === "save" || temporary ? (
             <div className="editor">

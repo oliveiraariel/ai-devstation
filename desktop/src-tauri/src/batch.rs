@@ -9,7 +9,7 @@ use tauri::ipc::Channel;
 
 type Result<T> = std::result::Result<T, &'static str>;
 static REVIEW: Mutex<Option<(Vec<String>, String)>> = Mutex::new(None);
-fn provider(request: Value, progress: Option<&Channel<Value>>) -> Result<Value> {
+pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Result<Value> {
     let mut child = Command::new("/usr/bin/python3")
         .args(["-I", "-B", "-S", "-c", include_str!("install.py")])
         .stdin(Stdio::piped())
@@ -61,6 +61,8 @@ pub async fn batch(
     revision: Option<String>,
     editor: bool,
     oracle: bool,
+    profile: String,
+    remove: bool,
     progress: Channel<Value>,
 ) -> Result<Value> {
     if window.label() != "main" || super::BUSY.swap(true, Ordering::AcqRel) {
@@ -71,29 +73,35 @@ pub async fn batch(
             return Err("platform");
         }
         let all = Catalog::builtin().choices().map_err(|_| "catalog")?;
-        if ids.is_empty() || ids.len() > all.len() {
+        if ids.is_empty() || ids.len() > all.len() || profile.is_empty() || profile.len()>120 || (remove && profile=="single" && ids.len()!=1) {
             return Err("selection");
         }
         let mut deps = serde_json::Map::new();
         for id in &ids {
             let t = all.iter().find(|t| t.id == *id).ok_or("selection")?;
-            if !t.dependencies.iter().all(|d| ids.contains(d)) {
+            if !remove && !t.dependencies.iter().all(|d| ids.contains(d)) {
                 return Err("selection");
             }
             deps.insert(id.clone(), json!(t.dependencies));
         }
+        if remove {
+            for t in &all { deps.insert(t.id.clone(),json!(t.dependencies)); }
+        }
+        let mut intent = ids.clone();
+        intent.push(profile.clone());
+        intent.push(remove.to_string());
         if let Some(key) = revision.as_ref() {
-            if REVIEW.lock().map_err(|_| "busy")?.take() != Some((ids.clone(), key.clone())) {
+            if REVIEW.lock().map_err(|_| "busy")?.take() != Some((intent.clone(), key.clone())) {
                 return Err("changed");
             }
         }
         let plan = provider(
-            json!({"ids":ids,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle}),
+            json!({"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle}),
             Some(&progress),
         )?;
         if revision.is_none() {
             let key = plan["revision"].as_str().ok_or("plan")?.to_owned();
-            *REVIEW.lock().map_err(|_| "busy")? = Some((ids, key));
+            *REVIEW.lock().map_err(|_| "busy")? = Some((intent, key));
         }
         Ok(plan)
     })

@@ -42,25 +42,41 @@ async fn local_history() -> Result<serde_json::Value, &'static str> {
     .map_err(|_| "unavailable")?
 }
 
-static EDITOR: AtomicBool = AtomicBool::new(false);
 #[tauri::command]
 async fn editor(
     window: tauri::Window,
     revision: Option<String>,
+    profile: String,
     progress: tauri::ipc::Channel<String>,
 ) -> Result<serde_json::Value, &'static str> {
     use ai_devstation::executor::editor;
-    if window.label() != "main" || EDITOR.swap(true, Ordering::AcqRel) {
+    if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
         return Err("busy");
     }
     let result = tauri::async_runtime::spawn_blocking(move || match revision {
         None => editor::preview(),
-        Some(key) => editor::apply(&key, || {
-            let _ = progress.send("ready".into());
-        }),
+        Some(key) => {
+            let fresh = std::env::var_os("HOME").is_some_and(|home| {
+                std::path::Path::new(&home)
+                    .join(".local/share/ai-devstation/vscode")
+                    .try_exists()
+                    .ok()
+                    == Some(false)
+            });
+            let outcome = editor::apply(&key, || {
+                let _ = progress.send("ready".into());
+            })?;
+            if outcome["installed"] == true {
+                batch::provider(
+                    serde_json::json!({"recordEditor":true, "fresh":fresh,"profile":profile}),
+                    None,
+                )?;
+            }
+            Ok(outcome)
+        }
     })
     .await;
-    EDITOR.store(false, Ordering::Release);
+    BUSY.store(false, Ordering::Release);
     result.map_err(|_| "unavailable")?
 }
 #[tauri::command]

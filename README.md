@@ -4,7 +4,7 @@
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Alpha 3](docs/engineering/12-alpha3.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Alpha 3.1](docs/engineering/12-alpha3-1.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
 
 **Homologação pendente.** Veja a [matriz e as limitações atuais](docs/engineering/12.md). A janela Linux consulta o histórico existente em Visão geral, sem misturar simulações e operações do executor.
 

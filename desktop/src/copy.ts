@@ -1,6 +1,6 @@
 export const copy = {
   pt: {
-    pages: ["Preparação", "Ferramentas", "Plano de instalação", "Visão geral"],
+    pages: ["Perfil", "Ferramentas", "Plano de instalação", "Visão geral"],
     titles: [
       "Preparar ambiente",
       "Catálogo de ferramentas",
@@ -54,7 +54,7 @@ export const copy = {
     empty: "Nenhum perfil disponível.",
   },
   en: {
-    pages: ["Setup", "Tools", "Installation plan", "Overview"],
+    pages: ["Profile", "Tools", "Installation plan", "Overview"],
     titles: [
       "Set up your environment",
       "Tool catalog",

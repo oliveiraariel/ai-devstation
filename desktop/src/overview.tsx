@@ -727,16 +727,24 @@ function LocalHistory({ lang }: { lang: "pt" | "en" }) {
                       ? x.version
                       : ""}
                   </strong>
-                  {x.operation === "install"
-                    ? tr(" · Instalação", " · Installation")
-                    : x.operation === "verify"
-                      ? tr(" · Verificação", " · Verification")
-                      : x.tool === "VS Code" &&
-                          x.status === "closed" &&
-                          x.checks === 1 &&
-                          x.passed === 1
-                        ? tr(" · Teste de gravação", " · File save test")
-                        : null}
+                  {x.operation === "locked"
+                    ? tr(" · Conta desativada", " · Account disabled")
+                    : x.operation === "archived"
+                      ? tr(" · Arquivamento", " · Archived")
+                      : ["removing", "removed", "remove_failed"].includes(
+                            x.operation ?? "",
+                          )
+                        ? tr(" · Desinstalação", " · Uninstall")
+                        : x.operation === "install"
+                          ? tr(" · Instalação", " · Installation")
+                          : x.operation === "verify"
+                            ? tr(" · Verificação", " · Verification")
+                            : x.tool === "VS Code" &&
+                                x.status === "closed" &&
+                                x.checks === 1 &&
+                                x.passed === 1
+                              ? tr(" · Teste de gravação", " · File save test")
+                              : null}
                 </div>
                 <time>
                   {new Date(x.started * 1000).toLocaleString(tr("pt-BR", "en"))}
