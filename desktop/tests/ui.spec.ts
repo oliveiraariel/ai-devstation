@@ -998,7 +998,7 @@ test("HTML preview never offers a local database operation", async ({
   await expect(page.locator(".local-history button")).toHaveCount(0);
 });
 
-test("editor approval is separate, single-use and distinguishes failed file save", async ({
+test("automatic editor flow distinguishes failed save and verifies existing editor", async ({
   page,
 }) => {
   await page.addInitScript(
@@ -1012,6 +1012,23 @@ test("editor approval is separate, single-use and distinguishes failed file save
           },
           invoke: async (cmd: string, args: any) => {
             if (cmd === "inventory") return snapshot;
+            if (cmd === "batch")
+              return {
+                revision: "batch",
+                packages: [],
+                changes: [],
+                rows: [
+                  {
+                    id: "code",
+                    route: "VS Code",
+                    state: args.revision
+                      ? args.editor
+                        ? "done"
+                        : "blocked"
+                      : "pending",
+                  },
+                ],
+              };
             if (cmd !== "editor") throw Error();
             if (!args.revision)
               return {
@@ -1035,31 +1052,13 @@ test("editor approval is separate, single-use and distinguishes failed file save
     JSON.parse(readFileSync("src/sample.json", "utf8")),
   );
   await previewRun(page, "VS Code");
-  const panel = page.locator(".real-code");
-  await page.setViewportSize({ width: 1280, height: 727 });
-  await expect(page.locator(".simulation .road")).toBeHidden();
-  await expect(page.locator("dialog")).toBeInViewport({ ratio: 0.99 });
-  expect(
-    await page
-      .locator("dialog")
-      .evaluate((d) => d.scrollHeight <= d.clientHeight),
-  ).toBe(true);
-  const check = panel.getByText("Consultar instalação real");
-  await check.click();
-  await expect(panel.getByText("Confirmar instalação e teste")).toBeInViewport({
-    ratio: 1,
-  });
-  await expect(panel).toContainText("Verificação automática");
-  await panel.getByText("Cancelar").click();
-  expect(await page.evaluate(() => (window as any).applies)).toBe(0);
-  await check.click();
-  await panel.getByText("Confirmar instalação e teste").click();
-  await expect(panel).toContainText("Verificação incompleta");
-  await check.click();
-  await panel.getByText("Testar sem reinstalar").click();
+  const panel = page.locator(".batch");
+  await expect(page.locator(".simulation")).toHaveCount(0);
+  await expect(panel).toContainText("Bloqueada");
+  await panel.getByText("Reavaliar seleção").click();
   await expect(panel).toBeHidden();
   await expect(page.locator(".result-notice")).toContainText(
-    "Verificado sem reinstalar",
+    "verificado sem reinstalar",
   );
   expect(await page.evaluate(() => (window as any).applies)).toBe(2);
 });
@@ -1284,10 +1283,64 @@ test("real batch requires review, permission and returns only after verification
   );
   await previewRun(page, "Git");
   const panel = page.locator(".batch");
-  await panel.getByText("Verificar instalação").click();
+  await expect(panel.getByText("Verificar instalação")).toHaveCount(0);
   await expect(panel).toContainText("autorização do Linux");
   expect(await page.evaluate(() => (window as any).batchApply)).toBe(0);
   await panel.getByText("Autorizar instalação").click();
   await expect(page.locator(".result-notice")).toContainText("1/1");
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+for (const profile of [true, false]) {
+  test("removal requires confirmation, scope " + profile, async ({ page }) => {
+    await page.addInitScript(
+      (snapshot) => {
+        (window as any).removed = 0;
+        (window as any).__TAURI__ = {
+          core: {
+            Channel: class {
+              onmessage = () => {};
+            },
+            invoke: async (cmd: string, a: any) => {
+              if (cmd === "inventory") return snapshot;
+              if (cmd !== "batch" || !a.remove) throw Error();
+              const row = {
+                id: "git",
+                state: "pending",
+                route: "APT",
+                external: a.profile === "single",
+                target: "git 1.2",
+              };
+              if (!a.revision)
+                return {
+                  revision: "abc",
+                  packages: [],
+                  changes: [],
+                  rows: [row],
+                };
+              (window as any).removed++;
+              return { rows: [{ ...row, state: "removed" }] };
+            },
+          },
+        };
+      },
+      JSON.parse(readFileSync("src/sample.json", "utf8")),
+    );
+    await open(page);
+    if (profile) {
+      await page.locator("aside").getByText("Perfil", { exact: true }).click();
+      await page.locator("footer .primary").click();
+    } else {
+      await page.locator("aside").getByText("Ferramentas").click();
+      await page.getByLabel("Git", { exact: true }).check();
+      await page.locator(".catalog-bar button").click();
+    }
+    await page.locator(".remove-action").click();
+    const panel = page.locator(".batch");
+    await expect(panel).toContainText("todos os usuários");
+    await expect(panel).toContainText(profile ? "DevStation" : "Externa");
+    expect(await page.evaluate(() => (window as any).removed)).toBe(0);
+    await panel.getByText("Confirmar desinstalação").click();
+    await expect(panel).toContainText("Removida");
+    expect(await page.evaluate(() => (window as any).removed)).toBe(1);
+  });
+}

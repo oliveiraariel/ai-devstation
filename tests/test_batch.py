@@ -39,7 +39,7 @@ class Batch(unittest.TestCase):
         a = self.a
         plan = a.preview(["Express","React","gateway"])
         events = []
-        with patch.object(a,"execute",side_effect=[a.Stop("command"),"done"]):
+        with patch.object(a,"execute",side_effect=[a.Stop("command"),"done"]),patch.object(a,"receipt",return_value={"route":"npm"}):
             result = a.apply(plan,lambda row:events.append(row.copy()),False,{})
         self.assertEqual([r["state"] for r in result["rows"]],["failed","done","guide"])
         self.assertEqual([r["passed"] for r in a.history()],[1,0])

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   CheckCircle2,
   ArrowUpRight,
@@ -11,6 +11,11 @@ import "./batch.css";
 
 type Row = {
   id: string;
+  phase?: string;
+  external?: boolean;
+  release?: boolean;
+  archive?: boolean;
+  owners?: string[];
   route: string;
   state: string;
   target?: string;
@@ -42,6 +47,8 @@ const core = (
 ).__TAURI__?.core;
 export function Batch({
   ids,
+  profile,
+  remove,
   tr,
   busy,
   setBusy,
@@ -49,6 +56,8 @@ export function Batch({
   refresh,
 }: {
   ids: string[];
+  profile: string;
+  remove: boolean;
   tr: (p: string, e: string) => string;
   busy: boolean;
   setBusy: (v: boolean) => void;
@@ -62,6 +71,11 @@ export function Batch({
     [accepted, accept] = useState(false);
   const rows = plan?.rows ?? [];
   const labels: Record<string, string> = {
+    kept: tr("Preservada", "Kept"),
+    archived: tr("Arquivada", "Archived"),
+    removed: tr("Removida", "Removed"),
+    locked: tr("Conta desativada", "Account disabled"),
+    remove_failed: tr("Falhou", "Failed"),
     present: tr("Já disponível", "Already present"),
     blocked: tr("Bloqueada", "Blocked"),
     pending: tr("Na fila", "Queued"),
@@ -71,6 +85,19 @@ export function Batch({
     guide: tr("Etapa manual", "Manual step"),
   };
   const reasons: Record<string, string> = {
+    protected: tr(
+      "Item protegido ou sem remoção automática.",
+      "Protected or manual item.",
+    ),
+    bundled: tr("O npm acompanha o Node.js.", "npm is bundled with Node.js."),
+    shared: tr(
+      "Em uso por outro perfil ou ferramenta.",
+      "Used by another profile or tool.",
+    ),
+    prior: tr(
+      "Instalação anterior ou sem origem confirmada.",
+      "Pre-existing or unconfirmed origin.",
+    ),
     dependency: tr(
       "Confira a dependência anterior.",
       "Check the previous dependency.",
@@ -97,50 +124,112 @@ export function Batch({
       "Destination occupied. Files preserved.",
     ),
     editor: tr("Confira o VS Code separadamente.", "Check VS Code separately."),
+    verify: tr(
+      "A validação falhou. Confira a instalação e o histórico.",
+      "Verification failed. Review installation and history.",
+    ),
     changed: tr(
-      "O plano mudou. Consulte novamente.",
+      "Arquivo, versão ou origem mudou. Revise o item antes de tentar novamente.",
       "Plan changed. Check again.",
     ),
   };
-  const oracle = ids.includes("Oracle AI Database Free");
-  const completed = rows.filter(
-    (r) => r.state === "present" || r.state === "done",
+  const oracle = !remove && ids.includes("Oracle AI Database Free");
+  const project = !remove && ids.some((k) => index.get(k)?.project);
+  const started = useRef(false),
+    approvePhase = useRef(false);
+  const [phase, setPhase] = useState(
+    tr("Verificando o sistema…", "Checking system…"),
+  );
+  const [stage, setStage] = useState(0);
+  const actionable = rows.some((r) => r.state === "pending" || r.release);
+  const total = plan ? rows.length : ids.length;
+  const processed = rows.filter(
+    (r) => !["pending", "running"].includes(r.state),
   ).length;
-  const actionable = rows.some((r) => r.state === "pending");
-  const project = ids.some((k) => index.get(k)?.project);
+  const label = (id: string) => index.get(id)?.name ?? id;
   function change(row: Row) {
+    if (row.phase) {
+      if (approvePhase.current) return;
+      if (row.phase === "inventory") {
+        setStage(1);
+        setPhase(
+          tr(
+            "Verificando ferramentas instaladas…",
+            "Checking installed tools…",
+          ),
+        );
+      } else {
+        setStage(2);
+        setPhase(tr("Preparando o ambiente…", "Preparing environment…"));
+      }
+      return;
+    }
+    if (row.state === "running") {
+      setPhase(
+        remove
+          ? tr("Desinstalando ", "Removing ") + label(row.id) + "…"
+          : row.route === "APT"
+            ? tr("Configurando Linux · ", "Configuring Linux · ") +
+              label(row.id) +
+              "…"
+            : tr("Instalando ", "Installing ") + label(row.id) + "…",
+      );
+    }
     setPlan((old) =>
       old
         ? { ...old, rows: old.rows.map((r) => (r.id === row.id ? row : r)) }
         : null,
     );
   }
-  async function act(apply: boolean) {
+  useEffect(() => {
+    if (!started.current) {
+      started.current = true;
+      void act(false);
+    }
+  }, []);
+  async function act(approve: boolean) {
     if (!core || busy) return;
     setBusy(true);
-    setStatus(tr("Consultando requisitos…", "Checking requirements…"));
+    setStatus("");
     const progress = new core.Channel();
     progress.onmessage = change;
+    const common = { ids, profile, remove, progress };
+    let current = plan,
+      editorOffer = offer;
     try {
-      if (!apply) {
+      if (!approve) {
+        approvePhase.current = false;
         setDone(false);
         accept(false);
         setPlan(null);
         setOffer(null);
+        setStage(0);
+        setPhase(
+          remove
+            ? tr(
+                "Verificando origem e dependências…",
+                "Checking ownership and dependencies…",
+              )
+            : tr("Verificando o sistema…", "Checking system…"),
+        );
         const p = await core.invoke<Plan>("batch", {
-          ids,
-          progress,
+          ...common,
           revision: null,
           editor: false,
           oracle: false,
         });
-        if (ids.includes("code")) {
+        current = p;
+        editorOffer = null;
+        if (!remove && ids.includes("code")) {
+          setPhase(tr("Verificando o VS Code…", "Checking VS Code…"));
           try {
             const o = await core.invoke<Offer>("editor", {
+              profile,
               revision: null,
               progress: new core.Channel(),
             });
             if (!/^[a-f0-9]{64}$/.test(o.revision)) throw Error();
+            editorOffer = o;
             setOffer(o);
           } catch {
             p.rows = p.rows.map((r) =>
@@ -151,30 +240,60 @@ export function Batch({
           }
         }
         setPlan(p);
-        setStatus(
-          p.rows.every((r) => r.state === "present")
-            ? tr(
-                "Tudo já está disponível. Nenhuma instalação necessária.",
-                "Already available. No installation required.",
-              )
-            : "",
-        );
-        return;
+        setStage(2);
+        const pending = p.rows.some((r) => r.state === "pending" || r.release);
+        if (
+          remove ||
+          oracle ||
+          p.packages.length ||
+          p.rows.some(
+            (r) =>
+              ["Flatpak", "npm-user", "GitHub"].includes(r.route) ||
+              ["blocked", "guide"].includes(r.state),
+          )
+        ) {
+          setPhase(
+            pending
+              ? tr("Revise antes de autorizar", "Review before approving")
+              : tr("Nenhuma ação disponível", "No action available"),
+          );
+          if (remove && !p.rows.length)
+            setStatus(
+              tr(
+                "Nenhum item registrado para este perfil. Instalações anteriores estão protegidas.",
+                "No items recorded for this profile. Older installs are protected.",
+              ),
+            );
+          if (!pending) setDone(true);
+          return;
+        }
       }
-      if (!plan || !actionable || (oracle && !accepted)) return;
+      if (!current || (oracle && !accepted)) return;
+      approvePhase.current = true;
+      setStage(3);
       let editor = false;
-      if (offer) {
-        setStatus(tr("Verificando o VS Code…", "Checking VS Code…"));
+      if (editorOffer && !remove) {
+        const o = editorOffer;
         change({ id: "code", route: "VS Code", state: "running" });
+        setPhase(
+          o.existing
+            ? tr(
+                "Verificando o VS Code existente…",
+                "Checking existing VS Code…",
+              )
+            : tr("Instalando VS Code…", "Installing VS Code…"),
+        );
+        const channel = new core.Channel();
+        channel.onmessage = () =>
+          setPhase(
+            tr("Testando gravação no VS Code…", "Testing VS Code file save…"),
+          );
         try {
           const r = await core.invoke<{
             installed: boolean;
             verified: boolean;
             error?: string;
-          }>("editor", {
-            revision: offer.revision,
-            progress: new core.Channel(),
-          });
+          }>("editor", { profile, revision: o.revision, progress: channel });
           editor = r.installed === true && r.verified === true && !r.error;
         } catch {
           editor = false;
@@ -182,86 +301,183 @@ export function Batch({
         change({
           id: "code",
           route: "VS Code",
-          state: editor ? "done" : "failed",
+          state: editor ? (o.existing ? "present" : "done") : "failed",
         });
       }
-      setStatus(
-        tr(
-          "Aguarde a conclusão. Mantenha esta janela aberta.",
-          "Please keep this window open until completion.",
-        ),
+      setPhase(
+        remove
+          ? tr("Conferindo plano de remoção…", "Rechecking removal plan…")
+          : tr("Preparando o ambiente…", "Preparing environment…"),
       );
       const result = await core.invoke<{ rows: Row[]; folder?: string }>(
         "batch",
-        { ids, progress, revision: plan.revision, editor, oracle: accepted },
+        { ...common, revision: current.revision, editor, oracle: accepted },
       );
       setDone(true);
-      setPlan({ ...plan, rows: result.rows });
+      if (editorOffer?.existing && editor)
+        result.rows = result.rows.map((r) =>
+          r.id === "code" ? { ...r, state: "present" } : r,
+        );
+      setPlan({ ...current, rows: result.rows });
       const ok = result.rows.filter((r) =>
-        ["done", "present"].includes(r.state),
+        ["done", "present", "archived", "locked", "removed"].includes(r.state),
       ).length;
+      const complete =
+        ok === result.rows.length &&
+        ok > 0 &&
+        (remove || result.rows.length === ids.length);
+      const title = remove
+        ? tr("Desinstalação concluída", "Uninstall complete")
+        : profile === "education"
+          ? tr(
+              "Ambiente de estudos instalado com sucesso",
+              "Study environment installed successfully",
+            )
+          : editorOffer?.existing && ids.length === 1
+            ? tr(
+                "VS Code verificado sem reinstalar",
+                "VS Code verified without reinstalling",
+              )
+            : tr("Instalação concluída", "Installation complete");
       const summary =
-        tr("Itens verificados", "Items checked") +
+        (complete ? title : tr("Itens concluídos", "Completed items")) +
         " · " +
         ok +
         "/" +
-        ids.length +
+        result.rows.length +
         (result.folder ? " · ~/" + result.folder : "");
+      setPhase(
+        complete
+          ? title
+          : tr(
+              "Confira os itens pendentes ou preservados",
+              "Review pending or retained items",
+            ),
+      );
       setStatus(summary);
-      if (ok === ids.length) finish(summary);
+      if (remove && result.rows.some((r) => r.state === "kept")) {
+        const retained = result.rows.filter((r) => r.state === "kept").length;
+        setStatus(
+          tr("Concluídos", "Completed") +
+            " · " +
+            ok +
+            "  /  " +
+            tr("Preservados", "Retained") +
+            " · " +
+            retained,
+        );
+      }
+      if (complete && !remove) {
+        finish(summary);
+        if (!approve) refresh();
+      }
     } catch (e) {
+      setPhase(tr("Operação interrompida", "Operation interrupted"));
       setStatus(
         e === "platform"
           ? tr(
-              "Use Linux Mint 22.3 Cinnamon ou Ubuntu 24.04 GNOME em x86-64.",
+              "Use Mint 22.3 Cinnamon ou Ubuntu 24.04 GNOME x86-64.",
               "Use Mint 22.3 Cinnamon or Ubuntu 24.04 GNOME x86-64.",
             )
-          : tr(
-              "Não foi possível confirmar o plano. Consulte novamente e confira o histórico.",
-              "Plan unconfirmed. Check the history and retry.",
-            ),
+          : e === "changed"
+            ? tr(
+                "O plano mudou. Verifique novamente.",
+                "Plan changed. Check again.",
+              )
+            : tr(
+                "Confira o histórico e as permissões antes de repetir.",
+                "Check history and permissions before retrying.",
+              ),
       );
       setPlan(null);
     } finally {
       setBusy(false);
-      if (apply) refresh();
+      if (approve) refresh();
     }
   }
   return (
     <section className="batch">
-      <div className="batch-head">
-        <strong>{tr("Preparação do ambiente", "Environment setup")}</strong>
+      <div className="batch-head" aria-live="polite">
+        <strong>{phase}</strong>
         <b>
-          {completed} / {ids.length}
+          {processed} / {total}
         </b>
       </div>
-      <progress value={completed} max={ids.length} />
-      {!plan && (
-        <p>
-          {tr(
-            "Confira os destinos e as dependências antes de autorizar. Os arquivos existentes serão preservados.",
-            "Review destinations and dependencies before approving. Existing files will be preserved.",
-          )}
-        </p>
-      )}
+      <progress
+        aria-label={tr("Progresso geral", "Overall progress")}
+        value={done ? total + 3 : stage + (stage === 3 ? processed : 0)}
+        max={total + 3}
+      />
       {plan && (
         <>
+          {remove && !done && rows.length > 0 && (
+            <div className="remove-note">
+              {rows.some((r) => r.release) &&
+                tr(
+                  "Itens preservados serão apenas desvinculados deste perfil. ",
+                  "Retained items will only be unlinked from this profile. ",
+                )}
+              {rows.some((r) => r.archive) &&
+                tr(
+                  "Arquivos intactos serão movidos para ~/.local/share/ai-devstation/preservados.",
+                  "Unmodified files move to ~/.local/share/ai-devstation/preservados.",
+                )}
+              {rows.some((r) => r.route === "Oracle") &&
+                tr(
+                  " O contêiner selecionado será removido. HR será bloqueado se selecionado. O volume de dados será preservado.",
+                  " The selected container will be removed. Selected HR accounts will be locked. The data volume is retained.",
+                )}
+              {rows.some((r) => r.external && r.state === "pending") &&
+                tr(
+                  " A seleção inclui software instalado fora do perfil. Confira a origem e o destino.",
+                  " Includes software installed outside the profile. Check its origin and location.",
+                )}
+              {rows.some((r) => r.route === "APT" && r.state === "pending") && (
+                <strong>
+                  {tr(
+                    "Pacotes do sistema serão removidos para todos os usuários.",
+                    "System packages will be removed for all users.",
+                  )}
+                </strong>
+              )}
+            </div>
+          )}
           <div className="batch-rows">
             {rows.map((r) => (
               <div className="batch-row" key={r.id} data-phase={r.state}>
                 {r.state === "running" ? (
                   <LoaderCircle className="spin" />
-                ) : ["failed", "blocked"].includes(r.state) ? (
+                ) : ["failed", "blocked", "kept", "remove_failed"].includes(
+                    r.state,
+                  ) ? (
                   <AlertCircle />
-                ) : ["present", "done"].includes(r.state) ? (
+                ) : [
+                    "present",
+                    "done",
+                    "removed",
+                    "archived",
+                    "locked",
+                  ].includes(r.state) ? (
                   <CheckCircle2 />
                 ) : (
                   <Package />
                 )}
                 <div>
-                  <strong>{index.get(r.id)?.name}</strong>
+                  <strong>{label(r.id)}</strong>
                   <small>
-                    {r.route}
+                    {r.route}{" "}
+                    {remove && r.state === "pending"
+                      ? r.external
+                        ? tr(" · Externa", " · External")
+                        : tr(" · DevStation", " · DevStation")
+                      : ""}
+                    {remove &&
+                    r.state === "pending" &&
+                    (r.archive || r.id === "Oracle HR")
+                      ? r.id === "Oracle HR"
+                        ? tr(" · Desativar", " · Disable")
+                        : tr(" · Arquivar", " · Archive")
+                      : ""}
                     {r.target ? " · " + r.target : ""}
                     {r.id === "code" && offer
                       ? " · " +
@@ -289,7 +505,9 @@ export function Batch({
                 ) : (
                   <b>{labels[r.state]}</b>
                 )}
-                {["blocked", "failed"].includes(r.state) && (
+                {["blocked", "failed", "kept", "remove_failed"].includes(
+                  r.state,
+                ) && (
                   <small>
                     {reasons[r.reason ?? ""] ??
                       (r.route === "APT"
@@ -329,12 +547,12 @@ export function Batch({
           {project && (
             <p>
               {tr(
-                "Bibliotecas em uma nova pasta ~/DevStation-Projeto-… por execução. Scripts npm de projeto desativados.",
-                "Libraries go into a new ~/DevStation-Projeto-… folder per run. Project npm scripts disabled.",
+                "Bibliotecas em uma pasta ~/DevStation-Projeto-… por ferramenta. Scripts npm de projeto desativados.",
+                "Libraries go into a new ~/DevStation-Projeto-… folder per tool. Project npm scripts disabled.",
               )}
             </p>
           )}
-          {rows.some((r) => r.route === "Flatpak") && (
+          {!remove && rows.some((r) => r.route === "Flatpak") && (
             <p>
               {tr(
                 "Flatpak do usuário · adiciona Flathub se necessário. Algumas versões são mantidas pela comunidade.",
@@ -342,7 +560,7 @@ export function Batch({
               )}
             </p>
           )}
-          {rows.some((r) => r.route === "GitHub") && (
+          {!remove && rows.some((r) => r.route === "GitHub") && (
             <p>
               {tr(
                 "GitHub · copia os repositórios em ~/Projetos. Conclua a configuração dos serviços nos guias.",
@@ -350,16 +568,17 @@ export function Batch({
               )}
             </p>
           )}
-          {rows.some(
-            (r) => r.route === "npm-user" || r.route === "Node.js",
-          ) && (
-            <p>
-              {tr(
-                "Node LTS e pacotes de usuário em ~/.local. Pacotes globais npm podem executar scripts. Confira ~/.local/bin no PATH.",
-                "User Node LTS and packages in ~/.local. Global npm packages may execute scripts. Check ~/.local/bin on PATH.",
-              )}
-            </p>
-          )}
+          {!remove &&
+            rows.some(
+              (r) => r.route === "npm-user" || r.route === "Node.js",
+            ) && (
+              <p>
+                {tr(
+                  "Node LTS e pacotes de usuário em ~/.local. Pacotes globais npm podem executar scripts. Confira ~/.local/bin no PATH.",
+                  "User Node LTS and packages in ~/.local. Global npm packages may execute scripts. Check ~/.local/bin on PATH.",
+                )}
+              </p>
+            )}
           {oracle && (
             <label className="oracle-opt">
               <input
@@ -385,10 +604,14 @@ export function Batch({
             onClick={() => act(!!plan && !done && actionable)}
           >
             {plan && !done && actionable
-              ? tr("Autorizar instalação", "Approve installation")
+              ? remove
+                ? rows.some((r) => r.state === "pending")
+                  ? tr("Confirmar desinstalação", "Confirm uninstall")
+                  : tr("Desvincular perfil", "Unlink profile")
+                : tr("Autorizar instalação", "Approve installation")
               : plan
                 ? tr("Reavaliar seleção", "Review again")
-                : tr("Verificar instalação", "Check installation")}
+                : tr("Tentar novamente", "Try again")}
           </button>
         )}
       </div>

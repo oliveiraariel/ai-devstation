@@ -11,7 +11,7 @@ from pathlib import Path
 
 ID = 'io.github.oliveiraariel.aidevstation'
 NAME = 'Instalar AI DevStation'
-VERSION = '0.1.0-alpha.3'
+VERSION = '0.1.0-alpha.3.1'
 
 
 def build(deb, target):
@@ -153,11 +153,11 @@ def gui():
     brand=box(hero,gap=4)
     brand.set_valign(Gtk.Align.CENTER)
     label(brand,"AI DevStation","title")
-    label(brand,"LINUX · ALPHA 3 · x64","version")
+    label(brand,"LINUX · ALPHA 3.1 · x64","version")
     body=box(root,gap=14,name="body")
-    heading=label(body,"Preparar sua estação de desenvolvimento","heading")
-    copy=label(body,"Instalação para o seu usuário, sem senha de administrador. Seus perfis, projetos e histórico serão preservados.","copy")
-    detail=label(body,"Destino  ·  ~/.local/opt/ai-devstation\nAcesso  ·  Menu e área de trabalho, quando disponível","copy")
+    heading=label(body,"Preparar estação de desenvolvimento","heading")
+    copy=label(body,"Somente para você. Seus projetos e perfis serão preservados.","copy")
+    detail=label(body,"Destino  ·  ~/.local/opt/ai-devstation","copy")
     bar=Gtk.ProgressBar()
     body.pack_start(bar,False,False,0)
     buttons=box(body,False,10)

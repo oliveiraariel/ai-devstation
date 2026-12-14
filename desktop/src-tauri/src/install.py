@@ -85,7 +85,7 @@ def packages(ids):
 def installed(names):
     if not names:
         return {}
-    raw=run('/usr/bin/dpkg-query','-W','-f=${Package} ${db:Status-Abbrev} ${Version}\\n',optional=True) or ''
+    raw=run('/usr/bin/dpkg-query','-W','-f=${Package} ${db:Status-Abbrev} ${Version}\\n')
     result={}
     for line in raw.splitlines():
         parts=line.split()
@@ -149,7 +149,7 @@ def node():
         if parts[0] not in (24,26) or parts < ((24,22,1) if parts[0]==24 else (26,12,1)):
             raise Stop("node")
         return "present"
-    if NODE.exists() or NODE.is_symlink():
+    if NODE.exists() or NODE.is_symlink() or any(os.path.lexists(BIN/k) for k in ('node','npm','npx')):
         raise Stop("conflict")
     releases=json.loads(read_url("https://nodejs.org/dist/index.json",8_000_000))
     version=next(r['version'] for r in releases if r.get('lts') and re.fullmatch(r'v(24|26)\.\d+\.\d+',r['version']) and 'linux-x64' in r['files'])
@@ -198,6 +198,12 @@ def sql(text):
     return result
 
 
+def start_database(token,image_id):
+    run('/usr/bin/podman','run','-d','--name',ORACLE,'--label','io.devstation.study=1',
+        '--label','io.devstation.storage='+token,'--secret=devstation-'+token+',target=oracle_pwd',
+        '-p','127.0.0.1:1521:1521','-v','devstation-data-'+token+':/opt/oracle/oradata',image_id)
+
+
 def oracle(item):
     pod='/usr/bin/podman'
     info=run(pod,'inspect','--type','container',ORACLE,optional=True)
@@ -209,6 +215,20 @@ def oracle(item):
         if not record['State']['Running']:
             run(pod,'start',ORACLE)
     elif item=="Oracle AI Database Free":
+        saved=DATA/'oracle-volume.json'
+        if saved.is_file():
+            backup=json.loads(saved.read_text())
+            token=backup['token']
+            image_id=backup['image']
+            if not re.fullmatch('[0-9a-f]{12}',token) or not re.fullmatch('(?:sha256:)?[0-9a-f]{64}',image_id):
+                raise Stop('changed')
+            run(pod,'volume','exists','devstation-data-'+token)
+            run(pod,'secret','exists','devstation-'+token)
+            run(pod,'image','exists',image_id)
+            start_database(token,image_id)
+            saved.unlink()
+            oracle(item)
+            return 'done'
         if shutil.disk_usage(HOME).free < 15*1024**3:
             raise Stop("space")
         image='container-registry.oracle.com/database/free:latest'
@@ -220,9 +240,7 @@ def oracle(item):
         password='Ds9'+secrets.token_hex(12)
         run(pod,'secret','create',secret,'-',data=password)
         run(pod,'volume','create',volume)
-        run(pod,'run','-d','--name',ORACLE,'--label','io.devstation.study=1',
-            '--secret='+secret+',target=oracle_pwd','-p','127.0.0.1:1521:1521',
-            '-v',volume+':/opt/oracle/oradata',image_id)
+        start_database(token,image_id)
     else:
         raise Stop('oracle')
     for _ in range(90):
@@ -238,6 +256,11 @@ def oracle(item):
         return 'present' if exists else 'done'
     if "HR_FOUND" in sql("select 'HR_FOUND' from dba_users where username='HR';"):
         if 'HR_OK' in sql("select 'HR_OK' from hr.employees where rownum=1;"):
+            marker=DATA/'hr-disabled'
+            if marker.is_file() and marker.read_text()==footprint(HR):
+                sql('alter user HR account unlock;')
+                marker.unlink()
+                return 'done'
             return 'present'
         raise Stop("conflict")
     scripts=[]
@@ -313,9 +336,16 @@ def execute(item,work):
         if shutil.which(pkg,path=ENV["PATH"]):
             run(pkg,"--version",seconds=60)
             return "present"
+        if os.path.lexists(HOME/'.local/lib/node_modules'/pkg) or os.path.lexists(BIN/pkg):
+            raise Stop('conflict')
         run("npm","install","--global","--prefix",HOME/'.local',"--registry=https://registry.npmjs.org",pkg,seconds=900)
         run(BIN/pkg,"--version",seconds=60)
     elif item=='uv':
+        if (DATA/'uv/bin/uv').exists():
+            run(DATA/'uv/bin/uv','--version')
+            return 'present'
+        if os.path.lexists(BIN/'uv'):
+            raise Stop('conflict')
         if not (DATA/'uv/bin/uv').exists():
             if (DATA/'uv').exists():
                 raise Stop('conflict')
@@ -340,7 +370,9 @@ def execute(item,work):
         return oracle(item)
     elif item=='Oracle SQL Developer for VS Code':
         ext='Oracle.sql-developer'
-        code=DATA/'vscode/bin/code'
+        code=extension()
+        if ext_version():
+            return 'present'
         if not code.is_file():
             raise Stop("editor")
         run(code,'--install-extension',ext)
@@ -358,6 +390,8 @@ def db():
         raise Stop('storage')
     con=sqlite3.connect(path,timeout=5)
     con.execute("CREATE TABLE IF NOT EXISTS operations (started INTEGER, tool TEXT, state TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS receipts (tool TEXT PRIMARY KEY,detail TEXT NOT NULL)")
+    con.execute("CREATE TABLE IF NOT EXISTS uses (tool TEXT,owner TEXT,PRIMARY KEY(tool,owner))")
     return con
 
 
@@ -365,20 +399,356 @@ def history():
     if not (DATA/'operations.sqlite').exists():
         return []
     con=db()
-    return [dict(started=t,tool=i,status='open' if s=='running' else 'closed',operation='verify' if s=='present' else 'install',
-                 passed=int(s in ('done','present')),checks=1) for t,i,s in con.execute(
+    return [dict(started=t,tool=i,status='open' if s in ('running','removing') else 'closed',operation='verify' if s=='present' else s if s in ('archived','locked','removed','remove_failed','removing') else 'install',
+                 passed=int(s in ('done','present','removed','archived','locked')),checks=1) for t,i,s in con.execute(
         'SELECT started,tool,state FROM operations ORDER BY rowid DESC LIMIT 50') if i in ROUTES]
 
 
-def apply(plan,emit,editor_ok,dependencies):
+# Only catalogue identifiers enter this layer. Stored paths never become commands.
+PROJECTS = set(JS)|set(PYTHON)|set(PHP)|set(GO)|set(DOTNET)|set(RUST)|{'Rails','Sinatra'}
+POD='/usr/bin/podman'
+FP='/usr/bin/flatpak'
+DBFREE='Oracle AI Database Free'
+HR='Oracle HR'
+EXT='Oracle SQL Developer for VS Code'
+PROTECTED={'python3','ca-certificates'}
+def track(con,item,profile,receipt=None):
+    with con:
+        if receipt:
+            con.execute('INSERT OR REPLACE INTO receipts VALUES (?,?)',(item,json.dumps(receipt,sort_keys=True)))
+        con.execute('INSERT OR IGNORE INTO uses VALUES (?,?)',(item,profile))
+
+
+def read_receipt(con,item):
+    row=con.execute('SELECT detail FROM receipts WHERE tool=?',(item,)).fetchone()
+    return json.loads(row[0]) if row else {}
+
+
+def stamp(paths):
+    dig=hashlib.sha256()
+    def visit(p):
+        st=p.lstat()
+        dig.update(json.dumps([str(p),st.st_mode,st.st_size,st.st_mtime_ns]).encode())
+        if p.is_symlink():
+            dig.update(os.fsencode(p.readlink()))
+        elif p.is_dir():
+            for child in sorted(p.iterdir()):
+                visit(child)
+        elif p.is_file():
+            with p.open('rb') as stream:
+                dig.update(hashlib.file_digest(stream,'sha256').digest())
+        else:
+            raise Stop('changed')
+    for path in paths:
+        if path.parent.resolve()!=path.parent:
+            raise Stop('changed')
+        visit(path)
+    return dig.hexdigest()
+
+
+def paths(item,folder=''):
+    if item in PROJECTS:
+        if not re.fullmatch(r'DevStation-Projeto-[a-z0-9_]{8}',folder):
+            raise Stop('changed')
+        root=HOME/folder
+        if root.is_symlink() or not root.is_dir():
+            raise Stop('changed')
+        return [root]
+    if item in REPOS:
+        return [HOME/'Projetos'/REPOS[item]]
+    if item=='code':
+        return [DATA/'vscode',BIN/'code',DATA.parent/'applications/ai-devstation-code.desktop']
+    if item=='uv':
+        return [DATA/'uv',BIN/'uv']
+    if item=='node':
+        return [NODE]+[BIN/n for n in ('node','npm','npx') if (BIN/n).is_symlink() and (BIN/n).readlink()==NODE/'bin'/n]
+    if item in GLOBAL:
+        root=HOME/'.local/lib/node_modules'/GLOBAL[item]
+        links=[p for p in sorted(BIN.iterdir()) if p.is_symlink() and p.resolve().is_relative_to(root)]
+        if BIN/GLOBAL[item] not in links:
+            raise Stop('conflict')
+        return [root]+links
+    return []
+
+
+def extension():
+    for binary in (DATA/'vscode/bin/code',Path('/usr/bin/code')):
+        if binary.is_file():
+            return binary
+    raise Stop('editor')
+
+
+def ext_version():
+    for line in run(extension(),'--list-extensions','--show-versions').splitlines():
+        if line.lower().startswith('oracle.sql-developer@'):
+            return line.split('@',1)[1]
+    return ''
+
+
+def footprint(item,folder=''):
+    if item in FLAT:
+        return run(FP,'--user','info','--show-commit',FLAT[item])
+    if item==EXT:
+        return ext_version()
+    if item in (HR,DBFREE):
+        rec=json.loads(run(POD,'inspect','--type','container',ORACLE))[0]
+        if rec['Config']['Labels'].get('io.devstation.study')!='1' or not re.fullmatch('[0-9a-f]{64}',rec['Id']):
+            raise Stop('conflict')
+        return rec['Id']
+    return stamp(paths(item,folder))
+
+
+def receipt(item,folder='',prior=None):
+    files=paths(item,folder)
+    version=''
+    if item=='code':
+        version=json.loads((files[0]/'resources/app/package.json').read_text())['version']
+    elif item in GLOBAL:
+        version=json.loads((files[0]/'package.json').read_text())['version']
+    elif item in ('node','uv'):
+        version=run(files[0]/'bin'/item,'--version')
+    signature=footprint(item,folder)
+    if not signature:
+        raise Stop('verify')
+    return dict(route=ROUTES[item],signature=signature,version=version or signature[:12],folder=folder,
+                files=list(map(str,files)),scope='project' if folder else 'user',prior=prior or {})
+
+
+def removal_packages(names):
+    # dpkg does not resolve extra removals. Refuse held, protected and essential packages.
+    for pkg in names:
+        status=run('/usr/bin/dpkg-query','-W','-f=${db:Status-Abbrev}|${Essential}|${Protected}|${Priority}',pkg)
+        fields=status.split('|')
+        if len(fields)!=4 or fields[0].strip()!='ii' or 'yes' in fields or fields[-1] in ('required','important'):
+            raise Stop('protected')
+    run('/usr/bin/dpkg','--no-act','--remove',*names)
+
+
+def inspect_removal(item,rec,individual):
+    row=dict(id=item,route=ROUTES[item],state='pending',external=not bool(rec),target='')
+    if item in PROTECTED or item in GUIDE or item=='npm':
+        raise Stop('bundled' if item=='npm' else 'protected')
+    if not rec and not individual:
+        raise Stop('prior')
+    if item=='code' and not rec and ((DATA/'vscode').is_symlink() or (HOME/'.local/share/flatpak/app/com.visualstudio.code').exists() or Path('/var/lib/flatpak/app/com.visualstudio.code').exists()):
+        raise Stop('conflict')
+    if item in APT or (item=='code' and not rec and not (DATA/'vscode').exists()):
+        names=APT[item].split() if item in APT else ['code']
+        if rec:
+            names=[n for n in names if n in rec.get('packages',{})]
+        versions=installed(names)
+        if not names or len(versions)!=len(names) or (rec and rec['packages']!=versions):
+            raise Stop('changed')
+        if item=='code' and (Path('/usr/bin/code').resolve()!=Path('/usr/share/code/bin/code') or
+                             (BIN/'code').exists() or Path('/snap/bin/code').exists()):
+            raise Stop('conflict')
+        if not Path('/usr/bin/pkexec').is_file():
+            raise Stop('apt')
+        removal_packages(names)
+        row.update(route='APT',target=', '.join(k+' '+v for k,v in versions.items()),packages=versions)
+    elif item in FLAT:
+        version=footprint(item)
+        if not version or (rec and version!=rec['signature']):
+            raise Stop('changed')
+        row.update(target=FLAT[item],signature=version)
+    elif item=='code' and not rec:
+        root,link,menu=paths(item)
+        if (root.is_symlink() or not link.is_symlink() or link.readlink()!=root/'bin/code'
+            or not (root/'code').is_file() or menu.is_symlink() or str(root) not in menu.read_text()
+            or Path('/usr/bin/code').exists() or Path('/snap/bin/code').exists()):
+            raise Stop('conflict')
+        row.update(target=str(root),signature=stamp([root,link,menu]),archive=True)
+    elif not rec:
+        raise Stop('prior')
+    else:
+        folder=rec.get('folder','')
+        if rec['route']!=ROUTES[item] or footprint(item,folder)!=rec['signature']:
+            raise Stop('changed')
+        files=paths(item,folder)
+        row.update(target=str(files[0]) if files else item,signature=rec['signature'],
+                   archive=bool(files),folder=folder)
+    return row
+
+
+def remove_one(row):
+    item=row['id']
+    if row['route']=='APT':
+        names=list(row['packages'])
+        removal_packages(names)
+        run('/usr/bin/pkexec','/usr/bin/dpkg','--remove',*names,cwd=Path('/'),seconds=1800)
+        # A missing query result is not proof of a successful removal.
+        status=run('/usr/bin/dpkg-query','-W','-f=${Package} ${db:Status-Abbrev}\n')
+        if not status or any(line.split()[0] in names and line.split()[1][1:2] not in ('c','n')
+                             for line in status.splitlines() if len(line.split())>=2):
+            raise Stop('verify')
+    elif item in FLAT:
+        run(FP,'--user','uninstall','--noninteractive','-y','--app',FLAT[item])
+        if FLAT[item] in run(FP,'--user','list','--app','--columns=application').splitlines():
+            raise Stop('verify')
+    elif item==EXT:
+        run(extension(),'--uninstall-extension','Oracle.sql-developer')
+        if ext_version():
+            raise Stop('verify')
+    elif item==HR:
+        sql('alter user HR account lock;')
+        if 'LOCK_OK' not in sql("select 'LOCK_OK' from dba_users where username='HR' and account_status like '%LOCKED%';"):
+            raise Stop('verify')
+        with (DATA/'hr-disabled').open('x') as out:
+            out.write(row['signature'])
+        return 'locked'
+    elif item==DBFREE:
+        identifier=row['signature']
+        rec=json.loads(run(POD,'inspect','--type','container',identifier))[0]
+        token=rec['Config']['Labels']['io.devstation.storage']
+        image=rec['Image']
+        if not re.fullmatch('[a-f0-9]{12}',token) or not re.fullmatch('(?:sha256:)?[a-f0-9]{64}',image):
+            raise Stop('changed')
+        if not any(m.get('Name')=='devstation-data-'+token and m.get('Destination')=='/opt/oracle/oradata' for m in rec['Mounts']):
+            raise Stop('conflict')
+        run(POD,'secret','exists','devstation-'+token)
+        saved=DATA/'oracle-volume.json'
+        with saved.open('x') as f:
+            json.dump(dict(token=token,image=image),f)
+        try:
+            run(POD,'stop',identifier)
+            run(POD,'rm',identifier)
+        except Stop:
+            if run(POD,'inspect','--type','container',identifier,optional=True):
+                saved.unlink()
+            raise
+        run(POD,'volume','exists','devstation-data-'+token)
+        if identifier in run(POD,'ps','-a','--no-trunc','--format','{{.ID}}').splitlines():
+            raise Stop('verify')
+        row['target']='devstation-data-'+token
+    elif row.get('archive'):
+        files=paths(item,row.get('folder',''))
+        if not files or stamp(files)!=row['signature']:
+            raise Stop('changed')
+        archive=DATA/'preservados'
+        archive.mkdir(mode=0o700,exist_ok=True)
+        if archive.resolve()!=archive:
+            raise Stop('storage')
+        dest=Path(tempfile.mkdtemp(dir=archive))
+        moved=[]
+        try:
+            for k,path in enumerate(files):
+                target=dest/(str(k)+'-'+path.name)
+                path.rename(target)
+                moved.append((path,target))
+            (dest/'origem.json').write_text(json.dumps([str(p) for p in files]))
+            if any(os.path.lexists(p) for p in files):
+                raise Stop('verify')
+        except Exception:
+            for p,target in reversed(moved):
+                if not os.path.lexists(p):
+                    target.rename(p)
+            raise
+        row['target']=str(dest)
+        return 'archived'
+    else:
+        raise Stop('protected')
+    return 'removed'
+
+
+def removal(req,emit):
+    from contextlib import closing
+    with closing(db()) as con, (DATA/'batch.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        return locked_removal(req,emit,con)
+
+
+def locked_removal(req,emit,con):
+    scope=req['profile']
+    individual=scope=='single'
+    graph=req['dependencies']
+    uses={}
+    for key,owner in con.execute('SELECT tool,owner FROM uses'):
+        uses.setdefault(key,set()).add(owner)
+    selected=req['ids'] if individual else sorted(k for k,v in uses.items() if scope in v and k in ROUTES)
+    ordered=[]
+    def visit(key):
+        if key not in ordered:
+            ordered.append(key)
+            for other,deps in graph.items():
+                if key in deps and other in selected:
+                    visit(other)
+            ordered.remove(key)
+            ordered.append(key)
+    for key in selected:
+        visit(key)
+    rows=[]
+    keep=set(uses)-set(selected)
+    for key in ordered:
+        row=dict(id=key,route=ROUTES[key],state='kept')
+        rec=read_receipt(con,key)
+        try:
+            consumers={k for k in keep if key in graph.get(k,[])}
+            if key=='node':
+                consumers.discard('npm')
+                consumers.update(k for k in keep if k in GLOBAL or 'npm' in graph.get(k,[]))
+            if consumers:
+                raise Stop('shared')
+            if individual and len(uses.get(key,set()))>1:
+                raise Stop('shared')
+            if not individual and uses[key]-{scope}:
+                raise Stop('shared')
+            row=inspect_removal(key,rec,individual)
+            row['owners']=sorted(uses.get(key,set()))
+        except Exception as e:
+            row['reason']=str(e) if isinstance(e,Stop) else 'changed'
+            row['release']=not individual and (row['reason'] in ('prior','protected','bundled') or
+                (row['reason']=='shared' and bool(uses.get(key,set())-{scope})))
+            if row['reason']!='bundled':
+                keep.add(key)
+        rows.append(row)
+    key=hashlib.sha256(json.dumps([rows,scope],sort_keys=True).encode()).hexdigest()
+    if not req.get('revision'):
+        return dict(rows=rows,revision=key)
+    if key!=req['revision']:
+        raise Stop('changed')
+    failed=set()
+    for row in rows:
+        item=row['id']
+        if row['state']=='kept':
+            if row.get('release'):
+                with con:
+                    con.execute('DELETE FROM uses WHERE tool=? AND owner=?',(item,scope))
+            continue
+        emit({**row,'state':'running'})
+        with con:
+            rid=con.execute('INSERT INTO operations VALUES (?,?,?)',(int(time.time()),item,'removing')).lastrowid
+        try:
+            if any(item in graph.get(k,[]) or (item=='node' and (k in GLOBAL or 'npm' in graph.get(k,[]))) for k in failed):
+                raise Stop('dependency')
+            if inspect_removal(item,read_receipt(con,item),individual)!={k:v for k,v in row.items() if k!='owners'}:
+                raise Stop('changed')
+            row['state']=remove_one(row)
+        except Exception as ex:
+            row.update(state='remove_failed',reason=str(ex) if isinstance(ex,Stop) else 'command')
+            failed.add(item)
+        with con:
+            if row['state']!='remove_failed':
+                con.execute('DELETE FROM uses WHERE tool=?',(item,))
+                con.execute('DELETE FROM receipts WHERE tool=?',(item,))
+                if item=='node':
+                    con.execute("DELETE FROM uses WHERE tool='npm'")
+            con.execute('UPDATE operations SET state=? WHERE rowid=?',(row['state'],rid))
+        emit(row)
+    return dict(rows=rows)
+
+
+def apply(plan,emit,editor_ok,dependencies,profile='single'):
+
     con=db()
     lock=(DATA/'batch.lock').open('a')
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    folders=[]
     folder=None
     def work():
         nonlocal folder
         if folder is None:
             folder=Path(tempfile.mkdtemp(prefix="DevStation-Projeto-",dir=HOME))
+        folders.append(folder.name)
         return folder
     rows=plan['rows']
     ordered=[]
@@ -402,6 +772,8 @@ def apply(plan,emit,editor_ok,dependencies):
             emit(row)
             continue
         if item=='code':
+            if editor_ok:
+                track(con,item,profile)
             row['state']='done' if editor_ok else 'blocked'
             if not editor_ok:
                 failures.add(item)
@@ -410,6 +782,8 @@ def apply(plan,emit,editor_ok,dependencies):
         if row['state'] in ('guide','blocked','present'):
             if row['state']=='blocked':
                 failures.add(item)
+            if row['state']=='present':
+                track(con,item,profile)
             emit(row)
             continue
         row['state']='running'
@@ -429,13 +803,29 @@ def apply(plan,emit,editor_ok,dependencies):
                 versions=installed(packages([item]))
                 if not all(versions.get(p) and p+"="+versions[p] in plan['changes']+plan.get('prior',[]) for p in APT[item].split()):
                     raise Stop('apt')
+                added={p:versions[p] for p in APT[item].split() if p in plan['packages']}
+                track(con,item,profile,dict(route='APT',scope='system',packages=added,prior=plan.get('prior',[])))
                 row['state']='done'
             elif (item in JS or item in GLOBAL or item=='npm') and 'node' in failures:
                 raise Stop('node')
             elif item=='Oracle SQL Developer for VS Code' and not editor_ok:
                 raise Stop('editor')
             else:
-                row['state']=execute(item,work)
+                old=read_receipt(con,item)
+                folder=None
+                if old and item in PROJECTS:
+                    if footprint(item,old['folder'])!=old['signature']:
+                        raise Stop('changed')
+                    row['state']='present'
+                    folders.append(old['folder'])
+                else:
+                    row['state']=execute(item,work)
+                if row['state']=='done':
+                    record=receipt(item,folder.name if folder else '')
+                    track(con,item,profile,record)
+                elif row['state']=='present':
+                    track(con,item,profile)
+
         except Exception as ex:
             failures.add(item)
             row.update(state='failed',reason=str(ex) if isinstance(ex,Stop) else 'unavailable')
@@ -444,7 +834,7 @@ def apply(plan,emit,editor_ok,dependencies):
         emit(row)
     lock.close()
     con.close()
-    return dict(rows=rows,folder=folder.name if folder else None)
+    return dict(rows=rows,folder=", ~/".join(folders) or None)
 
 
 def main():
@@ -455,16 +845,31 @@ def main():
         url=GUIDE[req['guide']]
         subprocess.Popen(['/usr/bin/xdg-open',url],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         return True
+    if os.geteuid()==0 or platform.machine()!='x86_64':
+        raise Stop('platform')
+    def emit(row):
+        print(json.dumps({"progress":row}),flush=True)
+    scope=req.get('profile','single')
+    if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,120}',scope):
+        raise Stop('selection')
+    if req.get('recordEditor'):
+        con=db()
+        root=DATA/'vscode'
+        fresh=req.get('fresh') and root.is_dir() and not root.is_symlink()
+        track(con,'code',scope,receipt('code') if fresh else None)
+        return True
+    if req.get('remove'):
+        return removal(req,emit)
+    emit({'phase':'inventory'})
     plan=preview(req['ids'])
+    emit({'phase':'plan'})
     if req.get('revision') and 'Oracle AI Database Free' in req['ids'] and req.get("oracle") is not True:
         raise Stop("approval")
     if not req.get('revision'):
         return plan
     if plan['revision']!=req['revision']:
         raise Stop("changed")
-    if os.geteuid()==0 or platform.machine()!='x86_64':
-        raise Stop('platform')
-    return apply(plan,lambda row:print(json.dumps({"progress":row}),flush=True),req.get('editor') is True,req['dependencies'])
+    return apply(plan,emit,req.get('editor') is True,req['dependencies'],scope)
 
 
 if __name__=='__main__':
