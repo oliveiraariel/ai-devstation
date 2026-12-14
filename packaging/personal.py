@@ -11,7 +11,7 @@ from pathlib import Path
 
 ID = 'io.github.oliveiraariel.aidevstation'
 NAME = 'Instalar AI DevStation'
-VERSION = '0.1.0-alpha.2.1'
+VERSION = '0.1.0-alpha.2.2'
 
 
 def build(deb, target):
@@ -95,7 +95,7 @@ def gui():
         result = dialog.run()
         dialog.destroy()
         return result == Gtk.ResponseType.OK
-    if not prompt('Instalar AI DevStation · Alpha 2.1?', 'Somente para seu usuário. Cria uma cópia em ~/.local/opt, uma entrada no menu e, se disponível, um atalho na área de trabalho. A instalação do sistema permanece separada.', True):
+    if not prompt('Instalar AI DevStation · Alpha 2.2?', 'Somente para seu usuário. Cria uma cópia em ~/.local/opt, uma entrada no menu e, se disponível, um atalho na área de trabalho. A instalação do sistema permanece separada.', True):
         return
     try:
         import ctypes

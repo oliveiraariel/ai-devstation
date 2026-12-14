@@ -20,7 +20,7 @@ const HELP:&str="AI DevStation · consulta local
   ai-devstation editor [--confirm REV] [--json]
   ai-devstation verify --item git [--json]
   ai-devstation catalog [--json]
-  ai-devstation roadmap (--profile essential|adaptive|back|front|beginner|studies | --item ID ...) [--lang pt-BR|en] [--json]
+  ai-devstation roadmap (--profile essential|adaptive|back|front|education | --item ID ...) [--lang pt-BR|en] [--json]
   ai-devstation preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
   ai-devstation --help | --version
 Os modos guided e automatic apenas simulam pacotes. Somente editor --confirm pode instalar o VS Code para o usuário.

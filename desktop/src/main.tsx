@@ -362,9 +362,8 @@ function App() {
     );
   const forProfile = (group: string) => {
     if (["Base", "IDE"].includes(group)) return true;
-    if (profile.id === "beginner") return ["SQL", "Python"].includes(group);
-    if (profile.id === "studies")
-      return group === "Oracle" || group === "DevOps";
+    if (profile.id === "education")
+      return ["SQL", "Python", "Oracle", "DevOps"].includes(group);
     if (profile.id === "front")
       return (
         group.startsWith("Front-end") ||
@@ -566,7 +565,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>v0.1.0-alpha.2.1</span>
+          <span>v0.1.0-alpha.2.2</span>
           <span>{t.preview}</span>
         </div>
       </aside>
