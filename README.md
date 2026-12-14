@@ -4,13 +4,13 @@
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Alpha 2.2](docs/engineering/12-alpha2-2.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Alpha 3](docs/engineering/12-alpha3.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
 
 **Homologação pendente.** Veja a [matriz e as limitações atuais](docs/engineering/12.md). A janela Linux consulta o histórico existente em Visão geral, sem misturar simulações e operações do executor.
 
 ## Experimentar a interface
 
-A [prévia gráfica](desktop/README.md) permite navegar pelos perfis Essencial, OpenClaw + Multiagentes, Back-end e Front-end. A seleção mostra as ferramentas resolvidas pelo catálogo Rust. Revise as dependências em português ou inglês, no tema escuro ou claro. O HTML não instala software. Na janela Linux e na CLI, o [fluxo experimental de VS Code](docs/engineering/12-editor.md) permite instalação por usuário com confirmação separada nos alvos de teste.
+A [prévia gráfica](desktop/README.md) permite navegar pelos perfis Essencial, OpenClaw + Multiagentes, Back-end, Front-end e Estudos. A seleção mostra as ferramentas resolvidas pelo catálogo Rust. Revise as dependências em português ou inglês, no tema escuro ou claro. O HTML não instala software. Na janela Linux e na CLI, o [fluxo experimental de VS Code](docs/engineering/12-editor.md) permite instalação por usuário com confirmação separada nos alvos de teste.
 
 Com Rust, Cargo, Node.js 24 e npm, execute na raiz do projeto.
 
