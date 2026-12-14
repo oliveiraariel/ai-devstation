@@ -174,7 +174,7 @@ fn main() -> ExitCode {
                 [] => editor::preview(),
                 [flag, key] if flag == "--confirm" => editor::apply(key, || {
                     if !structured {
-                        eprintln!("Arquivo de teste · digite OK na segunda linha e salve em até 3 minutos. A janela de teste será fechada.")
+                        eprintln!("Arquivo de teste · digite OK na terceira linha e salve em até 3 minutos. A janela de teste será fechada.")
                     }
                 }),
                 _ => return bad(),

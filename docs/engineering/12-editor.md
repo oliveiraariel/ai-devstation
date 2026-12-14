@@ -11,7 +11,7 @@ Usar uma sessão gráfica de usuário comum em máquina de teste descartável co
 1. Em Ferramentas → Seleção avulsa, marque somente VS Code. Revise a seleção, conclua a revisão e abra a instalação.
 2. Escolha **Consultar instalação real**. Confira a versão, os destinos e a soma SHA-256. Cancelar antes da confirmação não instala o editor.
 3. Escolha **Confirmar instalação e teste** ou **Testar sem reinstalar**. A consulta é repetida e uma revisão divergente é recusada.
-4. Na janela isolada do VS Code, preserve a primeira linha, escreva OK na segunda e salve em até três minutos. Use somente o arquivo descartável. O teste fecha essa janela automaticamente. Confira o resultado e consulte o histórico local em Visão geral.
+4. Na janela isolada do VS Code, preserve as duas primeiras linhas, escreva OK na terceira e salve em até três minutos. Use somente o arquivo descartável. O teste fecha essa janela automaticamente. Confira o resultado e consulte o histórico local em Visão geral.
 5. Repita a consulta para conferir a preservação do editor. Se a versão funcionar e o teste falhar, examine a sessão gráfica e as dependências. Não desative o sandbox do editor.
 
 No terminal, `ai-devstation editor` fornece a prévia. Use `ai-devstation editor --confirm REV` com a revisão exibida para aprovar esta operação. O modificador `--json` expõe o resultado estruturado. O HTML é uma simulação e não possui a ponte nativa.
