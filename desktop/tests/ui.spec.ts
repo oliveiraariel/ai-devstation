@@ -189,7 +189,7 @@ test("offline HTML opens from disk without network", async ({ page }) => {
 test("manual selection, custom profiles and dependencies", async ({ page }) => {
   await open(page);
   await page.getByText("Adicionar perfil").click();
-  await expect(page.locator(".choices label")).toHaveCount(142);
+  await expect(page.locator(".choices label")).toHaveCount(145);
   await page.getByLabel("VS Code", { exact: true }).check();
   await page.getByLabel("Nome", { exact: true }).fill("Editor");
   await page.getByLabel("Descrição").fill("Só o editor");
@@ -536,7 +536,7 @@ test("standalone editor does not inherit the AI profile", async ({ page }) => {
   await open(page);
   await page.locator(".profile").nth(1).click();
   await page.locator("aside").getByText("Ferramentas").click();
-  await expect(page.locator(".card")).toHaveCount(142);
+  await expect(page.locator(".card")).toHaveCount(145);
   await expect(page.locator(".catalog-bar button")).toBeDisabled();
   await page.getByLabel("Filtrar ferramentas").fill("vs code");
   await expect(page.locator(".card")).toHaveCount(2);
@@ -1211,12 +1211,15 @@ test("one Studies profile covers both labs and can drop the local Oracle stack",
     "Python 3",
     "Python venv",
     "Oracle HR",
+    "Oracle SQL Developer Desktop",
+    "OpenJDK 17",
+    "bsdtar",
     "Oracle SQL Developer for VS Code",
     "Podman",
     "Oracle AI Database Free",
   ])
     await expect(chips.getByLabel(name, { exact: true })).toBeChecked();
-  await expect(chips.locator("input:checked")).toHaveCount(9);
+  await expect(chips.locator("input:checked")).toHaveCount(12);
   page.once("dialog", (d) => d.accept());
   await chips.getByLabel("Oracle HR", { exact: true }).uncheck();
   await expect(chips.getByLabel("Podman", { exact: true })).not.toBeChecked();

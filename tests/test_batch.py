@@ -27,7 +27,7 @@ class Batch(unittest.TestCase):
         planned = {name for g in json.loads(Path("src/catalog/planning.json").read_text()) for name in g["names"]}
         core = set("git gh code python3 venv node npm openclaw gateway adaptive skills bridge control-room".split())
         self.assertEqual(set(self.a.ROUTES), core | planned)
-        self.assertEqual(len(self.a.ROUTES),142)
+        self.assertEqual(len(self.a.ROUTES),145)
         self.assertTrue(all(s.startswith("https://") for s in self.a.GUIDE.values()))
 
     def test_reject_unknown_or_duplicate(self):

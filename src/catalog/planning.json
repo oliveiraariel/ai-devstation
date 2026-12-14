@@ -640,5 +640,38 @@
     "names": [
       "SQLcl"
     ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Java para o SQL Developer Desktop",
+    "en": "Java for SQL Developer Desktop",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "OpenJDK 17"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Extrair o pacote Linux da Oracle",
+    "en": "Extract the Oracle Linux package",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "bsdtar"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Aplicativo independente para consultas SQL e programação PL/SQL",
+    "en": "Standalone application for SQL queries and PL/SQL programming",
+    "project": false,
+    "dependencies": [
+      "OpenJDK 17",
+      "bsdtar"
+    ],
+    "names": [
+      "Oracle SQL Developer Desktop"
+    ]
   }
 ]
