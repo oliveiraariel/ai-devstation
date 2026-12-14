@@ -30,7 +30,7 @@ class Inventory(TestCase):
 
     def test_system_and_flatpak(self):
         rows=self.scan()
-        self.assertEqual(len(rows),142)
+        self.assertEqual(len(rows),145)
         self.assertEqual(rows['SQLite']['freshness'],'Outdated')
         self.assertEqual(rows['SQLite']['candidate'],'3.45.1-2')
         self.assertEqual(rows['venv']['presence'],'Present')

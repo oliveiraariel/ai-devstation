@@ -73,14 +73,15 @@
     "id": "education",
     "pt": "Estudos",
     "en": "Studies",
-    "description": "Pratique programação e algoritmos em Python, SQL com SQLite e PL/SQL com Oracle HR. Use o VS Code para todos os exercícios.",
-    "english": "Practice programming and algorithms in Python, SQL with SQLite and PL/SQL with Oracle HR. Use VS Code for all exercises.",
+    "description": "Pratique programação e algoritmos em Python, SQL com SQLite e PL/SQL com Oracle HR. Escolha entre SQL Developer Desktop e VS Code.",
+    "english": "Practice programming and algorithms in Python, SQL with SQLite and PL/SQL with Oracle HR. Choose SQL Developer Desktop or VS Code.",
     "items": [
       "code",
       "python3",
       "venv",
       "SQLite",
       "git",
+      "Oracle SQL Developer Desktop",
       "Oracle SQL Developer for VS Code",
       "Oracle HR"
     ]

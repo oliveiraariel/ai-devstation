@@ -50,7 +50,8 @@ GUIDE={"gateway":"https://docs.openclaw.ai/gateway","bridge":"https://github.com
  "Flutter SDK":"https://docs.flutter.dev/install","MongoDB":"https://www.mongodb.com/docs/manual/installation/",
  "Spring Boot":"https://start.spring.io/","Quarkus":"https://code.quarkus.io/","Micronaut":"https://micronaut.io/launch/",
  "JUnit":"https://junit.org/","Ktor":"https://start.ktor.io/","Phoenix":"https://hexdocs.pm/phoenix/installation.html"}
-ROUTES={}
+APT.update({'OpenJDK 17':'openjdk-17-jdk','bsdtar':'libarchive-tools'})
+ROUTES={'Oracle SQL Developer Desktop':'Oracle Desktop'}
 for route, group in [('APT',APT),('Flatpak',FLAT),('npm',JS),('Python',PYTHON),('npm-user',GLOBAL),('Composer',PHP),
                      ('Cargo',RUST),('Go',GO),('.NET',DOTNET),('GitHub',REPOS),('Guide',GUIDE),
                      ('Node.js',['node','npm']),('Oracle',['Oracle AI Database Free','Oracle HR']),
@@ -161,6 +162,7 @@ def preview(ids):
     present=installed(names)
     missing,changes,blocked=apt_selection(ids,present)
     rows=[]
+    live=DBFREE in ids and running_oracle()
     for x in ids:
         state='pending'
         reason=None
@@ -170,11 +172,17 @@ def preview(ids):
             elif any(p in blocked for p in APT[x].split()):
                 state='blocked'
                 reason=next(blocked[p] for p in APT[x].split() if p in blocked)
+        if x==DESKTOP and desktop_ready():
+            state='present'
+        if x==EXT and extension_metadata():
+            state='present'
+        if live and (x==DBFREE or (x==HR and hr_ready())):
+            state='present'
         if x in GUIDE:
             state='guide'
         if x in FLAT and not Path('/usr/bin/flatpak').is_file():
             state='blocked'
-        rows.append(dict(id=x,route=ROUTES[x],state=state,reason=reason,url=GUIDE.get(x),target=APT.get(x) or FLAT.get(x) or JS.get(x) or PYTHON.get(x) or REPOS.get(x)))
+        rows.append(dict(id=x,route=ROUTES[x],state=state,reason=reason,url=GUIDE.get(x),target=('Oracle · '+SQLVER+' · Linux RPM') if x==DESKTOP else APT.get(x) or FLAT.get(x) or JS.get(x) or PYTHON.get(x) or REPOS.get(x)))
     plan=dict(rows=rows,packages=missing,changes=changes,updates=changes.updates,prior=[p+'='+v for p,v in present.items()])
     plan['revision']=hashlib.sha256(json.dumps(plan,sort_keys=True).encode()).hexdigest()
     return plan
@@ -241,9 +249,116 @@ def flat(item):
     run(command,"--user","info",app)
     return "done"
 
-def sql(text):
+DESKTOP='Oracle SQL Developer Desktop'
+SQLVER='26.2.0.186.2220'
+BSDTAR=Path('/usr/bin/bsdtar')
+JDK17=Path('/usr/lib/jvm/java-17-openjdk-amd64')
+RPM='https://download.oracle.com/otn_software/java/sqldeveloper/sqldeveloper-26.2.0-186.2220.noarch.rpm'
+
+
+def fetch_rpm(path):
+    h=hashlib.sha1()
+    size=0
+    try:
+        with urllib.request.urlopen(RPM,timeout=90) as response, path.open('xb') as out:
+            if not response.geturl().startswith('https://download.oracle.com/'):
+                raise Stop('source')
+            while block:=response.read(1024*1024):
+                size+=len(block)
+                if size>1200*1024*1024:
+                    raise Stop('source')
+                h.update(block)
+                out.write(block)
+    except OSError:
+        raise Stop('desktop_download')
+    if h.hexdigest()!='80dfe33e032c043fc890e86366d62d6a0552f2b2':
+        raise Stop('integrity')
+
+
+def desktop_ready():
+    root,menu=paths(DESKTOP)
+    return (not root.is_symlink() and not menu.is_symlink() and menu.is_file()
+            and (root/'sqldeveloper.sh').is_file() and (root/'devstation-launch').is_file()
+            and (JDK17/'bin/java').is_file())
+
+
+def install_desktop():
+    import shlex
+    root,menu=paths(DESKTOP)
+    if desktop_ready():
+        return 'present'
+    if any(os.path.lexists(f) for f in (root,menu)):
+        raise Stop('conflict')
+    menu.parent.mkdir(parents=True,exist_ok=True)
+    if menu.parent.resolve()!=menu.parent or DATA.resolve()!=DATA:
+        raise Stop('conflict')
+    if not (JDK17/'bin/java').is_file() or not BSDTAR.is_file():
+        raise Stop('dependency')
+    if shutil.disk_usage(DATA).free<3*1024**3:
+        raise Stop('desktop_space')
+    if not re.fullmatch(r'/[a-zA-Z0-9 _./-]+',str(root)):
+        raise Stop('conflict')
+    with tempfile.TemporaryDirectory(dir=DATA) as tmp:
+        base=Path(tmp)
+        rpm=base/'oracle.rpm'
+        fetch_rpm(rpm)
+        unpack=base/'unpacked'
+        unpack.mkdir()
+        run(str(BSDTAR),'--no-same-owner','--no-same-permissions','-xf',rpm,cwd=unpack)
+        matches=[x for x in unpack.rglob('sqldeveloper.sh') if (x.parent/'sqldeveloper/bin').is_dir()]
+        if len(matches)!=1:
+            raise Stop('desktop_layout')
+        src=matches[0].parent
+        if src.resolve()!=src or any(p.is_symlink() and not p.resolve().is_relative_to(src) for p in src.rglob('*')):
+            raise Stop('conflict')
+        if matches[0].is_symlink() or not matches[0].is_file():
+            raise Stop('desktop_layout')
+        matches[0].chmod(0o700)
+        launcher=src/'devstation-launch'
+        with launcher.open('x') as script:
+            print('#!/bin/sh','set -e','export JAVA_HOME='+str(JDK17),
+                  'export PATH="$JAVA_HOME/bin:$PATH"','cd '+shlex.quote(str(root)),
+                  'exec ./sqldeveloper.sh --jdkhome "$JAVA_HOME"',sep=chr(10),file=script)
+        launcher.chmod(0o700)
+        icon=next((root/p.relative_to(src) for p in src.rglob('sqldeveloper.png') if p.is_file()),'applications-development')
+        shortcut=base/'desktop'
+        with shortcut.open('x') as out:
+            print('[Desktop Entry]','Name=Oracle SQL Developer','Type=Application',
+                  'Exec="'+str(root/'devstation-launch')+'"','Icon='+str(icon),
+                  'Terminal=false','Categories=Development;Database;',sep=chr(10),file=out)
+        shortcut.chmod(0o700)
+        if os.path.lexists(root):
+            raise Stop('conflict')
+        src.rename(root)
+        try:
+            os.link(shortcut,menu)
+        except OSError:
+            root.rename(src)
+            raise Stop('conflict')
+    return 'done'
+
+
+def hr_ready():
+    try:
+        answer=sql("""select 'HR_READY' from dba_users where username='HR' and account_status='OPEN'
+and (select count(*) from dba_tables where owner='HR' and table_name in
+('EMPLOYEES','DEPARTMENTS','LOCATIONS','REGIONS','COUNTRIES','JOBS','JOB_HISTORY'))=7;""",seconds=6)
+        return 'HR_READY' in answer
+    except Stop:
+        return False
+
+
+def running_oracle():
+    try:
+        info=json.loads(run(POD,'inspect','--type','container',ORACLE,seconds=5))[0]
+        return info['Config']['Labels'].get('io.devstation.study')=='1' and info['State']['Running']
+    except (Stop,KeyError,ValueError,IndexError,TypeError):
+        return False
+
+
+def sql(text,seconds=60):
     result=run('/usr/bin/podman','exec','-i',ORACLE,'sqlplus','-s','/ as sysdba',
-               data='whenever sqlerror exit failure\nset heading off feedback off echo off\nalter session set container=FREEPDB1;\n'+text+'\nexit\n',seconds=60)
+               data='whenever sqlerror exit failure\nset heading off feedback off echo off\nalter session set container=FREEPDB1;\n'+text+'\nexit\n',seconds=seconds)
     if re.search(r'(ORA|SP2)-\d+',result):
         raise Stop("oracle")
     return result
@@ -375,6 +490,8 @@ def project(item,root):
 
 
 def execute(item,work):
+    if item==DESKTOP:
+        return install_desktop()
     if item in FLAT:
         return flat(item)
     if item=='node':
@@ -498,6 +615,8 @@ def stamp(paths):
 
 
 def paths(item,folder=''):
+    if item==DESKTOP:
+        return [DATA/'sqldeveloper',DATA.parent/'applications/ai-devstation-sqldeveloper.desktop']
     if item in PROJECTS:
         if not re.fullmatch(r'DevStation-Projeto-[a-z0-9_]{8}',folder):
             raise Stop('changed')
@@ -520,6 +639,17 @@ def paths(item,folder=''):
             raise Stop('conflict')
         return [root]+links
     return []
+
+
+def extension_metadata():
+    for p in (HOME/'.vscode/extensions').glob('oracle.sql-developer-*/package.json'):
+        try:
+            obj=json.loads(read_meta(p))
+            if isinstance(obj,dict) and str(obj.get('publisher','')).lower()=='oracle' and str(obj.get('name','')).lower()=='sql-developer':
+                return version_text(obj.get('version'))
+        except (ValueError,OSError):
+            continue
+    return None
 
 
 def extension():
@@ -551,7 +681,7 @@ def footprint(item,folder=''):
 
 def receipt(item,folder='',prior=None):
     files=paths(item,folder)
-    version=''
+    version=SQLVER if item==DESKTOP else ''
     if item=='code':
         version=json.loads((files[0]/'resources/app/package.json').read_text())['version']
     elif item in GLOBAL:
@@ -1079,18 +1209,22 @@ def scan_catalog():
             elif k in REPOS:
                 present=(HOME/'Projetos'/REPOS[k]/'.git/HEAD').is_file()
             elif k==EXT:
-                for p in (HOME/'.vscode/extensions').glob('oracle.sql-developer-*/package.json'):
-                    obj=json.loads(read_meta(p))
-                    if str(obj.get('publisher','')).lower()=='oracle' and obj.get('name','').lower()=='sql-developer':
-                        present,local=True,version_text(obj.get('version'))
-                        break
+                local=extension_metadata()
+                present=bool(local)
+            elif k==DESKTOP:
+                present=desktop_ready()
+                if present:
+                    local=version_text(records.get(k,{}).get('version'))
             elif k in (DBFREE,HR):
                 if raw.get('pod'):
                     info=json.loads(raw['pod'])[0]
                     valid=info['Config']['Labels'].get('io.devstation.study')=='1'
                     present=valid and k==DBFREE
                     known=present or (k==HR and not (DATA/'oracle-hr.txt').exists())
-                    if present:
+                    if k==HR and valid and info.get('State',{}).get('Running'):
+                        present=hr_ready()
+                        known=present or known
+                    if present and k==DBFREE:
                         local=version_text(info.get('Config',{}).get('Labels',{}).get('version'))
                 else:
                     known='pod' not in tasks or (DATA/'oracle-volume.json').exists()
@@ -1197,7 +1331,7 @@ def main():
     emit({'phase':'inventory'})
     plan=preview(req['ids'])
     emit({'phase':'plan'})
-    if req.get('revision') and 'Oracle AI Database Free' in req['ids'] and req.get("oracle") is not True:
+    if req.get('revision') and any(r['id'] in (HR,DBFREE) and r['state']=='pending' for r in plan['rows']) and req.get("oracle") is not True:
         raise Stop("approval")
     if not req.get('revision'):
         return plan

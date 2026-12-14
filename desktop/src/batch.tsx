@@ -131,6 +131,18 @@ export function Batch({
       "O arquivo mudou. Instalação interrompida.",
       "File changed. Installation halted.",
     ),
+    desktop_space: tr(
+      "Reserve 3 GiB para o SQL Developer Desktop.",
+      "Reserve 3 GiB for SQL Developer Desktop.",
+    ),
+    desktop_download: tr(
+      "Não foi possível baixar o SQL Developer do site da Oracle.",
+      "Could not download SQL Developer from Oracle.",
+    ),
+    desktop_layout: tr(
+      "Estrutura do pacote da Oracle não reconhecida.",
+      "Unrecognized Oracle package layout.",
+    ),
     space: tr("Libere 15 GiB para Oracle.", "Free 15 GiB for Oracle."),
     conflict: tr(
       "Destino ocupado. Arquivos preservados.",
@@ -146,7 +158,14 @@ export function Batch({
       "Plan changed. Check again.",
     ),
   };
-  const oracle = !remove && ids.includes("Oracle AI Database Free");
+  const needsOracle = (items: typeof rows) =>
+    !remove &&
+    items.some(
+      (r) =>
+        ["Oracle AI Database Free", "Oracle HR"].includes(r.id) &&
+        r.state === "pending",
+    );
+  const oracle = needsOracle(rows);
   const project = !remove && ids.some((k) => index.get(k)?.project);
   const started = useRef(false),
     approvePhase = useRef(false);
@@ -279,12 +298,13 @@ export function Batch({
         const pending = p.rows.some((r) => r.state === "pending" || r.release);
         if (
           remove ||
-          oracle ||
+          needsOracle(p.rows) ||
           p.packages.length ||
           p.rows.some(
             (r) =>
-              ["Flatpak", "npm-user", "GitHub"].includes(r.route) ||
-              ["blocked", "guide"].includes(r.state),
+              ["Flatpak", "npm-user", "GitHub", "Oracle Desktop"].includes(
+                r.route,
+              ) || ["blocked", "guide"].includes(r.state),
           )
         ) {
           setPhase(
@@ -303,7 +323,7 @@ export function Batch({
           return;
         }
       }
-      if (!current || (oracle && !accepted)) return;
+      if (!current || (needsOracle(current.rows) && !accepted)) return;
       approvePhase.current = true;
       setStage(3);
       let editor = false;
@@ -651,10 +671,18 @@ export function Batch({
                 checked={accepted}
                 onChange={(e) => accept(e.target.checked)}
               />
-              {tr(
-                "Autorizo baixar Oracle Free da Oracle e iniciar um contêiner local persistente em 127.0.0.1:1521. Reserve 15 GiB. Se criar HR, a senha ficará em ~/.local/share/ai-devstation/oracle-hr.txt, restrita ao meu usuário.",
-                "Allow Oracle Free download and a persistent local container on 127.0.0.1:1521. Reserve 15 GiB. New HR credentials are private in ~/.local/share/ai-devstation/oracle-hr.txt.",
-              )}
+              {rows.some(
+                (r) =>
+                  r.id === "Oracle AI Database Free" && r.state === "present",
+              )
+                ? tr(
+                    "Autorizo configurar o HR no banco local existente. Credenciais em ~/.local/share/ai-devstation/oracle-hr.txt.",
+                    "Allow configuring HR in the existing database. Credentials in ~/.local/share/ai-devstation/oracle-hr.txt.",
+                  )
+                : tr(
+                    "Autorizo baixar Oracle Free da Oracle e iniciar um contêiner local persistente em 127.0.0.1:1521. Reserve 15 GiB. Se criar HR, a senha ficará em ~/.local/share/ai-devstation/oracle-hr.txt, restrita ao meu usuário.",
+                    "Allow Oracle Free download and a persistent local container on 127.0.0.1:1521. Reserve 15 GiB. New HR credentials are private in ~/.local/share/ai-devstation/oracle-hr.txt.",
+                  )}
             </label>
           )}
         </>

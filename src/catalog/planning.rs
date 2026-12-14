@@ -113,7 +113,7 @@ mod tests {
     fn planning_is_complete_and_separate() {
         let c = Catalog::builtin();
         let all = c.choices().unwrap();
-        assert_eq!(all.len(), 142);
+        assert_eq!(all.len(), 145);
         assert_eq!(all.iter().filter(|x| x.origin.is_some()).count(), 13);
         for t in all {
             if let Some(source) = t.origin {
