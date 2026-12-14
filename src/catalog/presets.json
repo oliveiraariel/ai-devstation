@@ -70,11 +70,25 @@
     ]
   },
   {
+    "id": "beginner",
+    "pt": "Estudos · Programação e SQL",
+    "en": "Programming and SQL basics",
+    "description": "Comece com VS Code, Python e SQLite. Pratique lógica, algoritmos e consultas sem servidor. Git guarda o histórico do código.",
+    "english": "Start with VS Code, Python and SQLite. Practice logic, algorithms and queries without a server. Git tracks code changes.",
+    "items": [
+      "code",
+      "python3",
+      "venv",
+      "SQLite",
+      "git"
+    ]
+  },
+  {
     "id": "studies",
-    "pt": "Estudos · Banco de Dados",
-    "en": "Database studies",
-    "description": "Planeje exercícios de SQL e PL/SQL com VS Code e Oracle HR. Para usar um banco existente, retire Oracle HR e o servidor local.",
-    "english": "Plan SQL and PL/SQL practice with VS Code and Oracle HR. For an existing database, remove HR and the local server.",
+    "pt": "Estudos · Oracle e PL/SQL",
+    "en": "Oracle and PL/SQL studies",
+    "description": "VS Code e Oracle HR para as aulas. Podman executa o banco em um contêiner local. Para conectar a um banco existente, desmarque HR e o servidor.",
+    "english": "VS Code and Oracle HR. Podman runs the database in a local container. For an existing database, deselect HR and the server.",
     "items": [
       "code",
       "Oracle SQL Developer for VS Code",

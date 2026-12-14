@@ -11,6 +11,7 @@ import sample from "./sample.json";
 import "./overview.css";
 
 type Snapshot = Omit<typeof sample, "tools" | "desktop" | "release" | "os"> & {
+  environment?: Record<string, boolean>;
   desktop: string | null;
   release: string | null;
   os: string | null;
@@ -704,44 +705,60 @@ function LocalHistory({ lang }: { lang: "pt" | "en" }) {
                     )
                   : null}
           </div>
-          {rows?.map((x, i) => (
-            <div className="ov-line" key={i}>
-              <div>
+          <div
+            className="past-list"
+            tabIndex={0}
+            role="region"
+            aria-label={tr("Registros", "Records")}
+          >
+            {rows?.map((x, i) => (
+              <div className="past-line" key={i}>
+                <div>
+                  <strong>
+                    {x.tool === "VS Code"
+                      ? x.tool
+                      : tr(
+                          "Ferramenta não registrada",
+                          "Tool not recorded",
+                        )}{" "}
+                    {x.version && /^\d+\.\d+\.\d+$/.test(x.version)
+                      ? x.version
+                      : ""}
+                  </strong>
+                  {" · "}{" "}
+                  {x.operation === "install"
+                    ? tr("Instalação", "Installation")
+                    : x.operation === "verify"
+                      ? tr("Verificação", "Verification")
+                      : tr("Tipo desconhecido", "Type unknown")}
+                </div>
+                <time>
+                  {new Date(x.started * 1000).toLocaleString(tr("pt-BR", "en"))}
+                </time>
                 <strong>
-                  {x.tool === "VS Code"
-                    ? x.tool
-                    : tr("Ferramenta não registrada", "Tool not recorded")}{" "}
-                  {x.version && /^\d+\.\d+\.\d+$/.test(x.version)
-                    ? x.version
-                    : ""}
+                  {x.status === "closed"
+                    ? x.checks > 0 && x.passed === x.checks
+                      ? tr("Sucesso", "Successful")
+                      : tr("Sem sucesso", "Unsuccessful")
+                    : x.status === "open"
+                      ? tr("Em aberto", "Open")
+                      : tr("Resultado incerto", "Uncertain result")}
                 </strong>
-                <br />
-                {x.operation === "install"
-                  ? tr("Instalação", "Installation")
-                  : x.operation === "verify"
-                    ? tr(
-                        "Verificação sem reinstalar",
-                        "Check without reinstalling",
-                      )
-                    : tr("Operação não registrada", "Operation not recorded")}
+                <span>
+                  {tr("Etapas aprovadas", "Steps passed")} · {x.passed}/
+                  {x.checks}
+                </span>
               </div>
-              <time>
-                {new Date(x.started * 1000).toLocaleString(tr("pt-BR", "en"))}
-              </time>
-              <strong>
-                {x.status === "closed"
-                  ? x.checks > 0 && x.passed === x.checks
-                    ? tr("Concluída com sucesso", "Successful")
-                    : tr("Não concluída com sucesso", "Unsuccessful")
-                  : x.status === "open"
-                    ? tr("Em aberto", "Open")
-                    : tr("Resultado incerto", "Uncertain result")}
-              </strong>
-              <span>
-                {tr("Etapas aprovadas", "Steps passed")} · {x.passed}/{x.checks}
-              </span>
-            </div>
-          ))}
+            ))}
+          </div>
+          {rows?.some((x) => !x.operation) && (
+            <small>
+              {tr(
+                "Tipo desconhecido indica que o registro não distingue instalação de verificação. O resultado aparece na mesma linha.",
+                "Unknown type means this record does not distinguish an installation from a check. The result is shown on the same line.",
+              )}
+            </small>
+          )}
         </>
       ) : (
         <p>

@@ -63,9 +63,29 @@ fn interface_zoom(webview: tauri::Webview, percent: u16) -> Result<(), &'static 
         .map_err(|_| "zoom unavailable")
 }
 
+#[tauri::command]
+async fn study_lab() -> Result<String, &'static str> {
+    if BUSY.swap(true, Ordering::AcqRel) {
+        return Err("busy");
+    }
+    let result = tauri::async_runtime::spawn_blocking(|| {
+        let out = std::process::Command::new("/usr/bin/python3")
+            .args(["-I", "-B", "-c", include_str!("study.py")])
+            .output()
+            .map_err(|_| "unavailable")?;
+        if !out.status.success() {
+            return Err("unavailable");
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
+    })
+    .await;
+    BUSY.store(false, Ordering::Release);
+    result.map_err(|_| "unavailable")?
+}
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            study_lab,
             interface_zoom,
             inventory,
             releases,

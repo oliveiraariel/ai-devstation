@@ -210,7 +210,32 @@ pub fn overview() -> Value {
         .iter()
         .map(|s| json!({"unit":s.unit,"relation":format!("{:?}",inv.node_relation(s.unit))}))
         .collect();
-    json!({"time":inv.observed_at.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs(),
+    let on_path = |name: &str| {
+        std::env::var_os("PATH").is_some_and(|path| {
+            std::env::split_paths(&path)
+                .any(|dir| dir.is_absolute() && Local.executable(&dir.join(name)).is_ok())
+        })
+    };
+    let mut environment = serde_json::Map::new();
+    for name in [
+        "git", "python3", "code", "sqlite3", "podman", "node", "npm", "openclaw", "gh", "curl",
+        "unzip", "java", "javac", "php", "composer", "go", "rustc", "cargo", "gcc", "docker",
+        "dotnet", "ruby",
+    ] {
+        environment.insert(name.into(), json!(on_path(name)));
+    }
+    environment.insert(
+        "JAVA_HOME".into(),
+        json!(std::env::var_os("JAVA_HOME").is_some_and(|p| {
+            let path = std::path::PathBuf::from(p);
+            path.is_absolute() && Local.executable(&path.join("bin/java")).is_ok()
+        })),
+    );
+    environment.insert(
+        "ca-certificates".into(),
+        json!(std::path::Path::new("/etc/ssl/certs/ca-certificates.crt").is_file()),
+    );
+    json!({"environment":environment,"time":inv.observed_at.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs(),
     "os":p.distribution,"release":p.version,"arch":p.architecture,"desktop":desktop,
     "target":format!("{:?}",p.target),"tools":rows,"services":services})
 }

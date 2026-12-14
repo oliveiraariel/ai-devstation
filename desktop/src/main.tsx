@@ -1,3 +1,4 @@
+import { Environment } from "./environment";
 import { Editor } from "./editor";
 import type { Entry } from "./recovery";
 import { Roadmap } from "./roadmap";
@@ -361,6 +362,7 @@ function App() {
     );
   const forProfile = (group: string) => {
     if (["Base", "IDE"].includes(group)) return true;
+    if (profile.id === "beginner") return ["SQL", "Python"].includes(group);
     if (profile.id === "studies")
       return group === "Oracle" || group === "DevOps";
     if (profile.id === "front")
@@ -564,7 +566,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>v0.1.0-alpha.2</span>
+          <span>v0.1.0-alpha.2.1</span>
           <span>{t.preview}</span>
         </div>
       </aside>
@@ -861,6 +863,14 @@ function App() {
                         )}
                       </p>
                     )}
+                    {chosen.length > 0 && (
+                      <Environment
+                        key={scope}
+                        tr={tr}
+                        ids={chosen}
+                        checks={inventory.data?.environment}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -1000,6 +1010,18 @@ function App() {
                             />
                             <Icon size={17} className={item.id} />
                             {item.name}
+                            {!inventory.demo && facts.has(item.id) && (
+                              <small aria-hidden="true">
+                                {" "}
+                                ·{" "}
+                                {facts.get(item.id)?.t.presence === "Present"
+                                  ? tr("Já instalada", "Already installed")
+                                  : facts.get(item.id)?.t.presence ===
+                                      "AbsentInScope"
+                                    ? tr("Não encontrada", "Not found")
+                                    : tr("A conferir", "Check needed")}
+                              </small>
+                            )}
                           </span>
                         </label>
                       );

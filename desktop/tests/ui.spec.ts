@@ -13,7 +13,7 @@ async function open(page: Page, overview = false) {
   await page.goto(origin + "/index.html");
   if (overview) return;
   await page.locator(".overview .primary").click();
-  await expect(page.getByRole("radio")).toHaveCount(5);
+  await expect(page.getByRole("radio")).toHaveCount(6);
   await page.evaluate(() => document.fonts.ready);
 }
 async function layout(page: Page) {
@@ -243,7 +243,7 @@ test("create and edit in isolation, cancel, save and reopen built-in profile", a
   const dialog = page.getByRole("dialog");
   const cancel = dialog.getByText("Cancelar");
   const code = dialog.getByLabel("VS Code", { exact: true });
-  await expect(page.locator(".edit-profile")).toHaveCount(5);
+  await expect(page.locator(".edit-profile")).toHaveCount(6);
   await page.locator(".profile").nth(2).click();
   await page.locator(".chips").getByLabel("Bruno").uncheck();
   await page.getByText("Adicionar perfil").click();
@@ -267,7 +267,7 @@ test("create and edit in isolation, cancel, save and reopen built-in profile", a
   await dialog.getByText("Salvar", { exact: true }).click();
   await page.reload();
   await page.locator(".overview .primary").click();
-  await expect(page.locator(".profile")).toHaveCount(5);
+  await expect(page.locator(".profile")).toHaveCount(6);
   await expect(page.locator(".chips").getByLabel("VS Code")).toBeChecked();
   await expect(page.locator(".chips").getByLabel("curl")).toHaveCount(0);
 });
@@ -426,7 +426,7 @@ test("overview never falls back to sample when native read fails", async ({
   await expect(page.locator(".metrics")).toHaveCount(0);
   await expect(page.locator(".overview")).not.toContainText("Debian");
   await page.locator(".overview .primary").click();
-  await expect(page.getByRole("radio")).toHaveCount(5);
+  await expect(page.getByRole("radio")).toHaveCount(6);
 });
 test("overview accessibility, both themes", async ({ page }) => {
   await page.addInitScript({
@@ -800,7 +800,7 @@ function cliRoadmap(args: string[]) {
 
 for (const locale of ["pt-BR", "en"]) {
   test(
-    "desktop and CLI agree on all five planning presets · " + locale,
+    "desktop and CLI agree on all six planning presets · " + locale,
     async ({ page }) => {
       await open(page);
       if (locale === "en") await page.locator(".language").click();
@@ -810,6 +810,7 @@ for (const locale of ["pt-BR", "en"]) {
         "adaptive",
         "back",
         "front",
+        "beginner",
         "studies",
       ].entries()) {
         await page.locator(".profile strong").nth(i).click();
@@ -1150,4 +1151,56 @@ test("catalog remembers layout and order without changing the selection", async 
   await tools.click();
   await expect(opts.first()).toHaveValue("details");
   await expect(opts.last()).toHaveValue("za");
+});
+test("history is one line per execution at Mint size", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string) => {
+          if (cmd !== "local_history") throw Error();
+          return [null, "install", "verify"].map((operation) => ({
+            tool: "VS Code",
+            version: operation ? "1.150.0" : null,
+            started: 1780000000,
+            status: "closed",
+            passed: 1,
+            checks: 1,
+            operation,
+          }));
+        },
+      },
+    };
+  });
+  await open(page, true);
+  await page.locator(".local-history button").click();
+  await expect(page.locator(".past-line")).toHaveCount(3);
+  await expect(page.locator(".past-line").first()).toContainText(
+    "Tipo desconhecido",
+  );
+  expect(
+    await page
+      .locator(".past-line")
+      .evaluateAll((rows) =>
+        rows.every(
+          (row) =>
+            row.clientHeight < 52 &&
+            row.parentElement!.scrollWidth <=
+              row.parentElement!.clientWidth + 1,
+        ),
+      ),
+  ).toBeTruthy();
+});
+test("beginner profile separates Oracle and includes VS Code", async ({
+  page,
+}) => {
+  await open(page);
+  await page.locator(".profile").nth(4).click();
+  await expect(
+    page.locator(".chips").getByLabel("VS Code", { exact: true }),
+  ).toBeChecked();
+  await expect(page.locator(".chips")).toContainText("SQLite");
+  await expect(page.locator(".chips")).not.toContainText("Podman");
+  await page.locator(".profile").nth(5).click();
+  await expect(page.locator(".prep")).toContainText("contêiner local");
 });
