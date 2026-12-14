@@ -160,9 +160,26 @@ def verify(root, version, work):
     require(check.returncode==0 and check.stdout.splitlines()[:1]==[version.encode()], "version")
     marker=secrets.token_hex(8)
     doc=work/"AI-DevStation.txt"
-    doc.write_text("AI DevStation · "+marker+"\nDigite OK na linha abaixo e salve. / Type OK below and save.\n")
+    doc.write_text("AI DevStation · "+marker+"\nVerificação automática / Automatic check\n")
     initial=doc.read_text()
-    proc=subprocess.Popen([root/"code","--disable-extensions","--disable-telemetry","--skip-welcome",
+    # Only this disposable extension sees the disposable document.
+    probe=work/"extensions"/"ai-devstation.probe-1.0.0"
+    probe.mkdir(parents=True)
+    (probe/"package.json").write_text(json.dumps(dict(name="probe",publisher="ai-devstation",
+        version="1.0.0",engines={"vscode":"^1.80.0"},main="./index.js",
+        activationEvents=["onStartupFinished","onLanguage:plaintext"],
+        capabilities={"untrustedWorkspaces":{"supported":True}})))
+    (probe/"index.js").write_text("const [file,expected]="+json.dumps([str(doc),initial])+""";
+const api=require('vscode');
+exports.activate=async function(){
+ const d=await api.workspace.openTextDocument(api.Uri.file(file));
+ if(d.isDirty || d.getText()!==expected) return;
+ const edit=new api.WorkspaceEdit();
+ edit.insert(d.uri,d.positionAt(expected.length),'OK');
+ if(await api.workspace.applyEdit(edit)) await d.save();
+};
+""")
+    proc=subprocess.Popen([root/"code","--disable-telemetry","--skip-welcome",
                            "--skip-release-notes","--new-window","--user-data-dir",work/"profile",
                            "--extensions-dir",work/"extensions",doc],env=env,stdin=subprocess.DEVNULL,
                           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -197,7 +214,7 @@ def main():
             return dict(offer,revision=revision)
         require(expected==revision,"changed")
         root=source if current else install(work,offer,source)
-        print(json.dumps(dict(ready=True,version=offer["version"])),flush=True)
+        print(json.dumps(dict(ready=True,version=offer["version"],existing=offer["existing"])),flush=True)
         verify(root,offer["version"],work)
         return {"verified":True}
 

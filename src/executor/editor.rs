@@ -19,7 +19,7 @@ fn target() -> Result<()> {
     }
     Ok(())
 }
-fn provider(revision: &str, mut ready: impl FnMut()) -> Result<Value> {
+fn provider(revision: &str, mut ready: impl FnMut(&Value)) -> Result<Value> {
     let mut child = Command::new("/usr/bin/python3")
         .args(["-I", "-B", "-S", "-c", PROVIDER, revision])
         .stdin(Stdio::null())
@@ -31,7 +31,7 @@ fn provider(revision: &str, mut ready: impl FnMut()) -> Result<Value> {
     for line in BufReader::new(child.stdout.take().ok_or("tool")?).lines() {
         let value: Value = serde_json::from_str(&line.map_err(|_| "tool")?).map_err(|_| "tool")?;
         if value["ready"] == true {
-            ready()
+            ready(&value)
         } else {
             result = Some(value)
         }
@@ -68,7 +68,7 @@ fn provider(revision: &str, mut ready: impl FnMut()) -> Result<Value> {
 
 pub fn preview() -> Result<Value> {
     target()?;
-    provider("preview", || {})
+    provider("preview", |_| {})
 }
 
 pub fn apply(revision: &str, mut ready: impl FnMut()) -> Result<Value> {
@@ -105,14 +105,19 @@ pub(super) fn record(
     lock: &super::journal::Reservation<'_>,
     id: &str,
     revision: &str,
-    run: impl FnOnce(&mut dyn FnMut()) -> Result<Value>,
+    run: impl FnOnce(&mut dyn FnMut(&Value)) -> Result<Value>,
     ready: &mut dyn FnMut(),
 ) -> Result<Value> {
     let mut installed = false;
-    let result = run(&mut || {
+    let mut info = None;
+    let result = run(&mut |v| {
+        info = Some(json!({"version":v["version"],"existing":v["existing"]}));
         installed = true;
         ready()
     });
+    if let Some(data) = info {
+        lock.write("editor-info", &data).map_err(|_| "storage")?;
+    }
     let passed = installed && result.as_ref().is_ok_and(|v| v["verified"] == true);
     let outcome = Outcome {
         step: "code".into(),

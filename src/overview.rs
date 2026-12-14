@@ -112,14 +112,44 @@ fn row(t: &Tool, apt: Option<&dyn PackageSource>) -> Value {
         "node" => "nodejs",
         name => name,
     };
+    let python = t
+        .selected
+        .and_then(|i| t.installations.get(i))
+        .filter(|i| {
+            t.name == "python3" && i.resolved.parent() == Some(std::path::Path::new("/usr/bin"))
+        })
+        .and_then(|i| i.resolved.file_name()?.to_str())
+        .filter(|n| {
+            n.strip_prefix("python3.")
+                .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        });
+    let pkg = python.unwrap_or(pkg);
+    let available = apt
+        .and_then(|a| a.offer(pkg).ok())
+        .filter(|o| o.package == pkg);
+    let system = python.is_some()
+        && version.is_some_and(|v| {
+            available
+                .as_ref()
+                .and_then(|o| o.installed.as_deref())
+                .is_some_and(|s| s.split('-').next() == v.split('-').next())
+        });
+    let (version, source) = if system {
+        (
+            available.as_ref().and_then(|o| o.installed.as_deref()),
+            "dpkg",
+        )
+    } else {
+        (version, source)
+    };
     let offer = version.filter(|_| source == "dpkg").and_then(|v| {
-        apt?.offer(pkg)
-            .ok()
+        available
+            .as_ref()
             .filter(|o| o.package == pkg && o.installed.as_deref() == Some(v))
     });
     json!({"id":t.name,"presence":format!("{:?}",t.presence),"copies":t.installations.len(),"versions":versions,
-        "version":version,"source":source,"candidate":offer.as_ref().map(|o|&o.candidate),
-        "freshness":offer.map_or(Freshness::Unknown,|o|o.freshness),"partial":t.issue.is_some()})
+        "download":available.as_ref().map(|o|o.bytes),"version":version,"source":source,"candidate":offer.as_ref().map(|o|&o.candidate),
+        "freshness":offer.map_or(Freshness::Unknown,|o|o.freshness.clone()),"partial":t.issue.is_some()})
 }
 pub fn overview() -> Value {
     let mut inv = inspect(&Local, &Context::current());

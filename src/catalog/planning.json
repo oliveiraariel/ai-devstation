@@ -593,5 +593,51 @@
     "names": [
       "PySide6"
     ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Banco local isolado em contêiner para estudos",
+    "en": "Isolated local study database in a container",
+    "project": false,
+    "dependencies": [
+      "Podman"
+    ],
+    "names": [
+      "Oracle AI Database Free"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Esquema de exemplo em banco de estudos novo",
+    "en": "Sample schema for a new study database",
+    "project": false,
+    "dependencies": [
+      "Oracle AI Database Free"
+    ],
+    "names": [
+      "Oracle HR"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Conectar a um banco local ou existente",
+    "en": "Connect to a local or existing database",
+    "project": false,
+    "dependencies": [
+      "code"
+    ],
+    "names": [
+      "Oracle SQL Developer for VS Code"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Cliente de terminal para Oracle",
+    "en": "Oracle command-line client",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "SQLcl"
+    ]
   }
 ]
