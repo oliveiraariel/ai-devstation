@@ -253,11 +253,14 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     const apt = t.source === "dpkg";
     const ref = registry[t.id];
     const fresh = ref && !ref.cached && online ? ref.version : null;
-    const readonlyOracle = [
-      "Oracle AI Database Free",
-      "Oracle SQL Developer Desktop",
-    ].includes(t.id);
+    const database = t.id === "Oracle AI Database Free";
+    const recovery = database && t.source === "Oracle recovery";
+    const readonlyOracle =
+      t.id === "Oracle SQL Developer Desktop" ||
+      (database && t.source !== "Oracle SQL");
+
     const comparable =
+      database ||
       t.id === "Oracle SQL Developer for VS Code" ||
       ["DevStation", "npm-user", "pip-user"].includes(t.source) ||
       (t.source === "Flatpak" && ref?.kind === "flat");
@@ -292,8 +295,9 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     const mismatch =
       t.id === "node" && services.some((s) => s.relation === "DifferentNode");
     const absent = t.presence === "AbsentInScope";
-    const state =
-      t.partial || t.presence === "Unknown"
+    const state = recovery
+      ? 1
+      : t.partial || t.presence === "Unknown"
         ? 3
         : absent
           ? 2
@@ -306,8 +310,12 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
                 : status === "Outdated" && !referenceOnly
                   ? 1
                   : 4;
-    const reason =
-      t.partial || t.presence === "Unknown"
+    const reason = recovery
+      ? tr(
+          "Migração interrompida. Use Atualizar para restaurar o banco original.",
+          "Interrupted migration. Use Update to restore the original database.",
+        )
+      : t.partial || t.presence === "Unknown"
         ? tr(
             "Não foi possível confirmar a presença nas fontes pesquisadas.",
             "Incomplete scan. Check permissions and paths.",
@@ -483,8 +491,19 @@ export function Overview({
       tr("Atualizar", "Update"),
       selectedRows.every((x) => x.state === 1),
     ],
-    ["reinstall", tr("Reinstalar", "Reinstall"), present],
-    ["remove", tr("Desinstalar", "Uninstall"), present],
+    [
+      "reinstall",
+      tr("Reinstalar", "Reinstall"),
+      present &&
+        !selected.some((id) =>
+          ["Oracle AI Database Free", "Oracle HR"].includes(id),
+        ),
+    ],
+    [
+      "remove",
+      tr("Desinstalar", "Uninstall"),
+      present && !selectedRows.some((x) => x.t.source === "Oracle recovery"),
+    ],
   ] as const;
   const installed = shown.filter((x) => x.t.presence === "Present");
   const absent = shown.filter((x) => x.state === 2);
@@ -558,11 +577,13 @@ export function Overview({
                   )}
               </span>
               <span className="status-dot">
-                {t.presence === "Unknown"
-                  ? tr("Falha de leitura", "Read failed")
-                  : state === 4 && t.presence === "Present"
-                    ? tr("Instalada", "Installed")
-                    : states[state]}
+                {t.source === "Oracle recovery"
+                  ? tr("Restaurar banco", "Restore database")
+                  : t.presence === "Unknown"
+                    ? tr("Falha de leitura", "Read failed")
+                    : state === 4 && t.presence === "Present"
+                      ? tr("Instalada", "Installed")
+                      : states[state]}
               </span>
             </summary>
             <div className="explain">
@@ -895,6 +916,22 @@ export function Overview({
                 <button className="link" onClick={() => select([])}>
                   {tr("Limpar", "Clear")}
                 </button>
+              )}
+              {selectedRows.some((x) => x.t.source === "Oracle recovery") && (
+                <small>
+                  {tr(
+                    "Use Atualizar para recuperar o banco original.",
+                    "Use Update to restore the original database.",
+                  )}
+                </small>
+              )}
+              {selectedRows.some((x) => x.t.source === "Oracle image") && (
+                <small>
+                  {tr(
+                    "Somente a imagem foi detectada. Inicie o banco e atualize a leitura.",
+                    "Image only. Start the database and refresh.",
+                  )}
+                </small>
               )}
               {!!selected.length && !actions.some((a) => a[2]) && (
                 <small>

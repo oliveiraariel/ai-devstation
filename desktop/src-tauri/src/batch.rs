@@ -14,7 +14,7 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
     let sources = if request.get("updates").is_some() {
         include_str!("sources.py")
     } else {
-        ""
+        include_str!("oracle_upgrade.py")
     };
     let script = format!(
         "{sources}\nEDITOR={{'__name__':'signed_editor'}}\nexec({},EDITOR)\n{}",

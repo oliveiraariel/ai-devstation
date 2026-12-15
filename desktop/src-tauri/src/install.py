@@ -1350,6 +1350,13 @@ def scan_catalog():
                         known=present or known
                     if present and k==DBFREE:
                         local=version_text(info.get('Config',{}).get('Labels',{}).get('version'))
+                        source='Oracle image'
+                        if info.get('State',{}).get('Running'):
+                            try:
+                                local=ora_version(ORACLE)
+                                source='Oracle SQL'
+                            except Stop:
+                                pass
                 else:
                     known='pod' not in tasks or (DATA/'oracle-volume.json').exists()
             elif k in GUIDE and not present:
@@ -1380,6 +1387,8 @@ def scan_catalog():
         if k=='Rust + Cargo' and ('rustc' in dpkg)!=('cargo' in dpkg):
             known=False
             present=False
+        if k==DBFREE and (DATA/'oracle-pending-v1.json').exists():
+            present,known,source=True,True,'Oracle recovery'
         state='Present' if present else 'AbsentInScope' if known else 'Unknown'
         result.append(dict(id=k,source=source,presence=state,version=local,candidate=available,
              copies=int(present),partial=not known,freshness='Same' if local and available==local else 'Unknown'))
@@ -1457,6 +1466,11 @@ def maintenance_plan(ids,action,con):
         row=dict(id=item,state='pending',route=ROUTES[item])
         rows.append(row)
         try:
+            if item==DBFREE:
+                if reinstall:
+                    raise Stop('unsupported')
+                row.update(ora_plan())
+                continue
             packages_here=[p for p in system_names(item) if p in versions]
             if (item=='code' and (DATA/'vscode').exists()) or (rec and rec.get('route')!='APT'):
                 packages_here=[]
@@ -1602,6 +1616,8 @@ def maintenance(req,emit):
             return plan
         if plan['revision']!=req['revision']:
             raise Stop('changed')
+        if any(r['id']==DBFREE and r['state']=='pending' for r in plan['rows']) and req.get('oracle') is not True:
+            raise Stop('approval')
         apt_result=None
         for r in plan['rows']:
             if r['state']!='pending':
@@ -1613,7 +1629,9 @@ def maintenance(req,emit):
             with con:
                 rid=con.execute('INSERT INTO operations VALUES (?,?,?)',(int(time.time()),item,action+'_running')).lastrowid
             try:
-                if r.get('packages'):
+                if item==DBFREE:
+                    ora_upgrade(r,con)
+                elif r.get('packages'):
                     if apt_result is None:
                         apt_result=False
                         changes,cmd=apt_maintenance(plan['packages'],action=='reinstall')
@@ -1646,7 +1664,8 @@ def maintenance(req,emit):
                 if (item in FLAT or item==EXT) and read_receipt(con,item):
                     with con:
                         con.execute('UPDATE receipts SET detail=? WHERE tool=?',(json.dumps(receipt(item)),item))
-                r['state']='done'
+                if r['state']!='restored':
+                    r['state']='done'
             except Exception as e:
                 r.update(state='failed',reason=str(e) if isinstance(e,Stop) else 'unavailable')
             with con:
@@ -1674,6 +1693,8 @@ def main():
         return True
     if os.geteuid()==0 or platform.machine()!='x86_64':
         raise Stop('platform')
+    if (DATA/'oracle-pending-v1.json').exists() and set(req.get('ids',[])) & {DBFREE,HR} and req.get('action')!='update':
+        raise Stop('oracle_recovery')
     def emit(row):
         print(json.dumps({"progress":row}),flush=True)
     scope=req.get('profile','single')

@@ -13,6 +13,7 @@ type Row = {
   id: string;
   phase?: string;
   task?: string;
+  recover?: boolean;
   received?: number;
   total?: number;
   layers?: number;
@@ -77,6 +78,23 @@ function ToolProgress({
     packages: tr("Configurando pacotes APT", "Configuring APT packages"),
     layers: tr("Camadas iniciadas", "Layers started") + " · " + row.layers,
     image: tr("Salvando imagem", "Saving image"),
+    backup: tr(
+      "Preservando o banco e copiando o volume",
+      "Preserving the database and cloning storage",
+    ),
+    exportHR: tr("Exportando HR da cópia", "Exporting HR from the clone"),
+    importHR: tr(
+      "Importando HR no novo banco",
+      "Importing HR into the new database",
+    ),
+    checkHR: tr(
+      "Validando tabelas, objetos e acesso HR",
+      "Checking tables, objects and HR access",
+    ),
+    rollback: tr(
+      "Restaurando o banco original",
+      "Restoring the original database",
+    ),
     database: tr("Aguardando banco", "Waiting for database"),
     extract: tr("Extraindo arquivos", "Extracting files"),
     schema: tr("Criando tabelas", "Creating tables"),
@@ -138,6 +156,7 @@ export function Batch({
     locked: tr("Conta desativada", "Account disabled"),
     remove_failed: tr("Falhou", "Failed"),
     present: tr("Já disponível", "Already present"),
+    restored: tr("Restaurado", "Restored"),
     blocked: tr("Bloqueada", "Blocked"),
     pending: tr("Na fila", "Queued"),
     running: tr("Executando", "Running"),
@@ -153,6 +172,34 @@ export function Batch({
     unavailable: tr(
       "Não foi possível validar esta operação na origem detectada.",
       "Could not verify this operation for the detected source.",
+    ),
+    oracle_version: tr(
+      "A imagem oficial não confirmou a versão esperada. Banco original mantido.",
+      "Image version mismatch. Original database kept.",
+    ),
+    oracle_scope: tr(
+      "Feche as conexões SQL. A migração exige o contêiner gerenciado, somente HR e nenhum outro banco de usuário.",
+      "Close SQL connections. Only the managed HR-only database is supported.",
+    ),
+    oracle_space: tr(
+      "Libere 16 GiB após baixar a imagem para criar as cópias.",
+      "Free 16 GiB after downloading the image.",
+    ),
+    oracle_login: tr(
+      "Confira as credenciais locais do HR.",
+      "Check local HR credentials.",
+    ),
+    oracle_start: tr(
+      "O novo banco não ficou pronto a tempo.",
+      "Database startup timed out.",
+    ),
+    oracle_back: tr(
+      "Falha na migração. Banco original restaurado.",
+      "Migration failed. Original database restored.",
+    ),
+    oracle_recovery: tr(
+      "Recuperação pendente. Atualize a leitura e use Atualizar no Oracle.",
+      "Recovery pending. Refresh and choose Update for Oracle.",
     ),
     unsupported: tr(
       "Operação automática indisponível para esta origem. Os dados serão preservados.",
@@ -241,7 +288,7 @@ export function Batch({
         ["Oracle AI Database Free", "Oracle HR"].includes(r.id) &&
         r.state === "pending",
     );
-  const oracle = !maintenance && needsOracle(rows);
+  const oracle = needsOracle(rows);
   const project =
     !remove && !maintenance && ids.some((k) => index.get(k)?.project);
   const started = useRef(false),
@@ -421,8 +468,7 @@ export function Batch({
           return;
         }
       }
-      if (!current || (!maintenance && needsOracle(current.rows) && !accepted))
-        return;
+      if (!current || (needsOracle(current.rows) && !accepted)) return;
       approvePhase.current = true;
       setStage(3);
       let editor = !!editorOffer?.existing && ids.length > 1;
@@ -484,29 +530,38 @@ export function Batch({
         );
       setPlan({ ...current, rows: result.rows });
       const ok = result.rows.filter((r) =>
-        ["done", "present", "archived", "locked", "removed"].includes(r.state),
+        [
+          "done",
+          "present",
+          "archived",
+          "locked",
+          "removed",
+          "restored",
+        ].includes(r.state),
       ).length;
       const complete =
         ok === result.rows.length &&
         ok > 0 &&
         (remove || result.rows.length === ids.length);
-      const title = remove
-        ? tr("Desinstalação concluída", "Uninstall complete")
-        : maintenance
-          ? action === "update"
-            ? tr("Atualização concluída", "Update complete")
-            : tr("Reinstalação concluída", "Reinstallation complete")
-          : profile === "education"
-            ? tr(
-                "Ambiente de estudos instalado com sucesso",
-                "Study environment installed successfully",
-              )
-            : editorOffer?.existing && ids.length === 1
+      const title = result.rows.some((r) => r.state === "restored")
+        ? tr("Banco original restaurado", "Original database restored")
+        : remove
+          ? tr("Desinstalação concluída", "Uninstall complete")
+          : maintenance
+            ? action === "update"
+              ? tr("Atualização concluída", "Update complete")
+              : tr("Reinstalação concluída", "Reinstallation complete")
+            : profile === "education"
               ? tr(
-                  "VS Code verificado sem reinstalar",
-                  "VS Code verified without reinstalling",
+                  "Ambiente de estudos instalado com sucesso",
+                  "Study environment installed successfully",
                 )
-              : tr("Instalação concluída", "Installation complete");
+              : editorOffer?.existing && ids.length === 1
+                ? tr(
+                    "VS Code verificado sem reinstalar",
+                    "VS Code verified without reinstalling",
+                  )
+                : tr("Instalação concluída", "Installation complete");
       const summary =
         (complete ? title : tr("Itens concluídos", "Completed items")) +
         " · " +
@@ -787,18 +842,29 @@ export function Batch({
                 checked={accepted}
                 onChange={(e) => accept(e.target.checked)}
               />
-              {rows.some(
-                (r) =>
-                  r.id === "Oracle AI Database Free" && r.state === "present",
-              )
-                ? tr(
-                    "Autorizo configurar o HR no banco local existente. Credenciais em ~/.local/share/ai-devstation/oracle-hr.txt.",
-                    "Allow configuring HR in the existing database. Credentials in ~/.local/share/ai-devstation/oracle-hr.txt.",
-                  )
-                : tr(
-                    "Autorizo baixar Oracle Free da Oracle e iniciar um contêiner local persistente em 127.0.0.1:1521. Reserve 15 GiB. Se criar HR, a senha ficará em ~/.local/share/ai-devstation/oracle-hr.txt, restrita ao meu usuário.",
-                    "Allow Oracle Free download and a persistent local container on 127.0.0.1:1521. Reserve 15 GiB. New HR credentials are private in ~/.local/share/ai-devstation/oracle-hr.txt.",
-                  )}
+              {maintenance
+                ? rows.some((r) => r.recover)
+                  ? tr(
+                      "Autorizo restaurar o banco anterior à migração interrompida.",
+                      "Restore the original database after interruption.",
+                    )
+                  : tr(
+                      "Feche as conexões SQL. Autorizo baixar a imagem, parar o banco e migrar somente HR. O original ficará guardado no Podman. Reserve mais 16 GiB após o download.",
+                      "Close SQL connections. Download the image, stop the database and migrate HR only. Keep the original in Podman. Allow 16 GiB after download.",
+                    )
+                : rows.some(
+                      (r) =>
+                        r.id === "Oracle AI Database Free" &&
+                        r.state === "present",
+                    )
+                  ? tr(
+                      "Autorizo configurar o HR no banco local existente. Credenciais em ~/.local/share/ai-devstation/oracle-hr.txt.",
+                      "Allow configuring HR in the existing database. Credentials in ~/.local/share/ai-devstation/oracle-hr.txt.",
+                    )
+                  : tr(
+                      "Autorizo baixar Oracle Free da Oracle e iniciar um contêiner local persistente em 127.0.0.1:1521. Reserve 15 GiB. Se criar HR, a senha ficará em ~/.local/share/ai-devstation/oracle-hr.txt, restrita ao meu usuário.",
+                      "Allow Oracle Free download and a persistent local container on 127.0.0.1:1521. Reserve 15 GiB. New HR credentials are private in ~/.local/share/ai-devstation/oracle-hr.txt.",
+                    )}
             </label>
           )}
         </>
