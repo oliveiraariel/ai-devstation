@@ -229,7 +229,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     tr("Atualizações disponíveis", "Updates available"),
     tr("Não instaladas", "Not installed"),
     tr("Requerem atenção", "Needs attention"),
-    tr("Instaladas", "Installed"),
+    tr("Outras instaladas", "Other installed tools"),
   ];
   const states = [
     tr("Atualizada", "Up to date"),
@@ -262,14 +262,26 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
       ["DevStation", "npm-user", "pip-user"].includes(t.source) ||
       (t.source === "Flatpak" && ref?.kind === "flat");
     const upstream = feed?.latest ?? fresh;
+    // A matching live reference can confirm a version without authorizing a change.
+    const matchesLive =
+      !apt &&
+      t.id !== "python3" &&
+      t.id !== "Oracle HR" &&
+      !line &&
+      compare(t.version, fresh) === "Same";
     const candidate = apt
       ? t.candidate
       : t.id === "python3"
         ? null
         : (t.candidate ??
           official ??
-          (comparable || readonlyOracle ? fresh : null));
-    const status = apt ? t.freshness : compare(t.version, candidate);
+          (comparable || readonlyOracle || matchesLive ? fresh : null));
+    const status =
+      t.version && t.version === candidate
+        ? "Same"
+        : apt
+          ? t.freshness
+          : compare(t.version, candidate);
     const referenceOnly = readonlyOracle && status === "Outdated";
     const fallback = !candidate && t.id !== "python3" ? upstream : null;
     const saved = !candidate && !fallback && ref && (ref.cached || !online);
@@ -374,11 +386,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     };
   });
   const shown = entries
-    .filter(
-      (x) =>
-        filter === null ||
-        (filter === 4 ? x.t.presence === "Present" : x.state === filter),
-    )
+    .filter((x) => filter === null || x.state === filter)
     .sort((a, b) =>
       name(a.t.id).localeCompare(name(b.t.id), lang, {
         numeric: true,
@@ -451,9 +459,9 @@ export function Overview({
     services,
   } = inventory;
   const [expanded, setExpanded] = useState(false);
-  const [selected, select] = useState<string[]>([]);
+  const [marked, select] = useState<string[]>([]);
   useEffect(() => select([]), [filter, data, expanded]);
-  const selectedRows = shown.filter((x) => selected.includes(x.t.id));
+
   const canManage = !!invoke && !demo;
   const visible = shown.filter(
     (x) =>
@@ -461,6 +469,8 @@ export function Overview({
       x.t.presence === "Present" ||
       (expanded && x.state === 2),
   );
+  const selectedRows = visible.filter((x) => marked.includes(x.t.id));
+  const selected = selectedRows.map((x) => x.t.id);
   const present = selectedRows.every((x) => x.t.presence === "Present");
   const actions = [
     [
@@ -763,13 +773,7 @@ export function Overview({
                 aria-pressed={filter === i}
                 onClick={() => setFilter(filter === i ? null : i)}
               >
-                <b>
-                  {
-                    entries.filter((e) =>
-                      i === 4 ? e.t.presence === "Present" : e.state === i,
-                    ).length
-                  }
-                </b>
+                <b>{entries.filter((e) => e.state === i).length}</b>
                 {label}
               </button>
             ))}
@@ -836,7 +840,12 @@ export function Overview({
           {filter !== null && (
             <div className="ov-line">
               <strong role="status">
-                {labels[filter]} · {shown.length}
+                {filter === 4
+                  ? tr(
+                      "Instaladas sem confirmação de atualização.",
+                      "Installed without a confirmed update status.",
+                    )
+                  : labels[filter] + " · " + shown.length}
               </strong>
               <button className="link" onClick={() => setFilter(null)}>
                 {tr("Limpar filtro", "Clear filter")}
