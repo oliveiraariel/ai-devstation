@@ -7,7 +7,7 @@
 | Última referência aceita | [13 · Cenário B](https://github.com/oliveiraariel/ai-devstation/commit/4ba7fd37cdc1d33727b262c9e2bbaad1027cdb2c) |
 | Fases aprovadas | 12 de 15 |
 | Fase atual | [12 · Homologação](docs/engineering/12.md) · 0 de 8 combinações nos alvos |
-| Última entrega | [Alpha 3.8 · Filtros de inventário](docs/engineering/12-alpha3-8.md) |
+| Última entrega | [Alpha 3.9 · Migração do laboratório Oracle HR](docs/engineering/12-alpha3-9.md) |
 | Próxima etapa | 14 de 15 · ID 13 · Entrega bloqueada |
 | Software | ZIP para o usuário. Lotes experimentais na janela Linux. Pacotes do sistema exigem autorização. HTML sem instalação |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |

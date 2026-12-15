@@ -1742,3 +1742,68 @@ test("21 installed, 19 current and two others with no duplicate rows", async ({
   await page.getByText("Limpar filtro").click();
   await expect(rows).toHaveCount(21);
 });
+
+test("Oracle HR migration requires a live version and explicit approval", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const id = "Oracle AI Database Free";
+    (window as any).__TAURI__ = {
+      core: {
+        Channel: class {
+          onmessage = () => {};
+        },
+        invoke: async (cmd: string, args: any) => {
+          if (cmd === "inventory")
+            return {
+              time: 1797233400,
+              services: [],
+              tools: [
+                {
+                  id,
+                  presence: "Present",
+                  source: "Oracle SQL",
+                  version: "23.26.0",
+                },
+              ],
+            };
+          if (cmd === "registry_updates")
+            return args.ids.length
+              ? {}
+              : {
+                  [id]: {
+                    host: "www.oracle.com",
+                    version: "23.26.4",
+                    checked: 1797233400,
+                    cached: false,
+                  },
+                };
+          if (cmd !== "batch") throw Error();
+          const row = {
+            id,
+            route: "Oracle",
+            state: "pending",
+            target: "23.26.0 → 23.26.4 · HR",
+          };
+          if (!args.revision)
+            return { revision: "rev", rows: [row], packages: [], changes: [] };
+          (window as any).approved = args.oracle;
+          return { rows: [{ ...row, state: "done" }] };
+        },
+      },
+    };
+  });
+  await open(page, true);
+  await expect(page.locator(".ov-row")).toContainText("Atualização disponível");
+  await page.getByLabel("Selecionar lista").check();
+  await expect(page.locator('[data-action="reinstall"]')).toBeDisabled();
+  await page.locator('[data-action="update"]').click();
+  await expect(page.locator(".batch-row")).toContainText("23.26.4");
+  const button = page.getByRole("button", { name: "Confirmar atualização" });
+  await expect(button).toBeDisabled();
+  await page.locator(".oracle-opt input").check();
+  await button.click();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).approved))
+    .toBe(true);
+});
