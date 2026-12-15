@@ -113,11 +113,34 @@ def inspect_local():
     return dict(version=version,size=0,digest=sha(root/"code"),existing=True),root
 
 
+def transfer(n,total):
+    print(json.dumps(dict(transfer=True,received=n,total=total)),flush=True)
+
+
 def install(work, offer, filename):
     root, link, menu = locations()
     require(shutil.disk_usage(work).free > offer["size"]*6, "space")
     deb = work/"code.deb"
-    download(REPO+filename, deb, offer["size"])
+    import threading
+    stop=threading.Event()
+    def sample():
+        last=-1
+        while not stop.wait(.5):
+            try:
+                n=deb.stat().st_size
+            except OSError:
+                continue
+            if n!=last:
+                transfer(n,offer["size"])
+                last=n
+    thread=threading.Thread(target=sample,daemon=True)
+    thread.start()
+    try:
+        download(REPO+filename, deb, offer["size"])
+    finally:
+        stop.set()
+        thread.join()
+    transfer(offer["size"],offer["size"])
     require(deb.stat().st_size==offer["size"] and sha(deb)==offer["digest"])
     run("/usr/bin/dpkg-deb","--extract",deb,work/"stage",timeout=150)
     src = work/"stage/usr/share/code"

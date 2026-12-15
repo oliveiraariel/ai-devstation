@@ -66,8 +66,63 @@ class Stop(Exception):
     pass
 
 
+ACTIVE=None
+
+
+def report(**values):
+    if ACTIVE:
+        emit,row=ACTIVE
+        emit({**row,**values})
+
+
+def stream_operation(args,seconds):
+    import selectors
+    deadline=time.monotonic()+seconds
+    proc=subprocess.Popen(args,cwd='/',env=ENV,stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    layers=0
+    try:
+        with selectors.DefaultSelector() as sel:
+            sel.register(proc.stdout,selectors.EVENT_READ)
+            pending=b''
+            while True:
+                left=deadline-time.monotonic()
+                if left<=0 or not sel.select(left):
+                    raise Stop('timeout')
+                chunk=os.read(proc.stdout.fileno(),32768)
+                if not chunk:
+                    break
+                lines=(pending+chunk).replace(b'\r',b'\n').split(b'\n')
+                pending=lines.pop()[-4096:]
+                for line in lines:
+                    match=re.match(rb'^(dlstatus|pmstatus):[^:]*:([0-9]+(?:\.[0-9]+)?):',line)
+                    if match:
+                        report(task='download' if match[1]==b'dlstatus' else 'packages',percent=min(100,int(float(match[2]))))
+                    elif line.startswith(b'Copying blob'):
+                        layers+=1
+                        report(task='layers',layers=layers)
+                    elif b'Writing manifest' in line:
+                        report(task='image')
+        if proc.wait(timeout=max(1,deadline-time.monotonic())):
+            raise Stop('command')
+    finally:
+        proc.stdout.close()
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+
+
+def apt_run(cmd,emit,row):
+    global ACTIVE
+    ACTIVE=(emit,row)
+    run('/usr/bin/pkexec',cmd[0],'-o','APT::Status-Fd=1',*cmd[1:],cwd=Path('/'),seconds=3600)
+
+
 def run(*args, cwd=None, seconds=300, data=None, optional=False):
     try:
+        if args[:2] in (('/usr/bin/pkexec','/usr/bin/apt-get'),('/usr/bin/podman','pull')) and ACTIVE:
+            stream_operation(args,seconds)
+            return ''
         out=subprocess.run(args,cwd=cwd or HOME,env=ENV,input=data or "",capture_output=True,text=True,
                            errors="replace",timeout=seconds)
         if out.returncode == 0:
@@ -179,9 +234,13 @@ def preview(ids):
         if live and (x==DBFREE or (x==HR and hr_ready())):
             state='present'
         if x in GUIDE:
-            state='guide'
-        if x in FLAT and not Path('/usr/bin/flatpak').is_file():
-            state='blocked'
+            state='present' if guide_presence(x,[])[0] else 'guide'
+        if x in FLAT:
+            alt=DEB_ALT.get(x)
+            if (alt and installed([alt])) or run(FP,'info',FLAT[x],optional=True) is not None:
+                state='present'
+            elif not Path(FP).is_file():
+                state='blocked'
         rows.append(dict(id=x,route=ROUTES[x],state=state,reason=reason,url=GUIDE.get(x),target=('Oracle · '+SQLVER+' · Linux RPM') if x==DESKTOP else APT.get(x) or FLAT.get(x) or JS.get(x) or PYTHON.get(x) or REPOS.get(x)))
     plan=dict(rows=rows,packages=missing,changes=changes,updates=changes.updates,prior=[p+'='+v for p,v in present.items()])
     plan['revision']=hashlib.sha256(json.dumps(plan,sort_keys=True).encode()).hexdigest()
@@ -192,7 +251,13 @@ def read_url(url,limit):
     with urllib.request.urlopen(url,timeout=40) as response:
         if not response.geturl().startswith("https://"):
             raise Stop("source")
-        data=response.read(limit+1)
+        data=bytearray()
+        total=int(getattr(response,'headers',{}).get('Content-Length') or 0)
+        while block:=response.read(min(1024*1024,limit+1-len(data))):
+            data.extend(block)
+            if len(data)>=1024*1024:
+                report(task='download',received=len(data),total=total)
+        data=bytes(data)
         if len(data)>limit:
             raise Stop("source")
         return data
@@ -269,6 +334,7 @@ def fetch_rpm(path):
                     raise Stop('source')
                 h.update(block)
                 out.write(block)
+                report(task='download',received=size,total=int(getattr(response,'headers',{}).get('Content-Length') or 0))
     except OSError:
         raise Stop('desktop_download')
     if h.hexdigest()!='80dfe33e032c043fc890e86366d62d6a0552f2b2':
@@ -302,6 +368,7 @@ def install_desktop():
         base=Path(tmp)
         rpm=base/'oracle.rpm'
         fetch_rpm(rpm)
+        report(task='extract')
         unpack=base/'unpacked'
         unpack.mkdir()
         run(str(BSDTAR),'--no-same-owner','--no-same-permissions','-xf',rpm,cwd=unpack)
@@ -409,6 +476,7 @@ def oracle(item):
         start_database(token,image_id)
     else:
         raise Stop('oracle')
+    report(task='database')
     for _ in range(90):
         try:
             if 'DS_READY' in sql("select 'DS_READY' from dual;"):
@@ -436,6 +504,8 @@ def oracle(item):
         if hashlib.sha256(data).hexdigest()!=sha:
             raise Stop("integrity")
         scripts.append(data.decode())
+        report(task='scripts',percent=len(scripts)*50)
+    report(task='schema')
     password="Hr9"+secrets.token_hex(10)
     credentials=DATA/'oracle-hr.txt'
     with credentials.open('x') as out:
@@ -567,8 +637,8 @@ def history():
     if not (DATA/'operations.sqlite').exists():
         return []
     con=db()
-    return [dict(started=t,tool=i,status='open' if s in ('running','removing') else 'closed',operation='verify' if s=='present' else s if s in ('archived','locked','removed','remove_failed','removing') else 'install',
-                 passed=int(s in ('done','present','removed','archived','locked')),checks=1) for t,i,s in con.execute(
+    return [dict(started=t,tool=i,status='open' if s.endswith('running') or s=='removing' else 'closed',operation=s.split('_')[0] if s.startswith(('update_','reinstall_')) else 'verify' if s=='present' else s if s in ('archived','locked','removed','remove_failed','removing') else 'install',
+                 passed=int(s in ('update_done','reinstall_done','done','present','removed','archived','locked')),checks=1) for t,i,s in con.execute(
         'SELECT started,tool,state FROM operations ORDER BY rowid DESC LIMIT 50') if i in ROUTES]
 
 
@@ -713,8 +783,11 @@ def inspect_removal(item,rec,individual):
         raise Stop('prior')
     if item=='code' and not rec and ((DATA/'vscode').is_symlink() or (HOME/'.local/share/flatpak/app/com.visualstudio.code').exists() or Path('/var/lib/flatpak/app/com.visualstudio.code').exists()):
         raise Stop('conflict')
-    if item in APT or (item=='code' and not rec and not (DATA/'vscode').exists()):
-        names=APT[item].split() if item in APT else ['code']
+    alt=DEB_ALT.get(item) if item in FLAT and not rec else None
+    if alt and installed([alt]) and run(FP,'info',FLAT[item],optional=True) is not None:
+        raise Stop('conflict')
+    if item in APT or (alt and installed([alt])) or (item=='code' and not rec and not (DATA/'vscode').exists()):
+        names=APT[item].split() if item in APT else [alt or 'code']
         if rec:
             names=[n for n in names if n in rec.get('packages',{})]
         versions=installed(names)
@@ -920,6 +993,7 @@ def locked_removal(req,emit,con):
 
 def apply(plan,emit,editor_ok,dependencies,profile='single'):
 
+    global ACTIVE
     con=db()
     lock=(DATA/'batch.lock').open('a')
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -969,7 +1043,8 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
             emit(row)
             continue
         row['state']='running'
-        emit(row)
+        ACTIVE=(emit,row)
+        emit(row.copy())
         with con:
             rid=con.execute("INSERT INTO operations VALUES (?,?,?)",(int(time.time()),item,'running')).lastrowid
         try:
@@ -984,7 +1059,7 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
                     chosen=[v for v in plan['changes'] if v.split('=')[0] in plan['packages']]
                     if len(chosen)!=len(plan['packages']) or not all(re.fullmatch('[a-z0-9.+-]+=[0-9A-Za-z.+:~-]+',v) for v in chosen):
                         raise Stop('changed')
-                    run('/usr/bin/pkexec','/usr/bin/apt-get','--no-remove','-y','install',*chosen,seconds=3600,cwd=Path('/'))
+                    apt_run(['/usr/bin/apt-get','--no-remove','-y','install',*chosen],emit,row)
                 versions=installed(packages([item]))
                 if not all(versions.get(p) and p+"="+versions[p] in plan['changes']+plan.get('prior',[]) for p in APT[item].split()):
                     raise Stop('apt')
@@ -1118,6 +1193,38 @@ def flat_versions(raw):
             for key,_,version in [line.partition('\t')] if key}
 
 
+# Inspect files only. Never run a command supplied by a project or a PATH entry.
+def guide_presence(key,roots):
+    bins={'Dart':'dart','Flutter SDK':'flutter','SQLcl':'sql','MongoDB':'mongod',
+          'Micronaut':'mn','Spring Boot':'spring','Quarkus':'quarkus','Phoenix':'phx.new'}
+    if key in ('gateway','bridge'):
+        service='openclaw-gateway.service' if key=='gateway' else 'adaptive-bridge.service'
+        return any((p/service).is_file() for p in [HOME/'.config/systemd/user',Path('/etc/systemd/system'),Path('/usr/lib/systemd/user')]),None
+    if key in bins:
+        dirs=[HOME/'.local/bin',HOME/'bin',Path('/usr/bin'),Path('/usr/local/bin'),Path('/snap/bin'),
+              HOME/'.sdkman/candidates/springboot/current/bin',HOME/'.sdkman/candidates/micronaut/current/bin',
+              HOME/'.quarkus/bin',HOME/'flutter/bin',HOME/'development/flutter/bin',Path('/opt/flutter/bin'),
+              HOME/'sqlcl/bin',Path('/opt/sqlcl/bin'),Path('/usr/lib/dart/bin'),DATA/'sqlcl/bin']
+        for base in dirs:
+            f=base/bins[key]
+            if f.is_file() and os.access(f,os.X_OK):
+                if key=='SQLcl' and 'sqlcl' not in str(f.resolve()).lower():
+                    continue
+                return True,version_text(read_meta(base.parent/'version').strip())
+    patterns={'JUnit':'org/junit/jupiter/junit-jupiter-api/*/junit-jupiter-api-*.jar',
+              'Ktor':'io/ktor/ktor-server-core*/*/ktor-server-core*.jar',
+              'Spring Boot':'org/springframework/boot/spring-boot/*/spring-boot-*.jar',
+              'Quarkus':'io/quarkus/quarkus-core/*/quarkus-core-*.jar',
+              'Micronaut':'io/micronaut/micronaut-core/*/micronaut-core-*.jar'}
+    if key in patterns:
+        for p in (HOME/'.m2/repository').glob(patterns[key]):
+            if p.is_file():
+                return True,version_text(p.parent.name)
+    if key=='Phoenix':
+        return any((root/'deps/phoenix/mix.exs').is_file() for root in roots),None
+    return False,None
+
+
 def scan_catalog():
     import concurrent.futures
     names=sorted(set(packages(APT))|set(DEB_ALT.values()))
@@ -1229,7 +1336,19 @@ def scan_catalog():
                 else:
                     known='pod' not in tasks or (DATA/'oracle-volume.json').exists()
             elif k in GUIDE and not present:
-                known=False
+                present,local=guide_presence(k,roots)
+                known=known and (k not in DEB_ALT or bool(raw['installed']))
+                source='Local'
+            if k==DESKTOP and not present:
+                for root in [Path('/opt/sqldeveloper'),Path('/usr/lib/sqldeveloper'),HOME/'sqldeveloper']:
+                    if (root/'sqldeveloper.sh').is_file():
+                        present=True
+                        break
+            if k=='code' and (DATA/'vscode/bin/code').is_file():
+                version=version_text(json.loads(read_meta(DATA/'vscode/resources/app/package.json')).get('version'))
+                present,known,local,source,available=True,True,version,'DevStation',None
+            if k==HR and raw.get("pod") and not present and not known and valid and not info.get('State',{}).get('Running') and records.get(k,{}).get('signature')==info.get('Id') and info.get('Id') and not (DATA/'hr-disabled').exists():
+                present,known=True,True
             if k in ('node','npm') and (NODE/'bin'/k).is_file():
                 present=True
                 source='Node.js'
@@ -1257,7 +1376,7 @@ def merge_catalog(base):
         if old and old['presence']=='Present':
             if row['presence']=='Present' and old.get('source')=='dpkg' and old.get('version')==row['version'] and not old.get('candidate'):
                 old.update(candidate=row['candidate'],freshness=row['freshness'])
-            if not old.get('version') and row['source']=='Node.js':
+            if not old.get('version') and row.get('version'):
                 old.update(source=row['source'],version=row['version'])
             continue
         if old and row['presence']!='Present':
@@ -1296,6 +1415,239 @@ def registry_updates(ids):
         return dict(zip(ids,pool.map(get,ids)))
 
 
+# Explicit maintenance never invokes the installation fallback for unrelated providers.
+def system_names(item):
+    return list(dict.fromkeys(APT.get(item,'').split()+([DEB_ALT[item]] if item in DEB_ALT else [])))
+
+
+def apt_maintenance(args,reinstall):
+    flags= ['--no-remove']
+    if reinstall:
+        flags.append('--reinstall')
+    cmd=['/usr/bin/apt-get',*flags,'install',*args]
+    raw=run(cmd[0],'-s',*cmd[1:],seconds=50)
+    if re.search(r'^(Remv|Purg|E:)',raw,re.M):
+        raise Stop('apt_resolution')
+    changes=[]
+    for line in raw.splitlines():
+        if not line.startswith('Inst '):
+            continue
+        m=re.match(r'^Inst ([a-z0-9.+:-]+) (?:\[([^\]]+)\] )?\(([0-9a-zA-Z.+:~-]+) ',line)
+        if not m:
+            raise Stop('apt_resolution')
+        pkg,old,new=m.groups()
+        if old and (not version_text(old) or run('/usr/bin/dpkg','--compare-versions',old,'le',new,optional=True) is None):
+            raise Stop('apt_resolution')
+        changes.append(pkg+'='+new)
+    if not set(args)<=set(changes):
+        raise Stop('apt_resolution')
+    return sorted(changes),cmd
+
+
+def maintenance_plan(ids,action,con):
+    reinstall=action=='reinstall'
+    names=sorted({p for item in ids for p in system_names(item)})
+    versions=installed(names)
+    candidates=policy_versions(run('/usr/bin/apt-cache','policy',*names)) if names and not reinstall else {}
+    rows=[]
+    for item in ids:
+        rec=read_receipt(con,item)
+        row=dict(id=item,state='pending',route=ROUTES[item])
+        rows.append(row)
+        try:
+            packages_here=[p for p in system_names(item) if p in versions]
+            if (item=='code' and (DATA/'vscode').exists()) or (rec and rec.get('route')!='APT'):
+                packages_here=[]
+            if packages_here:
+                chosen={}
+                for pkg in packages_here:
+                    old=versions[pkg]
+                    new=old if reinstall else candidates.get(pkg)
+                    if not version_text(old) or not version_text(new):
+                        raise Stop('apt_resolution')
+                    if not reinstall and run('/usr/bin/dpkg','--compare-versions',old,'lt',new,optional=True) is None:
+                        continue
+                    chosen[pkg]=new
+                    if item not in APT or pkg in APT[item].split() and len(APT[item].split())==1:
+                        break
+                if not chosen:
+                    raise Stop('current')
+                row.update(route='APT',packages=chosen,target=', '.join(p+' '+versions[p]+(' → '+v if v!=versions[p] else '') for p,v in chosen.items()))
+            elif item in FLAT:
+                if run(FP,'--user','info','--show-origin',FLAT[item],optional=True)!='flathub':
+                    raise Stop('unsupported')
+                remotes=run(FP,'--user','remotes','--columns=name,url')
+                if not re.search(r'^flathub\s+https://(dl\.)?flathub.org/repo/?\s*$',remotes,re.M):
+                    raise Stop('source')
+                row.update(target=FLAT[item],before=run(FP,'--user','info','--show-commit',FLAT[item]))
+            elif item==EXT and extension_metadata():
+                row.update(target=extension_metadata())
+            elif item in PROJECTS and rec and rec.get('folder'):
+                folder=rec['folder']
+                root=paths(item,folder)[0]
+                if rec['signature']!=footprint(item,folder):
+                    raise Stop('changed')
+                if any(k!=item and json.loads(detail).get('folder')==folder for k,detail in con.execute('SELECT tool,detail FROM receipts')):
+                    raise Stop('shared')
+                local=project_info(item,root)[1]
+                row.update(folder=folder,target=folder,signature=rec['signature'],before=local)
+            elif (item in ('code',DESKTOP,'uv','node') or item in GLOBAL) and rec:
+                if rec['signature']!=footprint(item):
+                    raise Stop('changed')
+                if item not in ('code',DESKTOP):
+                    row.update(target=rec['version'],before=rec['version'])
+                elif item==DESKTOP:
+                    if not reinstall:
+                        raise Stop('current')
+                    row.update(target=SQLVER)
+                else:
+                    with tempfile.TemporaryDirectory(dir=DATA) as tmp:
+                        offer,_=EDITOR['metadata'](Path(tmp))
+                    old=rec['version']
+                    if not re.fullmatch(r'\d+\.\d+\.\d+',old):
+                        raise Stop('changed')
+                    if tuple(map(int,offer['version'].split('.'))) < tuple(map(int,old.split('.'))):
+                        raise Stop('changed')
+                    if old==offer['version'] and not reinstall:
+                        raise Stop('current')
+                    row.update(target=old+' → '+offer['version'],offer=offer)
+                row['signature']=rec['signature']
+            else:
+                raise Stop('unsupported')
+        except Exception as ex:
+            row.update(state='blocked',reason=str(ex) if isinstance(ex,Stop) else 'unavailable')
+    args=sorted({p+'='+v for r in rows for p,v in r.get('packages',{}).items()})
+    changes=[]
+    if args:
+        try:
+            changes,_=apt_maintenance(args,reinstall)
+        except Stop:
+            for r in rows:
+                if r.get('packages'):
+                    r.update(state='blocked',reason='apt_resolution')
+            args=[]
+    key=hashlib.sha256(json.dumps([action,rows,changes],sort_keys=True).encode()).hexdigest()
+    return dict(rows=rows,packages=args,changes=changes,revision=key)
+
+
+def replace_managed(row,con,action):
+    item=row['id']
+    folder=row.get('folder','')
+    files=paths(item,folder)
+    if stamp(files)!=row['signature']:
+        raise Stop('changed')
+    archive=DATA/'preservados'
+    archive.mkdir(mode=0o700,exist_ok=True)
+    if archive.resolve()!=archive:
+        raise Stop('storage')
+    dest=Path(tempfile.mkdtemp(dir=archive))
+    moved=[]
+    with tempfile.TemporaryDirectory(dir=DATA) as tmp:
+        if item=='code':
+            offer,source=EDITOR['metadata'](Path(tmp))
+            if offer!=row['offer']:
+                raise Stop('changed')
+            if EDITOR['inspect_local']()[1]!=files[0]:
+                raise Stop('conflict')
+        try:
+            (dest/'origem.json').write_text(json.dumps(list(map(str,files))))
+            for n,f in enumerate(files):
+                backup=dest/(str(n)+'-'+f.name)
+                f.rename(backup)
+                moved.append((f,backup))
+            if item in PROJECTS:
+                files[0].mkdir(mode=0o700)
+                project(item,files[0])
+            elif item==DESKTOP:
+                install_desktop()
+            elif item!='code':
+                if execute(item,None)!='done':
+                    raise Stop('conflict')
+            else:
+                root=EDITOR['install'](Path(tmp),offer,source)
+                EDITOR['verify'](root,offer['version'],Path(tmp))
+            record=receipt(item,folder)
+            if action=='update' and row.get('before'):
+                after=project_info(item,files[0])[1] if folder else record['version']
+                if not version_text(after) or not version_text(row['before']) or run('/usr/bin/dpkg','--compare-versions',row['before'],'lt',after,optional=True) is None:
+                    raise Stop('current')
+            with con:
+                con.execute('UPDATE receipts SET detail=? WHERE tool=?',(json.dumps(record),item))
+        except Exception:
+            for f,backup in reversed(moved):
+                if os.path.lexists(f):
+                    f.rename(dest/('partial-'+backup.name))
+                backup.rename(f)
+            raise
+
+
+def maintenance(req,emit):
+    global ACTIVE
+    from contextlib import closing
+    action=req['action']
+    ids=req['ids']
+    if action not in ('update','reinstall') or not ids or len(set(ids))!=len(ids) or any(i not in ROUTES for i in ids):
+        raise Stop('selection')
+    with closing(db()) as con,(DATA/'batch.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        plan=maintenance_plan(ids,action,con)
+        if not req.get('revision'):
+            return plan
+        if plan['revision']!=req['revision']:
+            raise Stop('changed')
+        apt_result=None
+        for r in plan['rows']:
+            if r['state']!='pending':
+                continue
+            item=r['id']
+            r['state']='running'
+            ACTIVE=(emit,r)
+            emit(r.copy())
+            with con:
+                rid=con.execute('INSERT INTO operations VALUES (?,?,?)',(int(time.time()),item,action+'_running')).lastrowid
+            try:
+                if r.get('packages'):
+                    if apt_result is None:
+                        apt_result=False
+                        changes,cmd=apt_maintenance(plan['packages'],action=='reinstall')
+                        if changes!=plan['changes']:
+                            raise Stop('changed')
+                        apt_run([cmd[0],'-y',*cmd[1:]],emit,r)
+                        apt_result=True
+                    if not apt_result or installed(list(r['packages']))!=r['packages']:
+                        raise Stop('apt_apply')
+                    rec=read_receipt(con,item)
+                    if rec and rec.get('route')=='APT':
+                        for p,v in r['packages'].items():
+                            if p in rec['packages']:
+                                rec['packages'][p]=v
+                        with con:
+                            con.execute('UPDATE receipts SET detail=? WHERE tool=?',(json.dumps(rec),item))
+                elif item in FLAT:
+                    mode=['install','--reinstall','flathub'] if action=='reinstall' else ['update']
+                    run(FP,'--user','--noninteractive','-y',*mode,FLAT[item],seconds=1800)
+                    commit=run(FP,'--user','info','--show-commit',FLAT[item])
+                    if not commit or (action=='update' and commit==r['before']):
+                        raise Stop('current')
+                elif item==EXT:
+                    run(extension(),'--install-extension','Oracle.sql-developer','--force')
+                    version=ext_version()
+                    if not version or (action=='update' and version==r['target']):
+                        raise Stop('current')
+                else:
+                    replace_managed(r,con,action)
+                if (item in FLAT or item==EXT) and read_receipt(con,item):
+                    with con:
+                        con.execute('UPDATE receipts SET detail=? WHERE tool=?',(json.dumps(receipt(item)),item))
+                r['state']='done'
+            except Exception as e:
+                r.update(state='failed',reason=str(e) if isinstance(e,Stop) else 'unavailable')
+            with con:
+                con.execute('UPDATE operations SET state=? WHERE rowid=?',(action+'_'+r['state'],rid))
+            emit(r.copy())
+        return dict(rows=plan['rows'])
+
+
 def main():
     req=json.load(sys.stdin)
     if req.get('refreshApt') is True:
@@ -1326,6 +1678,9 @@ def main():
         fresh=req.get('fresh') and root.is_dir() and not root.is_symlink()
         track(con,'code',scope,receipt('code') if fresh else None)
         return True
+    if req.get('action') in ('update','reinstall'):
+        EDITOR['transfer']=lambda n,total:report(task='download',received=n,total=total)
+        return maintenance(req,emit)
     if req.get('remove'):
         return removal(req,emit)
     emit({'phase':'inventory'})

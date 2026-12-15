@@ -12,6 +12,11 @@ import "./batch.css";
 type Row = {
   id: string;
   phase?: string;
+  task?: string;
+  received?: number;
+  total?: number;
+  layers?: number;
+  percent?: number;
   external?: boolean;
   release?: boolean;
   archive?: boolean;
@@ -46,8 +51,60 @@ const core = (
     };
   }
 ).__TAURI__?.core;
+function ToolProgress({
+  row,
+  tr,
+}: {
+  row: Row;
+  tr: (a: string, b: string) => string;
+}) {
+  const [elapsed, tick] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = setInterval(
+      () => tick(Math.floor((Date.now() - start) / 1000)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [row.id]);
+  const percent =
+    row.total && row.received
+      ? Math.min(100, Math.floor((100 * row.received) / row.total))
+      : row.percent;
+  const tasks: Record<string, string> = {
+    verify: tr("Verificando arquivos", "Checking files"),
+    download: tr("Baixando", "Downloading"),
+    packages: tr("Configurando pacotes APT", "Configuring APT packages"),
+    layers: tr("Camadas iniciadas", "Layers started") + " · " + row.layers,
+    image: tr("Salvando imagem", "Saving image"),
+    database: tr("Aguardando banco", "Waiting for database"),
+    extract: tr("Extraindo arquivos", "Extracting files"),
+    schema: tr("Criando tabelas", "Creating tables"),
+    scripts: tr("Scripts recebidos", "Scripts downloaded"),
+  };
+  const label =
+    tasks[row.task ?? ""] ??
+    (row.route === "APT"
+      ? tr("Lote APT · aguardando progresso", "APT batch · awaiting progress")
+      : tr("Em andamento", "In progress"));
+  return (
+    <div className="tool-progress">
+      <span>
+        {label}
+        {row.received
+          ? " · " + (row.received / 1048576).toFixed(1) + " MiB"
+          : ""}
+        {percent != null ? " · " + percent + "%" : ""} ·{" "}
+        {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
+      </span>
+      <progress max={100} value={percent} aria-label={label} />
+    </div>
+  );
+}
 export function Batch({
   ids,
+  action,
+  direct,
   profile,
   remove,
   tr,
@@ -57,6 +114,8 @@ export function Batch({
   refresh,
 }: {
   ids: string[];
+  action: string;
+  direct: boolean;
   profile: string;
   remove: boolean;
   tr: (p: string, e: string) => string;
@@ -65,6 +124,7 @@ export function Batch({
   finish: (s: string) => void;
   refresh: () => void;
 }) {
+  const maintenance = action !== "install";
   const [plan, setPlan] = useState<Plan | null>(null),
     [offer, setOffer] = useState<Offer | null>(null);
   const [status, setStatus] = useState(""),
@@ -86,6 +146,22 @@ export function Batch({
     guide: tr("Etapa manual", "Manual step"),
   };
   const reasons: Record<string, string> = {
+    timeout: tr(
+      "O tempo de espera terminou. Confira a conexão antes de repetir.",
+      "Timed out. Check connectivity before retrying.",
+    ),
+    unavailable: tr(
+      "Não foi possível validar esta operação na origem detectada.",
+      "Could not verify this operation for the detected source.",
+    ),
+    unsupported: tr(
+      "Operação automática indisponível para esta origem. Os dados serão preservados.",
+      "This source does not support this automatic action. Data will be preserved.",
+    ),
+    current: tr(
+      "Sem versão mais recente nesse canal.",
+      "No newer release on this channel.",
+    ),
     auth_missing: tr(
       "O Linux não oferece pkexec. Confira o PolicyKit no Gerenciador de Aplicativos.",
       "pkexec is missing. Check PolicyKit in Software Manager.",
@@ -165,8 +241,9 @@ export function Batch({
         ["Oracle AI Database Free", "Oracle HR"].includes(r.id) &&
         r.state === "pending",
     );
-  const oracle = needsOracle(rows);
-  const project = !remove && ids.some((k) => index.get(k)?.project);
+  const oracle = !maintenance && needsOracle(rows);
+  const project =
+    !remove && !maintenance && ids.some((k) => index.get(k)?.project);
   const started = useRef(false),
     approvePhase = useRef(false);
   const [phase, setPhase] = useState(
@@ -179,6 +256,13 @@ export function Batch({
     (r) => !["pending", "running"].includes(r.state),
   ).length;
   const label = (id: string) => index.get(id)?.name ?? id;
+  const active = rows.find((r) => r.state === "running")?.id;
+  useEffect(() => {
+    if (active)
+      document
+        .querySelector(".batch-row[data-phase=running]")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [active]);
   function change(row: Row) {
     if (row.phase) {
       if (approvePhase.current) return;
@@ -200,11 +284,17 @@ export function Batch({
       setPhase(
         remove
           ? tr("Desinstalando ", "Removing ") + label(row.id) + "…"
-          : row.route === "APT"
-            ? tr("Configurando Linux · ", "Configuring Linux · ") +
+          : maintenance
+            ? (action === "update"
+                ? tr("Atualizando ", "Updating ")
+                : tr("Reinstalando ", "Reinstalling ")) +
               label(row.id) +
               "…"
-            : tr("Instalando ", "Installing ") + label(row.id) + "…",
+            : row.route === "APT"
+              ? tr("Configurando Linux · ", "Configuring Linux · ") +
+                label(row.id) +
+                "…"
+              : tr("Instalando ", "Installing ") + label(row.id) + "…",
       );
     }
     setPlan((old) =>
@@ -247,7 +337,7 @@ export function Batch({
     setStatus("");
     const progress = new core.Channel();
     progress.onmessage = change;
-    const common = { ids, profile, remove, progress };
+    const common = { ids, profile, remove, progress, action };
     let current = plan,
       editorOffer = offer;
     try {
@@ -274,7 +364,7 @@ export function Batch({
         });
         current = p;
         editorOffer = null;
-        if (!remove && ids.includes("code")) {
+        if (!maintenance && !remove && ids.includes("code")) {
           setPhase(tr("Verificando o VS Code…", "Checking VS Code…"));
           try {
             const o = await core.invoke<Offer>("editor", {
@@ -285,6 +375,10 @@ export function Batch({
             if (!/^[a-f0-9]{64}$/.test(o.revision)) throw Error();
             editorOffer = o;
             setOffer(o);
+            if (o.existing)
+              p.rows = p.rows.map((r) =>
+                r.id === "code" ? { ...r, state: "present" } : r,
+              );
           } catch {
             p.rows = p.rows.map((r) =>
               r.id === "code"
@@ -297,6 +391,8 @@ export function Batch({
         setStage(2);
         const pending = p.rows.some((r) => r.state === "pending" || r.release);
         if (
+          direct ||
+          maintenance ||
           remove ||
           needsOracle(p.rows) ||
           p.packages.length ||
@@ -310,7 +406,9 @@ export function Batch({
           setPhase(
             pending
               ? tr("Revise antes de autorizar", "Review before approving")
-              : tr("Nenhuma ação disponível", "No action available"),
+              : p.rows.length && p.rows.every((r) => r.state === "present")
+                ? tr("Tudo já está instalado", "Already installed")
+                : tr("Nenhuma ação disponível", "No action available"),
           );
           if (remove && !p.rows.length)
             setStatus(
@@ -323,11 +421,12 @@ export function Batch({
           return;
         }
       }
-      if (!current || (needsOracle(current.rows) && !accepted)) return;
+      if (!current || (!maintenance && needsOracle(current.rows) && !accepted))
+        return;
       approvePhase.current = true;
       setStage(3);
-      let editor = false;
-      if (editorOffer && !remove) {
+      let editor = !!editorOffer?.existing && ids.length > 1;
+      if (editorOffer && !remove && !editor) {
         const o = editorOffer;
         change({ id: "code", route: "VS Code", state: "running" });
         setPhase(
@@ -339,10 +438,20 @@ export function Batch({
             : tr("Instalando VS Code…", "Installing VS Code…"),
         );
         const channel = new core.Channel();
-        channel.onmessage = () =>
-          setPhase(
-            tr("Testando gravação no VS Code…", "Testing VS Code file save…"),
-          );
+        channel.onmessage = (msg) => {
+          change({
+            id: "code",
+            route: "VS Code",
+            state: "running",
+            task: msg.total ? "download" : "verify",
+            total: msg.total,
+            received: msg.received,
+          });
+          if (!msg.total)
+            setPhase(
+              tr("Testando gravação no VS Code…", "Testing VS Code file save…"),
+            );
+        };
         try {
           const r = await core.invoke<{
             installed: boolean;
@@ -383,17 +492,21 @@ export function Batch({
         (remove || result.rows.length === ids.length);
       const title = remove
         ? tr("Desinstalação concluída", "Uninstall complete")
-        : profile === "education"
-          ? tr(
-              "Ambiente de estudos instalado com sucesso",
-              "Study environment installed successfully",
-            )
-          : editorOffer?.existing && ids.length === 1
+        : maintenance
+          ? action === "update"
+            ? tr("Atualização concluída", "Update complete")
+            : tr("Reinstalação concluída", "Reinstallation complete")
+          : profile === "education"
             ? tr(
-                "VS Code verificado sem reinstalar",
-                "VS Code verified without reinstalling",
+                "Ambiente de estudos instalado com sucesso",
+                "Study environment installed successfully",
               )
-            : tr("Instalação concluída", "Installation complete");
+            : editorOffer?.existing && ids.length === 1
+              ? tr(
+                  "VS Code verificado sem reinstalar",
+                  "VS Code verified without reinstalling",
+                )
+              : tr("Instalação concluída", "Installation complete");
       const summary =
         (complete ? title : tr("Itens concluídos", "Completed items")) +
         " · " +
@@ -422,7 +535,7 @@ export function Batch({
             retained,
         );
       }
-      if (complete && !remove) {
+      if (complete && (!remove || direct)) {
         finish(summary);
         if (!approve) refresh();
       }
@@ -461,7 +574,7 @@ export function Batch({
       </div>
       <progress
         aria-label={tr("Progresso geral", "Overall progress")}
-        value={done ? total + 3 : stage + (stage === 3 ? processed : 0)}
+        value={done ? total + 3 : stage + processed}
         max={total + 3}
       />
       {plan && (
@@ -540,10 +653,13 @@ export function Batch({
                         offer.version +
                         " · " +
                         (offer.existing
-                          ? tr("Testar", "Check")
+                          ? ids.length > 1
+                            ? tr("Preservar", "Keep")
+                            : tr("Testar", "Check")
                           : Math.ceil(offer.size / 1048576) + " MiB")
                       : ""}
                   </small>
+                  {r.state === "running" && <ToolProgress row={r} tr={tr} />}
                 </div>
                 {r.url ? (
                   <button
@@ -592,7 +708,7 @@ export function Batch({
                 )}
               </button>
             )}
-          {!!plan.updates?.length && !done && (
+          {!!plan.updates?.length && !busy && !done && (
             <div className="remove-note">
               <strong>
                 {tr(
@@ -608,7 +724,7 @@ export function Batch({
               </div>
             </div>
           )}
-          {plan.changes.length > 0 && !done && (
+          {plan.changes.length > 0 && !busy && !done && (
             <details>
               <summary>
                 {tr(
@@ -620,7 +736,7 @@ export function Batch({
               <p>{plan.changes.join(", ")}</p>
             </details>
           )}
-          {plan.packages.length > 0 && !done && (
+          {plan.packages.length > 0 && !busy && !done && (
             <p>
               {tr(
                 "APT pode iniciar serviços do sistema. Uma recusa impede esse grupo. Os demais itens independentes continuam.",
@@ -663,7 +779,7 @@ export function Batch({
                 )}
               </p>
             )}
-          {oracle && !done && (
+          {oracle && !busy && !done && (
             <label className="oracle-opt">
               <input
                 type="checkbox"
@@ -700,7 +816,11 @@ export function Batch({
                 ? rows.some((r) => r.state === "pending")
                   ? tr("Confirmar desinstalação", "Confirm uninstall")
                   : tr("Desvincular perfil", "Unlink profile")
-                : tr("Autorizar instalação", "Approve installation")
+                : maintenance
+                  ? action === "update"
+                    ? tr("Confirmar atualização", "Confirm update")
+                    : tr("Confirmar reinstalação", "Confirm reinstall")
+                  : tr("Autorizar instalação", "Approve installation")
               : plan
                 ? tr("Reavaliar seleção", "Review again")
                 : tr("Tentar novamente", "Try again")}

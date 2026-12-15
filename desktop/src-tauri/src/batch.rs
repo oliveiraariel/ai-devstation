@@ -10,8 +10,15 @@ use tauri::ipc::Channel;
 type Result<T> = std::result::Result<T, &'static str>;
 static REVIEW: Mutex<Option<(Vec<String>, String)>> = Mutex::new(None);
 pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Result<Value> {
+    // Only the bundled, fixed Microsoft adapter is loaded, never UI text.
+    let script = format!(
+        "EDITOR={{'__name__':'signed_editor'}}\nexec({},EDITOR)\n{}",
+        serde_json::to_string(include_str!("../../../src/editor/provider.py"))
+            .map_err(|_| "provider")?,
+        include_str!("install.py")
+    );
     let mut child = Command::new("/usr/bin/python3")
-        .args(["-I", "-B", "-S", "-c", include_str!("install.py")])
+        .args(["-I", "-B", "-S", "-c", &script])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -63,6 +70,7 @@ pub async fn batch(
     oracle: bool,
     profile: String,
     remove: bool,
+    action: Option<String>,
     progress: Channel<Value>,
 ) -> Result<Value> {
     if window.label() != "main" || super::BUSY.swap(true, Ordering::AcqRel) {
@@ -72,14 +80,18 @@ pub async fn batch(
         if inspect(&Local, &Context::current()).platform.target != Target::Planned {
             return Err("platform");
         }
+        let action = action.as_deref().unwrap_or("install");
+        if !matches!(action, "install"|"update"|"reinstall") || (action!="install" && (remove || profile!="single")) {
+            return Err("selection");
+        }
         let all = Catalog::builtin().choices().map_err(|_| "catalog")?;
-        if ids.is_empty() || ids.len() > all.len() || profile.is_empty() || profile.len()>120 || (remove && profile=="single" && ids.len()!=1) {
+        if ids.is_empty() || ids.len() > all.len() || profile.is_empty() || profile.len()>120 || ids.iter().collect::<std::collections::HashSet<_>>().len()!=ids.len() {
             return Err("selection");
         }
         let mut deps = serde_json::Map::new();
         for id in &ids {
             let t = all.iter().find(|t| t.id == *id).ok_or("selection")?;
-            if !remove && !t.dependencies.iter().all(|d| ids.contains(d)) {
+            if !remove && action=="install" && !t.dependencies.iter().all(|d| ids.contains(d)) {
                 return Err("selection");
             }
             deps.insert(id.clone(), json!(t.dependencies));
@@ -89,6 +101,7 @@ pub async fn batch(
         }
         let mut intent = ids.clone();
         intent.push(profile.clone());
+        intent.push(action.into());
         intent.push(remove.to_string());
         if let Some(key) = revision.as_ref() {
             if REVIEW.lock().map_err(|_| "busy")?.take() != Some((intent.clone(), key.clone())) {
@@ -96,7 +109,7 @@ pub async fn batch(
             }
         }
         let plan = provider(
-            json!({"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle}),
+            json!({"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle}),
             Some(&progress),
         )?;
         if revision.is_none() {

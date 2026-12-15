@@ -150,3 +150,20 @@
   padding: 4px 0;
   overflow-wrap: anywhere;
 }
+.batch-row .tool-progress {
+  font-size: 0.82rem;
+  color: var(--mint);
+  display: grid;
+  gap: 4px;
+  margin: 5px 0 2px;
+}
+.batch-row .tool-progress progress {
+  height: 6px;
+}
+.batch-rows:has([data-phase="running"]) {
+  max-height: 48vh;
+}
+.batch-row[data-phase="running"] {
+  border-left: 3px solid var(--mint);
+  background: var(--wash);
+}

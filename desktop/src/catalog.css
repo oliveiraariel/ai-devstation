@@ -220,3 +220,62 @@
   flex-wrap: wrap;
   justify-content: space-between;
 }
+.tool-grid[data-view="details"] .card-top input {
+  order: -1;
+  margin: 0;
+}
+.tool-grid[data-view="details"] .card-top {
+  font-size: 0.9rem;
+  gap: 8px;
+}
+.tool-grid[data-view="details"] .card-top svg {
+  width: 16px;
+  flex-shrink: 0;
+}
+.tool-grid[data-view="details"] .card-top strong {
+  overflow-wrap: anywhere;
+}
+.tool-grid[data-view="details"] .card .fixed-cols {
+  display: contents;
+}
+.tool-grid[data-view="details"] .fixed-cols span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.83rem;
+}
+.fixed-cols small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-top: 2px;
+}
+.tool-grid[data-view="details"] .card,
+.tool-grid[data-view="details"] .sort-head {
+  display: grid;
+  grid-template-columns: 1.22fr 1fr 1.1fr 0.48fr;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 12px;
+}
+.tool-grid[data-view="details"] .sort-head button {
+  text-align: left;
+  padding: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tool-grid[data-view="details"] .fixed-cols span:last-child,
+.tool-grid[data-view="details"] .sort-head button:last-child {
+  text-align: right;
+}
+@media (max-width: 850px) {
+  .tool-grid[data-view="details"] .card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .tool-grid[data-view="details"] .sort-head {
+    display: flex;
+    gap: 10px;
+  }
+}
+.tool-grid[data-view="details"] .sort-head button.link { justify-content:flex-start; }
+.tool-grid[data-view="details"] .sort-head button.link:last-child { justify-content:flex-end; }
+.tool-grid[data-view="details"] .fixed-cols small {padding:0;background:none;font-weight:400;margin-top:3px;line-height:1.35}

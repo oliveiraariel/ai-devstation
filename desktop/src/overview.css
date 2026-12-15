@@ -277,3 +277,76 @@
 .overview .ov-row {
   padding-block: 11px;
 }
+.ov-selectable {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+}
+.ov-selectable > input {
+  margin: 14px auto 0;
+}
+.ov-selectable[data-selected="true"] {
+  background: var(--wash);
+  box-shadow: inset 3px 0 var(--mint);
+}
+.ov-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  position: sticky;
+  top: 52px;
+  z-index: 3;
+  background: var(--side);
+  padding: 8px;
+  border: 1px solid var(--line);
+  margin: 10px 0;
+  font-size: 0.84rem;
+}
+.ov-actions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+.ov-actions button {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+}
+.ov-actions [data-action]:enabled {
+  background: var(--wash);
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.ov-actions [data-action="remove"]:enabled {
+  color: var(--danger, var(--text));
+  border-color: currentColor;
+}
+.overview .ov-row strong {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 4px;
+  align-items: baseline;
+  font-size: 0.92rem;
+}
+.overview .ov-row span {
+  font-size: 0.84rem;
+}
+.overview .state4 .status-dot:before,
+.overview .status-dot.state4:before {
+  background: var(--mint);
+}
+.ov-head.with-select {
+  padding-left: 36px;
+}
+@media (min-width: 691px) {
+  .overview .ov-head,
+  .overview .ov-row {
+    grid-template-columns: 1.35fr 1fr 1fr 1.2fr;
+  }
+}
+@media (max-width: 800px) {
+  .ov-actions {
+    position: static;
+  }
+}

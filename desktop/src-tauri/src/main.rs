@@ -45,7 +45,7 @@ async fn refresh_apt(window: tauri::Window) -> Result<serde_json::Value, &'stati
 static REGISTRY: AtomicBool = AtomicBool::new(false);
 #[tauri::command]
 async fn registry_updates(ids: Vec<String>) -> Result<serde_json::Value, &'static str> {
-    if ids.len() > 142 || REGISTRY.swap(true, Ordering::AcqRel) {
+    if ids.len() > 145 || REGISTRY.swap(true, Ordering::AcqRel) {
         return Err("busy");
     }
     let result = tauri::async_runtime::spawn_blocking(move || {
@@ -89,7 +89,7 @@ async fn editor(
     window: tauri::Window,
     revision: Option<String>,
     profile: String,
-    progress: tauri::ipc::Channel<String>,
+    progress: tauri::ipc::Channel<serde_json::Value>,
 ) -> Result<serde_json::Value, &'static str> {
     use ai_devstation::executor::editor;
     if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
@@ -105,9 +105,15 @@ async fn editor(
                     .ok()
                     == Some(false)
             });
-            let outcome = editor::apply(&key, || {
-                let _ = progress.send("ready".into());
-            })?;
+            let outcome = editor::apply_with_progress(
+                &key,
+                || {
+                    let _ = progress.send("ready".into());
+                },
+                |v| {
+                    let _ = progress.send(v.clone());
+                },
+            )?;
             if outcome["installed"] == true {
                 batch::provider(
                     serde_json::json!({"recordEditor":true, "fresh":fresh,"profile":profile}),
