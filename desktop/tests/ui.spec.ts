@@ -1597,3 +1597,68 @@ test("Python.org is informational, only APT revisions trigger updates", async ({
   await expect(row).toContainText("Atualização disponível");
   await expect(row).toContainText("3.12.3-1ubuntu0.18");
 });
+
+test("source refresh precedes scan, distinguishes Oracle references and cache", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    (window as any).calls = calls;
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string, args: any) => {
+          calls.push(cmd);
+          if (cmd === "registry_updates") {
+            if (args.ids.length) return {};
+            const ref = (version: string, cached = false) => ({
+              host: "www.oracle.com",
+              version,
+              checked: 1780000000,
+              cached,
+            });
+            return {
+              "Oracle SQL Developer Desktop": ref("26.2.0.186.2220"),
+              "Oracle AI Database Free": ref("23.26.4"),
+              "Oracle SQL Developer for VS Code": ref("26.3.3"),
+              Dart: ref("3.10.0", true),
+            };
+          }
+          if (cmd === "inventory")
+            return {
+              os: "linuxmint",
+              time: 1780000000,
+              services: [],
+              tools: Object.entries({
+                "Oracle SQL Developer Desktop": "26.2.0.186.2220",
+                "Oracle AI Database Free": "23.26.0",
+                "Oracle SQL Developer for VS Code": "26.3.2",
+                "Oracle HR": null,
+                Dart: "3.9.0",
+              }).map(([id, version]) => ({
+                id,
+                version,
+                presence: "Present",
+                source: "Local",
+              })),
+            };
+          return {};
+        },
+      },
+    };
+  });
+  await open(page, true);
+  const row = (k: string) => page.locator('[data-tool="' + k + '"] .ov-row');
+  await expect(row("Oracle SQL Developer Desktop")).toContainText("Atualizada");
+  await expect(row("Oracle AI Database Free")).toContainText("23.26.4");
+  await expect(row("Oracle AI Database Free")).toContainText("Referência");
+  await expect(row("Oracle SQL Developer for VS Code")).toContainText(
+    "Atualização disponível",
+  );
+  await expect(row("Oracle HR")).toContainText("Não se aplica");
+  await expect(row("Dart")).toContainText("Em cache");
+  await expect(page.locator(".metrics b").nth(1)).toHaveText("1");
+  const calls = await page.evaluate(() => (window as any).calls);
+  expect(calls.indexOf("inventory")).toBeGreaterThan(
+    calls.indexOf("registry_updates"),
+  );
+});

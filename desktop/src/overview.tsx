@@ -28,6 +28,17 @@ type Snapshot = Omit<typeof sample, "tools" | "desktop" | "release" | "os"> & {
     version: string | null;
   })[];
 };
+type Sources = Record<
+  string,
+  {
+    version: string;
+    kind: string;
+    host: string;
+    checked: number;
+    cached: boolean;
+    alternate: boolean;
+  }
+>;
 type Releases = Record<
   string,
   { latest: string; lines: Record<string, string> } | null
@@ -82,13 +93,14 @@ const example: Snapshot = {
 };
 function compare(local: string | null, ref: string | null) {
   const parts = (s: string | null) =>
-    s && /^v?\d+\.\d+\.\d+$/.test(s)
+    s && /^v?\d+(?:\.\d+){1,5}$/.test(s)
       ? s.replace(/^v/, "").split(".").map(Number)
       : null;
   const a = parts(local),
     b = parts(ref);
   if (!a || !b || ![...a, ...b].every(Number.isSafeInteger)) return "Unknown";
-  for (let i = 0; i < 3; i++)
+  if (a.length !== b.length) return "Unknown";
+  for (let i = 0; i < a.length; i++)
     if (a[i] !== b[i]) return a[i] < b[i] ? "Outdated" : "LocalNewer";
   return "Same";
 }
@@ -103,7 +115,29 @@ const invoke = (
 export function useInventory(lang: "pt" | "en", chosen: string[]) {
   const tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
   const [filter, setFilter] = useState<number | null>(null);
-  const [registry, setRegistry] = useState<Record<string, string | null>>({});
+  const [registry, setRegistry] = useState<Sources>({});
+  const [looking, setLooking] = useState(false);
+  const pending = useRef<Promise<void> | null>(null);
+  async function syncSources() {
+    if (!invoke) return;
+    if (pending.current) return pending.current;
+    setLooking(true);
+    const read = async (ids: string[]) => {
+      const result = (await invoke("registry_updates", {
+        ids,
+      })) as unknown as Sources;
+      if (result && !("tools" in result) && typeof result === "object")
+        setRegistry(result);
+    };
+    pending.current = (async () => {
+      await read(["cache"]).catch(() => {});
+      if (navigator.onLine) await read([]).catch(() => {});
+    })().finally(() => {
+      setLooking(false);
+      pending.current = null;
+    });
+    return pending.current;
+  }
   const [demo, setDemo] = useState(!invoke);
   const [feeds, setFeeds] = useState<Releases>({});
   const inFlight = useRef(false);
@@ -138,6 +172,11 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     setFailed(false);
     let timer: number | undefined;
     try {
+      // Start public metadata first. A slow site cannot hold the local scan hostage.
+      await Promise.race([
+        syncSources(),
+        new Promise((resolve) => window.setTimeout(resolve, 2500)),
+      ]);
       const next = await Promise.race([
         invoke("inventory"),
         new Promise<never>((_, reject) => {
@@ -152,22 +191,6 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
         throw Error();
       if (id === generation.current) {
         setData(next);
-        setRegistry({});
-        const ids = next.tools
-          .filter(
-            (t) =>
-              t.presence === "Present" &&
-              !sites[t.id] &&
-              ["DevStation", "npm-user", "pip-user"].includes(t.source),
-          )
-          .map((t) => t.id);
-        if (navigator.onLine && ids.length)
-          void invoke("registry_updates", { ids })
-            .then((values) => {
-              if (id === generation.current)
-                setRegistry(values as unknown as Record<string, string | null>);
-            })
-            .catch(() => {});
       }
     } catch {
       if (id === generation.current) setFailed(true);
@@ -179,7 +202,10 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
   useEffect(() => {
     const update = () => {
       setOnline(navigator.onLine);
-      if (navigator.onLine) void query();
+      if (navigator.onLine) {
+        void query();
+        void syncSources();
+      }
     };
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
@@ -225,16 +251,32 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
           : null);
     const official = line ? feed?.lines?.[line] : feed?.latest;
     const apt = t.source === "dpkg";
-    const candidate =
-      t.id === "python3" && !apt
+    const ref = registry[t.id];
+    const fresh = ref && !ref.cached && online ? ref.version : null;
+    const readonlyOracle = [
+      "Oracle AI Database Free",
+      "Oracle SQL Developer Desktop",
+    ].includes(t.id);
+    const comparable =
+      t.id === "Oracle SQL Developer for VS Code" ||
+      ["DevStation", "npm-user", "pip-user"].includes(t.source) ||
+      (t.source === "Flatpak" && ref?.kind === "flat");
+    const upstream = feed?.latest ?? fresh;
+    const candidate = apt
+      ? t.candidate
+      : t.id === "python3"
         ? null
-        : apt
-          ? t.candidate
-          : (t.candidate ??
-            official ??
-            (online ? registry[t.id] : null) ??
-            null);
+        : (t.candidate ??
+          official ??
+          (comparable || readonlyOracle ? fresh : null));
     const status = apt ? t.freshness : compare(t.version, candidate);
+    const referenceOnly = readonlyOracle && status === "Outdated";
+    const fallback = !candidate && t.id !== "python3" ? upstream : null;
+    const saved = !candidate && !fallback && ref && (ref.cached || !online);
+    const display =
+      t.id === "Oracle HR"
+        ? tr("Não se aplica", "Not applicable")
+        : (candidate ?? fallback ?? (saved ? ref.version : null));
     const mismatch =
       t.id === "node" && services.some((s) => s.relation === "DifferentNode");
     const absent = t.presence === "AbsentInScope";
@@ -249,7 +291,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
               ? 4
               : status === "Same"
                 ? 0
-                : status === "Outdated"
+                : status === "Outdated" && !referenceOnly
                   ? 1
                   : 4;
     const reason =
@@ -314,27 +356,21 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
       state,
       reason,
       candidate,
+      display,
+      ref,
+      saved,
+      fallback,
+      referenceOnly,
       channel: apt
         ? "APT"
         : t.source === "Flatpak"
           ? "Flatpak"
-          : registry[t.id]
-            ? t.source === "pip-user" ||
-              [
-                "FastAPI",
-                "Flask",
-                "Django",
-                "SQLAlchemy",
-                "pytest",
-                "PySide6",
-                "Django REST Framework",
-              ].includes(t.id)
-              ? "PyPI"
-              : "npm"
+          : ref && !feed
+            ? ref.host
             : t.id === "node" && line
               ? "LTS " + line
               : line || sites[t.id] || t.source,
-      latest: feed?.latest,
+      latest: upstream,
     };
   });
   const shown = entries
@@ -362,6 +398,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     refresh,
     checked,
     feeds,
+    looking,
     failed,
     data,
     rows,
@@ -400,6 +437,7 @@ export function Overview({
     refresh,
     checked,
     feeds,
+    looking,
     failed,
     data,
     detected,
@@ -444,95 +482,153 @@ export function Overview({
     (x) => x.t.presence !== "Present" && x.state !== 2,
   );
   const renderRows = (list: typeof shown) =>
-    list.map(({ t, state, candidate, channel, reason, latest }) => (
-      <div
-        key={t.id}
-        className={canManage ? "ov-selectable" : ""}
-        data-selected={selected.includes(t.id)}
-      >
-        {canManage && (
-          <input
-            type="checkbox"
-            aria-label={tr("Selecionar ", "Select ") + name(t.id)}
-            disabled={busy || failed || t.presence === "Unknown"}
-            checked={selected.includes(t.id)}
-            onChange={() =>
-              select((old) =>
-                old.includes(t.id)
-                  ? old.filter((x) => x !== t.id)
-                  : [...old, t.id],
-              )
-            }
-          />
-        )}
-        <details data-tool={t.id} className="tool-detail">
-          <summary className={"ov-row state" + state}>
-            <strong>{name(t.id)}</strong>
-            <span>
-              {t.id === "Oracle HR" && t.presence === "Present"
-                ? tr("Esquema HR", "HR schema")
-                : (t.version ??
-                  (t.presence === "Present"
-                    ? tr("Sem versão", "No version")
-                    : "—"))}
-            </span>
-            <span>
-              {candidate ?? (t.presence === "Present" ? "—" : "—")}
-              {t.id !== "python3" && latest && latest !== candidate && (
-                <small className="ov-latest">
-                  {tr("Oficial", "Upstream")} · {latest}
-                </small>
+    list.map(
+      ({
+        t,
+        state,
+        candidate,
+        channel,
+        reason,
+        latest,
+        display,
+        saved,
+        ref,
+        fallback,
+        referenceOnly,
+      }) => (
+        <div
+          key={t.id}
+          className={canManage ? "ov-selectable" : ""}
+          data-selected={selected.includes(t.id)}
+        >
+          {canManage && (
+            <input
+              type="checkbox"
+              aria-label={tr("Selecionar ", "Select ") + name(t.id)}
+              disabled={busy || failed || t.presence === "Unknown"}
+              checked={selected.includes(t.id)}
+              onChange={() =>
+                select((old) =>
+                  old.includes(t.id)
+                    ? old.filter((x) => x !== t.id)
+                    : [...old, t.id],
+                )
+              }
+            />
+          )}
+          <details data-tool={t.id} className="tool-detail">
+            <summary className={"ov-row state" + state}>
+              <strong>{name(t.id)}</strong>
+              <span>
+                {t.id === "Oracle HR" && t.presence === "Present"
+                  ? tr("Esquema HR", "HR schema")
+                  : (t.version ??
+                    (t.presence === "Present"
+                      ? tr("Sem versão", "No version")
+                      : "—"))}
+              </span>
+              <span>
+                {display ?? "—"}
+                {saved ? (
+                  <small className="ov-latest">
+                    {tr("Em cache", "Cached")}
+                  </small>
+                ) : fallback || referenceOnly ? (
+                  <small className="ov-latest">
+                    {tr("Referência", "Reference")}
+                  </small>
+                ) : null}
+                {t.id !== "python3" &&
+                  sites[t.id] &&
+                  latest &&
+                  latest !== display && (
+                    <small className="ov-latest">
+                      {tr("Oficial", "Upstream")} · {latest}
+                    </small>
+                  )}
+              </span>
+              <span className="status-dot">
+                {t.presence === "Unknown"
+                  ? tr("Falha de leitura", "Read failed")
+                  : state === 4 && t.presence === "Present"
+                    ? tr("Instalada", "Installed")
+                    : states[state]}
+              </span>
+            </summary>
+            <div className="explain">
+              <strong>
+                {t.id === "Oracle HR"
+                  ? tr(
+                      "Esquema de dados sem versão própria.",
+                      "Data schema without an independent version.",
+                    )
+                  : reason}
+              </strong>
+              {ref && (
+                <p>
+                  {ref.host} · {ref.version} ·{" "}
+                  {new Date(ref.checked * 1000).toLocaleString(
+                    lang === "pt" ? "pt-BR" : "en-US",
+                  )}
+                  {ref.alternate
+                    ? tr(" · Fonte alternativa", " · Alternate source")
+                    : ""}
+                  {ref.cached || !online
+                    ? tr(
+                        " · Última consulta válida, sem confirmação atual.",
+                        " · Last known value, not confirmed now.",
+                      )
+                    : ""}
+                </p>
               )}
-            </span>
-            <span className="status-dot">
-              {t.presence === "Unknown"
-                ? tr("Falha de leitura", "Read failed")
-                : state === 4 && t.presence === "Present"
-                  ? tr("Instalada", "Installed")
-                  : states[state]}
-            </span>
-          </summary>
-          <div className="explain">
-            <strong>{reason}</strong>
-            <p>
-              {tr("Origem local", "Local source")} ·{" "}
-              {t.source === "unknown" ? "—" : t.source} ·{" "}
-              {tr("Canal", "Channel")} · {channel}
-            </p>
-            {t.id === "python3" && (
+              {(fallback || referenceOnly) && (
+                <p>
+                  {tr(
+                    "Versão de referência. A instalação automática depende do canal configurado.",
+                    "Reference version. Automatic installation depends on the configured channel.",
+                  )}
+                </p>
+              )}
               <p>
-                {tr(
-                  "O Linux distribui correções na revisão do pacote APT. A versão do python.org é apenas uma referência. Reinstalar mantém a versão atual.",
-                  "Linux delivers fixes through APT package revisions. The python.org release is for reference only. Reinstall keeps the current version.",
-                )}
+                {tr("Origem local", "Local source")} ·{" "}
+                {t.source === "unknown" ? "—" : t.source} ·{" "}
+                {tr("Canal", "Channel")} · {channel}
               </p>
-            )}
-            {sites[t.id] && (
-              <p>
-                {tr("Fonte oficial", "Official source")} · {sites[t.id]} ·{" "}
-                {latest ??
-                  tr("Sem referência externa", "No upstream reference")}
-              </p>
-            )}
-            {t.versions?.map((v, i) => (
-              <p key={i}>
-                {v.active
-                  ? tr("Ativa no PATH", "Active on PATH")
-                  : tr("Outra instalação", "Other installation")}{" "}
-                · {v.source || "—"} ·{" "}
-                {v.version ??
-                  tr("Versão não confirmada", "Unconfirmed version")}
-              </p>
-            ))}
-            {t.copies > 1 && (
-              <p>
-                {tr("Caminhos distintos", "Distinct paths")} · {t.copies}
-              </p>
-            )}
-          </div>
-        </details>
-      </div>
-    ));
+              {t.id === "python3" && (
+                <p>
+                  {tr(
+                    "O Linux distribui correções na revisão do pacote APT. A versão do python.org é apenas uma referência. Reinstalar mantém a versão atual.",
+                    "Linux delivers fixes through APT package revisions. The python.org release is for reference only. Reinstall keeps the current version.",
+                  )}
+                </p>
+              )}
+              {sites[t.id] && (
+                <p>
+                  {tr("Fonte oficial", "Official source")} · {sites[t.id]} ·{" "}
+                  {latest ??
+                    tr("Sem referência externa", "No upstream reference")}
+                </p>
+              )}
+              {t.versions?.map((v, i) => (
+                <p key={i}>
+                  {v.active
+                    ? tr("Ativa no PATH", "Active on PATH")
+                    : tr("Outra instalação", "Other installation")}{" "}
+                  · {v.source || "—"} ·{" "}
+                  {v.version ??
+                    tr("Versão não confirmada", "Unconfirmed version")}
+                </p>
+              ))}
+              {t.copies > 1 && (
+                <p>
+                  {tr("Caminhos distintos", "Distinct paths")} · {t.copies}
+                </p>
+              )}
+            </div>
+          </details>
+        </div>
+      ),
+    );
   return (
     <section className="overview" aria-label={tr("Inventário", "Inventory")}>
       <div className="ov-line">
@@ -580,13 +676,19 @@ export function Overview({
       )}
       {online && invoke && (
         <p role="status">
-          {fetching
-            ? tr("Consultando fontes oficiais…", "Checking official sources…")
+          {fetching || looking
+            ? tr(
+                "Atualizando fontes de versões…",
+                "Refreshing version sources…",
+              )
             : checked
-              ? tr("Fontes principais disponíveis", "Available core sources") +
+              ? tr("Versões disponíveis no catálogo", "Versions in catalog") +
                 " · " +
-                Object.keys(sites).filter((id) => feeds[id]).length +
-                " / 7"
+                entries.filter(
+                  (e) => e.t.id !== "Oracle HR" && e.display && !e.saved,
+                ).length +
+                " / " +
+                entries.filter((e) => e.t.id !== "Oracle HR").length
               : null}
         </p>
       )}
