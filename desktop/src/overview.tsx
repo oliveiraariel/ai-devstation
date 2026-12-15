@@ -202,15 +202,15 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     tr("Atualizadas", "Up to date"),
     tr("Atualizações disponíveis", "Updates available"),
     tr("Não instaladas", "Not installed"),
-    tr("Configurações pendentes", "Setup pending"),
-    tr("Verificação inconclusiva", "Inconclusive"),
+    tr("Requerem atenção", "Needs attention"),
+    tr("Instaladas", "Installed"),
   ];
   const states = [
     tr("Atualizada", "Up to date"),
     tr("Atualização disponível", "Update available"),
     tr("Não instalada", "Not installed"),
     tr("Configuração pendente", "Setup pending"),
-    labels[4],
+    tr("Instalada", "Installed"),
   ];
   const services = (demo ? example : data)?.services ?? [];
   const entries = rows.map((t) => {
@@ -234,7 +234,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     const absent = t.presence === "AbsentInScope";
     const state =
       t.partial || t.presence === "Unknown"
-        ? 4
+        ? 3
         : absent
           ? 2
           : mismatch
@@ -332,7 +332,11 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     };
   });
   const shown = entries
-    .filter((x) => filter === null || x.state === filter)
+    .filter(
+      (x) =>
+        filter === null ||
+        (filter === 4 ? x.t.presence === "Present" : x.state === filter),
+    )
     .sort((a, b) =>
       name(a.t.id).localeCompare(name(b.t.id), lang, {
         numeric: true,
@@ -370,10 +374,12 @@ export function Overview({
   inventory,
   profile,
   start,
+  manage,
 }: {
   inventory: ReturnType<typeof useInventory>;
   profile: string;
   start: () => void;
+  manage: (ids: string[], action: string) => void;
 }) {
   const {
     tr,
@@ -401,7 +407,31 @@ export function Overview({
     services,
   } = inventory;
   const [expanded, setExpanded] = useState(false);
-  const [showUnknown, setShowUnknown] = useState(false);
+  const [selected, select] = useState<string[]>([]);
+  useEffect(() => select([]), [filter, data, expanded]);
+  const selectedRows = shown.filter((x) => selected.includes(x.t.id));
+  const canManage = !!invoke && !demo;
+  const visible = shown.filter(
+    (x) =>
+      filter !== null ||
+      x.t.presence === "Present" ||
+      (expanded && x.state === 2),
+  );
+  const present = selectedRows.every((x) => x.t.presence === "Present");
+  const actions = [
+    [
+      "install",
+      tr("Instalar", "Install"),
+      selectedRows.every((x) => x.t.presence === "AbsentInScope"),
+    ],
+    [
+      "update",
+      tr("Atualizar", "Update"),
+      selectedRows.every((x) => x.state === 1),
+    ],
+    ["reinstall", tr("Reinstalar", "Reinstall"), present],
+    ["remove", tr("Desinstalar", "Uninstall"), present],
+  ] as const;
   const installed = shown.filter((x) => x.t.presence === "Present");
   const absent = shown.filter((x) => x.state === 2);
   const unknown = shown.filter(
@@ -409,61 +439,85 @@ export function Overview({
   );
   const renderRows = (list: typeof shown) =>
     list.map(({ t, state, candidate, channel, reason, latest }) => (
-      <details data-tool={t.id} key={t.id} className="tool-detail">
-        <summary className={"ov-row state" + state}>
-          <strong>{name(t.id)}</strong>
-          <span>
-            {t.version ??
-              (t.presence === "Present"
-                ? tr("Não confirmada", "Unconfirmed")
-                : "—")}
-          </span>
-          <span>
-            {candidate ??
-              (t.presence === "Present"
-                ? tr("Não confirmada", "Unconfirmed")
-                : "—")}
-            {latest && latest !== candidate && (
-              <small className="ov-latest">
-                {tr("Oficial", "Upstream")} · {latest}
-              </small>
+      <div
+        key={t.id}
+        className={canManage ? "ov-selectable" : ""}
+        data-selected={selected.includes(t.id)}
+      >
+        {canManage && (
+          <input
+            type="checkbox"
+            aria-label={tr("Selecionar ", "Select ") + name(t.id)}
+            disabled={busy || failed || t.presence === "Unknown"}
+            checked={selected.includes(t.id)}
+            onChange={() =>
+              select((old) =>
+                old.includes(t.id)
+                  ? old.filter((x) => x !== t.id)
+                  : [...old, t.id],
+              )
+            }
+          />
+        )}
+        <details data-tool={t.id} className="tool-detail">
+          <summary className={"ov-row state" + state}>
+            <strong>{name(t.id)}</strong>
+            <span>
+              {t.id === "Oracle HR" && t.presence === "Present"
+                ? tr("Esquema HR", "HR schema")
+                : (t.version ??
+                  (t.presence === "Present"
+                    ? tr("Sem versão", "No version")
+                    : "—"))}
+            </span>
+            <span>
+              {candidate ?? (t.presence === "Present" ? "—" : "—")}
+              {latest && latest !== candidate && (
+                <small className="ov-latest">
+                  {tr("Oficial", "Upstream")} · {latest}
+                </small>
+              )}
+            </span>
+            <span className="status-dot">
+              {t.presence === "Unknown"
+                ? tr("Falha de leitura", "Read failed")
+                : state === 4 && t.presence === "Present"
+                  ? tr("Instalada", "Installed")
+                  : states[state]}
+            </span>
+          </summary>
+          <div className="explain">
+            <strong>{reason}</strong>
+            <p>
+              {tr("Origem local", "Local source")} ·{" "}
+              {t.source === "unknown" ? "—" : t.source} ·{" "}
+              {tr("Canal", "Channel")} · {channel}
+            </p>
+            {sites[t.id] && (
+              <p>
+                {tr("Fonte oficial", "Official source")} · {sites[t.id]} ·{" "}
+                {latest ??
+                  tr("Sem referência externa", "No upstream reference")}
+              </p>
             )}
-          </span>
-          <span className="status-dot">
-            {state === 4 && t.presence === "Present"
-              ? tr("Instalada", "Installed")
-              : states[state]}
-          </span>
-        </summary>
-        <div className="explain">
-          <strong>{reason}</strong>
-          <p>
-            {tr("Origem local", "Local source")} ·{" "}
-            {t.source === "unknown" ? "—" : t.source} · {tr("Canal", "Channel")}{" "}
-            · {channel}
-          </p>
-          {sites[t.id] && (
-            <p>
-              {tr("Fonte oficial", "Official source")} · {sites[t.id]} ·{" "}
-              {latest ?? tr("Sem referência externa", "No upstream reference")}
-            </p>
-          )}
-          {t.versions?.map((v, i) => (
-            <p key={i}>
-              {v.active
-                ? tr("Ativa no PATH", "Active on PATH")
-                : tr("Outra instalação", "Other installation")}{" "}
-              · {v.source || "—"} ·{" "}
-              {v.version ?? tr("Versão não confirmada", "Unconfirmed version")}
-            </p>
-          ))}
-          {t.copies > 1 && (
-            <p>
-              {tr("Caminhos distintos", "Distinct paths")} · {t.copies}
-            </p>
-          )}
-        </div>
-      </details>
+            {t.versions?.map((v, i) => (
+              <p key={i}>
+                {v.active
+                  ? tr("Ativa no PATH", "Active on PATH")
+                  : tr("Outra instalação", "Other installation")}{" "}
+                · {v.source || "—"} ·{" "}
+                {v.version ??
+                  tr("Versão não confirmada", "Unconfirmed version")}
+              </p>
+            ))}
+            {t.copies > 1 && (
+              <p>
+                {tr("Caminhos distintos", "Distinct paths")} · {t.copies}
+              </p>
+            )}
+          </div>
+        </details>
+      </div>
     ));
   return (
     <section className="overview" aria-label={tr("Inventário", "Inventory")}>
@@ -593,7 +647,13 @@ export function Overview({
                 aria-pressed={filter === i}
                 onClick={() => setFilter(filter === i ? null : i)}
               >
-                <b>{entries.filter((e) => e.state === i).length}</b>
+                <b>
+                  {
+                    entries.filter((e) =>
+                      i === 4 ? e.t.presence === "Present" : e.state === i,
+                    ).length
+                  }
+                </b>
                 {label}
               </button>
             ))}
@@ -667,7 +727,61 @@ export function Overview({
               </button>
             </div>
           )}
-          <div className="ov-head">
+          {canManage && (
+            <div className="ov-actions">
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={busy || failed || !visible.length}
+                  aria-label={tr("Selecionar lista", "Select list")}
+                  checked={
+                    !!selected.length &&
+                    visible.every(
+                      (x) =>
+                        selected.includes(x.t.id) || x.t.presence === "Unknown",
+                    )
+                  }
+                  onChange={(e) =>
+                    select(
+                      e.target.checked
+                        ? visible
+                            .filter((x) => x.t.presence !== "Unknown")
+                            .map((x) => x.t.id)
+                        : [],
+                    )
+                  }
+                />
+                {selected.length
+                  ? selected.length + tr(" na seleção", " selected")
+                  : tr("Selecionar lista", "Select list")}
+              </label>
+              {actions.map(([id, label, ok]) => (
+                <button
+                  type="button"
+                  key={id}
+                  data-action={id}
+                  disabled={busy || failed || !selected.length || !ok}
+                  onClick={() => manage(selected, id)}
+                >
+                  {label}
+                </button>
+              ))}
+              {!!selected.length && (
+                <button className="link" onClick={() => select([])}>
+                  {tr("Limpar", "Clear")}
+                </button>
+              )}
+              {!!selected.length && !actions.some((a) => a[2]) && (
+                <small>
+                  {tr(
+                    "Selecione instaladas ou não instaladas separadamente.",
+                    "Select installed and missing tools separately.",
+                  )}
+                </small>
+              )}
+            </div>
+          )}
+          <div className={"ov-head" + (canManage ? " with-select" : "")}>
             <span>{tr("Ferramenta", "Tool")}</span>
             <span>{tr("Versão instalada", "Installed version")}</span>
             <span>{tr("Última disponível", "Latest available")}</span>
@@ -708,18 +822,10 @@ export function Overview({
                 </>
               )}
               {!!unknown.length && (
-                <div className="ov-unknown">
-                  <button
-                    type="button"
-                    className="link"
-                    aria-expanded={showUnknown}
-                    onClick={() => setShowUnknown((x) => !x)}
-                  >
-                    {tr("Presença não confirmada", "Presence unconfirmed")} ·{" "}
-                    {unknown.length} {showUnknown ? "−" : "+"}
-                  </button>
-                  {showUnknown && renderRows(unknown)}
-                </div>
+                <button className="link" onClick={() => setFilter(3)}>
+                  {tr("Revisar falhas de leitura", "Review read failures")} ·{" "}
+                  {unknown.length}
+                </button>
               )}
             </>
           )}
@@ -852,24 +958,31 @@ function LocalHistory({ lang }: { lang: "pt" | "en" }) {
                       ? x.version
                       : ""}
                   </strong>
-                  {x.operation === "locked"
-                    ? tr(" · Conta desativada", " · Account disabled")
-                    : x.operation === "archived"
-                      ? tr(" · Arquivamento", " · Archived")
-                      : ["removing", "removed", "remove_failed"].includes(
-                            x.operation ?? "",
-                          )
-                        ? tr(" · Desinstalação", " · Uninstall")
-                        : x.operation === "install"
-                          ? tr(" · Instalação", " · Installation")
-                          : x.operation === "verify"
-                            ? tr(" · Verificação", " · Verification")
-                            : x.tool === "VS Code" &&
-                                x.status === "closed" &&
-                                x.checks === 1 &&
-                                x.passed === 1
-                              ? tr(" · Teste de gravação", " · File save test")
-                              : null}
+                  {x.operation === "update"
+                    ? tr("Atualização", "Update")
+                    : x.operation === "reinstall"
+                      ? tr("Reinstalação", "Reinstall")
+                      : x.operation === "locked"
+                        ? tr(" · Conta desativada", " · Account disabled")
+                        : x.operation === "archived"
+                          ? tr(" · Arquivamento", " · Archived")
+                          : ["removing", "removed", "remove_failed"].includes(
+                                x.operation ?? "",
+                              )
+                            ? tr(" · Desinstalação", " · Uninstall")
+                            : x.operation === "install"
+                              ? tr(" · Instalação", " · Installation")
+                              : x.operation === "verify"
+                                ? tr(" · Verificação", " · Verification")
+                                : x.tool === "VS Code" &&
+                                    x.status === "closed" &&
+                                    x.checks === 1 &&
+                                    x.passed === 1
+                                  ? tr(
+                                      " · Teste de gravação",
+                                      " · File save test",
+                                    )
+                                  : null}
                 </div>
                 <time>
                   {new Date(x.started * 1000).toLocaleString(tr("pt-BR", "en"))}

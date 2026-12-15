@@ -184,6 +184,10 @@ function App() {
     version: string;
     existing: boolean;
   } | null>(null);
+  const [direct, setDirect] = useState<{
+    ids: string[];
+    action: string;
+  } | null>(null);
   const [remove, setRemove] = useState(false);
   const [editorBusy, setEditorBusy] = useState(false);
   const [reviewed, setReviewed] = useState(false);
@@ -570,7 +574,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Alpha 3.4" : t.preview}</span>
+          <span>{native ? "Alpha 3.5" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -625,7 +629,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Alpha 3.4" : t.preview}
+                {native ? "Alpha 3.5" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -700,6 +704,14 @@ function App() {
             )}
             <Overview
               inventory={inventory}
+              manage={(ids, action) => {
+                setDirect({
+                  ids: action === "install" ? resolve(ids) : ids,
+                  action,
+                });
+                setRemove(action === "remove");
+                setModal("install");
+              }}
               profile={scope}
               start={() => go(0)}
             />
@@ -1224,55 +1236,90 @@ function App() {
                                   onChange={() => toggle(item.id)}
                                 />
                               </div>
-                              <div className="extra-info">
-                                <span>
-                                  {item.group} · {item[lang]}
-                                </span>
-                                <span className="source">
-                                  {item.origin ??
-                                    (item.project
-                                      ? tr("Projeto", "Project")
-                                      : tr("Ambiente", "Environment"))}
-                                </span>
-                                {fact && (
+                              {view === "details" ? (
+                                <div className="extra-info fixed-cols">
+                                  <span title={item[lang]}>
+                                    {item.group}
+                                    <small>
+                                      {item.dependencies.length
+                                        ? tr("Requer ", "Requires ") +
+                                          item.dependencies
+                                            .map((x) => index.get(x)!.name)
+                                            .join(", ")
+                                        : item[lang]}
+                                    </small>
+                                  </span>
                                   <span
-                                    className={"status-dot state" + fact.state}
+                                    className={
+                                      "status-dot state" + (fact?.state ?? 3)
+                                    }
                                   >
-                                    {inventory.states[fact.state]}
-                                    <br />
-                                    {tr("Local", "Local")}{" "}
-                                    {fact.t.version ?? "—"} ·{" "}
-                                    {tr("Canal", "Channel")}{" "}
-                                    {fact.candidate ?? "—"}
+                                    {fact
+                                      ? fact.t.presence === "Unknown"
+                                        ? tr("Falha de leitura", "Read failed")
+                                        : inventory.states[fact.state]
+                                      : tr(
+                                          "Aguardando leitura",
+                                          "Waiting for scan",
+                                        )}
+                                    {fact?.t.version && (
+                                      <small>
+                                        {fact.t.version}
+                                        {fact.candidate &&
+                                        fact.candidate !== fact.t.version
+                                          ? " → " + fact.candidate
+                                          : ""}
+                                      </small>
+                                    )}
                                   </span>
-                                )}
-                                {item.dependencies.length > 0 && (
                                   <span>
-                                    {tr("Requer ", "Requires ") +
-                                      item.dependencies
-                                        .map((x) => index.get(x)!.name)
-                                        .join(", ")}
-                                  </span>
-                                )}
-                                {needed && (
-                                  <span className="required">
-                                    {tr("Incluída por ", "Included by ") +
-                                      roots.join(", ")}
-                                  </span>
-                                )}
-                                {view === "details" && (
-                                  <span>
-                                    {!fact
-                                      ? tr("Não verificada · ", "Unchecked · ")
-                                      : ""}
-                                    {tr("Download APT", "APT download")}{" "}
                                     {fact?.t.download
-                                      ? (fact.t.download / 1048576).toFixed(2) +
+                                      ? (fact.t.download / 1048576).toFixed(1) +
                                         " MiB"
                                       : "—"}
                                   </span>
-                                )}
-                              </div>
+                                </div>
+                              ) : (
+                                <div className="extra-info">
+                                  <span>
+                                    {item.group} · {item[lang]}
+                                  </span>
+                                  <span className="source">
+                                    {item.origin ??
+                                      (item.project
+                                        ? tr("Projeto", "Project")
+                                        : tr("Ambiente", "Environment"))}
+                                  </span>
+                                  {fact && (
+                                    <span
+                                      className={
+                                        "status-dot state" + fact.state
+                                      }
+                                    >
+                                      {inventory.states[fact.state]}
+                                      <br />
+                                      {tr("Local", "Local")}{" "}
+                                      {fact.t.version ?? "—"} ·{" "}
+                                      {tr("Canal", "Channel")}{" "}
+                                      {fact.candidate ?? "—"}
+                                    </span>
+                                  )}
+                                  {item.dependencies.length > 0 && (
+                                    <span>
+                                      {tr("Requer ", "Requires ") +
+                                        item.dependencies
+                                          .map((x) => index.get(x)!.name)
+                                          .join(", ")}
+                                    </span>
+                                  )}
+                                  {needed && (
+                                    <span className="required">
+                                      {tr("Incluída por ", "Included by ") +
+                                        roots.join(", ")}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </label>
                           );
                         return (
@@ -1350,6 +1397,7 @@ function App() {
                       <button
                         className="link remove-action"
                         onClick={() => {
+                          setDirect(null);
                           setRemove(true);
                           setModal("install");
                         }}
@@ -1363,6 +1411,7 @@ function App() {
                       className="primary start"
                       disabled={!items.length}
                       onClick={() => {
+                        setDirect(null);
                         setRemove(false);
                         setModal("install");
                       }}
@@ -1402,11 +1451,15 @@ function App() {
             temporary
               ? tr("Editar seleção", "Edit selection")
               : modal === "install"
-                ? remove
-                  ? tr("Desinstalação", "Uninstall")
-                  : native
-                    ? tr("Instalação", "Installation")
-                    : tr("Simulação da instalação", "Installation preview")
+                ? direct?.action === "update"
+                  ? tr("Atualizar ferramentas", "Update tools")
+                  : direct?.action === "reinstall"
+                    ? tr("Reinstalar ferramentas", "Reinstall tools")
+                    : remove
+                      ? tr("Desinstalação", "Uninstall")
+                      : native
+                        ? tr("Instalação", "Installation")
+                        : tr("Simulação da instalação", "Installation preview")
                 : modal === "save"
                   ? editing
                     ? tr("Editar perfil", "Edit profile")
@@ -1425,9 +1478,15 @@ function App() {
             <>
               {native && (
                 <Batch
-                  ids={remove && standalone ? items : chosen}
+                  ids={direct?.ids ?? (remove && standalone ? items : chosen)}
+                  action={
+                    direct?.action === "remove"
+                      ? "install"
+                      : (direct?.action ?? "install")
+                  }
+                  direct={!!direct}
                   remove={remove}
-                  profile={standalone ? "single" : profile.id}
+                  profile={direct || standalone ? "single" : profile.id}
                   tr={tr}
                   busy={editorBusy}
                   setBusy={setEditorBusy}

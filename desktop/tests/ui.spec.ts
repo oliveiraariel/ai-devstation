@@ -381,7 +381,7 @@ test("overview distinguishes offline and failed refresh from absence", async ({
     "0",
     "1",
     "1",
-    "0",
+    "1",
     "1",
   ]);
   await page.getByText("Atualizar leitura").click();
@@ -399,7 +399,7 @@ test("sample is explicit and changes scope without losing selection", async ({
     "1",
     "2",
     "1",
-    "1",
+    "5",
   ]);
   await page.locator(".overview .primary").click();
   await page.locator(".profile").nth(1).click();
@@ -452,10 +452,11 @@ test("five filters, clear and recorded sample", async ({ page }) => {
   await open(page, true);
   const tiles = page.locator(".metrics button");
   await expect(tiles).toHaveCount(5);
-  for (const [i, count] of [2, 1, 2, 1, 1].entries()) {
+  for (const [i, count] of [2, 1, 2, 1, 5].entries()) {
     await tiles.nth(i).click();
     await expect(page.locator(".ov-row")).toHaveCount(count);
-    await expect(page.locator(".ov-row.state" + i)).toHaveCount(count);
+    if (i !== 4)
+      await expect(page.locator(".ov-row.state" + i)).toHaveCount(count);
   }
   await page.locator(".ov-row").first().click();
   await expect(page.locator(".explain").first()).toContainText("APT");
@@ -524,7 +525,7 @@ test("remote references respect APT and NVM channel and show multiple installati
     "1",
     "0",
     "0",
-    "1",
+    "3",
   ]);
   const node = page.locator('[data-tool="node"]');
   await expect(node.locator(".ov-row")).toContainText("24.9.0");
@@ -1413,4 +1414,131 @@ test("APT index retry shows required dependency changes before approval", async 
   expect(await page.evaluate(() => (window as any).count)).toBe(0);
   await page.getByText("Autorizar instalação").click();
   await expect(page.locator(".result-notice")).toContainText("1/1");
+});
+for (const action of ["install", "update", "reinstall", "remove"]) {
+  test("overview bulk review and progress " + action, async ({ page }) => {
+    await page.addInitScript((action) => {
+      const ids = ["curl", "wget"];
+      (window as any).approved = false;
+      (window as any).__TAURI__ = {
+        core: {
+          Channel: class {
+            onmessage = () => {};
+          },
+          invoke: async (cmd: string, args: any) => {
+            if (cmd === "inventory")
+              return {
+                time: 1797233400,
+                services: [],
+                tools: ids.map((id) => ({
+                  id,
+                  presence: action === "install" ? "AbsentInScope" : "Present",
+                  source: "dpkg",
+                  version: "1",
+                  candidate: "2",
+                  freshness: "Outdated",
+                })),
+              };
+            if (cmd !== "batch") throw Error();
+            if (
+              args.ids.length !== 2 ||
+              !ids.every((id) => args.ids.includes(id)) ||
+              (args.remove ? "remove" : args.action) !== action
+            )
+              throw Error();
+            const rows = ids.map((id) => ({
+              id,
+              route: "APT",
+              state: "pending",
+            }));
+            if (!args.revision)
+              return { revision: "abc", rows, packages: [], changes: [] };
+            (window as any).approved = true;
+            args.progress.onmessage({
+              ...rows[0],
+              state: "running",
+              task: "download",
+              percent: 45,
+            });
+            await new Promise((r) => setTimeout(r, 700));
+            return {
+              rows: rows.map((r) => ({
+                ...r,
+                state: action === "remove" ? "removed" : "done",
+              })),
+            };
+          },
+        },
+      };
+    }, action);
+    await open(page, true);
+    await page
+      .locator(".metrics button")
+      .nth(action === "install" ? 2 : 1)
+      .click();
+    await page.getByLabel("Selecionar lista").check();
+    await page.locator('[data-action="' + action + '"]').click();
+    await expect(page.locator(".batch-row")).toHaveCount(2);
+    expect(await page.evaluate(() => (window as any).approved)).toBe(false);
+    await page.locator(".batch-action button").click();
+    await expect(page.locator(".tool-progress progress")).toHaveAttribute(
+      "value",
+      "45",
+    );
+    await expect(page.locator(".result-notice")).toContainText("2/2");
+  });
+}
+test("Studies reuses an existing VS Code without repeating the editor apply", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (snapshot) => {
+      (window as any).editorRuns = 0;
+      (window as any).__TAURI__ = {
+        core: {
+          Channel: class {
+            onmessage = () => {};
+          },
+          invoke: async (cmd: string, args: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd === "editor") {
+              if (args.revision) (window as any).editorRuns++;
+              return {
+                existing: true,
+                version: "1.150.0",
+                revision: "f".repeat(64),
+              };
+            }
+            if (cmd !== "batch") throw Error();
+            const rows = args.ids.map((id: string) => ({
+              id,
+              route: id === "code" ? "VS Code" : "APT",
+              state: args.revision
+                ? "present"
+                : id === "code" || id === "bsdtar"
+                  ? "pending"
+                  : "present",
+            }));
+            return {
+              rows,
+              packages: ["libarchive-tools"],
+              changes: ["libarchive-tools=1"],
+              revision: "review",
+            };
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await open(page);
+  await page.locator(".profile").filter({ hasText: "Estudos" }).click();
+  await page.locator("footer .primary").click();
+  await page.locator("footer .primary").click();
+  const row = page.locator(".batch-row").filter({ hasText: "1.150.0" });
+  await expect(row).toContainText("Já disponível");
+  await expect(row).not.toContainText("Na fila");
+  await page.getByText("Autorizar instalação").click();
+  await expect(page.locator(".result-notice")).toContainText("12/12");
+  expect(await page.evaluate(() => (window as any).editorRuns)).toBe(0);
 });
