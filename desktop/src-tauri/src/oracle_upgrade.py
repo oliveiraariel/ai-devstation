@@ -91,7 +91,7 @@ def ora_login(name):
     if cred.is_symlink() or not cred.is_file() or cred.stat().st_mode & 0o077:
         raise Stop('oracle_login')
     lines=cred.read_text().splitlines()
-    if len(lines)!=3 or lines[1]!='HR' or not re.fullmatch(r'[a-zA-Z0-9]{8,64}',lines[2]):
+    if len(lines)!=3 or lines[1]!='HR' or not re.fullmatch(r'hr|[a-zA-Z0-9]{8,64}',lines[2]):
         raise Stop('oracle_login')
     result=run(POD,'exec','-i',name,'sqlplus','-L','-s','/nolog',seconds=15,
                data='whenever sqlerror exit failure\nconnect HR/"'+lines[2]+'"@localhost:1521/FREEPDB1\n'

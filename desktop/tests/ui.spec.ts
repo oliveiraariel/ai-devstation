@@ -1851,8 +1851,8 @@ test("HR access works from inventory with existing SQL Developer", async ({
   });
   await open(page, true);
   await page.getByRole("button", { name: /Abrir Oracle HR/ }).click();
-  await expect(page.locator(".hr-access")).toContainText("HR - DevStation");
+  await expect(page.locator(".hr-access")).toContainText("hr / hr");
   await expect(page.locator(".hr-access")).toContainText("FREEPDB1");
   await page.getByRole("button", { name: /Ver senha HR/ }).click();
-  await expect(page.locator(".hr-access")).toContainText("HR-DevStation.json");
+  await expect(page.locator(".hr-access")).toContainText("hr.json");
 });

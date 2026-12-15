@@ -529,7 +529,9 @@ def oracle(item):
         scripts.append(data.decode())
         report(task='scripts',percent=len(scripts)*50)
     report(task='schema')
-    password="Hr9"+secrets.token_hex(10)
+    if run(pod,'port',ORACLE,'1521/tcp').strip()!='127.0.0.1:1521':
+        raise Stop('conflict')
+    password='hr'
     credentials=DATA/'oracle-hr.txt'
     with credentials.open('x') as out:
         out.write("127.0.0.1:1521/FREEPDB1\nHR\n"+password+"\n")
