@@ -477,9 +477,17 @@ export function Overview({
   const [hrStatus, setHrStatus] = useState("");
   const [hrBusy, setHrBusy] = useState(false);
   const hrMessages: Record<string, string> = {
+    custom: tr(
+      "Senha personalizada preservada. A troca automática só vale para a senha gerada pela DevStation.",
+      "Custom password preserved. Only generated passwords are changed.",
+    ),
+    policy: tr(
+      "Troca de senha não confirmada. Confira a política do Oracle e tente abrir de novo para verificar a conta.",
+      "Password change unconfirmed. Check the database policy and reopen to verify the account.",
+    ),
     ready: tr(
-      "Login e sete tabelas verificados. Abra HR - DevStation → Tabelas. Se a conexão não aparecer, importe o arquivo indicado abaixo.",
-      "Sign-in and seven tables verified. Open HR - DevStation → Tables. If missing, import the file below.",
+      "Usuário e senha verificados · hr / hr. Abra hr → Tabelas. Se a conexão não aparecer, importe o arquivo indicado abaixo.",
+      "Verified username and password · hr / hr. Open hr → Tables. If missing, import the file below.",
     ),
     import: tr(
       "Login e tabelas verificados. Importe a conexão pelo arquivo abaixo.",
@@ -526,8 +534,8 @@ export function Overview({
       "Check SQL Developer profile permissions.",
     ),
     conflict: tr(
-      "Já existe outra conexão HR - DevStation. Renomeie-a para continuar.",
-      "Rename the conflicting HR - DevStation connection.",
+      "Já existe outra conexão hr. Renomeie-a para continuar.",
+      "Rename the conflicting hr connection.",
     ),
     unavailable: tr(
       "Não foi possível abrir o Oracle HR. Confira o banco e o SQL Developer.",
@@ -811,6 +819,12 @@ export function Overview({
             ].includes(t.id) && t.presence === "Present",
         ) && (
           <div className="hr-access">
+            <small>
+              {tr(
+                "Laboratório local · Abrir Oracle HR troca a senha gerada pela DevStation para hr.",
+                "Local lab · Open Oracle HR changes the generated password to hr.",
+              )}
+            </small>
             <div className="actions">
               <button
                 className="link"
@@ -838,9 +852,9 @@ export function Overview({
                   "Oracle Conexões → Importar conexões",
                   "Oracle Connections → Import Connections",
                 )}{" "}
-                · ~/.local/share/ai-devstation/HR-DevStation.json
+                · ~/.local/share/ai-devstation/hr.json
                 <br />
-                HR · 127.0.0.1 · 1521 · {tr("Serviço", "Service")} FREEPDB1
+                hr · 127.0.0.1 · 1521 · {tr("Serviço", "Service")} FREEPDB1
               </p>
             )}
           </div>

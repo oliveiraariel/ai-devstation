@@ -889,12 +889,12 @@ export function Batch({
                         r.state === "present",
                     )
                   ? tr(
-                      "Autorizo configurar o HR no banco local existente. Credenciais em ~/.local/share/ai-devstation/oracle-hr.txt.",
-                      "Allow configuring HR in the existing database. Credentials in ~/.local/share/ai-devstation/oracle-hr.txt.",
+                      "Autorizo configurar o HR local para estudos com usuário e senha hr. Credenciais em ~/.local/share/ai-devstation/oracle-hr.txt.",
+                      "Allow local study setup with username and password hr. Credentials in ~/.local/share/ai-devstation/oracle-hr.txt.",
                     )
                   : tr(
-                      "Autorizo baixar Oracle Free da Oracle e iniciar um contêiner local persistente em 127.0.0.1:1521. Reserve 15 GiB. Se criar HR, a senha ficará em ~/.local/share/ai-devstation/oracle-hr.txt, restrita ao meu usuário.",
-                      "Allow Oracle Free download and a persistent local container on 127.0.0.1:1521. Reserve 15 GiB. New HR credentials are private in ~/.local/share/ai-devstation/oracle-hr.txt.",
+                      "Autorizo baixar Oracle Free da Oracle e iniciar um contêiner local persistente em 127.0.0.1:1521. Reserve 15 GiB. Se criar HR, a senha será hr e ficará em ~/.local/share/ai-devstation/oracle-hr.txt, restrita ao meu usuário.",
+                      "Allow Oracle Free download and a persistent local container on 127.0.0.1:1521. Reserve 15 GiB. The local lab password hr is stored in ~/.local/share/ai-devstation/oracle-hr.txt.",
                     )}
             </label>
           )}

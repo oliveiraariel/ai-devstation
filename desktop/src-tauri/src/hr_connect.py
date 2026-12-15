@@ -9,13 +9,14 @@ NAME = 'devstation-oracle-free'
 ENDPOINT = '127.0.0.1:1521/FREEPDB1'
 PROFILE = 'system26.2.0.186.2220'
 JDK = '/usr/lib/jvm/java-17-openjdk-amd64'
-LABEL = 'HR - DevStation'
+OLD_LABEL = 'HR - DevStation'
+LABEL = 'hr'
 INFO = dict(role='', SavePassword='false', OracleConnectionType='BASIC',
             RaptorConnectionType='Oracle', serviceName='FREEPDB1',
             customUrl='jdbc:oracle:thin:@//'+ENDPOINT, oraDriverType='thin',
             hostname='127.0.0.1', driver='oracle.jdbc.OracleDriver', port='1521',
             subtype='oraJDBC', OS_AUTHENTICATION='false', KERBEROS_AUTHENTICATION='false',
-            user='HR', ConnName=LABEL)
+            user='hr', ConnName=LABEL)
 ENTRY = dict(name=LABEL, type='jdbc', info=INFO)
 
 
@@ -31,7 +32,7 @@ def password():
     if st.st_uid != os.getuid() or st.st_mode & 0o077 or st.st_size>512:
         raise Issue('credentials')
     lines = path.read_text().splitlines()
-    if len(lines)!=3 or lines[:2]!=[ENDPOINT,'HR'] or not re.fullmatch('[A-Za-z0-9]{8,64}',lines[2]):
+    if len(lines)!=3 or lines[:2]!=[ENDPOINT,'HR'] or not re.fullmatch('hr|[A-Za-z0-9]{8,64}',lines[2]):
         raise Issue('credentials')
     return lines[2]
 
@@ -70,7 +71,45 @@ exit
         time.sleep(3)
     if 'ACCOUNT_OPEN' not in state:
         raise Issue('account')
-    # Authenticate only once, via stdin. Count tables, not mutable exercise rows.
+    # A private marker allows recovery if SQL committed before the file was replaced.
+    marker=DATA/'hr-change.pending'
+    credentials=DATA/'oracle-hr.txt'
+    if secret=='hr':
+        verify(cid,secret)
+        marker.unlink(missing_ok=True)
+        return
+    if not re.fullmatch('Hr9[a-f0-9]{20}',secret):
+        raise Issue('custom')
+    original=credentials.read_bytes()
+    if marker.exists():
+        if marker.is_symlink() or marker.read_text()!=cid:
+            raise Issue('credentials')
+        try:
+            verify(cid,'hr')
+        except Issue as error:
+            if str(error)!='login':
+                raise
+            verify(cid,secret)
+            marker.unlink()
+            raise Issue('policy')
+    else:
+        verify(cid,secret)
+        write(marker,cid.encode())
+        result=pod('exec','-i',cid,'sqlplus','-L','-s','/nolog',data=f"""whenever sqlerror exit failure
+set echo off define off
+connect hr/"{secret}"@//127.0.0.1:1521/FREEPDB1
+alter user HR identified by "hr" replace "{secret}";
+prompt CHANGED_OK
+exit
+""")
+        if 'CHANGED_OK' not in result:
+            raise Issue('policy')
+        verify(cid,'hr')
+    write(credentials,(ENDPOINT+'\nHR\nhr\n').encode(),original)
+    marker.unlink()
+
+
+def verify(cid,secret):
     result=pod('exec','-i',cid,'sqlplus','-L','-s','/nolog',data=f"""whenever sqlerror exit failure
 set heading off feedback off echo off define off
 connect HR/"{secret}"@//127.0.0.1:1521/FREEPDB1
@@ -117,7 +156,7 @@ def running():
 
 def prepare():
     base=HOME/'.sqldeveloper'
-    fallback=DATA/'HR-DevStation.json'
+    fallback=DATA/'hr.json'
     payload=json.dumps({'connections':[ENTRY]},indent=2).encode()
     if not os.path.lexists(fallback):
         write(fallback,payload)
@@ -141,17 +180,29 @@ def prepare():
         items=doc['connections']
         if not isinstance(items,list) or any(not isinstance(r,dict) for r in items):
             return 'import'
+        current=None
         for row in items:
-            if str(row.get('name')).casefold()==LABEL.casefold():
-                info=row.get('info',{})
-                if (isinstance(info,dict) and info.get('customUrl')==INFO['customUrl']
-                        and str(info.get('user')).upper()=='HR' and info.get('hostname')=='127.0.0.1'
-                        and info.get('port')=='1521' and info.get('serviceName')=='FREEPDB1'):
-                    return 'ready'
-                raise Issue('conflict')
+            label=str(row.get('name')).casefold()
+            if label not in (LABEL,OLD_LABEL.casefold()):
+                continue
+            info=row.get('info',{})
+            local=(isinstance(info,dict) and info.get('customUrl')==INFO['customUrl']
+                   and str(info.get('user')).upper()=='HR' and info.get('hostname')=='127.0.0.1'
+                   and str(info.get('port'))=='1521' and info.get('serviceName')=='FREEPDB1')
+            if label==LABEL:
+                if not local:
+                    raise Issue('conflict')
+                return 'ready'
+            if local:
+                current=row
     except (ValueError,KeyError,TypeError):
         return 'import'
-    items.append(ENTRY)
+    if current is None:
+        items.append(ENTRY)
+    else:
+        current['name']=LABEL
+        current['info'].update(ConnName=LABEL,user=LABEL,SavePassword='false')
+        current['info'].pop('password',None)
     with tempfile.NamedTemporaryFile(prefix='connections-',suffix='.bak',dir=DATA,delete=False) as backup:
         backup.write(old)
     write(path,json.dumps(doc,ensure_ascii=False,indent=2).encode(),old)
@@ -167,7 +218,7 @@ def show_password():
     box=dialog.get_content_area()
     box.set_border_width(20)
     box.set_spacing(12)
-    box.add(Gtk.Label(label='HR  ·  '+ENDPOINT))
+    box.add(Gtk.Label(label='hr  ·  '+ENDPOINT))
     field=Gtk.Entry()
     field.set_visibility(False)
     field.set_editable(False)
@@ -189,7 +240,10 @@ def launch():
         raise Issue('desktop')
     if running():
         raise Issue('close')
-    check()
+    import fcntl
+    with (DATA/'batch.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        check()
     if running():
         raise Issue('close')
     result=prepare()
