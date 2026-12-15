@@ -147,7 +147,7 @@ fn row(t: &Tool, apt: Option<&dyn PackageSource>) -> Value {
             .as_ref()
             .filter(|o| o.package == pkg && o.installed.as_deref() == Some(v))
     });
-    json!({"id":t.name,"presence":format!("{:?}",t.presence),"copies":t.installations.len(),"versions":versions,
+    json!({"systemPython":python.is_some(),"id":t.name,"presence":format!("{:?}",t.presence),"copies":t.installations.len(),"versions":versions,
         "download":available.as_ref().map(|o|o.bytes),"version":version,"source":source,"candidate":offer.as_ref().map(|o|&o.candidate),
         "freshness":offer.map_or(Freshness::Unknown,|o|o.freshness.clone()),"partial":t.issue.is_some()})
 }

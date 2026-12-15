@@ -1542,3 +1542,58 @@ test("Studies reuses an existing VS Code without repeating the editor apply", as
   await expect(page.locator(".result-notice")).toContainText("12/12");
   expect(await page.evaluate(() => (window as any).editorRuns)).toBe(0);
 });
+
+test("Python.org is informational, only APT revisions trigger updates", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let calls = 0;
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string) => {
+          if (cmd === "releases")
+            return {
+              python3: { latest: "3.15.3", lines: { "3.12": "3.12.16" } },
+            };
+          if (cmd !== "inventory") return {};
+          const n = calls++;
+          return {
+            os: "linuxmint",
+            arch: "x86_64",
+            time: 1780000000,
+            services: [],
+            tools: [
+              {
+                id: "python3",
+                presence: "Present",
+                source: n ? "dpkg" : "--version",
+                version: n ? "3.12.3-1ubuntu0.9" : "3.12.3",
+                candidate:
+                  n === 2
+                    ? "3.12.3-1ubuntu0.18"
+                    : n
+                      ? "3.12.3-1ubuntu0.9"
+                      : null,
+                freshness: n === 2 ? "Outdated" : n ? "Same" : "Unknown",
+              },
+            ],
+          };
+        },
+      },
+    };
+  });
+  await open(page, true);
+  const row = page
+    .locator(".overview summary")
+    .filter({ hasText: "Python 3" })
+    .first();
+  await expect(row).toContainText("Instalada");
+  await row.click();
+  await expect(page.getByText(/python.org.*3\.15\.3/).first()).toBeVisible();
+  await expect(row).not.toContainText("3.12.16");
+  await page.getByText("Atualizar leitura").click();
+  await expect(row).toContainText("Atualizada");
+  await page.getByText("Atualizar leitura").click();
+  await expect(row).toContainText("Atualização disponível");
+  await expect(row).toContainText("3.12.3-1ubuntu0.18");
+});
