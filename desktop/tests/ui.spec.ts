@@ -382,7 +382,7 @@ test("overview distinguishes offline and failed refresh from absence", async ({
     "1",
     "1",
     "1",
-    "1",
+    "0",
   ]);
   await page.getByText("Atualizar leitura").click();
   await expect(page.getByRole("alert")).toContainText("Mantida");
@@ -399,7 +399,7 @@ test("sample is explicit and changes scope without losing selection", async ({
     "1",
     "2",
     "1",
-    "5",
+    "1",
   ]);
   await page.locator(".overview .primary").click();
   await page.locator(".profile").nth(1).click();
@@ -452,12 +452,12 @@ test("five filters, clear and recorded sample", async ({ page }) => {
   await open(page, true);
   const tiles = page.locator(".metrics button");
   await expect(tiles).toHaveCount(5);
-  for (const [i, count] of [2, 1, 2, 1, 5].entries()) {
+  for (const [i, count] of [2, 1, 2, 1, 1].entries()) {
     await tiles.nth(i).click();
     await expect(page.locator(".ov-row")).toHaveCount(count);
-    if (i !== 4)
-      await expect(page.locator(".ov-row.state" + i)).toHaveCount(count);
+    await expect(page.locator(".ov-row.state" + i)).toHaveCount(count);
   }
+  await tiles.nth(0).click();
   await page.locator(".ov-row").first().click();
   await expect(page.locator(".explain").first()).toContainText("APT");
   await page.getByText("Limpar filtro").click();
@@ -525,7 +525,7 @@ test("remote references respect APT and NVM channel and show multiple installati
     "1",
     "0",
     "0",
-    "3",
+    "1",
   ]);
   const node = page.locator('[data-tool="node"]');
   await expect(node.locator(".ov-row")).toContainText("24.9.0");
@@ -1661,4 +1661,84 @@ test("source refresh precedes scan, distinguishes Oracle references and cache", 
   expect(calls.indexOf("inventory")).toBeGreaterThan(
     calls.indexOf("registry_updates"),
   );
+});
+
+test("21 installed, 19 current and two others with no duplicate rows", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const tools = [
+      "bsdtar",
+      "build-essential",
+      "ca-certificates",
+      "curl",
+      "Firefox",
+      "git",
+      "Google Chrome",
+      "OpenJDK 17",
+      "Oracle SQL Developer Desktop",
+      "Oracle SQL Developer for VS Code",
+      "pkg-config",
+      "podman",
+      "python3",
+      "venv",
+      "SQLite",
+      "unzip",
+      "code",
+      "wget",
+      "Dart",
+      "Oracle HR",
+      "Oracle AI Database Free",
+    ].map((id, i) => ({
+      id,
+      presence: "Present",
+      source: i >= 18 ? "Local" : "dpkg",
+      version: i === 19 ? null : "3.1.0",
+      candidate: i >= 18 ? null : "3.1.0",
+      freshness: "Unknown",
+    }));
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string, args: any) => {
+          if (cmd === "inventory")
+            return { tools, os: "linuxmint", time: 1780000000, services: [] };
+          if (cmd === "registry_updates" && !args.ids.length)
+            return {
+              Dart: {
+                host: "storage.googleapis.com",
+                version: "3.1.0",
+                checked: 1780000000,
+                cached: false,
+              },
+              "Oracle AI Database Free": {
+                host: "www.oracle.com",
+                version: "3.1.0",
+                checked: 1780000000,
+                cached: true,
+              },
+            };
+          return {};
+        },
+      },
+    };
+  });
+  await open(page, true);
+  const rows = page.locator(".ov-row"),
+    tiles = page.locator(".metrics button");
+  await expect(rows).toHaveCount(21);
+  await expect(page.locator(".metrics b")).toHaveText([
+    "19",
+    "0",
+    "0",
+    "0",
+    "2",
+  ]);
+  await tiles.nth(0).click();
+  await expect(rows).toHaveCount(19);
+  await expect(page.locator(".ov-row.state0")).toHaveCount(19);
+  await tiles.nth(4).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows).toContainText([/Oracle AI Database Free/, /Oracle HR/]);
+  await page.getByText("Limpar filtro").click();
+  await expect(rows).toHaveCount(21);
 });
