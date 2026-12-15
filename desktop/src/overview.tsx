@@ -225,9 +225,15 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
           : null);
     const official = line ? feed?.lines?.[line] : feed?.latest;
     const apt = t.source === "dpkg";
-    const candidate = apt
-      ? t.candidate
-      : (t.candidate ?? official ?? (online ? registry[t.id] : null) ?? null);
+    const candidate =
+      t.id === "python3" && !apt
+        ? null
+        : apt
+          ? t.candidate
+          : (t.candidate ??
+            official ??
+            (online ? registry[t.id] : null) ??
+            null);
     const status = apt ? t.freshness : compare(t.version, candidate);
     const mismatch =
       t.id === "node" && services.some((s) => s.relation === "DifferentNode");
@@ -472,7 +478,7 @@ export function Overview({
             </span>
             <span>
               {candidate ?? (t.presence === "Present" ? "—" : "—")}
-              {latest && latest !== candidate && (
+              {t.id !== "python3" && latest && latest !== candidate && (
                 <small className="ov-latest">
                   {tr("Oficial", "Upstream")} · {latest}
                 </small>
@@ -493,6 +499,14 @@ export function Overview({
               {t.source === "unknown" ? "—" : t.source} ·{" "}
               {tr("Canal", "Channel")} · {channel}
             </p>
+            {t.id === "python3" && (
+              <p>
+                {tr(
+                  "O Linux distribui correções na revisão do pacote APT. A versão do python.org é apenas uma referência. Reinstalar mantém a versão atual.",
+                  "Linux delivers fixes through APT package revisions. The python.org release is for reference only. Reinstall keeps the current version.",
+                )}
+              </p>
+            )}
             {sites[t.id] && (
               <p>
                 {tr("Fonte oficial", "Official source")} · {sites[t.id]} ·{" "}

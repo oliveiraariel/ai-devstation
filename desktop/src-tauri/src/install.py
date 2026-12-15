@@ -1225,9 +1225,24 @@ def guide_presence(key,roots):
     return False,None
 
 
+def python_packages():
+    # Only the distro interpreter, never a virtual environment or a PATH shim.
+    exe=Path('/usr/bin/python3').resolve()
+    if exe.parent==Path('/usr/bin') and re.fullmatch(r'python3[.][0-9]{1,2}',exe.name):
+        return [exe.name+'-minimal',exe.name,'python3']
+    return ['python3']
+
+
+def python_updates(names,versions,policy):
+    return [p for p in names if version_text(versions.get(p)) and version_text(policy.get(p))
+            and versions[p]!=policy[p] and scan_cmd('/usr/bin/dpkg','--compare-versions',
+                                                  versions[p],'lt',policy[p]) is not None]
+
+
 def scan_catalog():
     import concurrent.futures
-    names=sorted(set(packages(APT))|set(DEB_ALT.values()))
+    py=python_packages()
+    names=sorted(set(packages(APT))|set(DEB_ALT.values())|set(py))
     tasks={
       'installed':('/usr/bin/dpkg-query','-W','-f=${Package} ${db:Status-Abbrev} ${Version}\\n'),
       'policy':('/usr/bin/apt-cache','policy',*names),
@@ -1270,6 +1285,8 @@ def scan_catalog():
                 candidates=APT.get(k,'').split()
                 if k in DEB_ALT:
                     candidates.append(DEB_ALT[k])
+                if k=='python3':
+                    candidates=python_updates(py,dpkg,policy) or py
                 pkg=next((n for n in candidates if n in dpkg),candidates[0])
                 present=pkg in dpkg
                 known=bool(raw['installed'])
@@ -1374,6 +1391,13 @@ def merge_catalog(base):
     for row in scan_catalog():
         old=rows.get(row['id'])
         if old and old['presence']=='Present':
+            if row['id']=='python3':
+                if old.get('systemPython') and row['presence']=='Present':
+                    old.update(source='dpkg',version=row['version'],candidate=row['candidate'],
+                               freshness=row['freshness'])
+                else:
+                    old.update(candidate=None,freshness='Unknown')
+                continue
             if row['presence']=='Present' and old.get('source')=='dpkg' and old.get('version')==row['version'] and not old.get('candidate'):
                 old.update(candidate=row['candidate'],freshness=row['freshness'])
             if not old.get('version') and row.get('version'):
@@ -1417,6 +1441,8 @@ def registry_updates(ids):
 
 # Explicit maintenance never invokes the installation fallback for unrelated providers.
 def system_names(item):
+    if item=='python3':
+        return python_packages()
     return list(dict.fromkeys(APT.get(item,'').split()+([DEB_ALT[item]] if item in DEB_ALT else [])))
 
 
@@ -1458,6 +1484,11 @@ def maintenance_plan(ids,action,con):
             packages_here=[p for p in system_names(item) if p in versions]
             if (item=='code' and (DATA/'vscode').exists()) or (rec and rec.get('route')!='APT'):
                 packages_here=[]
+            if item=='python3' and packages_here and not reinstall:
+                upgrades=python_updates(packages_here,versions,candidates)
+                if not upgrades:
+                    raise Stop('current' if all(candidates.get(p) for p in packages_here) else 'apt_resolution')
+                packages_here=upgrades
             if packages_here:
                 chosen={}
                 for pkg in packages_here:
@@ -1468,7 +1499,7 @@ def maintenance_plan(ids,action,con):
                     if not reinstall and run('/usr/bin/dpkg','--compare-versions',old,'lt',new,optional=True) is None:
                         continue
                     chosen[pkg]=new
-                    if item not in APT or pkg in APT[item].split() and len(APT[item].split())==1:
+                    if item!='python3' and (item not in APT or pkg in APT[item].split() and len(APT[item].split())==1):
                         break
                 if not chosen:
                     raise Stop('current')

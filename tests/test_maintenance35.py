@@ -100,3 +100,42 @@ class Maintenance(TestCase):
         with patch.object(a,'inspect_removal',side_effect=lambda k,*args:dict(id=k,state='pending',route='APT')):
             r=a.removal(dict(profile='single',ids=['git','curl'],dependencies={}),self.fail)
         self.assertEqual([row['id'] for row in r['rows']],['git','curl'])
+
+    def test_python_distro_revision_matches_plan(self):
+        a=self.a
+        names=['python3.12-minimal','python3.12','python3']
+        old='3.12.3-1ubuntu0.9'
+        new='3.12.3-1ubuntu0.18'
+        local={names[0]:old,names[1]:old,'python3':'3.12.3-0ubuntu2','curl':'1'}
+        policy=dict(local,curl='2')
+        real=a.run
+        def run(path,*args,**opts):
+            if path.endswith('dpkg-query'):
+                return ''.join(f'{k} ii {v}\n' for k,v in local.items())
+            if path.endswith('apt-cache'):
+                return ''.join(f'{k}:\n  Candidate: {v}\n' for k,v in policy.items())
+            if path.endswith('dpkg'):
+                return real(path,*args,**opts)
+            if path.endswith('apt-get'):
+                return ''.join('Inst '+k+' ['+local[k]+'] ('+v+' distro)\n'
+                               for k,v in (x.split('=') for x in args if '=' in x))
+            return None
+        def view(system=True):
+            return a.merge_catalog([dict(id='python3',source='--version',version='3.12.3',
+                                         presence='Present',systemPython=system)])[0]
+        with patch.object(a,'run',side_effect=run),patch.object(a,'python_packages',return_value=names):
+            self.assertEqual(view()['freshness'],'Same')
+            self.assertEqual(view()['version'],old)
+            req=dict(ids=['python3','curl'],action='update')
+            self.assertEqual(a.maintenance(req,self.fail)['packages'],['curl=2'])
+            policy[names[1]]=new
+            self.assertEqual(view()['candidate'],new)
+            self.assertEqual(view()['freshness'],'Outdated')
+            self.assertIsNone(view(False)['candidate'])
+            policy[names[0]]=new
+            self.assertEqual(a.maintenance(req,self.fail)['packages'],
+                             sorted(['curl=2',names[0]+'='+new,names[1]+'='+new]))
+            reinstall=a.maintenance(dict(ids=['python3'],action='reinstall'),self.fail)
+            self.assertEqual(reinstall['packages'],sorted(k+'='+local[k] for k in names))
+            local.update(policy)
+            self.assertEqual(view()['freshness'],'Same')
