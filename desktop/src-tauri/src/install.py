@@ -1415,30 +1415,6 @@ def merge_catalog(base):
     return list(rows.values())
 
 
-def registry_updates(ids):
-    import concurrent.futures
-    from urllib.parse import quote
-    def get(key):
-        try:
-            if key in JS or key in GLOBAL:
-                pkg=JS.get(key) or GLOBAL[key]
-                url='https://registry.npmjs.org/'+quote(pkg,safe='@')+'/latest'
-            elif key in PYTHON or key=='uv':
-                url='https://pypi.org/pypi/'+PYTHON.get(key,key)+'/json'
-            else:
-                return None
-            with urllib.request.urlopen(url,timeout=3) as response:
-                if not response.geturl().startswith('https://'):
-                    return None
-                data=json.loads(response.read(4_000_000))
-                return version_text(data.get('info',data).get('version'))
-        except Exception:
-            return None
-    ids=sorted(set(ids)&((set(JS)|set(GLOBAL)|set(PYTHON)|{'uv'})-CORE))
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        return dict(zip(ids,pool.map(get,ids)))
-
-
 # Explicit maintenance never invokes the installation fallback for unrelated providers.
 def system_names(item):
     if item=='python3':

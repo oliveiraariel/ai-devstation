@@ -10,9 +10,14 @@ use tauri::ipc::Channel;
 type Result<T> = std::result::Result<T, &'static str>;
 static REVIEW: Mutex<Option<(Vec<String>, String)>> = Mutex::new(None);
 pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Result<Value> {
-    // Only the bundled, fixed Microsoft adapter is loaded, never UI text.
+    // No code or URL is accepted from the webview.
+    let sources = if request.get("updates").is_some() {
+        include_str!("sources.py")
+    } else {
+        ""
+    };
     let script = format!(
-        "EDITOR={{'__name__':'signed_editor'}}\nexec({},EDITOR)\n{}",
+        "{sources}\nEDITOR={{'__name__':'signed_editor'}}\nexec({},EDITOR)\n{}",
         serde_json::to_string(include_str!("../../../src/editor/provider.py"))
             .map_err(|_| "provider")?,
         include_str!("install.py")

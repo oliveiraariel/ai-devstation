@@ -17,7 +17,7 @@ dependencies = [
 
 [[package]]
 name = "ai-devstation"
-version = "0.1.0-alpha.3.6"
+version = "0.1.0-alpha.3.7"
 dependencies = [
  "ed25519-dalek",
  "fs2",
