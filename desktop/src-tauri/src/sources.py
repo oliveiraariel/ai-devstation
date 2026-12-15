@@ -50,6 +50,9 @@ def endpoints():
         catalog[k]=[('pypi','https://pypi.org/pypi/'+p+'/json'),
                     ('simple','https://pypi.org/simple/'+p.lower()+'/')]
     for k,p in FLAT.items():
+        if k=='MySQL Workbench':
+            catalog[k]=[('workbench','https://dev.mysql.com/downloads/workbench/')]
+            continue
         catalog.setdefault(k,[]).append(('flat','https://flathub.org/api/v2/appstream/'+p))
     for k,p in PHP.items():
         catalog[k]=[('composer','https://repo.packagist.org/p2/'+p+'.json'),
@@ -85,6 +88,8 @@ def endpoints():
 
 
 def parse_source(kind,body):
+    if kind=='workbench':
+        return newest(re.findall(r'(?i)mysql-workbench-community[-_](\d+\.\d+\.\d+)(?=[-_.])',body))
     if kind=='rpm':
         return newest(s.replace('-','.') for s in re.findall(r'sqldeveloper-([0-9.-]+)\.noarch\.rpm',body,re.I))
     if kind=='free':

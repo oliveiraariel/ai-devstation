@@ -210,6 +210,14 @@ def apt_selection(ids,present):
     return accepted,changes,blocked
 
 
+FALLBACK={
+    'Helm':'https://helm.sh/docs/intro/install/',
+    'kubectl':'https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/',
+    'Valkey':'https://valkey.io/download/',
+    'MySQL Workbench':'https://dev.mysql.com/downloads/workbench/',
+}
+
+
 def preview(ids):
     if not ids or len(ids)!=len(set(ids)) or any(x not in ROUTES for x in ids):
         raise Stop("selection")
@@ -227,6 +235,19 @@ def preview(ids):
             elif any(p in blocked for p in APT[x].split()):
                 state='blocked'
                 reason=next(blocked[p] for p in APT[x].split() if p in blocked)
+        if x in FALLBACK and x in APT and reason=='apt_resolution' and not policy_versions(
+                run('/usr/bin/apt-cache','policy',APT[x],optional=True)).get(APT[x]):
+            state,reason='guide','manual_source'
+        if x in REPOS and not (HOME/'Projetos'/REPOS[x]).exists() and x=='control-room':
+            reason='repo_access'
+        if x=='uv' and (DATA/'uv/bin/uv').is_file() and (BIN/'uv').resolve()==DATA/'uv/bin/uv':
+            state='present'
+        if x in GLOBAL and (BIN/GLOBAL[x]).is_file():
+            try:
+                if package_version(HOME/'.local/lib/node_modules'/GLOBAL[x],GLOBAL[x])[0]:
+                    state='present'
+            except (OSError,ValueError,AttributeError):
+                state,reason='blocked','changed'
         if x==DESKTOP and desktop_ready():
             state='present'
         if x==EXT and extension_metadata():
@@ -239,9 +260,11 @@ def preview(ids):
             alt=DEB_ALT.get(x)
             if (alt and installed([alt])) or run(FP,'info',FLAT[x],optional=True) is not None:
                 state='present'
+            elif x=='MySQL Workbench':
+                state,reason='guide','manual_source'
             elif not Path(FP).is_file():
                 state='blocked'
-        rows.append(dict(id=x,route=ROUTES[x],state=state,reason=reason,url=GUIDE.get(x),target=('Oracle · '+SQLVER+' · Linux RPM') if x==DESKTOP else APT.get(x) or FLAT.get(x) or JS.get(x) or PYTHON.get(x) or REPOS.get(x)))
+        rows.append(dict(id=x,route=ROUTES[x],state=state,reason=reason,url=(GUIDE.get(x) or FALLBACK.get(x)) if state=='guide' else None,target=('Oracle · '+SQLVER+' · Linux RPM') if x==DESKTOP else APT.get(x) or FLAT.get(x) or JS.get(x) or PYTHON.get(x) or REPOS.get(x)))
     plan=dict(rows=rows,packages=missing,changes=changes,updates=changes.updates,prior=[p+'='+v for p,v in present.items()])
     plan['revision']=hashlib.sha256(json.dumps(plan,sort_keys=True).encode()).hexdigest()
     return plan
@@ -542,6 +565,7 @@ def project(item,root):
         if not (root/'Cargo.toml').exists():
             run('cargo','init','--name','devstation','--vcs','none',cwd=root)
         run('cargo','add',RUST[item],cwd=root)
+        run('cargo','generate-lockfile',cwd=root)
         if RUST[item] not in (root/'Cargo.toml').read_text():
             raise Stop("verify")
     elif item in DOTNET:
@@ -556,6 +580,8 @@ def project(item,root):
             raise Stop("verify")
     else:
         raise Stop("unsupported")
+    if not project_info(item,root)[0]:
+        raise Stop('verify')
     return "done"
 
 
@@ -600,6 +626,8 @@ def execute(item,work):
         if dest.exists():
             if dest.is_symlink() or not (dest/".git").is_dir() or run('/usr/bin/git','-C',dest,'remote','get-url','origin')!=url:
                 raise Stop("conflict")
+            if not repo_revision(dest):
+                raise Stop('changed')
             return 'present'
         dest.parent.mkdir(parents=True,exist_ok=True)
         run('/usr/bin/git','clone','--depth=1',url,dest)
@@ -757,7 +785,9 @@ def receipt(item,folder='',prior=None):
     elif item in GLOBAL:
         version=json.loads((files[0]/'package.json').read_text())['version']
     elif item in ('node','uv'):
-        version=run(files[0]/'bin'/item,'--version')
+        version=tool_release(run(files[0]/'bin'/item,'--version'))
+        if not version:
+            raise Stop('verify')
     signature=footprint(item,folder)
     if not signature:
         raise Stop('verify')
@@ -1036,7 +1066,7 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
             emit(row)
             continue
         if row['state'] in ('guide','blocked','present'):
-            if row['state']=='blocked':
+            if row['state'] in ('blocked','guide'):
                 failures.add(item)
             if row['state']=='present':
                 track(con,item,profile)
@@ -1102,7 +1132,7 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
 
 # Read-only catalogue inventory. Do not import project modules or execute PATH tools.
 CORE={'git','gh','python3','node','npm','openclaw','code'}
-DEB_ALT={'Google Chrome':'google-chrome-stable','Firefox':'firefox','Chromium':'chromium',
+DEB_ALT={'MySQL Workbench':'mysql-workbench-community','Google Chrome':'google-chrome-stable','Firefox':'firefox','Chromium':'chromium',
          'VSCodium':'codium','DBeaver':'dbeaver-ce','MongoDB':'mongodb-org-server','Dart':'dart',
          'code':'code','venv':'python3.12-venv','pip':'python3-pip','PHP':'php8.3-cli',
          'OpenJDK':'openjdk-21-jdk','Go':'golang-1.22-go','Ruby':'ruby','PostgreSQL':'postgresql-16',
@@ -1115,6 +1145,29 @@ DEB_ALT.update({'FastAPI':'python3-fastapi','Django':'python3-django','Flask':'p
     'SQLAlchemy':'python3-sqlalchemy','pytest':'python3-pytest','Django REST Framework':'python3-djangorestframework',
     'Rails':'rails','Sinatra':'ruby-sinatra','TypeScript':'node-typescript','React':'node-react','Vue':'node-vue',
     'Express':'node-express','ESLint':'eslint','Bootstrap':'libjs-bootstrap','Jest':'jest','PostCSS':'node-postcss'})
+
+
+def tool_release(value):
+    # Earlier receipts contain "uv x.y.z (...)" or a leading v for Node.
+    if not isinstance(value,str):
+        return None
+    match=re.fullmatch(r'(?:uv )?v?([0-9]+[.][0-9]+[.][0-9]+)(?: [(][^)]*[)])?',value.strip())
+    return match[1] if match else None
+
+
+def repo_revision(root):
+    git=root/'.git'
+    if git.is_symlink() or root.is_symlink():
+        return None
+    head=read_meta(git/'HEAD').strip()
+    if head.startswith('ref: '):
+        ref=head[5:]
+        if not re.fullmatch(r'refs/heads/[a-zA-Z0-9_./-]+',ref) or '..' in ref:
+            return None
+        head=read_meta(git/ref).strip()
+        if not head:
+            head=next((l.split()[0] for l in read_meta(git/'packed-refs').splitlines() if l.endswith(' '+ref)),'')
+    return head[:12] if re.fullmatch('[a-f0-9]{40}|[a-f0-9]{64}',head) else None
 
 
 def version_text(value):
@@ -1181,7 +1234,10 @@ def project_info(k,root):
                     if package.startswith(DOTNET[k]+'/'):
                         return True,version_text(package.split('/')[1])
             elif list(dest.glob('*.csproj')):
-                return True,None
+                # Template projects have a target framework, not an independently installed SDK patch.
+                frameworks=json.loads(meta).get('project',{}).get('frameworks',{})
+                major=next((x[3:] for x in frameworks if re.fullmatch(r'net[0-9]+[.]0',x)),None)
+                return True,major
     if k in ('Rails','Sinatra'):
         for path in root.glob('gems/specifications/'+k.lower()+'-*.gemspec'):
             return True,version_text(path.stem.split('-',1)[1])
@@ -1300,7 +1356,8 @@ def scan_catalog():
                 if present or app in remote:
                     source='Flatpak'
                     local,available=flat.get(app),remote.get(app)
-            elif k in PROJECTS and not present:
+            elif k in PROJECTS and (not present or k in records):
+                present,local=False,None
                 source='DevStation'
                 available=None
                 for root in roots:
@@ -1331,7 +1388,9 @@ def scan_catalog():
             elif k=='uv':
                 present,local=project_info(k,DATA/'uv')
             elif k in REPOS:
-                present=(HOME/'Projetos'/REPOS[k]/'.git/HEAD').is_file()
+                root=HOME/'Projetos'/REPOS[k]
+                present=(root/'.git/HEAD').is_file()
+                local=repo_revision(root) if present else None
             elif k==EXT:
                 local=extension_metadata()
                 present=bool(local)
@@ -1390,15 +1449,47 @@ def scan_catalog():
         if k==DBFREE and (DATA/'oracle-pending-v1.json').exists():
             present,known,source=True,True,'Oracle recovery'
         state='Present' if present else 'AbsentInScope' if known else 'Unknown'
-        result.append(dict(id=k,source=source,presence=state,version=local,candidate=available,
+        result.append(dict(id=k,managed=k in records,route=route,source=source,presence=state,version=local,candidate=available,
              copies=int(present),partial=not known,freshness='Same' if local and available==local else 'Unknown'))
     return result
+
+
+def allowed_actions(row):
+    # A capability is an invitation to review. Every write still needs a fresh plan.
+    k=row['id']
+    if row.get('partial') or row['presence']=='Unknown':
+        return []
+    if row['presence']=='AbsentInScope':
+        return ['install']
+    source=row.get('source')
+    owned=row.get('managed',False)
+    apt=source=='dpkg' and bool(system_names(k))
+    if source=='Oracle recovery':
+        return ['update']
+    if k in GUIDE:
+        return []
+    actions=[]
+    if apt or (k in FLAT and source=='Flatpak') or k==EXT or (
+            owned and k in (PROJECTS|set(GLOBAL)|{'node','uv','code'})):
+        if k not in ('Blazor','ASP.NET Core'):
+            actions.append('update')
+        actions.append('reinstall')
+    if k==DBFREE and source=='Oracle SQL':
+        actions.append('update')
+    if owned and k==DESKTOP:
+        actions.append('reinstall')
+    if k not in PROTECTED and k!='npm' and (owned or k in FLAT or k in APT or k=='code'):
+        actions.append('remove')
+    return actions
 
 
 def merge_catalog(base):
     rows={row['id']:row for row in base}
     for row in scan_catalog():
         old=rows.get(row['id'])
+        if old:
+            old['managed']=row.get('managed',False)
+            old['route']=row.get('route')
         if old and old['presence']=='Present':
             if row['id']=='python3':
                 if old.get('systemPython') and row['presence']=='Present':
@@ -1418,6 +1509,7 @@ def merge_catalog(base):
             continue
         rows[row['id']]=row
     for row in rows.values():
+        row['actions']=allowed_actions(row)
         a,b=row.get('version'),row.get('candidate')
         if row['source']=='dpkg' and version_text(a) and version_text(b) and row['freshness']=='Unknown':
             row['freshness']='Same' if a==b else 'Outdated' if scan_cmd('/usr/bin/dpkg','--compare-versions',a,'lt',b) is not None else 'LocalNewer'
@@ -1472,6 +1564,8 @@ def maintenance_plan(ids,action,con):
                 row.update(ora_plan())
                 continue
             packages_here=[p for p in system_names(item) if p in versions]
+            if item in FLAT and packages_here and run(FP,'info',FLAT[item],optional=True) is not None:
+                raise Stop('conflict')
             if (item=='code' and (DATA/'vscode').exists()) or (rec and rec.get('route')!='APT'):
                 packages_here=[]
             if item=='python3' and packages_here and not reinstall:
@@ -1504,6 +1598,8 @@ def maintenance_plan(ids,action,con):
             elif item==EXT and extension_metadata():
                 row.update(target=extension_metadata())
             elif item in PROJECTS and rec and rec.get('folder'):
+                if not reinstall and item in ('ASP.NET Core','Blazor'):
+                    raise Stop('bundled')
                 folder=rec['folder']
                 root=paths(item,folder)[0]
                 if rec['signature']!=footprint(item,folder):
@@ -1516,7 +1612,10 @@ def maintenance_plan(ids,action,con):
                 if rec['signature']!=footprint(item):
                     raise Stop('changed')
                 if item not in ('code',DESKTOP):
-                    row.update(target=rec['version'],before=rec['version'])
+                    before=tool_release(rec['version']) if item in ('node','uv') else rec['version']
+                    if not version_text(before):
+                        raise Stop('changed')
+                    row.update(target=before,before=before)
                 elif item==DESKTOP:
                     if not reinstall:
                         raise Stop('current')
@@ -1543,10 +1642,18 @@ def maintenance_plan(ids,action,con):
         try:
             changes,_=apt_maintenance(args,reinstall)
         except Stop:
-            for r in rows:
-                if r.get('packages'):
-                    r.update(state='blocked',reason='apt_resolution')
+            # A missing pinned version must not disable unrelated updates.
             args=[]
+            for r in rows:
+                if not r.get('packages'):
+                    continue
+                trial=sorted(set(args)|{p+'='+v for p,v in r['packages'].items()})
+                try:
+                    changes,_=apt_maintenance(trial,reinstall)
+                    args=trial
+                except Stop:
+                    r.pop('packages')
+                    r.update(state='blocked',reason='apt_resolution')
     key=hashlib.sha256(json.dumps([action,rows,changes],sort_keys=True).encode()).hexdigest()
     return dict(rows=rows,packages=args,changes=changes,revision=key)
 
@@ -1657,7 +1764,7 @@ def maintenance(req,emit):
                 elif item==EXT:
                     run(extension(),'--install-extension','Oracle.sql-developer','--force')
                     version=ext_version()
-                    if not version or (action=='update' and version==r['target']):
+                    if not version_text(version) or (action=='update' and run('/usr/bin/dpkg','--compare-versions',r['target'],'lt',version,optional=True) is None):
                         raise Stop('current')
                 else:
                     replace_managed(r,con,action)
@@ -1688,7 +1795,7 @@ def main():
     if req.get('history'):
         return history()
     if 'guide' in req:
-        url=GUIDE[req['guide']]
+        url={**GUIDE,**FALLBACK}[req['guide']]
         subprocess.Popen(['/usr/bin/xdg-open',url],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         return True
     if os.geteuid()==0 or platform.machine()!='x86_64':

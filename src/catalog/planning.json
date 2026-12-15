@@ -66,7 +66,7 @@
     "en": "Manage packages",
     "project": false,
     "dependencies": [
-      "node"
+      "npm"
     ],
     "names": [
       "pnpm",
@@ -78,7 +78,9 @@
     "pt": "Executar JavaScript e TypeScript",
     "en": "Run JavaScript and TypeScript",
     "project": false,
-    "dependencies": [],
+    "dependencies": [
+      "npm"
+    ],
     "names": [
       "Deno",
       "Bun"
@@ -90,10 +92,21 @@
     "en": "Manage Python environments",
     "project": false,
     "dependencies": [
+      "venv"
+    ],
+    "names": [
+      "uv"
+    ]
+  },
+  {
+    "group": "Python",
+    "pt": "Gerenciar ambientes Python",
+    "en": "Manage Python environments",
+    "project": false,
+    "dependencies": [
       "python3"
     ],
     "names": [
-      "uv",
       "Poetry",
       "pip"
     ]
