@@ -20,7 +20,7 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
         "{sources}\nEDITOR={{'__name__':'signed_editor'}}\nexec({},EDITOR)\n{}",
         serde_json::to_string(include_str!("../../../src/editor/provider.py"))
             .map_err(|_| "provider")?,
-        include_str!("install.py")
+        concat!(include_str!("shortcuts.py"),"\n",include_str!("install.py"))
     );
     let mut child = Command::new("/usr/bin/python3")
         .args(["-I", "-B", "-S", "-c", &script])
@@ -73,6 +73,7 @@ pub async fn batch(
     revision: Option<String>,
     editor: bool,
     oracle: bool,
+    shortcuts: Option<bool>,
     profile: String,
     remove: bool,
     action: Option<String>,
@@ -114,7 +115,7 @@ pub async fn batch(
             }
         }
         let plan = provider(
-            json!({"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle}),
+            json!({"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle,"shortcuts":shortcuts.unwrap_or(true)}),
             Some(&progress),
         )?;
         if revision.is_none() {

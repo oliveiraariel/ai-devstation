@@ -408,7 +408,7 @@ def install_desktop():
         with launcher.open('x') as script:
             print('#!/bin/sh','set -e','export JAVA_HOME='+str(JDK17),
                   'export PATH="$JAVA_HOME/bin:$PATH"','cd '+shlex.quote(str(root)),
-                  'exec ./sqldeveloper.sh --jdkhome "$JAVA_HOME"',sep=chr(10),file=script)
+                  'exec ./sqldeveloper.sh',sep=chr(10),file=script)
         launcher.chmod(0o700)
         icon=next((root/p.relative_to(src) for p in src.rglob('sqldeveloper.png') if p.is_file()),'applications-development')
         shortcut=base/'desktop'
@@ -1783,6 +1783,13 @@ def maintenance(req,emit):
 
 def main():
     req=json.load(sys.stdin)
+    result=dispatch(req)
+    if 'desktop_results' in globals():
+        desktop_results(req,result)
+    return result
+
+
+def dispatch(req):
     if req.get('refreshApt') is True:
         if os.geteuid()==0:
             raise Stop('platform')

@@ -1807,3 +1807,52 @@ test("Oracle HR migration requires a live version and explicit approval", async 
     .poll(() => page.evaluate(() => (window as any).approved))
     .toBe(true);
 });
+
+test("desktop shortcuts default on and persist opt-out", async ({ page }) => {
+  await open(page, true);
+  for (const first of [true, false]) {
+    await page.getByRole("button", { name: "Preferências" }).first().click();
+    const checkbox = page.getByRole("checkbox", {
+      name: "Criar atalhos na área de trabalho",
+    });
+    if (first) {
+      await expect(checkbox).toBeChecked();
+      await checkbox.uncheck();
+      await page.reload();
+    } else await expect(checkbox).not.toBeChecked();
+  }
+});
+
+test("HR access works from inventory with existing SQL Developer", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string, args: any) => {
+          if (cmd === "inventory")
+            return {
+              time: 1797233400,
+              services: [],
+              tools: [
+                {
+                  id: "Oracle SQL Developer Desktop",
+                  presence: "Present",
+                  source: "DevStation",
+                  version: "26.2.0.186.2220",
+                },
+              ],
+            };
+          if (cmd === "oracle_hr") return args.password ? "closed" : "ready";
+          return {};
+        },
+      },
+    };
+  });
+  await open(page, true);
+  await page.getByRole("button", { name: /Abrir Oracle HR/ }).click();
+  await expect(page.locator(".hr-access")).toContainText("HR - DevStation");
+  await expect(page.locator(".hr-access")).toContainText("FREEPDB1");
+  await page.getByRole("button", { name: /Ver senha HR/ }).click();
+  await expect(page.locator(".hr-access")).toContainText("HR-DevStation.json");
+});

@@ -474,6 +474,78 @@ export function Overview({
   const [marked, select] = useState<string[]>([]);
   useEffect(() => select([]), [filter, data, expanded]);
 
+  const [hrStatus, setHrStatus] = useState("");
+  const [hrBusy, setHrBusy] = useState(false);
+  const hrMessages: Record<string, string> = {
+    ready: tr(
+      "Login e sete tabelas verificados. Abra HR - DevStation → Tabelas. Se a conexão não aparecer, importe o arquivo indicado abaixo.",
+      "Sign-in and seven tables verified. Open HR - DevStation → Tables. If missing, import the file below.",
+    ),
+    import: tr(
+      "Login e tabelas verificados. Importe a conexão pelo arquivo abaixo.",
+      "Login and tables verified. Import the connection file below.",
+    ),
+    close: tr(
+      "Feche o SQL Developer e tente novamente para carregar a conexão.",
+      "Close SQL Developer and try again to load the connection.",
+    ),
+    desktop: tr(
+      "Instale o SQL Developer Desktop pelo perfil Estudos.",
+      "Install SQL Developer Desktop from the Study profile.",
+    ),
+    database: tr(
+      "Banco gerenciado indisponível. Verifique o Podman, o perfil Estudos e se há migração pendente.",
+      "Check Podman, the Study profile and pending migrations.",
+    ),
+    starting: tr(
+      "O banco ainda não respondeu. Aguarde e tente novamente.",
+      "Database not ready. Wait and retry.",
+    ),
+    account: tr(
+      "A conta HR está ausente ou bloqueada. Confira Oracle HR em Estudos.",
+      "HR missing or locked. Check Oracle HR in Study.",
+    ),
+    tables: tr(
+      "Login confirmado. Faltam tabelas do HR. Os dados foram preservados.",
+      "Signed in. HR tables missing. Data preserved.",
+    ),
+    credentials: tr(
+      "Confira a existência e as permissões de ~/.local/share/ai-devstation/oracle-hr.txt.",
+      "Check ~/.local/share/ai-devstation/oracle-hr.txt and its permissions.",
+    ),
+    login: tr(
+      "O login HR falhou. Confira a senha e o serviço FREEPDB1.",
+      "HR sign-in failed. Check password and FREEPDB1.",
+    ),
+    port: tr(
+      "Confira a porta local 127.0.0.1 em 1521 no Podman.",
+      "Check Podman port 1521 on 127.0.0.1.",
+    ),
+    profile: tr(
+      "Confira as permissões do perfil do SQL Developer.",
+      "Check SQL Developer profile permissions.",
+    ),
+    conflict: tr(
+      "Já existe outra conexão HR - DevStation. Renomeie-a para continuar.",
+      "Rename the conflicting HR - DevStation connection.",
+    ),
+    unavailable: tr(
+      "Não foi possível abrir o Oracle HR. Confira o banco e o SQL Developer.",
+      "Could not open HR. Check the database and SQL Developer.",
+    ),
+  };
+  async function openHr(password: boolean) {
+    if (!invoke || hrBusy) return;
+    setHrBusy(true);
+    try {
+      const result = String(await invoke("oracle_hr", { password }));
+      if (result !== "closed") setHrStatus(result);
+    } catch {
+      setHrStatus("unavailable");
+    } finally {
+      setHrBusy(false);
+    }
+  }
   const canManage = !!invoke && !demo;
   const allowed = (id: string) =>
     selectedRows.every((x) => !x.t.actions || x.t.actions.includes(id));
@@ -729,6 +801,50 @@ export function Overview({
           </button>
         </div>
       )}
+      {canManage &&
+        entries.some(
+          ({ t }) =>
+            [
+              "Oracle SQL Developer Desktop",
+              "Oracle HR",
+              "Oracle AI Database Free",
+            ].includes(t.id) && t.presence === "Present",
+        ) && (
+          <div className="hr-access">
+            <div className="actions">
+              <button
+                className="link"
+                disabled={busy || hrBusy}
+                onClick={() => openHr(false)}
+              >
+                {tr("Abrir Oracle HR", "Open Oracle HR")} →
+              </button>
+              <button
+                className="link"
+                disabled={busy || hrBusy}
+                onClick={() => openHr(true)}
+              >
+                {tr("Ver senha HR", "View HR password")}
+              </button>
+            </div>
+            <div role="status">
+              {hrBusy
+                ? tr("Aguardando o Oracle HR…", "Waiting for Oracle HR…")
+                : hrMessages[hrStatus]}
+            </div>
+            {["ready", "import"].includes(hrStatus) && (
+              <p>
+                {tr(
+                  "Oracle Conexões → Importar conexões",
+                  "Oracle Connections → Import Connections",
+                )}{" "}
+                · ~/.local/share/ai-devstation/HR-DevStation.json
+                <br />
+                HR · 127.0.0.1 · 1521 · {tr("Serviço", "Service")} FREEPDB1
+              </p>
+            )}
+          </div>
+        )}
       {online && invoke && (
         <p role="status">
           {fetching || looking
