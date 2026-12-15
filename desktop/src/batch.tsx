@@ -201,6 +201,14 @@ export function Batch({
       "Recuperação pendente. Atualize a leitura e use Atualizar no Oracle.",
       "Recovery pending. Refresh and choose Update for Oracle.",
     ),
+    manual_source: tr(
+      "Sem pacote confirmado neste canal. Consulte o guia oficial.",
+      "No confirmed package on this channel. Use the official guide.",
+    ),
+    repo_access: tr(
+      "Repositório privado. Requer acesso Git já configurado.",
+      "Private repository. Existing Git access required.",
+    ),
     unsupported: tr(
       "Operação automática indisponível para esta origem. Os dados serão preservados.",
       "This source does not support this automatic action. Data will be preserved.",
@@ -732,9 +740,12 @@ export function Batch({
                 ) : (
                   <b>{labels[r.state]}</b>
                 )}
-                {["blocked", "failed", "kept", "remove_failed"].includes(
+                {(["blocked", "failed", "kept", "remove_failed"].includes(
                   r.state,
-                ) && (
+                ) ||
+                  (r.reason &&
+                    ["manual_source", "repo_access"].includes(r.reason) &&
+                    r.state !== "done")) && (
                   <small>
                     {reasons[r.reason ?? ""] ??
                       (r.route === "APT"

@@ -18,6 +18,8 @@ type Snapshot = Omit<typeof sample, "tools" | "desktop" | "release" | "os"> & {
   release: string | null;
   os: string | null;
   tools: (Omit<(typeof sample.tools)[number], "candidate" | "version"> & {
+    actions?: string[];
+    route?: string;
     download?: number | null;
     versions?: {
       active: boolean;
@@ -285,7 +287,9 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
         : apt
           ? t.freshness
           : compare(t.version, candidate);
-    const referenceOnly = readonlyOracle && status === "Outdated";
+    const referenceOnly =
+      (readonlyOracle || (t.actions && !t.actions.includes("update"))) &&
+      status === "Outdated";
     const fallback = !candidate && t.id !== "python3" ? upstream : null;
     const saved = !candidate && !fallback && ref && (ref.cached || !online);
     const display =
@@ -471,6 +475,8 @@ export function Overview({
   useEffect(() => select([]), [filter, data, expanded]);
 
   const canManage = !!invoke && !demo;
+  const allowed = (id: string) =>
+    selectedRows.every((x) => !x.t.actions || x.t.actions.includes(id));
   const visible = shown.filter(
     (x) =>
       filter !== null ||
@@ -595,6 +601,24 @@ export function Overview({
                     )
                   : reason}
               </strong>
+              {t.route && (
+                <p>
+                  {tr("Canal de instalação", "Install channel")} · {t.route}
+                </p>
+              )}
+              {t.actions && t.presence === "Present" && (
+                <p>
+                  {tr(
+                    "Operações sujeitas à revisão",
+                    "Actions subject to review",
+                  )}{" "}
+                  ·{" "}
+                  {actions
+                    .filter(([id]) => t.actions!.includes(id))
+                    .map(([, label]) => label)
+                    .join(" · ") || tr("Somente consulta", "Read only")}
+                </p>
+              )}
               {ref && (
                 <p>
                   {ref.host} · {ref.version} ·{" "}
@@ -906,7 +930,9 @@ export function Overview({
                   type="button"
                   key={id}
                   data-action={id}
-                  disabled={busy || failed || !selected.length || !ok}
+                  disabled={
+                    busy || failed || !selected.length || !ok || !allowed(id)
+                  }
                   onClick={() => manage(selected, id)}
                 >
                   {label}
@@ -933,6 +959,16 @@ export function Overview({
                   )}
                 </small>
               )}
+              {!!selected.length &&
+                present &&
+                !actions.some(([id, , ok]) => ok && allowed(id)) && (
+                  <small>
+                    {tr(
+                      "Sem operação comum para esta seleção. Abra os detalhes de cada item.",
+                      "No shared action. Expand individual tools for details.",
+                    )}
+                  </small>
+                )}
               {!!selected.length && !actions.some((a) => a[2]) && (
                 <small>
                   {tr(

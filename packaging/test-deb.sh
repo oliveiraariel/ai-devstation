@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $EUID != 0 ]]
-deb=target/packages/ai-devstation_0.1.0-alpha.3.9_amd64.deb
+deb=target/packages/ai-devstation_1.0.0-beta.1_amd64.deb
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 db=$root/var/lib/dpkg
@@ -12,8 +12,8 @@ export HOME="$root/home/test"
 touch "$HOME/keep" "$db/status"
 dpkg-deb -e "$deb" "$root/control"
 [[ $(ls -A "$root/control") == $'control\nmd5sums\npostinst' ]]
-[[ $(dpkg-deb -f "$deb" Version) == 0.1.0~alpha.3.9 ]]
-dpkg --compare-versions "$(dpkg-deb -f "$deb" Version)" lt 0.1.0
+[[ $(dpkg-deb -f "$deb" Version) == 1.0.0~beta.1 ]]
+dpkg --compare-versions "$(dpkg-deb -f "$deb" Version)" lt 1.0.0
 # The isolated database has no dependency records. Check dependency resolution separately via APT.
 # Some containers cannot assign root ownership even under --force-not-root.
 # Repack only the test copy with the current uid and validate against the original hashes.
@@ -29,7 +29,7 @@ for mode in install reinstall; do
     [[ $(dpkg-query --admindir="$db" -W -f='${Status}' ai-devstation) == "install ok installed" ]]
     (cd "$root" && md5sum -c control/md5sums)
     desktop-file-validate "$root"/usr/share/applications/*.desktop
-    [[ $("$root/usr/bin/ai-devstation" --version) == 'ai-devstation 0.1.0-alpha.3.9' ]]
+    [[ $("$root/usr/bin/ai-devstation" --version) == 'ai-devstation 1.0.0-beta.1' ]]
     "$root/usr/bin/ai-devstation" roadmap --item code >/dev/null
     echo "$mode OK"
 done
