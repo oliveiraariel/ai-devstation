@@ -156,12 +156,32 @@ async fn study_lab() -> Result<String, &'static str> {
     BUSY.store(false, Ordering::Release);
     result.map_err(|_| "unavailable")?
 }
+#[tauri::command]
+async fn oracle_hr(window: tauri::Window, password: bool) -> Result<String, &'static str> {
+    if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
+        return Err("busy");
+    }
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let output = std::process::Command::new("/usr/bin/python3")
+            .args(["-I", "-B", "-c", include_str!("hr_connect.py"),
+                   if password { "password" } else { "open" }])
+            .output().map_err(|_| "unavailable")?;
+        if !output.status.success() {
+            return Err("unavailable");
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    }).await;
+    BUSY.store(false, Ordering::Release);
+    result.map_err(|_| "unavailable")?
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             batch::batch,
             batch::guide,
             study_lab,
+            oracle_hr,
             interface_zoom,
             inventory,
             releases,

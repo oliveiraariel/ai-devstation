@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 umask 022
 [[ $(dpkg --print-architecture) == amd64 && $(uname -m) == x86_64 ]]
 version=$(node -p 'require("./desktop/package.json").version')
-[[ $version == 1.0.0-beta.1 ]]
+[[ $version == 1.1.0-beta.1 ]]
 export CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_STRIP=symbols
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1797120000}
 (cd desktop && npm run build)
@@ -38,7 +38,7 @@ Maintainer: AI DevStation contributors <oliveiraariel@users.noreply.github.com>
 Homepage: https://github.com/oliveiraariel/ai-devstation
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Depends: libc6 (>= 2.39), libgcc-s1, libgtk-3-0t64, libglib2.0-0t64, libgdk-pixbuf-2.0-0, libcairo2, libdbus-1-3, libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0, libsoup-3.0-0, ca-certificates, curl, python3 (>= 3.11), gpg, dpkg, apt, coreutils, xdg-user-dirs, util-linux, bsdutils
-Description: Development workstation (experimental Beta 1.0)
+Description: Development workstation (experimental Beta 1.1)
  Desktop and command-line tools for inventory and planning.
  For disposable test machines only. Review required before applying packages.
 CONTROL

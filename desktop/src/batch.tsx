@@ -120,6 +120,7 @@ function ToolProgress({
   );
 }
 export function Batch({
+  shortcuts,
   ids,
   action,
   direct,
@@ -131,6 +132,7 @@ export function Batch({
   finish,
   refresh,
 }: {
+  shortcuts: boolean;
   ids: string[];
   action: string;
   direct: boolean;
@@ -392,7 +394,7 @@ export function Batch({
     setStatus("");
     const progress = new core.Channel();
     progress.onmessage = change;
-    const common = { ids, profile, remove, progress, action };
+    const common = { ids, profile, remove, progress, action, shortcuts };
     let current = plan,
       editorOffer = offer;
     try {
@@ -527,10 +529,17 @@ export function Batch({
           ? tr("Conferindo plano de remoção…", "Rechecking removal plan…")
           : tr("Preparando o ambiente…", "Preparing environment…"),
       );
-      const result = await core.invoke<{ rows: Row[]; folder?: string }>(
-        "batch",
-        { ...common, revision: current.revision, editor, oracle: accepted },
-      );
+      const result = await core.invoke<{
+        rows: Row[];
+        folder?: string;
+        shortcutsCreated?: number;
+        shortcutErrors?: string[];
+      }>("batch", {
+        ...common,
+        revision: current.revision,
+        editor,
+        oracle: accepted,
+      });
       setDone(true);
       if (editorOffer?.existing && editor)
         result.rows = result.rows.map((r) =>
@@ -576,7 +585,18 @@ export function Batch({
         ok +
         "/" +
         result.rows.length +
-        (result.folder ? " · ~/" + result.folder : "");
+        (result.folder ? " · ~/" + result.folder : "") +
+        (result.shortcutsCreated
+          ? " · " +
+            tr("Atalhos criados", "Shortcuts created") +
+            " " +
+            result.shortcutsCreated
+          : "") +
+        (result.shortcutErrors?.length
+          ? " · " +
+            tr("Confira os atalhos de ", "Check shortcuts for ") +
+            result.shortcutErrors.join(", ")
+          : "");
       setPhase(
         complete
           ? title

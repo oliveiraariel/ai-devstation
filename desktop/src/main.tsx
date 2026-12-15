@@ -172,6 +172,7 @@ function App() {
     read("lang") === "en" ? "en" : "pt",
   );
   const zoom = useZoom(lang === "pt");
+  const [shortcuts, setShortcuts] = useState(read("shortcuts") !== "off");
   const [light, setLight] = useState(read("theme") === "light");
   const [collapsed, setCollapsed] = useState(read("menu") === "small");
   const [locked, setLocked] = useState(false);
@@ -456,6 +457,7 @@ function App() {
         view,
         order,
         style: String(style),
+        shortcuts: shortcuts ? "on" : "off",
         theme: light ? "light" : "dark",
         menu: collapsed ? "small" : "large",
       }))
@@ -463,7 +465,7 @@ function App() {
     } catch {
       setLocked(true);
     }
-  }, [lang, light, collapsed, page, t, style, view, order]);
+  }, [shortcuts, lang, light, collapsed, page, t, style, view, order]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -574,7 +576,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 1.0" : t.preview}</span>
+          <span>{native ? "Beta 1.1" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -629,7 +631,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 1.0" : t.preview}
+                {native ? "Beta 1.1" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -1483,6 +1485,7 @@ function App() {
             <>
               {native && (
                 <Batch
+                  shortcuts={shortcuts}
                   ids={direct?.ids ?? (remove && standalone ? items : chosen)}
                   action={
                     direct?.action === "remove"
@@ -1682,6 +1685,19 @@ function App() {
                       </option>
                     ))}
                   </select>
+                </label>
+              </div>
+              <div className="setting">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={shortcuts}
+                    onChange={(e) => setShortcuts(e.target.checked)}
+                  />{" "}
+                  {tr(
+                    "Criar atalhos na área de trabalho",
+                    "Create desktop shortcuts",
+                  )}
                 </label>
               </div>
               <div className="setting">
