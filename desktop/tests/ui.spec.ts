@@ -827,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-0 roadmap --lang " +
+          "devstation-beta-2-1 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -873,7 +873,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-0 roadmap --lang " +
+              "devstation-beta-2-1 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -2191,12 +2191,24 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
     }}};
   }, JSON.parse(readFileSync("src/sample.json", "utf8")));
   await open(page, true);
+  await expect(page.locator(".dev-welcome")).toBeVisible();
   await expect(page.getByText("Verificando seu sistema…")).toBeVisible();
   await expect(page.getByRole("progressbar", {name:"Leitura em andamento"})).toBeVisible();
+  await expect(page.locator(".shell")).toHaveCount(0);
+  await expect(page.locator("html")).toHaveClass("s0");
   await expect(page.getByText("Ferramentas instaladas · —")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => typeof (window as any).completeInventory)).toBe("function");
   await page.evaluate(() => (window as any).completeInventory());
+  await expect(page.locator(".dev-welcome")).toHaveCount(0);
+  await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
+  await expect(page.locator(".metrics")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.1"))).toBe("seen");
+  await page.reload();
+  await expect(page.locator(".dev-welcome")).toHaveCount(0);
+  await expect(page.locator(".scan-panel")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => typeof (window as any).completeInventory)).toBe("function");
+  await page.evaluate(() => (window as any).completeInventory());
   await expect(page.locator(".metrics")).toBeVisible();
 });
 
@@ -2250,4 +2262,23 @@ test("native partial selection reaches batch without omitted dependency", async 
   expect(seen[0].excluded).toContain("Composer");
   expect(seen[1].ids).toEqual(seen[0].ids);
   expect(seen[1].excluded).toEqual(seen[0].excluded);
+});
+
+test("first-run welcome failure returns to overview without recording success", async ({page}) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__TAURI__ = {core: {Channel: class {}, invoke: async (cmd: string) => {
+      if (cmd === "inventory") { await new Promise(resolve => { w.failInventory = resolve; }); throw Error("unavailable"); }
+      throw Error();
+    }}};
+    localStorage.setItem("devstation.lang", "en");
+  });
+  await open(page, true);
+  await expect(page.locator(".dev-welcome")).toBeVisible();
+  await expect(page.getByRole("progressbar", {name:"Scan in progress"})).toBeVisible();
+  await expect.poll(() => page.evaluate(() => typeof (window as any).failInventory)).toBe("function");
+  await page.evaluate(() => (window as any).failInventory());
+  await expect(page.locator(".dev-welcome")).toHaveCount(0);
+  await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.1"))).toBeNull();
 });

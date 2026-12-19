@@ -1,38 +1,32 @@
 # Devstation
-**Beta 2.0 — instalador gráfico independente** · [Alterações e validação](docs/engineering/beta-2-0.md) · [Histórico de versões](CHANGELOG.md)
+**Beta 2.1 — boas-vindas na primeira abertura** · [Alterações e validação](docs/engineering/beta-2-1.md) · [Histórico de versões](CHANGELOG.md)
 
 **AI Development Environment Manager** · [English guide](docs/EN.md)
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Beta 2.0](docs/engineering/beta-2-0.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Beta 2.1](docs/engineering/beta-2-1.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
 
 **Homologação pendente.** Veja a [matriz e as limitações atuais](docs/engineering/12.md). A janela Linux consulta o histórico existente em Visão geral, sem misturar simulações e operações do executor.
 
 ## Instalar e remover no Linux Mint / Ubuntu
 
-Baixe **`Devstation-Beta-2.0.run`**: é o instalador gráfico oficial desta versão, com o pacote nativo incorporado. Na pasta onde baixou o arquivo, execute (sem sudo):
+Baixe **`Devstation-Beta-2.1.deb`** e dê dois cliques no arquivo. Confirme a instalação pelo instalador nativo do Mint. Na primeira abertura pelo menu Desenvolvimento, o Devstation exibe seu logo centralizado, fundo escuro e progresso da leitura real do sistema. A visão geral é aberta automaticamente, mantendo o tema clássico ou o tema escolhido. Se a leitura falhar, a visão geral mostra o erro e permite nova tentativa. Não é necessário mudar permissões, usar .run ou abrir o terminal.
+
+O visual da instalação do pacote em si pertence ao sistema. O assistente independente .run continua como alternativa opcional para testes. No terminal, se preferir:
 
 ```sh
-bash Devstation-Beta-2.0.run
+sudo apt install ./Devstation-Beta-2.1.deb
+dpkg-query -W devstation-beta-2-1
 ```
 
-Também pode dar permissão de execução e abrir pelo gerenciador de arquivos, se configurado para executar scripts. O ZIP é somente uma alternativa de transporte do mesmo arquivo .run. O assistente centralizado usa o logo Devstation, tema escuro com neon, indica a execução real do APT, mostra detalhes quando solicitados e finaliza com um diálogo e botão **OK**. O pacote continua registrado pelo APT/dpkg; não é uma instalação pessoal paralela. O pedido de senha do sistema continua nativo.
-
-Como alternativa, sem o visual próprio do Devstation, abra `Devstation-Beta-2.0.deb` pelo instalador do Mint ou execute:
+Abra **Devstation (Beta 2.1)** no menu Desenvolvimento. Para desinstalar, feche o aplicativo e abra **Desinstalar Devstation (Beta 2.1)** no menu, ou use Preferências para abrir o desinstalador e feche o aplicativo antes de confirmar. O gerenciador nativo ou o terminal também podem remover o pacote:
 
 ```sh
-sudo apt install ./Devstation-Beta-2.0.deb
-dpkg-query -W devstation-beta-2-0
+sudo apt remove devstation-beta-2-1
 ```
 
-Abra **Devstation (Beta 2.0)** no menu Desenvolvimento. Para desinstalar, feche o aplicativo e abra **Desinstalar Devstation (Beta 2.0)** no menu, ou use Preferências para abrir o desinstalador e feche o aplicativo antes de confirmar. O gerenciador nativo ou o terminal também podem remover o pacote:
-
-```sh
-sudo apt remove devstation-beta-2-0
-```
-
-A remoção do próprio Devstation não apaga ferramentas, projetos nem dados pessoais. O assistente gráfico oferece remoção opcional de registros antigos Alpha, Beta 1.8, Beta 1.9 e Beta 1.10, se realmente instalados. Marque somente os que deseja remover. Atualiza o catálogo pelo helper do Mint quando disponível; reabra o Gerenciador de Aplicativos. Em Preferências há uma ação para atualizar novamente o catálogo. O registro APT também pode ser conferido pelo Synaptic. A exibição visual do ícone no Mint continua dependente de teste real.
+A remoção do próprio Devstation não apaga ferramentas, projetos nem dados pessoais. O assistente gráfico oferece remoção opcional de registros antigos Alpha, Beta 1.8, Beta 1.9, Beta 1.10 e Beta 2.0, se realmente instalados. Marque somente os que deseja remover. Atualiza o catálogo pelo helper do Mint quando disponível; reabra o Gerenciador de Aplicativos. Em Preferências há uma ação para atualizar novamente o catálogo. O registro APT também pode ser conferido pelo Synaptic. A exibição visual do ícone no Mint continua dependente de teste real.
 
 Para instalar ferramentas, selecione no catálogo ou perfil e abra **Revisar seleção**. Todas as dependências do catálogo são incluídas inicialmente; desmarque uma por vez e confirme o aviso se outra depender dela. O APT ainda pode instalar dependências obrigatórias; a aplicação não força instalações quebradas. A exclusão é temporária para esta seleção. Para desinstalar, escolha **Desinstalar perfil**, **Desinstalar selecionadas** no catálogo ou a ação **Desinstalar** na Visão geral. O plano protege ferramentas compartilhadas com outros perfis, componentes essenciais do Linux e dados; uma desinstalação avulsa explícita pode desvincular todos os perfis quando não houver consumidor protegido. A remoção de um perfil não apaga programas preexistentes sem registro de instalação.
 

@@ -12,7 +12,7 @@ def build(deb: Path, output: Path):
     content = io.BytesIO()
     with tarfile.open(fileobj=content, mode="w") as tar:
         for source, name in [
-            (deb, "Devstation-Beta-2.0.deb"),
+            (deb, "Devstation-Beta-2.1.deb"),
             (ROOT / "packaging/native-gui.py", "installer.py"),
             (ROOT / "desktop/src-tauri/icons/128x128.png", "devstation-logo.png"),
         ]:
@@ -34,9 +34,9 @@ tail -n +PAYLOAD_LINE -- "$0" > "$tmp/payload.tar"
 printf '%s  %s\n' 'PAYLOAD_HASH' "$tmp/payload.tar" | sha256sum -c --status || { echo 'Instalador corrompido: baixe novamente.' >&2; exit 1; }
 tar --no-same-owner --no-same-permissions -xf "$tmp/payload.tar" -C "$tmp"
 rm -- "$tmp/payload.tar"
-deb="$tmp/Devstation-Beta-2.0.deb"
-[[ $(dpkg-deb -f "$deb" Package) == devstation-beta-2-0 && $(dpkg-deb -f "$deb" Version) == 2.0.0~beta.1 && $(dpkg-deb -f "$deb" Architecture) == amd64 ]] || { echo 'Pacote incompatível.' >&2; exit 1; }
-if [[ ${1:-} == --verify ]]; then echo 'Devstation Beta 2.0: integridade e identidade verificadas.'; exit 0; fi
+deb="$tmp/Devstation-Beta-2.1.deb"
+[[ $(dpkg-deb -f "$deb" Package) == devstation-beta-2-1 && $(dpkg-deb -f "$deb" Version) == 2.1.0~beta.1 && $(dpkg-deb -f "$deb" Architecture) == amd64 ]] || { echo 'Pacote incompatível.' >&2; exit 1; }
+if [[ ${1:-} == --verify ]]; then echo 'Devstation Beta 2.1: integridade e identidade verificadas.'; exit 0; fi
 /usr/bin/python3 -c 'import gi; gi.require_version("Gtk","3.0"); from gi.repository import Gtk' || { echo 'GTK 3/Python indisponível. Use o pacote .deb alternativo.' >&2; exit 1; }
 /usr/bin/python3 "$tmp/installer.py"
 exit 0

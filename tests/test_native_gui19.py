@@ -49,5 +49,5 @@ class NativeGui(unittest.TestCase):
             with self.assertRaises(ValueError): gui.legacy_remove_command(['ai-devstation'])
 
     def test_legacy_detection_checks_alpha_version(self):
-        with patch.object(gui.subprocess,'run',side_effect=[MagicMock(returncode=0,stdout='install ok installed|9.0'),MagicMock(returncode=0,stdout='install ok installed|1.8.0~beta.1'),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout='')]):
+        with patch.object(gui.subprocess,'run',side_effect=[MagicMock(returncode=0,stdout='install ok installed|9.0'),MagicMock(returncode=0,stdout='install ok installed|1.8.0~beta.1'),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout='')]):
             self.assertEqual(gui.legacy_installed(),['devstation-beta-1-8'])

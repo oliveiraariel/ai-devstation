@@ -59,6 +59,7 @@ import "./compact.css";
 import { useZoom } from "./zoom";
 import { Overview, useInventory } from "./overview";
 import "./classic.css";
+import { Welcome } from "./welcome";
 const nav = [Layers3, Package, ClipboardCheck, Monitor];
 const icons: Record<string, typeof Box> = {
   git: GitBranch,
@@ -407,6 +408,16 @@ function App() {
     }
   }, [editorBusy, stopping]);
   const inventory = useInventory(lang, chosen);
+  // Once per release/user. Failure never blocks the overview or marks onboarding complete.
+  const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.1") !== "seen");
+  const startup = firstOpen && inventory.busy;
+  useEffect(() => {
+    if (!firstOpen || inventory.busy) return;
+    setFirstOpen(false);
+    if (!inventory.failed && inventory.data) {
+      try { localStorage.setItem("devstation.welcome.2.1", "seen"); } catch { /* session still continues */ }
+    }
+  }, [firstOpen, inventory.busy, inventory.failed, inventory.data]);
   const scope = standalone
     ? tr("Seleção avulsa", "Individual selection")
     : profile[lang];
@@ -610,11 +621,11 @@ function App() {
     });
   }
   useLayoutEffect(() => {
-    document.documentElement.className = "s" + style;
-  }, [style]);
+    document.documentElement.className = startup ? "s0" : "s" + style;
+  }, [style, startup]);
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
-    document.title = t.pages[page] + " · Devstation (Beta 2.0)";
+    document.title = t.pages[page] + " · Devstation (Beta 2.1)";
     document.documentElement.dataset.theme = light ? "light" : "dark";
     try {
       for (const [k, v] of Object.entries({
@@ -635,7 +646,7 @@ function App() {
   }, [terminalLinks, shortcuts, lang, light, collapsed, page, t, style, view, order]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (!startup && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (!modal && (!job || background)) {
           setSearch("");
@@ -645,7 +656,7 @@ function App() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [modal, job, background]);
+  }, [modal, job, background, startup]);
   function go(next: number, value = "", separate = next === 1) {
     if (next === 0 || next === 1) {
       const target = next === 1 && separate;
@@ -729,6 +740,7 @@ function App() {
       back={() => go(0)}
     />
   );
+  if (startup) return <Welcome lang={lang} stage={inventory.scanStage} />;
   return (
     <div className={"shell" + (collapsed ? " collapsed" : "")}>
       <a className="skip" href="#content">
@@ -743,7 +755,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 2.0" : t.preview}</span>
+          <span>{native ? "Beta 2.1" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -798,7 +810,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 2.0" : t.preview}
+                {native ? "Beta 2.1" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -1784,7 +1796,7 @@ function App() {
                     ? tr("Editar perfil", "Edit profile")
                     : tr("Adicionar perfil", "Add profile")
                   : modal === "menu"
-                    ? "Devstation (Beta 2.0)"
+                    ? "Devstation (Beta 2.1)"
                     : t[modal]
           }
           label={t.close}
@@ -1945,8 +1957,8 @@ function App() {
               <p>{t.keys}</p>
               <p>
                 {tr(
-                  "Abra Devstation (Beta 2.0) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
-                  "Open Devstation (Beta 2.0) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
+                  "Abra Devstation (Beta 2.1) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
+                  "Open Devstation (Beta 2.1) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
                 )}
               </p>
               <p>{notice}</p>
@@ -1993,11 +2005,11 @@ function App() {
               </div>
               <div className="setting"><label><input type="checkbox" disabled={!shortcuts} checked={terminalLinks} onChange={e=>setTerminalLinks(e.target.checked)}/> {tr("Incluir também comandos de terminal compatíveis","Include supported terminal commands")}</label></div>
               {native && <div className="setting">
-                <p>{tr("Desinstalar Devstation (Beta 2.0): feche o aplicativo e remova o pacote devstation-beta-2-0 no Gerenciador de Aplicativos ou no Synaptic. Pelo terminal:","Uninstall Devstation (Beta 2.0): close the app and remove devstation-beta-2-0 in Software Manager or Synaptic. In a terminal:")} <code>sudo apt remove devstation-beta-2-0</code>. {tr("Os projetos, as ferramentas instaladas e o histórico serão preservados.","Projects, installed tools and history will be preserved.")}</p>
+                <p>{tr("Desinstalar Devstation (Beta 2.1): feche o aplicativo e remova o pacote devstation-beta-2-1 no Gerenciador de Aplicativos ou no Synaptic. Pelo terminal:","Uninstall Devstation (Beta 2.1): close the app and remove devstation-beta-2-1 in Software Manager or Synaptic. In a terminal:")} <code>sudo apt remove devstation-beta-2-1</code>. {tr("Os projetos, as ferramentas instaladas e o histórico serão preservados.","Projects, installed tools and history will be preserved.")}</p>
                 <button disabled={!!job} onClick={async()=>{
                   try { await (window as any).__TAURI__.core.invoke("native_remove",{}); }
                   catch { alert(tr("Conclua as operações antes de desinstalar.","Finish active operations before uninstalling.")); }
-                }}>{tr("Desinstalar Devstation (Beta 2.0)…","Uninstall Devstation (Beta 2.0)…")}</button>
+                }}>{tr("Desinstalar Devstation (Beta 2.1)…","Uninstall Devstation (Beta 2.1)…")}</button>
                 <button disabled={!!job || refreshingManager} onClick={async()=>{
                   setRefreshingManager(true); setManagerNote(tr("Atualizando catálogo do Mint…","Refreshing Mint catalogue…"));
                   try { const ok=await (window as any).__TAURI__.core.invoke("native_refresh",{});
