@@ -1,12 +1,7 @@
-"""Graphical launcher alongside the actual Debian package; no personal installs."""
+"""ZIP transport for the single-file native package installer."""
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
-import sys, tempfile
-deb=Path(sys.argv[1])
-with tempfile.TemporaryDirectory() as tmp:
-    launcher=Path(tmp)/"Instalar Devstation Beta 1.10"
-    launcher.write_bytes(Path(__file__).with_name("native-gui.py").read_bytes())
-    launcher.chmod(0o755)
-    with ZipFile(sys.argv[2],"w",ZIP_DEFLATED) as z:
-        z.write(deb,deb.name)
-        z.write(launcher,launcher.name)
+from zipfile import ZipFile, ZIP_STORED
+import sys
+launcher = Path(sys.argv[1])
+with ZipFile(sys.argv[2], "w", ZIP_STORED) as z:
+    z.write(launcher, launcher.name)
