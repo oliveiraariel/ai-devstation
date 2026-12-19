@@ -1,0 +1,169 @@
+.batch {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.batch-head,
+.batch-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.batch-head b,
+.batch-row[data-phase="done"] b,
+.batch-row[data-phase="present"] b {
+  color: var(--mint);
+}
+.batch progress {
+  width: 100%;
+  accent-color: var(--mint);
+  height: 8px;
+}
+.batch-rows {
+  max-height: 35vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.batch-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 4px;
+  overflow-wrap: anywhere;
+}
+.batch-row > svg {
+  width: 17px;
+  color: var(--mint);
+}
+.batch-row small {
+  display: block;
+  color: var(--muted);
+  grid-column: 2/-1;
+}
+.batch-row b,
+.batch p,
+.batch details,
+.oracle-opt {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.batch-row:is([data-phase="failed"], [data-phase="blocked"]) b {
+  color: var(--text);
+  text-decoration: underline dotted;
+}
+.batch .batch-action {
+  position: sticky;
+  bottom: 0;
+  background: var(--card);
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.batch-action span {
+  flex: 1;
+  min-width: 10em;
+}
+.batch summary {
+  color: var(--mint);
+  cursor: pointer;
+}
+.batch-action button {
+  margin-left: auto;
+}
+.oracle-opt input {
+  margin-right: 9px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .batch .spin {
+    animation: batch-rotate 1.3s linear infinite;
+  }
+  @keyframes batch-rotate {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+@media (max-width: 540px) {
+  .batch-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .batch-row > b,
+  .batch-row > button {
+    grid-column: 2;
+  }
+}
+.shell dialog:has(.batch) {
+  width: min(740px, 96vw);
+}
+.batch .batch-row[data-phase="running"] {
+  background: var(--wash);
+}
+.batch progress::-webkit-progress-value {
+  background: var(--mint);
+}
+.batch progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.batch .batch-action:has(button:disabled) {
+  border-top: 1px solid var(--line);
+}
+.remove-note {
+  color: var(--muted);
+  font-size: 0.91em;
+  line-height: 1.5;
+}
+.remove-note strong {
+  display: block;
+  color: var(--text);
+}
+.batch-row[data-phase="remove_failed"] b,
+.remove-action {
+  color: var(--text);
+}
+.batch progress {
+  border: none;
+  display: block;
+}
+.batch progress::-webkit-progress-value {
+  transition: width 0.22s ease;
+}
+.batch-head {
+  position: sticky;
+  top: 0;
+  background: var(--card);
+}
+.batch-row[data-phase="running"] strong {
+  color: var(--mint);
+}
+@media (max-width: 760px) {
+  .shell main[data-page="2"] footer {
+    flex-wrap: wrap;
+  }
+}
+.apt-updates {
+  max-height: 12vh;
+  overflow: auto;
+  font-size: 0.95em;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.batch-row .tool-progress {
+  font-size: 0.82rem;
+  color: var(--mint);
+  display: grid;
+  gap: 4px;
+  margin: 5px 0 2px;
+}
+.batch-row .tool-progress progress {
+  height: 6px;
+}
+.batch-rows:has([data-phase="running"]) {
+  max-height: 48vh;
+}
+.batch-row[data-phase="running"] {
+  border-left: 3px solid var(--mint);
+  background: var(--wash);
+}

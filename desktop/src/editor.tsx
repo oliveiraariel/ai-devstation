@@ -81,10 +81,12 @@ export function Editor({
   busy,
   setBusy,
   refresh,
+  success,
 }: {
   tr: Tr;
   busy: boolean;
   setBusy: (v: boolean) => void;
+  success: (v: string, existing: boolean) => void;
   refresh: () => void;
 }) {
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -106,8 +108,8 @@ export function Editor({
       progress.onmessage = () =>
         setStatus(
           tr(
-            "VS Code disponível. Digite OK na segunda linha do arquivo aberto e salve em até 3 minutos. A janela de teste fechará automaticamente.",
-            "VS Code available. Type OK on line two of the open file and save within 3 minutes. The test window will close automatically.",
+            "Verificação automática em janela isolada. Aguarde o fechamento da janela de teste.",
+            "Automatic check in an isolated window. Wait for it to close.",
           ),
         );
       const response = await core.invoke("editor", {
@@ -128,6 +130,14 @@ export function Editor({
         setStatus("");
       } else {
         const result = response as Result;
+        if (
+          result.installed === true &&
+          result.verified === true &&
+          !result.error
+        ) {
+          success(plan.version, plan.existing);
+          return;
+        }
         setStatus(
           result.installed && result.verified
             ? tr(
@@ -189,8 +199,8 @@ export function Editor({
               <small>SHA-256 · {offer.digest}</small>
               <p>
                 {tr(
-                  "O teste abre uma janela isolada. Digite OK na segunda linha e salve. A janela será fechada e os arquivos de teste serão removidos.",
-                  "The test opens an isolated window. Type OK on line two and save. The window will close and the test files will be removed.",
+                  "Verificação automática em janela isolada. Aguarde o fechamento da janela de teste.",
+                  "Automatic check in an isolated window. Wait for it to close.",
                 )}
               </p>
               <div className="mode">

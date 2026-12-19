@@ -66,7 +66,7 @@
     "en": "Manage packages",
     "project": false,
     "dependencies": [
-      "node"
+      "npm"
     ],
     "names": [
       "pnpm",
@@ -78,7 +78,9 @@
     "pt": "Executar JavaScript e TypeScript",
     "en": "Run JavaScript and TypeScript",
     "project": false,
-    "dependencies": [],
+    "dependencies": [
+      "npm"
+    ],
     "names": [
       "Deno",
       "Bun"
@@ -90,10 +92,21 @@
     "en": "Manage Python environments",
     "project": false,
     "dependencies": [
+      "venv"
+    ],
+    "names": [
+      "uv"
+    ]
+  },
+  {
+    "group": "Python",
+    "pt": "Gerenciar ambientes Python",
+    "en": "Manage Python environments",
+    "project": false,
+    "dependencies": [
       "python3"
     ],
     "names": [
-      "uv",
       "Poetry",
       "pip"
     ]
@@ -282,7 +295,8 @@
     "dependencies": [],
     "names": [
       "Firefox",
-      "Chromium"
+      "Chromium",
+      "Google Chrome"
     ]
   },
   {
@@ -592,6 +606,85 @@
     ],
     "names": [
       "PySide6"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Banco local isolado em contêiner para estudos",
+    "en": "Isolated local study database in a container",
+    "project": false,
+    "dependencies": [
+      "Podman"
+    ],
+    "names": [
+      "Oracle AI Database Free"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Esquema de exemplo em banco de estudos novo",
+    "en": "Sample schema for a new study database",
+    "project": false,
+    "dependencies": [
+      "Oracle AI Database Free"
+    ],
+    "names": [
+      "Oracle HR"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Conectar a um banco local ou existente",
+    "en": "Connect to a local or existing database",
+    "project": false,
+    "dependencies": [
+      "code"
+    ],
+    "names": [
+      "Oracle SQL Developer for VS Code"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Cliente de terminal para Oracle",
+    "en": "Oracle command-line client",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "SQLcl"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Java para o SQL Developer Desktop",
+    "en": "Java for SQL Developer Desktop",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "OpenJDK 17"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Extrair o pacote Linux da Oracle",
+    "en": "Extract the Oracle Linux package",
+    "project": false,
+    "dependencies": [],
+    "names": [
+      "bsdtar"
+    ]
+  },
+  {
+    "group": "Oracle",
+    "pt": "Aplicativo independente para consultas SQL e programação PL/SQL",
+    "en": "Standalone application for SQL queries and PL/SQL programming",
+    "project": false,
+    "dependencies": [
+      "OpenJDK 17",
+      "bsdtar"
+    ],
+    "names": [
+      "Oracle SQL Developer Desktop"
     ]
   }
 ]

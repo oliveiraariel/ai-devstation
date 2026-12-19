@@ -112,14 +112,44 @@ fn row(t: &Tool, apt: Option<&dyn PackageSource>) -> Value {
         "node" => "nodejs",
         name => name,
     };
+    let python = t
+        .selected
+        .and_then(|i| t.installations.get(i))
+        .filter(|i| {
+            t.name == "python3" && i.resolved.parent() == Some(std::path::Path::new("/usr/bin"))
+        })
+        .and_then(|i| i.resolved.file_name()?.to_str())
+        .filter(|n| {
+            n.strip_prefix("python3.")
+                .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        });
+    let pkg = python.unwrap_or(pkg);
+    let available = apt
+        .and_then(|a| a.offer(pkg).ok())
+        .filter(|o| o.package == pkg);
+    let system = python.is_some()
+        && version.is_some_and(|v| {
+            available
+                .as_ref()
+                .and_then(|o| o.installed.as_deref())
+                .is_some_and(|s| s.split('-').next() == v.split('-').next())
+        });
+    let (version, source) = if system {
+        (
+            available.as_ref().and_then(|o| o.installed.as_deref()),
+            "dpkg",
+        )
+    } else {
+        (version, source)
+    };
     let offer = version.filter(|_| source == "dpkg").and_then(|v| {
-        apt?.offer(pkg)
-            .ok()
+        available
+            .as_ref()
             .filter(|o| o.package == pkg && o.installed.as_deref() == Some(v))
     });
-    json!({"id":t.name,"presence":format!("{:?}",t.presence),"copies":t.installations.len(),"versions":versions,
-        "version":version,"source":source,"candidate":offer.as_ref().map(|o|&o.candidate),
-        "freshness":offer.map_or(Freshness::Unknown,|o|o.freshness),"partial":t.issue.is_some()})
+    json!({"systemPython":python.is_some(),"id":t.name,"presence":format!("{:?}",t.presence),"copies":t.installations.len(),"versions":versions,
+        "download":available.as_ref().map(|o|o.bytes),"version":version,"source":source,"candidate":offer.as_ref().map(|o|&o.candidate),
+        "freshness":offer.map_or(Freshness::Unknown,|o|o.freshness.clone()),"partial":t.issue.is_some()})
 }
 pub fn overview() -> Value {
     let mut inv = inspect(&Local, &Context::current());
@@ -180,7 +210,32 @@ pub fn overview() -> Value {
         .iter()
         .map(|s| json!({"unit":s.unit,"relation":format!("{:?}",inv.node_relation(s.unit))}))
         .collect();
-    json!({"time":inv.observed_at.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs(),
+    let on_path = |name: &str| {
+        std::env::var_os("PATH").is_some_and(|path| {
+            std::env::split_paths(&path)
+                .any(|dir| dir.is_absolute() && Local.executable(&dir.join(name)).is_ok())
+        })
+    };
+    let mut environment = serde_json::Map::new();
+    for name in [
+        "git", "python3", "code", "sqlite3", "podman", "node", "npm", "openclaw", "gh", "curl",
+        "unzip", "java", "javac", "php", "composer", "go", "rustc", "cargo", "gcc", "docker",
+        "dotnet", "ruby",
+    ] {
+        environment.insert(name.into(), json!(on_path(name)));
+    }
+    environment.insert(
+        "JAVA_HOME".into(),
+        json!(std::env::var_os("JAVA_HOME").is_some_and(|p| {
+            let path = std::path::PathBuf::from(p);
+            path.is_absolute() && Local.executable(&path.join("bin/java")).is_ok()
+        })),
+    );
+    environment.insert(
+        "ca-certificates".into(),
+        json!(std::path::Path::new("/etc/ssl/certs/ca-certificates.crt").is_file()),
+    );
+    json!({"environment":environment,"time":inv.observed_at.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs(),
     "os":p.distribution,"release":p.version,"arch":p.architecture,"desktop":desktop,
     "target":format!("{:?}",p.target),"tools":rows,"services":services})
 }

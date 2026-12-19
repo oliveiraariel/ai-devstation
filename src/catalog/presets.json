@@ -68,5 +68,20 @@
       "Vitest",
       "Chromium"
     ]
+  },
+  {
+    "id": "education",
+    "pt": "Estudos",
+    "en": "Studies",
+    "description": "Pratique Python no VS Code e SQL e PL/SQL no Oracle SQL Developer Desktop com o esquema HR.",
+    "english": "Practice Python in VS Code and SQL and PL/SQL in Oracle SQL Developer Desktop with the HR schema.",
+    "items": [
+      "code",
+      "python3",
+      "venv",
+      "git",
+      "Oracle SQL Developer Desktop",
+      "Oracle HR"
+    ]
   }
 ]

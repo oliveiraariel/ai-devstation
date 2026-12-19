@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod batch;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static BUSY: AtomicBool = AtomicBool::new(false);
@@ -8,9 +9,52 @@ async fn inventory() -> Result<serde_json::Value, &'static str> {
     if BUSY.swap(true, Ordering::AcqRel) {
         return Err("busy");
     }
-    let result = tauri::async_runtime::spawn_blocking(ai_devstation::overview::overview).await;
+    let result = tauri::async_runtime::spawn_blocking(|| {
+        let mut current = ai_devstation::overview::overview();
+        current["live"]=live_session().into();
+        match batch::provider(serde_json::json!({"scan":current["tools"]}), None) {
+            Ok(rows) if rows.is_array() => current["tools"] = rows,
+            _ => current["limited"] = true.into(),
+        }
+        current
+    })
+    .await;
     BUSY.store(false, Ordering::Release);
     result.map_err(|_| "unavailable")
+}
+
+#[tauri::command]
+async fn refresh_apt(window: tauri::Window) -> Result<serde_json::Value, &'static str> {
+    if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
+        return Err("busy");
+    }
+    let result = tauri::async_runtime::spawn_blocking(|| {
+        if ai_devstation::inspect(&ai_devstation::Local, &ai_devstation::Context::current())
+            .platform
+            .target
+            != ai_devstation::Target::Planned
+        {
+            return Err("platform");
+        }
+        batch::provider(serde_json::json!({"refreshApt":true}), None)
+    })
+    .await;
+    BUSY.store(false, Ordering::Release);
+    result.map_err(|_| "unavailable")?
+}
+
+static REGISTRY: AtomicBool = AtomicBool::new(false);
+#[tauri::command]
+async fn registry_updates(ids: Vec<String>) -> Result<serde_json::Value, &'static str> {
+    if ids.len() > 145 || REGISTRY.swap(true, Ordering::AcqRel) {
+        return Err("busy");
+    }
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        batch::provider(serde_json::json!({"updates":ids}), None)
+    })
+    .await;
+    REGISTRY.store(false, Ordering::Release);
+    result.map_err(|_| "unavailable")?
 }
 
 static FETCHING: AtomicBool = AtomicBool::new(false);
@@ -24,43 +68,130 @@ async fn releases() -> Result<serde_json::Value, &'static str> {
     result.map_err(|_| "unavailable")
 }
 #[tauri::command]
-async fn local_history() -> Result<Vec<ai_devstation::executor::history::Summary>, &'static str> {
+async fn local_history() -> Result<serde_json::Value, &'static str> {
     use ai_devstation::executor::history::{recent, user_directory};
-    tauri::async_runtime::spawn_blocking(|| user_directory().and_then(|path| recent(&path)))
-        .await
-        .map_err(|_| "unavailable")?
-        .map_err(|_| "unavailable")
+    tauri::async_runtime::spawn_blocking(|| {
+        let old = user_directory()
+            .and_then(|path| recent(&path))
+            .map_err(|_| "history")?;
+        let mut all = batch::history()?;
+        let rows = all.as_array_mut().ok_or("history")?;
+        rows.extend(old.into_iter().map(|r| serde_json::json!(r)));
+        rows.sort_by_key(|row| std::cmp::Reverse(row["started"].as_i64()));
+        rows.truncate(50);
+        Ok(all)
+    })
+    .await
+    .map_err(|_| "unavailable")?
 }
 
-static EDITOR: AtomicBool = AtomicBool::new(false);
 #[tauri::command]
 async fn editor(
     window: tauri::Window,
     revision: Option<String>,
-    progress: tauri::ipc::Channel<String>,
+    profile: String,
+    progress: tauri::ipc::Channel<serde_json::Value>,
 ) -> Result<serde_json::Value, &'static str> {
     use ai_devstation::executor::editor;
-    if window.label() != "main" || EDITOR.swap(true, Ordering::AcqRel) {
+    if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
         return Err("busy");
     }
     let result = tauri::async_runtime::spawn_blocking(move || match revision {
         None => editor::preview(),
-        Some(key) => editor::apply(&key, || {
-            let _ = progress.send("ready".into());
-        }),
+        Some(key) => {
+            let fresh = std::env::var_os("HOME").is_some_and(|home| {
+                std::path::Path::new(&home)
+                    .join(".local/share/ai-devstation/vscode")
+                    .try_exists()
+                    .ok()
+                    == Some(false)
+            });
+            let outcome = editor::apply_with_progress(
+                &key,
+                || {
+                    let _ = progress.send("ready".into());
+                },
+                |v| {
+                    let _ = progress.send(v.clone());
+                },
+            )?;
+            if outcome["installed"] == true {
+                batch::provider(
+                    serde_json::json!({"recordEditor":true, "fresh":fresh,"profile":profile}),
+                    None,
+                )?;
+            }
+            Ok(outcome)
+        }
     })
     .await;
-    EDITOR.store(false, Ordering::Release);
+    BUSY.store(false, Ordering::Release);
     result.map_err(|_| "unavailable")?
 }
+#[tauri::command]
+fn interface_zoom(webview: tauri::Webview, percent: u16) -> Result<(), &'static str> {
+    if webview.label() != "main" || !(70..=200).contains(&percent) {
+        return Err("invalid zoom");
+    }
+    webview
+        .set_zoom(f64::from(percent) / 100.0)
+        .map_err(|_| "zoom unavailable")
+}
+
+#[tauri::command]
+async fn oracle_hr(window: tauri::Window, password: bool) -> Result<String, &'static str> {
+    if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
+        return Err("busy");
+    }
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let output = std::process::Command::new("/usr/bin/python3")
+            .args(["-I", "-B", "-c", include_str!("hr_connect.py"),
+                   if password { "password" } else { "open" }])
+            .output().map_err(|_| "unavailable")?;
+        if !output.status.success() {
+            return Err("unavailable");
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    }).await;
+    BUSY.store(false, Ordering::Release);
+    result.map_err(|_| "unavailable")?
+}
+
+#[tauri::command]
+fn personal_remove(window: tauri::Window) -> Result<(), &'static str> {
+    if window.label()!="main" || BUSY.load(Ordering::Acquire) {return Err("busy");}
+    let dir=std::env::current_exe().map_err(|_|"path")?.parent().ok_or("path")?.to_owned();
+    let script=dir.join("uninstall.py");
+    if !dir.join("managed").is_file() || !script.is_file() || script.is_symlink() {return Err("system");}
+    std::process::Command::new("/usr/bin/python3").arg("-I").arg(script).spawn().map_err(|_|"start")?;
+    Ok(())
+}
+
+#[tauri::command]
+async fn clock_check() -> Result<serde_json::Value, &'static str> {
+    tauri::async_runtime::spawn_blocking(|| batch::provider(serde_json::json!({"clockCheck":true}),None)).await.map_err(|_|"clock")?
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            clock_check, personal_remove, batch::batch,
+            batch::request_stop,
+            batch::guide,
+            oracle_hr,
+            interface_zoom,
             inventory,
             releases,
+            registry_updates,
+            refresh_apt,
             local_history,
             editor
         ])
         .run(tauri::generate_context!())
         .expect("AI DevStation");
+}
+
+fn live_session() -> bool {
+    std::fs::read_to_string("/proc/cmdline").unwrap_or_default().split_whitespace()
+        .any(|s| matches!(s, "boot=live" | "boot=casper"))
 }

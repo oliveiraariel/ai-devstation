@@ -1,0 +1,209 @@
+/* Keep the zoom control within reach, including inside a modal focus trap. */
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.zoom button {
+  min-width: 30px;
+  min-height: 32px;
+  justify-content: center;
+  padding: 0 5px;
+  font-size: 1rem;
+  color: inherit;
+}
+.zoom button:nth-child(2) {
+  font-size: 0.83rem;
+  min-width: 46px;
+}
+.zoom button:hover {
+  background: var(--wash);
+  color: var(--mint);
+}
+html {
+  scroll-padding: 68px 0 90px;
+}
+.shell .workspace header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  height: auto;
+  min-height: 52px;
+  padding: 5px 2%;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.shell .workspace main {
+  padding: 16px clamp(12px, 2.5vw, 36px) 0;
+}
+.shell main .hero.compact {
+  min-height: 0;
+  padding: 10px 14px;
+}
+.shell main .hero.compact h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 2px 0;
+}
+.shell main .hero.compact p {
+  font-size: 0.92rem;
+  margin: 3px 0;
+}
+.shell main .tools,
+.shell main .summary {
+  margin-top: 12px;
+  padding: 12px 16px;
+}
+.shell .prep {
+  padding: 9px 12px;
+  margin: 0 0 10px;
+}
+.shell main .actions,
+.shell main .mode {
+  margin: 7px 0;
+}
+.shell .summary dl {
+  margin: 6px 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.shell .summary dl div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.shell .summary dd {
+  font-size: 1rem;
+  margin: 0;
+}
+.shell .summary p,
+.shell .terminal-plan {
+  margin: 5px 0;
+}
+.shell .catalog-bar {
+  top: 54px;
+}
+.shell main[data-page="2"] footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+  margin-top: 10px;
+  gap: 8px;
+  flex-flow: row wrap;
+  align-items: center;
+}
+footer .adjust {
+  order: 1;
+}
+footer .primary {
+  order: 2;
+}
+.shell dialog[open] {
+  max-height: calc(94dvh / var(--scale, 1));
+  max-width: calc(96vw / var(--scale, 1));
+  scroll-padding-top: 68px;
+}
+.shell dialog:has(.real-code),
+.shell dialog:has(.road) {
+  width: min(760px, 94vw);
+}
+.shell .dialog-body {
+  padding: 0 16px 14px;
+}
+.shell .dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  flex-flow: row wrap;
+  gap: 6px;
+  padding: 7px 0;
+  margin-bottom: 10px;
+}
+.dialog-head h2 {
+  margin: 0;
+  flex: 1 1 135px;
+  overflow-wrap: anywhere;
+}
+.shell .real-code {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+}
+.real-code p,
+.real-code h3,
+.real-code .mode {
+  margin: 6px 0;
+}
+.real-code .mode {
+  margin-bottom: 0;
+}
+.simulation summary {
+  cursor: pointer;
+  color: var(--mint);
+  padding: 8px 0;
+  font-weight: 600;
+}
+.shell .road .mode {
+  margin: 6px 0;
+}
+.shell .road-focus {
+  padding: 10px;
+}
+.shell .road li {
+  padding: 7px;
+}
+@media (max-width: 1150px) {
+  .shell header .crumb span,
+  .shell header .crumb svg,
+  .shell header .find kbd {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .shell header .crumb,
+  .shell header .find span,
+  .shell header .language svg {
+    display: none;
+  }
+  .shell .workspace header {
+    gap: 3px;
+    justify-content: space-between;
+  }
+  .shell header .find {
+    min-width: 0;
+    width: auto;
+    margin: 0;
+    padding: 6px;
+  }
+  .shell .dialog-body {
+    padding: 0 10px 10px;
+  }
+  .shell .dialog-head h2 {
+    flex-basis: 100%;
+  }
+  .shell main .tools,
+  .shell main .summary {
+    padding: 10px;
+  }
+}
+@media (max-height: 460px), (max-width: 300px) {
+  .shell .workspace header,
+  .shell .dialog-head,
+  .shell .catalog-bar {
+    position: static;
+  }
+  .shell main[data-page="2"] footer {
+    position: static;
+  }
+}

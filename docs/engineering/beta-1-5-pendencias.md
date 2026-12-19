@@ -1,4 +1,5 @@
 # Beta 1.5 · Pendências para a próxima versão
+**Retomada autorizada em 19/12/2026** · [Beta 1.6 e desinstalador](beta-1-6.md). A lista original abaixo registra a situação anterior.
 
 15/12/2026 · Linux Mint/Cinnamon · Etapa 13 de 15 (referência documental disponível) · Homologação pendente.
 
@@ -71,3 +72,4 @@ Referências anteriores: [Alpha 2.2 · Perfil Estudos](https://github.com/olivei
 | Próxima etapa | Aguardar autorização do responsável e manter a homologação condicionada às evidências |
 
 Ao implementar uma nova entrega, registrar a situação de cada item e vincular a correção e sua evidência. Não descartar pendências não resolvidas nem substituir o histórico anterior.
+

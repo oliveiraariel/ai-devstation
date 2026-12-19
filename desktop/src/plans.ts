@@ -6,6 +6,7 @@ export const styles = [
   "Editorial",
   "Industrial",
   "Estúdio",
+  "Windows 98",
 ];
 export type Tool = {
   id: string;
@@ -41,12 +42,14 @@ export const plans: Plan[] = data.presets;
 export function restore(value: string | null): Plan[] {
   try {
     const raw = JSON.parse(value || "[]");
-    if (Array.isArray(raw))
-      return raw.filter(
+    if (Array.isArray(raw)) {
+      const valid: Plan[] = raw.filter(
         (p) =>
           p &&
           typeof p.id === "string" &&
-          (p.id.startsWith("user-") || plans.some((x) => x.id === p.id)) &&
+          (p.id.startsWith("user-") ||
+            ["beginner", "studies"].includes(p.id) ||
+            plans.some((x) => x.id === p.id)) &&
           ["pt", "en", "description", "english"].every(
             (k) => typeof p[k] === "string",
           ) &&
@@ -54,6 +57,30 @@ export function restore(value: string | null): Plan[] {
           p.items.length &&
           p.items.every((id: string) => index.has(id)),
       );
+      const old = valid.filter(
+        (p) => p.id === "beginner" || p.id === "studies",
+      );
+      const current = valid.filter((p) => !old.includes(p));
+      if (old.length && !current.some((p) => p.id === "education")) {
+        const base = old.find((p) => p.id === "beginner")?.items ?? [
+          "code",
+          "python3",
+          "venv",
+          "SQLite",
+          "git",
+        ];
+        const oracle = old.find((p) => p.id === "studies")?.items ?? [
+          "code",
+          "Oracle SQL Developer for VS Code",
+          "Oracle HR",
+        ];
+        current.push({
+          ...plans.find((p) => p.id === "education")!,
+          items: [...new Set([...base, ...oracle])],
+        });
+      }
+      return current;
+    }
   } catch {
     /* Ignore corrupted preferences. */
   }

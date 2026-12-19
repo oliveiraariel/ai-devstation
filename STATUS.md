@@ -1,20 +1,22 @@
 # Estado do AI DevStation
+**Beta 1.7 — fontes versionados; compilação pendente** · [Alterações e pendências atuais](docs/engineering/beta-1-7.md) · [Histórico de versões](CHANGELOG.md) · O registro abaixo é histórico.
 
-**13/12/2026 · Etapa 13 de 15 · Homologação bloqueada**
+**15/12/2026 · Etapa 13 de 15 · Homologação bloqueada**
 
 | Campo | Registro |
 |---|---|
-| Última referência aceita | [13 · Diagnóstico inicial](https://github.com/oliveiraariel/ai-devstation/commit/d97dc2aeddbc32b42beccdeeddb070b125b98b19) |
+| Última referência aceita | [13 · Cenário B](https://github.com/oliveiraariel/ai-devstation/commit/4ba7fd37cdc1d33727b262c9e2bbaad1027cdb2c) |
 | Fases aprovadas | 12 de 15 |
 | Fase atual | [12 · Homologação](docs/engineering/12.md) · 0 de 8 combinações nos alvos |
-| Última entrega | [Cenário B · editor](docs/engineering/12-editor.md) · [Testes](docs/engineering/12-editor-evidencias.txt) |
+| Últimos fontes | [Beta 1.7 · Preparação APT obrigatória e versionamento](docs/engineering/beta-1-7.md) |
+| Última entrega compilada | [Beta 1.6 · Atalhos, Oracle HR e desinstalador](docs/engineering/beta-1-6.md) |
 | Próxima etapa | 14 de 15 · ID 13 · Entrega bloqueada |
-| Software | VS Code por usuário em teste na janela Linux e CLI. HTML sem instalação. Sem elevação administrativa |
+| Software | ZIP para o usuário. Lotes experimentais na janela Linux. Pacotes do sistema exigem autorização. HTML sem instalação |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
 
 ## Próxima ação permitida
 
-Continuar a etapa 13. Executar o cenário B pela janela Linux em Mint e Ubuntu descartáveis. A versão respondeu em contêiner, mas o editor não conseguiu abrir o socket da sessão. Ver pendências na ata. Não emitir pacote de entrega nem declarar homologação.
+Continuar a etapa 13. Executar o cenário B pela janela Linux em Mint e Ubuntu descartáveis. A versão respondeu em contêiner, mas o editor não conseguiu abrir o socket da sessão. Ver pendências na ata. Usar a Beta apenas em ensaio. Não emitir versão de produção nem declarar homologação.
 
 ## Histórico · DOC-20
 

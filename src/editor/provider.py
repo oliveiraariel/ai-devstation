@@ -35,11 +35,28 @@ def run(*args, timeout=30):
 
 def download(url, path, limit):
     seconds = 300 if limit > 10000000 else 18
+    if not os.access('/usr/bin/curl',os.X_OK):
+        # A clean desktop may not have curl yet. Keep the same signed manifest checks.
+        import urllib.request
+        class Direct(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self,*args):
+                raise Stop('network')
+        require(url.startswith((REPO,'https://packages.microsoft.com/keys/',API)))
+        try:
+            with urllib.request.build_opener(Direct).open(url,timeout=seconds) as response, path.open("wb") as f:
+                require(response.status==200,"network")
+                while block:=response.read(min(262144,limit+1-f.tell())):
+                    require(f.tell()+len(block)<=limit,"network")
+                    f.write(block)
+                require(f.tell()>0,"network")
+        except OSError:
+            raise Stop("network") from None
+        return
     try:
-        result = run("/usr/bin/curl", "-q", "--fail", "--silent", "--proto", "=https",
+        result = run("/usr/bin/curl", "-q", "--fail", "--silent", "--retry", "2", "--retry-max-time", "20", "--proto", "=https",
                      "--connect-timeout", "8", "--max-time", str(seconds),
                      "--max-filesize", str(limit), "--output", path, "--write-out",
-                     "%{http_code}", url, timeout=seconds+5)
+                     "%{http_code}", url, timeout=seconds+25)
     except (Stop, subprocess.TimeoutExpired):
         raise Stop("network") from None
     require(result == "200" and 0 < path.stat().st_size <= limit, "network")
@@ -51,6 +68,7 @@ def sha(path):
 
 
 def metadata(work):
+    require(os.access('/usr/bin/gpg',os.X_OK),'tool')
     key, release, index, api = [work / x for x in ("key.asc", "InRelease", "Packages.gz", "api")]
     download("https://packages.microsoft.com/keys/microsoft.asc", key, 65536)
     download(REPO+"dists/stable/InRelease", release, 131072)
@@ -113,11 +131,34 @@ def inspect_local():
     return dict(version=version,size=0,digest=sha(root/"code"),existing=True),root
 
 
+def transfer(n,total):
+    print(json.dumps(dict(transfer=True,received=n,total=total)),flush=True)
+
+
 def install(work, offer, filename):
     root, link, menu = locations()
     require(shutil.disk_usage(work).free > offer["size"]*6, "space")
     deb = work/"code.deb"
-    download(REPO+filename, deb, offer["size"])
+    import threading
+    stop=threading.Event()
+    def sample():
+        last=-1
+        while not stop.wait(.5):
+            try:
+                n=deb.stat().st_size
+            except OSError:
+                continue
+            if n!=last:
+                transfer(n,offer["size"])
+                last=n
+    thread=threading.Thread(target=sample,daemon=True)
+    thread.start()
+    try:
+        download(REPO+filename, deb, offer["size"])
+    finally:
+        stop.set()
+        thread.join()
+    transfer(offer["size"],offer["size"])
     require(deb.stat().st_size==offer["size"] and sha(deb)==offer["digest"])
     run("/usr/bin/dpkg-deb","--extract",deb,work/"stage",timeout=150)
     src = work/"stage/usr/share/code"
@@ -160,9 +201,26 @@ def verify(root, version, work):
     require(check.returncode==0 and check.stdout.splitlines()[:1]==[version.encode()], "version")
     marker=secrets.token_hex(8)
     doc=work/"AI-DevStation.txt"
-    doc.write_text("AI DevStation · "+marker+"\nDigite OK na linha abaixo e salve. / Type OK below and save.\n")
+    doc.write_text("AI DevStation · "+marker+"\nVerificação automática / Automatic check\n")
     initial=doc.read_text()
-    proc=subprocess.Popen([root/"code","--disable-extensions","--disable-telemetry","--skip-welcome",
+    # Only this disposable extension sees the disposable document.
+    probe=work/"extensions"/"ai-devstation.probe-1.0.0"
+    probe.mkdir(parents=True)
+    (probe/"package.json").write_text(json.dumps(dict(name="probe",publisher="ai-devstation",
+        version="1.0.0",engines={"vscode":"^1.80.0"},main="./index.js",
+        activationEvents=["onStartupFinished","onLanguage:plaintext"],
+        capabilities={"untrustedWorkspaces":{"supported":True}})))
+    (probe/"index.js").write_text("const [file,expected]="+json.dumps([str(doc),initial])+""";
+const api=require('vscode');
+exports.activate=async function(){
+ const d=await api.workspace.openTextDocument(api.Uri.file(file));
+ if(d.isDirty || d.getText()!==expected) return;
+ const edit=new api.WorkspaceEdit();
+ edit.insert(d.uri,d.positionAt(expected.length),'OK');
+ if(await api.workspace.applyEdit(edit)) await d.save();
+};
+""")
+    proc=subprocess.Popen([root/"code","--disable-telemetry","--skip-welcome",
                            "--skip-release-notes","--new-window","--user-data-dir",work/"profile",
                            "--extensions-dir",work/"extensions",doc],env=env,stdin=subprocess.DEVNULL,
                           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -197,7 +255,7 @@ def main():
             return dict(offer,revision=revision)
         require(expected==revision,"changed")
         root=source if current else install(work,offer,source)
-        print(json.dumps(dict(ready=True,version=offer["version"])),flush=True)
+        print(json.dumps(dict(ready=True,version=offer["version"],existing=offer["existing"])),flush=True)
         verify(root,offer["version"],work)
         return {"verified":True}
 

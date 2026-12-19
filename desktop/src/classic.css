@@ -1,0 +1,387 @@
+.shell .workspace main {
+  padding-top: 9px;
+}
+.shell .workspace header {
+  min-height: 43px;
+  padding-block: 4px;
+}
+.shell .overview {
+  gap: 10px;
+}
+.shell .overview :is(.scope, .machine, .metrics button) {
+  padding: 7px 10px;
+}
+.shell .overview .ov-row,
+.shell .overview .ov-head {
+  min-height: 34px;
+  padding-block: 5px;
+}
+.shell .batch-row,
+.shell .tool-grid[data-view="details"] .card {
+  padding-block: 5px;
+  gap: 5px;
+}
+.shell .batch {
+  gap: 7px;
+}
+.shell .batch-row small {
+  line-height: 1.3;
+}
+.shell .batch .batch-action {
+  padding: 6px;
+}
+.shell main .tools,
+.shell main .summary {
+  margin-top: 8px;
+  padding: 9px 12px;
+}
+.shell .install-window[open] {
+  width: min(755px, 94vw);
+  min-width: min(390px, 90vw);
+  min-height: min(215px, 78vh);
+  overflow: hidden;
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+}
+.shell .install-window .dialog-body {
+  overflow: auto;
+  flex: 1;
+  container-type: size;
+  min-height: 0;
+}
+.shell .install-window[open] {
+  height: min(620px, calc(87dvh / var(--scale, 1)));
+}
+.shell .install-window .batch-rows {
+  max-height: 52cqh;
+  min-height: 85px;
+}
+.shell .install-window .dialog-head {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.grip {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 17px;
+  height: 17px;
+  cursor: nwse-resize;
+  touch-action: none;
+  z-index: 5;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    var(--muted) 3px 5px
+  );
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.decision {
+  padding: 12px;
+}
+.decision button {
+  margin: 4px;
+}
+.shell .activity-strip {
+  width: 100%;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-height: 0;
+  height: 29px;
+  padding: 2px 10px;
+  background: var(--wash);
+  color: var(--mint);
+  text-align: left;
+}
+.shell:has(.activity-strip) footer {
+  bottom: 29px;
+}
+.shell:has(.activity-strip) {
+  padding-bottom: 32px;
+}
+:root.s6 {
+  color-scheme: light;
+  --bg: #c0c0c0;
+  --side: #c0c0c0;
+  --card: #c0c0c0;
+  --hover: #e4e9f2;
+  --line: #888;
+  --text: #000;
+  --muted: #242424;
+  --sub: #303030;
+  --mint: #000080;
+  --wash: #e5ebf7;
+  --focus: #000080;
+  --stroke: #555;
+  --blue: #000080;
+  --purple: #551a8b;
+  --red: #940000;
+  --raised:
+    inset 1px 1px white, inset -1px -1px #111, inset 2px 2px #dfdfdf,
+    inset -2px -2px #808080;
+  --inset:
+    inset 1px 1px #808080, inset -1px -1px white, inset 2px 2px #111,
+    inset -2px -2px #dfdfdf;
+  font:
+    14px/1.32 Tahoma,
+    "MS Sans Serif",
+    Arial,
+    sans-serif;
+}
+.s6 .shell * {
+  border-radius: 0;
+}
+.s6
+  .shell
+  :is(
+    button,
+    dialog,
+    .catalog-bar,
+    header,
+    footer,
+    .batch-action,
+    .mode,
+    .card,
+    .prep,
+    .summary
+  ) {
+  background: #c0c0c0;
+  border: 0;
+  color: #000;
+  box-shadow: var(--raised);
+}
+.s6 .shell button {
+  min-height: 27px;
+  padding: 5px 10px;
+  font-weight: 400;
+}
+.s6 .shell button.square,
+.s6 .shell .zoom button {
+  padding: 3px;
+  min-width: 26px;
+  height: 27px;
+}
+.s6 .shell button.primary {
+  font-weight: bold;
+  outline: 1px solid #000;
+  outline-offset: 0;
+}
+.s6 .shell button:active,
+.s6 .shell button[aria-pressed="true"],
+.s6 .shell .card.picked {
+  box-shadow: var(--inset);
+  background: #dfdfdf;
+}
+.s6 .shell button:disabled {
+  opacity: 1;
+  color: #777;
+  text-shadow: 1px 1px white;
+}
+.s6 .shell button:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+.s6 .shell button:hover:enabled {
+  background: #d3d3d3;
+}
+.s6
+  .shell
+  :is(
+    select,
+    textarea,
+    input:not([type="checkbox"], [type="radio"]),
+    .batch-rows,
+    .tool-grid[data-view="details"],
+    .overview .machine,
+    .overview .scope
+  ) {
+  box-shadow: var(--inset);
+  background: white;
+  color: black;
+  border: none;
+  padding: 7px;
+}
+.s6
+  .shell
+  :is(.batch-row, .tool-grid[data-view="details"] .card, .ov-row, .explain) {
+  background: white;
+  color: #000;
+  box-shadow: none;
+  border-bottom: 1px solid #ddd;
+}
+.s6
+  .shell
+  :is(
+    .ov-row:hover,
+    .tool-grid[data-view="details"] .card.picked,
+    .batch-row[data-phase="running"]
+  ) {
+  background: #dce7fa;
+}
+.s6 .shell :is(.brand, .dialog-head, nav [aria-current], .activity-strip) {
+  background: linear-gradient(90deg, #000080, #1084d0);
+  color: white;
+  box-shadow: none;
+}
+.s6 .shell .brand {
+  padding: 6px;
+  height: auto;
+}
+.s6 .shell .brand img {
+  width: 24px;
+}
+.s6 .shell .dialog-head {
+  margin: 3px -10px 9px;
+  padding: 3px 5px;
+  top: 0;
+  gap: 4px;
+}
+.s6 .shell .dialog-head h2 {
+  color: white;
+  font:
+    bold 14px Tahoma,
+    Arial,
+    sans-serif;
+}
+.s6 .shell .dialog-head button {
+  min-height: 21px;
+  height: 21px;
+}
+.s6 .shell .dialog-head svg {
+  width: 15px;
+  height: 15px;
+}
+.s6 .shell dialog::backdrop {
+  background: #0003;
+}
+.s6 .shell .activity-strip {
+  padding: 4px 8px;
+  font-weight: bold;
+}
+.s6 .shell .activity-strip:hover {
+  background: #000080;
+}
+.s6 .shell nav button,
+.s6 .shell .extra button {
+  padding: 7px 10px;
+}
+.s6 .shell .metrics button {
+  padding: 6px 10px;
+}
+.s6 .state0 {
+  --signal: #00612e;
+}
+.s6 .state1 {
+  --signal: #963900;
+}
+.s6 .state2 {
+  --signal: #333;
+}
+.s6 .state3 {
+  --signal: #990018;
+}
+.s6 .state4 {
+  --signal: #604600;
+}
+.s6 .shell progress {
+  height: 14px;
+  accent-color: #000080;
+}
+.s6 .shell .batch-row small {
+  background: transparent;
+}
+.s6 .shell main .hero {
+  background: linear-gradient(90deg, #000080, #1084d0);
+  color: white;
+  padding: 8px 12px;
+  min-height: 0;
+  border: none;
+}
+.s6 .shell .hero :is(h1, p, span, small) {
+  color: white;
+}
+.s6 .shell .hero img {
+  display: none;
+}
+.s6 .shell nav button[aria-current]:hover {
+  background: #000080;
+}
+.s6 .shell button.primary:hover:enabled {
+  color: black;
+}
+.s6 .shell .brand {
+  min-height: 36px;
+  padding-block: 4px;
+}
+.s6 .shell .dialog-head h2:before {
+  content: none;
+}
+.s6 .shell .install-window .batch-rows {
+  padding: 3px 6px;
+}
+html.s6 #root .shell button.primary {
+  color: black;
+  background: silver;
+}
+html.s6 #root .shell button.primary:disabled {
+  color: #757575;
+}
+html.s6 #root .shell .brand {
+  padding-block: 4px;
+  min-height: 38px;
+  height: 42px;
+}
+html.s6[data-theme="light"] .shell {
+  --bg: #ddd;
+  --card: #ddd;
+  --side: #ddd;
+  --wash: #e7f3ff;
+}
+html.s6[data-theme="light"]
+  .shell
+  :is(
+    button:not([aria-current], .activity-strip),
+    header,
+    footer,
+    dialog,
+    .batch-action,
+    .card:not(.picked)
+  ) {
+  background-color: #ddd;
+}
+
+.shell main .actions .review-top {
+  margin-inline-start: auto;
+}
+.shell main .actions {
+  row-gap: 8px;
+}
+.shell .workspace main {
+  padding-bottom: 22px;
+}
+.shell main[data-page="2"] footer {
+  bottom: 14px;
+}
+.shell:has(.activity-strip) main[data-page="2"] footer {
+  bottom: 40px;
+}
+.shell .batch .apt-warning {
+  padding: 6px 8px;
+  border-inline-start: 3px solid var(--red);
+  margin: 0;
+}
+@media(min-width: 901px){
+  html .profiles {gap:10px;margin-top:10px}
+  html .profile-box .profile {display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto 1fr auto;gap:5px 9px;padding:10px 12px;min-height:0;height:auto}
+  html .profile-box .profile-icon {width:30px;height:30px;margin:0}
+  html .profile-box .profile strong {align-self:center;margin:0 24px 0 0;font-size:1rem}
+  html .profile-box .profile .desc,html .profile-box .profile .count {grid-column:1/-1;margin:0;line-height:1.32}
+  html .profile-box .profile .radio {top:12px;right:10px}
+}

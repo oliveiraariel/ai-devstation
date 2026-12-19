@@ -1,3 +1,5 @@
+import { Batch, requestStop } from "./batch";
+import { Environment } from "./environment";
 import { Editor } from "./editor";
 import type { Entry } from "./recovery";
 import { Roadmap } from "./roadmap";
@@ -53,7 +55,10 @@ import "./style.css";
 import { copy } from "./copy";
 import "./themes.css";
 import "./catalog.css";
+import "./compact.css";
+import { useZoom } from "./zoom";
 import { Overview, useInventory } from "./overview";
+import "./classic.css";
 const nav = [Layers3, Package, ClipboardCheck, Monitor];
 const icons: Record<string, typeof Box> = {
   git: GitBranch,
@@ -108,12 +113,17 @@ function ProfileIcon({ index }: { index: number }) {
   return index === 0 ? <Terminal size={26} /> : <Boxes size={27} />;
 }
 function Dialog({
+  installation = false,
+  hidden = false,
   locked = false,
   title,
   close,
   children,
   label,
 }: {
+  installation?: boolean;
+  hidden?: boolean;
+
   title: string;
   close: () => void;
   locked?: boolean;
@@ -122,30 +132,94 @@ function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
+    if (hidden) return;
     const d = ref.current!;
     const trigger = document.activeElement;
     d.showModal();
+    function clamp() {
+      if (!installation || !d.style.left) return;
+      const z = d.getBoundingClientRect().width / d.offsetWidth || 1;
+      d.style.left =
+        Math.max(
+          0,
+          Math.min(parseFloat(d.style.left), innerWidth / z - d.offsetWidth),
+        ) + "px";
+      d.style.top =
+        Math.max(
+          0,
+          Math.min(parseFloat(d.style.top), innerHeight / z - d.offsetHeight),
+        ) + "px";
+    }
+    clamp();
+    const observer = new ResizeObserver(clamp);
+    observer.observe(d);
+    window.addEventListener("resize", clamp);
     d.querySelector("input")?.focus();
     return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", clamp);
       d.close();
       if (trigger instanceof HTMLElement) trigger.focus();
     };
-  }, []);
+  }, [hidden]);
+  function drag(e: React.PointerEvent, resize = false) {
+    if (
+      !installation ||
+      e.button !== 0 ||
+      (!resize && (e.target as Element).closest("button,.zoom"))
+    )
+      return;
+    const d = ref.current!,
+      handle = e.currentTarget as HTMLElement,
+      b = d.getBoundingClientRect();
+    const z = b.width / d.offsetWidth || 1,
+      x = e.clientX,
+      y = e.clientY;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    Object.assign(d.style, {
+      margin: "0",
+      left: b.left / z + "px",
+      top: b.top / z + "px",
+    });
+    handle.onpointermove = (m) => {
+      if (resize) {
+        d.style.width =
+          Math.min(innerWidth - b.left, b.width + m.clientX - x) / z + "px";
+        d.style.height =
+          Math.min(innerHeight - b.top, b.height + m.clientY - y) / z + "px";
+      } else {
+        d.style.left =
+          Math.max(0, Math.min(innerWidth - b.width, b.left + m.clientX - x)) /
+            z +
+          "px";
+        d.style.top =
+          Math.max(0, Math.min(innerHeight - b.height, b.top + m.clientY - y)) /
+            z +
+          "px";
+      }
+    };
+    handle.onlostpointercapture = () => {
+      handle.onpointermove = null;
+    };
+  }
+  const titleId = installation ? "install-title" : "dialog-title";
   return (
     <dialog
+      className={installation ? "install-window" : ""}
       ref={ref}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         close();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (!installation && e.target === ref.current) close();
       }}
     >
       <div className="dialog-body">
-        <div className="between">
-          <h2 id="dialog-title">{title}</h2>
+        <div className="between dialog-head" onPointerDown={(e) => drag(e)}>
+          <h2 id={titleId}>{title}</h2>
           <button
             disabled={locked}
             className="square"
@@ -157,6 +231,9 @@ function Dialog({
         </div>
         {children}
       </div>
+      {installation && (
+        <div className="grip" onPointerDown={(e) => drag(e, true)} />
+      )}
     </dialog>
   );
 }
@@ -164,6 +241,9 @@ function App() {
   const [lang, setLang] = useState<"pt" | "en">(
     read("lang") === "en" ? "en" : "pt",
   );
+  const zoom = useZoom(lang === "pt");
+  const [terminalLinks,setTerminalLinks]=useState(read("terminalLinks")==="on");
+  const [shortcuts, setShortcuts] = useState(read("shortcuts") !== "off");
   const [light, setLight] = useState(read("theme") === "light");
   const [collapsed, setCollapsed] = useState(read("menu") === "small");
   const [locked, setLocked] = useState(false);
@@ -172,6 +252,15 @@ function App() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [success, setSuccess] = useState<{
+    version: string;
+    existing: boolean;
+  } | null>(null);
+  const [direct, setDirect] = useState<{
+    ids: string[];
+    action: string;
+  } | null>(null);
+  const [remove, setRemove] = useState(false);
   const [editorBusy, setEditorBusy] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [selected, select] = useState(0);
@@ -183,14 +272,32 @@ function App() {
   ];
   const profile = profiles[selected];
   const [style, setStyle] = useState(() => {
-    const n = Number(read("style") ?? 2);
-    return Number.isInteger(n) && styles[n] ? n : 2;
+    const n = Number(read("style") ?? 6);
+    if (n === 2 && !read("styleVersion")) return 6;
+    return Number.isInteger(n) && styles[n] ? n : 6;
   });
   const [profileItems, setProfileItems] = useState(profiles[0].items);
   const [singleItems, setSingleItems] = useState<string[]>([]);
   const [standalone, setStandalone] = useState(false);
   const items = standalone ? singleItems : profileItems;
   const setItems = standalone ? setSingleItems : setProfileItems;
+  const views = [
+    "compact",
+    "medium",
+    "large",
+    "details",
+    "smallIcons",
+    "mediumIcons",
+    "largeIcons",
+    "cards",
+  ];
+  const orders = ["az", "za", "group", "status", "small", "big"];
+  const [view, setView] = useState(
+    () => views.find((v) => v === read("view")) ?? "compact",
+  );
+  const [order, setOrder] = useState(
+    () => orders.find((v) => v === read("order")) ?? "az",
+  );
   const [category, setCategory] = useState("");
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -210,15 +317,86 @@ function App() {
   const t = copy[lang],
     tr = (pt: string, en: string) => (lang === "pt" ? pt : en);
   const editorOnly = items.length === 1 && items[0] === "code";
-  const nativeEditor = editorOnly && "__TAURI__" in window;
+  const native = "__TAURI__" in window;
+  const [summary, setSummary] = useState("");
+
   const notice =
     "__TAURI__" in window
       ? tr(
-          "A instalação real exige selecionar somente VS Code e confirmar a operação separadamente.",
-          "Live installation requires VS Code alone and separate confirmation.",
+          "Confira as dependências e autorize a instalação na revisão.",
+          "Review dependencies and approve installation in the next step.",
         )
       : t.notice;
   const chosen = resolve(items);
+  const [job, setJob] = useState<{
+    ids: string[];
+    jobId: string;
+    profile: string;
+    terminalLinks: boolean;
+    shortcuts: boolean;
+    direct: boolean;
+    action: string;
+    remove: boolean;
+  } | null>(null);
+  const [background, setBackground] = useState(false),
+    [ask, setAsk] = useState(false),
+    [activity, setActivity] = useState(""),
+    [ended, setEnded] = useState(""),
+    [stopping, setStopping] = useState(false),
+    [stopError, setStopError] = useState(false);
+  const stop = useRef(false),
+    away = useRef(false);
+  function restoreWindow() {
+    setBackground(false);
+    away.current = false;
+  }
+  function closeJob() {
+    setJob(null);
+    setAsk(false);
+    setStopping(false);
+    setStopError(false);
+    restoreWindow();
+  }
+  useLayoutEffect(() => {
+    if (!native || modal !== "install") return;
+    if (!job) {
+      stop.current = false;
+      setActivity("");
+      setEnded("");
+      const jobId = Array.from(
+        crypto.getRandomValues(new Uint8Array(16)),
+        (v) => v.toString(16).padStart(2, "0"),
+      ).join("");
+      setJob({
+        jobId,
+        terminalLinks, shortcuts,
+        ids: direct?.ids ?? (remove && standalone ? items : chosen),
+        action:
+          direct?.action === "remove"
+            ? "install"
+            : (direct?.action ?? "install"),
+        direct: !!direct,
+        remove,
+        profile: direct || standalone ? "single" : profile.id,
+      });
+    }
+    restoreWindow();
+    setModal(null);
+  }, [modal]);
+  useEffect(() => {
+    if (!editorBusy) {
+      setAsk(false);
+      if (stopping) {
+        closeJob();
+        setEnded(
+          tr(
+            "Operação encerrada. Confira o histórico.",
+            "Operation stopped. Check history.",
+          ),
+        );
+      }
+    }
+  }, [editorBusy, stopping]);
   const inventory = useInventory(lang, chosen);
   const scope = standalone
     ? tr("Seleção avulsa", "Individual selection")
@@ -235,6 +413,7 @@ function App() {
   }
   const current = items,
     commitSelection = update;
+  const satisfied=(id:string)=>!items.includes(id) && chosen.includes(id) && !inventory.demo && facts.get(id)?.t.presence==="Present";
   function toggle(id: string, editor = false) {
     const items = editor ? draft : current;
     const chosen = resolve(items);
@@ -334,6 +513,8 @@ function App() {
     );
   const forProfile = (group: string) => {
     if (["Base", "IDE"].includes(group)) return true;
+    if (profile.id === "education")
+      return ["SQL", "Python", "Oracle", "DevOps"].includes(group);
     if (profile.id === "front")
       return (
         group.startsWith("Front-end") ||
@@ -359,6 +540,17 @@ function App() {
       ? ["OpenClaw", "Node.js", "Python"].includes(group)
       : false;
   };
+  useEffect(() => {
+    if (!success) return;
+    const id = requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>(
+        '[data-tool="code"] summary',
+      );
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [success, inventory.entries.length]);
   const visible =
     page === 2
       ? tools
@@ -375,6 +567,25 @@ function App() {
                     ? chosen.includes(x.id)
                     : !category || x.group === category,
         );
+  if (page === 1) {
+    const cmp = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
+    visible.sort((a, b) => {
+      const name = cmp.compare(a.name, b.name),
+        fa = facts.get(a.id),
+        fb = facts.get(b.id);
+      if (order === "group") return cmp.compare(a.group, b.group) || name;
+      if (order === "status")
+        return (fa?.state ?? 9) - (fb?.state ?? 9) || name;
+      if (order === "small" || order === "big") {
+        const x = fa?.t.download,
+          y = fb?.t.download;
+        if (x == null || y == null)
+          return Number(x == null) - Number(y == null) || name;
+        return (order === "small" ? x - y : y - x) || name;
+      }
+      return order === "za" ? -name : name;
+    });
+  }
   useLayoutEffect(() => {
     document.documentElement.className = "s" + style;
   }, [style]);
@@ -385,7 +596,12 @@ function App() {
     try {
       for (const [k, v] of Object.entries({
         lang,
+        view,
+        order,
         style: String(style),
+        styleVersion: "1.3",
+        terminalLinks: terminalLinks?"on":"off",
+        shortcuts: shortcuts ? "on" : "off",
         theme: light ? "light" : "dark",
         menu: collapsed ? "small" : "large",
       }))
@@ -393,12 +609,12 @@ function App() {
     } catch {
       setLocked(true);
     }
-  }, [lang, light, collapsed, page, t, style]);
+  }, [terminalLinks, shortcuts, lang, light, collapsed, page, t, style, view, order]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        if (!modal) {
+        if (!modal && (!job || background)) {
           setSearch("");
           setModal("search");
         }
@@ -406,13 +622,15 @@ function App() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [modal]);
+  }, [modal, job, background]);
   function go(next: number, value = "", separate = next === 1) {
     if (next === 0 || next === 1) {
       const target = next === 1 && separate;
       if (target !== standalone) setReviewed(false);
       setStandalone(target);
     }
+    setSummary("");
+    setSuccess(null);
     setPage(next);
     setFilter(value);
     setCategory("");
@@ -476,6 +694,18 @@ function App() {
     .map((name, i) => ({ name, i }))
     .filter((x) => normalize(x.name).includes(normalize(search)));
   const matches = match(search);
+  const simulation = modal === "install" && (
+    <Roadmap
+      journal={{
+        entries,
+        append: (entry) => setEntries((old) => [...old, entry].slice(-300)),
+      }}
+      tools={tools}
+      icons={icons}
+      tr={tr}
+      back={() => go(0)}
+    />
+  );
   return (
     <div className={"shell" + (collapsed ? " collapsed" : "")}>
       <a className="skip" href="#content">
@@ -490,8 +720,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>v0.1.0</span>
-          <span>{t.preview}</span>
+          <span>{native ? "Beta 1.7" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -537,15 +766,16 @@ function App() {
             {lang.toUpperCase()}
           </button>
           {themeButton}
+          {zoom}
         </header>
-        <main id="content" tabIndex={-1}>
+        <main data-page={page} id="content" tabIndex={-1}>
           {locked && <p role="alert">{t.blocked}</p>}
           <div className={"hero" + (page ? " compact" : "")}>
             {!page && <img src={stack} alt="" />}
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {t.preview}
+                {native ? "Beta 1.7" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -562,10 +792,10 @@ function App() {
                         "Select one or more tools. Individual selections are kept separate from your profile.",
                       )
                     : page === 2
-                      ? nativeEditor
+                      ? native
                         ? tr(
-                            "Confira a seleção antes de consultar a instalação real ou simular o roteiro.",
-                            "Review your selection before checking live installation or simulating the plan.",
+                            "Confira as ferramentas. A verificação começa ao clicar em Instalar.",
+                            "Review the tools. Checks start when you click Install.",
                           )
                         : tr(
                             "Confira os itens e requisitos antes de prosseguir. Esta prévia não executa instalações.",
@@ -576,8 +806,58 @@ function App() {
             </div>
           </div>
           <div hidden={page !== 3}>
+            {summary && (
+              <div role="status" className="result-notice">
+                {summary}{" "}
+                <button
+                  className="link"
+                  onClick={() => {
+                    const b = document.querySelector<HTMLButtonElement>(
+                      ".local-history button",
+                    );
+                    b?.click();
+                    b?.focus();
+                    b?.scrollIntoView({ block: "center" });
+                  }}
+                >
+                  {tr("Ver histórico", "View history")}
+                </button>
+              </div>
+            )}
+            {success && (
+              <div className="result-notice" role="status">
+                VS Code {success.version} ·{" "}
+                {success.existing
+                  ? tr(
+                      "Verificado sem reinstalar",
+                      "Verified without reinstalling",
+                    )
+                  : tr("Instalado e verificado", "Installed and verified")}{" "}
+                <button
+                  className="link"
+                  onClick={() => {
+                    const b = document.querySelector<HTMLButtonElement>(
+                      ".local-history button",
+                    );
+                    b?.click();
+                    b?.focus();
+                    b?.scrollIntoView({ block: "center" });
+                  }}
+                >
+                  {tr("Ver histórico", "View history")}
+                </button>
+              </div>
+            )}
             <Overview
               inventory={inventory}
+              manage={(ids, action) => {
+                setDirect({
+                  ids: action === "install" ? resolve(ids) : ids,
+                  action,
+                });
+                setRemove(action === "remove");
+                setModal("install");
+              }}
               profile={scope}
               start={() => go(0)}
             />
@@ -656,6 +936,14 @@ function App() {
                     >
                       {tr("Salvar como novo", "Save as new")}
                     </button>
+                    <button
+                      className="primary review-top"
+                      disabled={!items.length}
+                      onClick={() => go(2)}
+                    >
+                      {t.next}
+                      <ArrowRight size={18} />
+                    </button>
                   </div>
                 </fieldset>
               )}
@@ -672,7 +960,12 @@ function App() {
                     )}
                   </h2>
                   <p role="status">
-                    {nativeEditor ? notice : reviewed ? t.saved : t.notice}
+                    {!native && (
+                      <strong>
+                        {tr("Somente simulação · ", "Simulation only · ")}
+                      </strong>
+                    )}
+                    {native ? notice : reviewed ? t.saved : t.notice}
                   </p>
                   <dl>
                     {[
@@ -757,6 +1050,14 @@ function App() {
                         )}
                       </p>
                     )}
+                    {chosen.length > 0 && (
+                      <Environment
+                        key={scope}
+                        tr={tr}
+                        ids={chosen}
+                        checks={inventory.data?.environment}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -776,14 +1077,8 @@ function App() {
                     </button>
                   )}
                 </div>
-                {page === 2 && (
+                {page === 2 && modified && (
                   <div className="actions">
-                    <button
-                      className="link"
-                      onClick={() => edit(null, items, true)}
-                    >
-                      {tr("Editar seleção", "Edit selection")}
-                    </button>
                     {modified && (
                       <button
                         className="link"
@@ -897,170 +1192,341 @@ function App() {
                           <span>
                             <input
                               type="checkbox"
-                              checked={chosen.includes(item.id)}
+                              checked={chosen.includes(item.id) && !satisfied(item.id)} disabled={satisfied(item.id)} title={satisfied(item.id)?tr("Dependência já instalada. Será verificada sem reinstalar.","Installed dependency. Will check without reinstalling."):undefined}
                               onChange={() => toggle(item.id)}
                             />
                             <Icon size={17} className={item.id} />
                             {item.name}
+                            {!inventory.demo && facts.has(item.id) && (
+                              <small aria-hidden="true">
+                                {" "}
+                                ·{" "}
+                                {facts.get(item.id)?.t.presence === "Present"
+                                  ? satisfied(item.id)?tr("Dependência instalada · verificar","Installed dependency · check"):tr("Já instalada", "Already installed")
+                                  : facts.get(item.id)?.t.presence ===
+                                      "AbsentInScope"
+                                    ? tr("Não encontrada", "Not found")
+                                    : tr("A conferir", "Check needed")}
+                              </small>
+                            )}
                           </span>
                         </label>
                       );
                     })}
                   </div>
                 ) : (
-                  <div className={page === 1 ? "list tool-grid" : "list"}>
+                  <>
+                    {" "}
                     {page === 1 && (
-                      <div className="catalog-bar">
-                        <div>
-                          <strong>
-                            {visible.length} / {catalog.length}{" "}
-                            {tr("opções", "options")}
-                          </strong>
-                          <p>
-                            {items.length} {tr("diretas", "direct")} · {deps}{" "}
-                            {tr("dependências", "dependencies")}
-                          </p>
-                        </div>
-                        <button
-                          className="primary"
-                          disabled={!items.length}
-                          onClick={() => go(2)}
-                        >
-                          {t.next} ({chosen.length})
-                        </button>
+                      <div className="display-options">
+                        <label>
+                          {tr("Exibir", "View")}{" "}
+                          <select
+                            value={view}
+                            onChange={(e) => setView(e.target.value)}
+                          >
+                            {views.map((v, i) => (
+                              <option key={v} value={v}>
+                                {
+                                  (lang === "pt"
+                                    ? [
+                                        "Lista compacta",
+                                        "Lista média",
+                                        "Lista grande",
+                                        "Detalhes",
+                                        "Ícones pequenos",
+                                        "Ícones médios",
+                                        "Ícones grandes",
+                                        "Cartões",
+                                      ]
+                                    : [
+                                        "Compact list",
+                                        "Medium list",
+                                        "Large list",
+                                        "Details",
+                                        "Small icons",
+                                        "Medium icons",
+                                        "Large icons",
+                                        "Cards",
+                                      ])[i]
+                                }
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          {tr("Ordenar por", "Sort by")}{" "}
+                          <select
+                            value={order}
+                            onChange={(e) => setOrder(e.target.value)}
+                          >
+                            {orders.map((v, i) => (
+                              <option key={v} value={v}>
+                                {
+                                  (lang === "pt"
+                                    ? [
+                                        "Nome A–Z",
+                                        "Nome Z–A",
+                                        "Categoria",
+                                        "Situação",
+                                        "Download APT ↑",
+                                        "Download APT ↓",
+                                      ]
+                                    : [
+                                        "Name A–Z",
+                                        "Name Z–A",
+                                        "Category",
+                                        "Status",
+                                        "APT download ↑",
+                                        "APT download ↓",
+                                      ])[i]
+                                }
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                       </div>
                     )}
-                    {page === 1 && (
-                      <p className="catalog-hint">
-                        {inventory.demo
-                          ? tr(
-                              "Versões ilustrativas. ",
-                              "Illustrative versions. ",
-                            )
-                          : ""}
-                        {tr(
-                          "A prévia só planeja a instalação. Selecione um cartão para incluir seus requisitos.",
-                          "Planning preview only. Select a card to include its requirements.",
-                        )}
-                      </p>
-                    )}
-                    {visible.map((item) => {
-                      const Icon =
-                        icons[item.id] ??
-                        (item.group.includes("SQL")
-                          ? Database
-                          : item.group === "IDE"
-                            ? Monitor
-                            : item.group === "DevOps"
-                              ? Server
-                              : item.group === "API"
-                                ? Globe2
-                                : item.project
-                                  ? Braces
-                                  : Package);
-                      const fact = facts.get(item.id);
-                      const needed =
-                        chosen.includes(item.id) && !items.includes(item.id);
-                      const roots = needed
-                        ? items
-                            .filter((id) => resolve([id]).includes(item.id))
-                            .map((id) => index.get(id)!.name)
-                        : [];
-                      if (page === 1)
-                        return (
-                          <label
-                            className={
-                              "tool card" +
-                              (chosen.includes(item.id) ? " picked" : "")
-                            }
-                            key={item.id}
-                          >
-                            <div className="card-top">
-                              <Icon size={20} />
-                              <strong>{item.name}</strong>
-                              <input
-                                type="checkbox"
-                                aria-label={item.name}
-                                checked={chosen.includes(item.id)}
-                                onChange={() => toggle(item.id)}
-                              />
-                            </div>
-                            <span>
-                              {item.group} · {item[lang]}
-                            </span>
-                            <span className="source">
-                              {item.origin ??
-                                (item.project
-                                  ? tr(
-                                      "Projeto · planejamento",
-                                      "Project · planning",
-                                    )
-                                  : tr(
-                                      "Ambiente · planejamento",
-                                      "Environment · planning",
-                                    ))}
-                            </span>
-                            {fact && (
-                              <span className={"status-dot state" + fact.state}>
-                                {inventory.states[fact.state]}
-                                <br />
-                                {tr("Local", "Local")} {fact.t.version ?? "—"} ·{" "}
-                                {tr("Canal", "Channel")} {fact.candidate ?? "—"}
-                              </span>
-                            )}
-                            {item.dependencies.length > 0 && (
-                              <span>
-                                {tr("Requer ", "Requires ") +
-                                  item.dependencies
-                                    .map((x) => index.get(x)!.name)
-                                    .join(", ")}
-                              </span>
-                            )}
-                            {needed && (
-                              <span className="required">
-                                {tr("Incluída por ", "Included by ") +
-                                  roots.join(", ")}
-                              </span>
-                            )}
-                          </label>
-                        );
-                      return (
-                        <div className="tool" key={item.id}>
-                          <Icon className={item.id} />
+                    <div
+                      data-view={view}
+                      className={page === 1 ? "list tool-grid" : "list"}
+                    >
+                      {page === 1 && (
+                        <div className="catalog-bar">
                           <div>
-                            <strong>{item.name}</strong>
+                            <strong>
+                              {visible.length} / {catalog.length}{" "}
+                              {tr("opções", "options")}
+                            </strong>
                             <p>
-                              {item.group} · {item[lang]}
-                              {needed
-                                ? " · " +
-                                  tr("Incluída por ", "Included by ") +
-                                  roots.join(", ")
-                                : ""}
-                              {item.dependencies.length
-                                ? " · " +
-                                  tr("Requer ", "Requires ") +
-                                  item.dependencies
-                                    .map((x) => index.get(x)!.name)
-                                    .join(", ")
-                                : ""}
+                              {items.length} {tr("diretas", "direct")} · {deps}{" "}
+                              {tr("dependências", "dependencies")}
                             </p>
                           </div>
-                          <small>
-                            {chosen.includes(item.id) &&
-                            !items.includes(item.id)
-                              ? t.dependency
-                              : item.project
-                                ? tr("Projeto", "Project")
-                                : tr("Ambiente", "Environment")}
-                          </small>
+                          <button
+                            className="primary"
+                            disabled={!items.length}
+                            onClick={() => go(2)}
+                          >
+                            {t.next} ({chosen.length})
+                          </button>
                         </div>
-                      );
-                    })}
-                    {!visible.length && <p role="status">{t.none}</p>}
-                  </div>
+                      )}
+                      {page === 1 && (
+                        <p className="catalog-hint">
+                          {inventory.demo
+                            ? tr(
+                                "Versões ilustrativas. ",
+                                "Illustrative versions. ",
+                              )
+                            : ""}
+                          {tr(
+                            "Selecione uma ferramenta para incluir seus requisitos. Confira a modalidade na revisão.",
+                            "Select a tool to include its requirements. Check the method during review.",
+                          )}
+                        </p>
+                      )}
+                      {page === 1 && view === "details" && (
+                        <div className="sort-head">
+                          {[
+                            ["az", "za", tr("Nome", "Name")],
+                            ["group", "group", tr("Categoria", "Category")],
+                            ["status", "status", tr("Situação", "Status")],
+                            [
+                              "small",
+                              "big",
+                              tr("Download APT", "APT download"),
+                            ],
+                          ].map(([up, down, label]) => (
+                            <button
+                              key={up}
+                              className="link"
+                              onClick={() => setOrder(order === up ? down : up)}
+                            >
+                              {label}
+                              {order === up ? " ↑" : order === down ? " ↓" : ""}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {visible.map((item) => {
+                        const Icon =
+                          icons[item.id] ??
+                          (item.group.includes("SQL")
+                            ? Database
+                            : item.group === "IDE"
+                              ? Monitor
+                              : item.group === "DevOps"
+                                ? Server
+                                : item.group === "API"
+                                  ? Globe2
+                                  : item.project
+                                    ? Braces
+                                    : Package);
+                        const fact = facts.get(item.id);
+                        const needed =
+                          chosen.includes(item.id) && !items.includes(item.id);
+                        const roots = needed
+                          ? items
+                              .filter((id) => resolve([id]).includes(item.id))
+                              .map((id) => index.get(id)!.name)
+                          : [];
+                        if (page === 1)
+                          return (
+                            <label
+                              className={
+                                "tool card" +
+                                (chosen.includes(item.id) ? " picked" : "")
+                              }
+                              key={item.id}
+                            >
+                              <div className="card-top">
+                                <Icon size={20} />
+                                <strong>{item.name}</strong>
+                                <input
+                                  type="checkbox"
+                                  aria-label={item.name}
+                                  checked={chosen.includes(item.id) && !satisfied(item.id)} disabled={satisfied(item.id)} title={satisfied(item.id)?tr("Dependência já instalada. Será verificada sem reinstalar.","Installed dependency. Will check without reinstalling."):undefined}
+                                  onChange={() => toggle(item.id)}
+                                />
+                              </div>
+                              {view === "details" ? (
+                                <div className="extra-info fixed-cols">
+                                  <span title={item[lang]}>
+                                    {item.group}
+                                    <small>
+                                      {item.dependencies.length
+                                        ? tr("Requer ", "Requires ") +
+                                          item.dependencies
+                                            .map((x) => index.get(x)!.name)
+                                            .join(", ")
+                                        : item[lang]}
+                                    </small>
+                                  </span>
+                                  <span
+                                    className={
+                                      "status-dot state" + (fact?.state ?? 3)
+                                    }
+                                  >
+                                    {fact
+                                      ? fact.t.presence === "Unknown"
+                                        ? tr("Falha de leitura", "Read failed")
+                                        : inventory.states[fact.state]
+                                      : tr(
+                                          "Aguardando leitura",
+                                          "Waiting for scan",
+                                        )}
+                                    {fact?.t.version && (
+                                      <small>
+                                        {fact.t.version}
+                                        {fact.candidate &&
+                                        fact.candidate !== fact.t.version
+                                          ? " → " + fact.candidate
+                                          : ""}
+                                      </small>
+                                    )}
+                                  </span>
+                                  <span>
+                                    {fact?.t.download
+                                      ? (fact.t.download / 1048576).toFixed(1) +
+                                        " MiB"
+                                      : "—"}
+                                  </span>
+                                </div>
+                              ) : (
+                                <div className="extra-info">
+                                  <span>
+                                    {item.group} · {item[lang]}
+                                  </span>
+                                  <span className="source">
+                                    {item.origin ??
+                                      (item.project
+                                        ? tr("Projeto", "Project")
+                                        : tr("Ambiente", "Environment"))}
+                                  </span>
+                                  {fact && (
+                                    <span
+                                      className={
+                                        "status-dot state" + fact.state
+                                      }
+                                    >
+                                      {inventory.states[fact.state]}
+                                      <br />
+                                      {tr("Local", "Local")}{" "}
+                                      {fact.t.version ?? "—"} ·{" "}
+                                      {tr("Canal", "Channel")}{" "}
+                                      {fact.display ?? "—"}
+                                      {fact.saved
+                                        ? tr(" · Em cache", " · Cached")
+                                        : fact.fallback || fact.referenceOnly
+                                          ? tr(" · Referência", " · Reference")
+                                          : ""}
+                                    </span>
+                                  )}
+                                  {item.dependencies.length > 0 && (
+                                    <span>
+                                      {tr("Requer ", "Requires ") +
+                                        item.dependencies
+                                          .map((x) => index.get(x)!.name)
+                                          .join(", ")}
+                                    </span>
+                                  )}
+                                  {needed && (
+                                    <span className="required">
+                                      {tr("Incluída por ", "Included by ") +
+                                        roots.join(", ")}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </label>
+                          );
+                        return (
+                          <div className="tool" key={item.id}>
+                            <Icon className={item.id} />
+                            <div>
+                              <strong>{item.name}</strong>
+                              <p>
+                                {item.group} · {item[lang]}
+                                {needed
+                                  ? " · " +
+                                    tr("Incluída por ", "Included by ") +
+                                    roots.join(", ")
+                                  : ""}
+                                {item.dependencies.length
+                                  ? " · " +
+                                    tr("Requer ", "Requires ") +
+                                    item.dependencies
+                                      .map((x) => index.get(x)!.name)
+                                      .join(", ")
+                                  : ""}
+                              </p>
+                            </div>
+                            <small>
+                              {chosen.includes(item.id) &&
+                              !items.includes(item.id)
+                                ? satisfied(item.id)?tr("Já instalada · verificar","Installed · check"):t.dependency
+                                : item.project
+                                  ? tr("Projeto", "Project")
+                                  : tr("Ambiente", "Environment")}
+                            </small>
+                          </div>
+                        );
+                      })}
+                      {!visible.length && <p role="status">{t.none}</p>}
+                    </div>
+                  </>
                 )}
               </section>
               <footer>
+                {page === 2 && (
+                  <button
+                    className="link adjust"
+                    onClick={() => edit(null, items, true)}
+                  >
+                    {tr("Editar seleção", "Edit selection")}
+                  </button>
+                )}
                 {page === 0 ? (
                   <div>
                     <Info size={17} />
@@ -1084,16 +1550,36 @@ function App() {
                     {t.next}
                     <ArrowRight size={18} />
                   </button>
-                ) : reviewed ? (
-                  <button
-                    className="primary start"
-                    onClick={() => setModal("install")}
-                  >
-                    {tr(
-                      "Iniciar instalação e configuração do ambiente",
-                      "Start installation and environment setup",
+                ) : reviewed || native ? (
+                  <>
+                    {native && (!standalone || items.length === 1) && (
+                      <button
+                        className="link remove-action"
+                        onClick={() => {
+                          setDirect(null);
+                          setRemove(true);
+                          setModal("install");
+                        }}
+                      >
+                        {standalone
+                          ? tr("Desinstalar", "Uninstall")
+                          : tr("Desinstalar perfil", "Uninstall profile")}
+                      </button>
                     )}
-                  </button>
+                    <button
+                      className="primary start"
+                      disabled={!items.length}
+                      onClick={() => {
+                        setDirect(null);
+                        setRemove(false);
+                        setModal("install");
+                      }}
+                    >
+                      {native
+                        ? tr("Instalar", "Install")
+                        : tr("Abrir simulação", "Open simulation")}
+                    </button>
+                  </>
                 ) : (
                   <button
                     className="primary"
@@ -1107,7 +1593,7 @@ function App() {
                       );
                     }}
                   >
-                    {t.confirm}
+                    {native ? tr("Conferir plano", "Review plan") : t.confirm}
                     <Check size={18} />
                   </button>
                 )}
@@ -1116,16 +1602,147 @@ function App() {
           )}
         </main>
       </div>
-      {modal && (
+      {job && (
         <Dialog
+          installation
+          hidden={background}
+
+          title={
+            job.remove
+              ? tr("Desinstalação", "Uninstall")
+              : job.action === "update"
+                ? tr("Atualizar ferramentas", "Update tools")
+                : job.action === "reinstall"
+                  ? tr("Reinstalar ferramentas", "Reinstall tools")
+                  : tr("Instalação", "Installation")
+          }
+          label={t.close}
+          locked={stopping}
+          close={() => {
+            if (!stopping) {
+              if (editorBusy) setAsk(!ask);
+              else closeJob();
+            }
+          }}
+        >
+          {ask && (
+            <div className="decision" role="alert">
+              <strong>
+                {tr(
+                  "O que deseja fazer com a instalação?",
+                  "What should happen to this operation?",
+                )}
+              </strong>
+              <p>
+                {tr(
+                  "Ao parar, a ferramenta ou o lote APT em andamento será concluído. Os próximos itens não serão iniciados.",
+                  "Stopping finishes the current tool or APT transaction and skips subsequent items.",
+                )}
+              </p>
+              {stopError && (
+                <p>
+                  {tr(
+                    "Falha ao solicitar a parada. Tente novamente.",
+                    "Could not request stop. Retry.",
+                  )}
+                </p>
+              )}
+              <button
+                autoFocus
+                onClick={() => {
+                  away.current = true;
+                  setBackground(true);
+                  setAsk(false);
+                }}
+              >
+                {tr("Continuar em segundo plano", "Continue in background")}
+              </button>
+              <button
+                onClick={async () => {
+                  stop.current = true;
+                  setStopping(true);
+                  setAsk(false);
+                  try {
+                    await requestStop(job.jobId);
+                  } catch {
+                    stop.current = false;
+                    setStopping(false);
+                    setStopError(true);
+                    setAsk(true);
+                  }
+                }}
+              >
+                {tr("Parar instalação", "Stop installation")}
+              </button>
+              <button onClick={() => setAsk(false)}>
+                {tr("Voltar", "Back")}
+              </button>
+            </div>
+          )}
+          {stopping && (
+            <p role="status">
+              {tr(
+                "Aguardando a etapa atual terminar…",
+                "Waiting for the current step to finish…",
+              )}
+            </p>
+          )}
+          <div hidden={ask} className="job-body">
+            <Batch
+              {...job}
+              tr={tr}
+              busy={editorBusy}
+              setBusy={setEditorBusy}
+              refresh={inventory.refresh}
+              activity={setActivity}
+              stop={stop}
+              finish={(message) => {
+                if (away.current) setEnded(message);
+                else {
+                  go(3);
+                  setSummary(message);
+                }
+                closeJob();
+              }}
+            />
+          </div>
+        </Dialog>
+      )}
+      {(background || ended) && (
+        <button
+          className="activity-strip"
+          onClick={() => {
+            if (job) restoreWindow();
+            else {
+              go(3);
+              setSummary(ended);
+              setEnded("");
+            }
+          }}
+        >
+          {ended || activity} ·{" "}
+          {job
+            ? tr("Mostrar janela", "Show window")
+            : tr("Ver resumo", "View summary")}
+        </button>
+      )}
+      {modal && !(native && modal === "install") && (
+        <Dialog
+
           key={modal}
           title={
             temporary
               ? tr("Editar seleção", "Edit selection")
               : modal === "install"
-                ? nativeEditor
-                  ? tr("Instalação do VS Code", "VS Code installation")
-                  : tr("Simulação da instalação", "Installation preview")
+                ? direct?.action === "update"
+                  ? tr("Atualizar ferramentas", "Update tools")
+                  : direct?.action === "reinstall"
+                    ? tr("Reinstalar ferramentas", "Reinstall tools")
+                    : remove
+                      ? tr("Desinstalação", "Uninstall")
+                      : native
+                        ? tr("Instalação", "Installation")
+                        : tr("Simulação da instalação", "Installation preview")
                 : modal === "save"
                   ? editing
                     ? tr("Editar perfil", "Edit profile")
@@ -1135,39 +1752,26 @@ function App() {
                     : t[modal]
           }
           label={t.close}
-          locked={editorBusy}
+          locked={editorBusy && !job}
           close={() => {
-            if (!editorBusy) setModal(null);
+            if (!editorBusy || job) setModal(null);
           }}
         >
           {modal === "install" ? (
             <>
-              {editorOnly && (
+              {!native && editorOnly && (
                 <Editor
                   tr={tr}
                   busy={editorBusy}
                   setBusy={setEditorBusy}
+                  success={(version, existing) => {
+                    go(3);
+                    setSuccess({ version, existing });
+                  }}
                   refresh={inventory.refresh}
                 />
               )}
-              {nativeEditor && !editorBusy && (
-                <h3>
-                  {tr("Simulação sem alterações", "Simulation without changes")}
-                </h3>
-              )}
-              {!editorBusy && (
-                <Roadmap
-                  journal={{
-                    entries,
-                    append: (entry) =>
-                      setEntries((old) => [...old, entry].slice(-300)),
-                  }}
-                  tools={tools}
-                  icons={icons}
-                  tr={tr}
-                  back={() => go(0)}
-                />
-              )}
+              {!native && simulation}
             </>
           ) : modal === "save" || temporary ? (
             <div className="editor">
@@ -1303,6 +1907,12 @@ function App() {
             <>
               <p>{t.guide}</p>
               <p>{t.keys}</p>
+              <p>
+                {tr(
+                  "Abra o AI DevStation pelo menu Desenvolvimento. No primeiro uso ou login, o aplicativo tenta criar o atalho na área de trabalho. Se necessário, habilite os ícones e use Permitir iniciar no menu de contexto do atalho.",
+                  "Open AI DevStation from the Development menu. At first launch or login the app attempts to create a desktop shortcut. Enable desktop icons and allow launching on the shortcut if needed.",
+                )}
+              </p>
               <p>{notice}</p>
             </>
           ) : modal === "settings" ? (
@@ -1324,6 +1934,7 @@ function App() {
                               "Editorial",
                               "Industrial",
                               "Studio",
+                              "Windows 98",
                             ][i]
                           : n}
                       </option>
@@ -1331,6 +1942,31 @@ function App() {
                   </select>
                 </label>
               </div>
+              <div className="setting">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={shortcuts}
+                    onChange={(e) => setShortcuts(e.target.checked)}
+                  />{" "}
+                  {tr(
+                    "Criar atalhos para aplicativos gráficos",
+                    "Create shortcuts for graphical applications",
+                  )}
+                </label>
+              </div>
+              <div className="setting"><label><input type="checkbox" disabled={!shortcuts} checked={terminalLinks} onChange={e=>setTerminalLinks(e.target.checked)}/> {tr("Incluir também comandos de terminal compatíveis","Include supported terminal commands")}</label></div>
+              {native && <div className="setting">
+                <button disabled={!!job} onClick={async()=>{
+                  try {await (window as any).__TAURI__.core.invoke("personal_remove")}
+                  catch {alert(tr("Feche operações ativas. Para instalações .deb, use o gerenciador de aplicativos do Linux.","Finish active tasks. For .deb installations, use the Linux package manager."))}
+                }}>{tr("Desinstalar AI DevStation…","Uninstall AI DevStation…")}</button>
+                <button disabled={!!job} onClick={()=>{
+                  if(!confirm(tr("Restaurar preferências de aparência e atalhos? Os perfis serão mantidos.","Reset appearance and shortcut preferences? Profiles will be preserved.")))return;
+                  for(const key of ["lang","view","order","style","styleVersion","shortcuts","terminalLinks","theme","menu","zoom"])localStorage.removeItem("devstation."+key);
+                  location.reload()
+                }}>{tr("Restaurar preferências","Reset preferences")}</button>
+              </div>}
               <div className="setting">
                 {t.theme}
                 <button className="link" onClick={() => setLight(!light)}>
