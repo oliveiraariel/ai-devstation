@@ -4,7 +4,7 @@ Versões experimentais. O GitHub preserva uma branch e um commit para cada entre
 
 | Versão | Data da entrega | Resumo | Referência |
 |---|---|---|---|
-| 1.7 (fontes) | 19/12/2026 | Preparação APT obrigatória antes de instalar/atualizar/reinstalar; bloqueio após falha de sincronização; revisão de versão e governança de entregas. Instalador pendente. | [Descritivo](docs/engineering/beta-1-7.md) · [Branch](https://github.com/oliveiraariel/ai-devstation/tree/release/beta-1-7) |
+| 1.7 | 19/12/2026 | Preparação APT obrigatória antes de instalar/atualizar/reinstalar; bloqueio após falha de sincronização; revisão de versão e governança de entregas. Instalador experimental compilado e verificado; homologação real pendente. | [Descritivo](docs/engineering/beta-1-7.md) · [Branch](https://github.com/oliveiraariel/ai-devstation/tree/release/beta-1-7) |
 | 1.6 | 19/12/2026 | Atalhos, dependências, laboratório Oracle HR, acesso local, verificações pós-instalação, relógio, UI e desinstalador. | [Descritivo](docs/engineering/beta-1-6.md) · [Commit](https://github.com/oliveiraariel/ai-devstation/commit/c530b0763a111294acb38e40437dae15d986967b) |
 | 1.5 | 15/12/2026 | Perfil Estudos com 10 ferramentas, retirada de exercícios locais e recuperação de índice APT parcial. | [Descritivo](docs/engineering/beta-1-5.md) · [Commit](https://github.com/oliveiraariel/ai-devstation/commit/de067ddb46c243a47f6de89bce9b51a6056ebc15) |
 | 1.4 | 15/12/2026 | Seleção visível durante refresh, revisão do plano e exercícios opcionais Python/SQLite. | [Descritivo](docs/engineering/beta-1-4.md) · [Commit](https://github.com/oliveiraariel/ai-devstation/commit/80aae6fc45444dfb1a3783d0a503628e41e27846) |

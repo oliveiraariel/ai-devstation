@@ -1,5 +1,5 @@
 # Estado do AI DevStation
-**Beta 1.7 — fontes versionados; compilação pendente** · [Alterações e pendências atuais](docs/engineering/beta-1-7.md) · [Histórico de versões](CHANGELOG.md) · O registro abaixo é histórico.
+**Beta 1.7 — instalador experimental compilado e verificado** · [Alterações e pendências atuais](docs/engineering/beta-1-7.md) · [Histórico de versões](CHANGELOG.md) · O registro abaixo é histórico.
 
 **15/12/2026 · Etapa 13 de 15 · Homologação bloqueada**
 
@@ -9,7 +9,7 @@
 | Fases aprovadas | 12 de 15 |
 | Fase atual | [12 · Homologação](docs/engineering/12.md) · 0 de 8 combinações nos alvos |
 | Últimos fontes | [Beta 1.7 · Preparação APT obrigatória e versionamento](docs/engineering/beta-1-7.md) |
-| Última entrega compilada | [Beta 1.6 · Atalhos, Oracle HR e desinstalador](docs/engineering/beta-1-6.md) |
+| Última entrega compilada | [Beta 1.7 · Preparação APT obrigatória](docs/engineering/beta-1-7.md) · [Build GitHub Actions](https://github.com/oliveiraariel/ai-devstation/actions/runs/50488851462) |
 | Próxima etapa | 14 de 15 · ID 13 · Entrega bloqueada |
 | Software | ZIP para o usuário. Lotes experimentais na janela Linux. Pacotes do sistema exigem autorização. HTML sem instalação |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |
