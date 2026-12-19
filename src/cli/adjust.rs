@@ -5,7 +5,7 @@ use std::process::ExitCode;
 fn message(d: Decision) -> &'static str {
     match d {
         Decision::Add => "Adicionar configuração do usuário",
-        Decision::Undo => "Retirar apenas a configuração do AI DevStation",
+        Decision::Undo => "Retirar apenas a configuração do Devstation",
         Decision::AlreadyManaged => "A configuração já está registrada",
         Decision::AlreadyPresent => "O valor já existe e será preservado",
         Decision::NothingToUndo => "Nenhum ajuste próprio para desfazer",

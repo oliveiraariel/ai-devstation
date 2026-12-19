@@ -1,4 +1,4 @@
-# AI DevStation · Prévia da interface
+# Devstation · Prévia da interface
 
 Esta prévia permite preparar uma seleção sem modificar pacotes. Consulte [perfis e catálogo](../docs/engineering/11-1-perfis.md) para conhecer as 137 opções, os seis estilos, a persistência local e os limites da integração.
 

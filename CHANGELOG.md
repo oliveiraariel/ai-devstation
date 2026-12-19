@@ -1,9 +1,10 @@
-# Histórico de versões — AI DevStation
+# Histórico de versões — Devstation (anteriormente AI DevStation)
 
 Versões experimentais. O GitHub preserva uma branch e um commit para cada entrega. As datas são as das entregas originais; as Betas 1.3–1.6 foram registradas no GitHub em 19/12/2026 a partir dos respectivos ZIPs de fontes originais, com as árvores verificadas. As referências Alpha anteriores permanecem no histórico do GitHub e nas atas de engenharia.
 
 | Versão | Data da entrega | Resumo | Referência |
 |---|---|---|---|
+| 1.8 | 19/12/2026 | Nome Devstation (Beta 1.8); pacote .deb nativo por versão, metadados de menu/AppStream, remoção pelo APT sem efeitos no HOME e orientação para resíduos antigos. Compilação e homologação pendentes. | [Descritivo](docs/engineering/beta-1-8.md) · [Branch](https://github.com/oliveiraariel/ai-devstation/tree/release/beta-1-8) |
 | 1.7 | 19/12/2026 | Preparação APT obrigatória antes de instalar/atualizar/reinstalar; bloqueio após falha de sincronização; revisão de versão e governança de entregas. Instalador experimental compilado e verificado; homologação real pendente. | [Descritivo](docs/engineering/beta-1-7.md) · [Branch](https://github.com/oliveiraariel/ai-devstation/tree/release/beta-1-7) |
 | 1.6 | 19/12/2026 | Atalhos, dependências, laboratório Oracle HR, acesso local, verificações pós-instalação, relógio, UI e desinstalador. | [Descritivo](docs/engineering/beta-1-6.md) · [Commit](https://github.com/oliveiraariel/ai-devstation/commit/c530b0763a111294acb38e40437dae15d986967b) |
 | 1.5 | 15/12/2026 | Perfil Estudos com 10 ferramentas, retirada de exercícios locais e recuperação de índice APT parcial. | [Descritivo](docs/engineering/beta-1-5.md) · [Commit](https://github.com/oliveiraariel/ai-devstation/commit/de067ddb46c243a47f6de89bce9b51a6056ebc15) |

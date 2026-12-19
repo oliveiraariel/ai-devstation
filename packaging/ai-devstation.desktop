@@ -1,9 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=AI DevStation
-Comment=Inspect your development environment and plan installations (Alpha)
-Comment[pt_BR]=Examine o ambiente de desenvolvimento e planeje instalações (Alpha)
-Exec=ai-devstation-desktop
-Icon=io.github.oliveiraariel.aidevstation
+Name=Devstation (Beta 1.8)
+Comment=Inspect and prepare your Linux development environment
+Comment[pt_BR]=Examine e prepare seu ambiente Linux de desenvolvimento
+Exec=/usr/bin/devstation-beta-1-8-desktop
+TryExec=/usr/bin/devstation-beta-1-8-desktop
+Icon=io.github.oliveiraariel.devstation.beta18
 Terminal=false
 Categories=Development;
+Keywords=Devstation;Development;IDE;Linux;

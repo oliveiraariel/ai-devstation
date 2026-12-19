@@ -1,8 +1,8 @@
-# AI DevStation · English project guide
+# Devstation · English project guide
 
 [Home](../README.md) · [Current checkpoint](../STATUS.md) · [Product brief](PRODUTO.md) · [Stage plan](ETAPAS.md) · [Handoff protocol](CONTINUIDADE.md)
 
-AI DevStation is a planned Linux desktop and command-line tool for conventional and AI-assisted development. The repository includes isolated SQLite migrations and database tests. Check STATUS.md for the current stage and permission to proceed.
+Devstation is a planned Linux desktop and command-line tool for conventional and AI-assisted development. The repository includes isolated SQLite migrations and database tests. Check STATUS.md for the current stage and permission to proceed.
 
 ## Intended workflow
 
@@ -135,4 +135,4 @@ On a disposable target desktop, select only VS Code, finish review and choose Ch
 
 ## Alpha 1 desktop test
 
-The [experimental amd64 package](engineering/12-alpha.md) bundles the CLI and desktop without an administrative service. Use a disposable Mint 22.3 Cinnamon or Ubuntu 24.04 GNOME VM with a snapshot. Check the supplied digest before installing with APT. Launch AI DevStation as a regular user. Removing the package preserves user data. Neither desktop has passed qualification yet.
+The [Beta 1.8 native amd64 package](engineering/beta-1-8.md) bundles the CLI and desktop without an administrative service. Use a disposable Mint 22.x Cinnamon or Ubuntu 24.04 GNOME VM with a snapshot. Verify its checksum, then install with `sudo apt install ./Devstation-Beta-1.8.deb`. Open Devstation (Beta 1.8) from the menu as a regular user. Close it before removing the version-specific package through your package manager or `sudo apt remove devstation-beta-1-8`. User data and installed tools remain. Mint Software Manager rendering and real target qualification remain pending.

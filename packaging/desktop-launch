@@ -1,20 +1,8 @@
 #!/bin/bash
-# Run only as the desktop user. Keep the CLI and its standard streams untouched.
+# Launch only this packaged version. Never create or modify files in a user's HOME.
 set -eu
-entry=/usr/share/applications/io.github.oliveiraariel.aidevstation.desktop
-if [ "$(id -u)" != 0 ] && [ -f "$entry" ]; then
-    desktop=$(/usr/bin/xdg-user-dir DESKTOP 2>/dev/null || true)
-    case "$desktop" in
-        "$HOME"/*)
-            if [ -d "$desktop" ] && [ "$desktop" -ef "$HOME" ]; then :
-            elif [ -d "$desktop" ]; then
-                ln -sT "$entry" "$desktop/AI DevStation.desktop" 2>/dev/null || :
-            fi ;;
-    esac
-fi
-if [ "${1-}" = --shortcut-only ]; then exit 0; fi
-app=/usr/lib/ai-devstation/desktop
+app=/usr/lib/devstation/beta-1-8/desktop
 if [ -t 0 ] || [ -t 1 ] || [ -t 2 ]; then
-    exec /usr/bin/setsid -f /bin/bash -c 'exec "$@" 2> >(/usr/bin/logger -t ai-devstation)' devstation "$app" "$@" </dev/null >/dev/null 2>&1
+    exec /usr/bin/setsid -f /bin/bash -c 'exec "$@" 2> >(/usr/bin/logger -t devstation-beta-1-8)' devstation "$app" "$@" </dev/null >/dev/null 2>&1
 fi
 exec "$app" "$@"

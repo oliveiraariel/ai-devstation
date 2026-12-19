@@ -1,6 +1,6 @@
 {
   "name": "ai-devstation-desktop",
-  "version": "1.7.0-beta.1",
+  "version": "1.8.0-beta.1",
   "scripts": {
     "build": "tauri icon src/mark.svg --output src-tauri/icons --png 128 && node profiles.mjs && tsc --noEmit && vite build",
     "test": "npm run preview && cargo build --locked --manifest-path ../Cargo.toml --bin ai-devstation && playwright test",

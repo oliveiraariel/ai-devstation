@@ -25,8 +25,20 @@ class ReleaseVersion(unittest.TestCase):
         for path in ("desktop/package.json", "desktop/package-lock.json", "desktop/src-tauri/tauri.conf.json"):
             self.assertEqual(json.loads(read(path))["version"], version, path)
         self.assertEqual(json.loads(read("desktop/package-lock.json"))["packages"][""]["version"], version)
-        self.assertIn(f"VERSION = '{version}'", read("packaging/personal.py"))
-        self.assertIn(f"RELEASE = '{label}'", read("packaging/personal.py"))
+        display = f"Devstation ({label})"
+        slug = f"devstation-beta-{match[1]}-{match[2]}"
+        config = json.loads(read("desktop/src-tauri/tauri.conf.json"))
+        self.assertEqual(config["productName"], display)
+        self.assertEqual(config["app"]["windows"][0]["title"], display)
+        self.assertIn(f"Name={display}", read("packaging/ai-devstation.desktop"))
+        self.assertIn(f"Exec=/usr/bin/{slug}-desktop", read("packaging/ai-devstation.desktop"))
+        self.assertIn(f"Description: {display}", read("packaging/build-deb.sh"))
+        self.assertIn(f"package={slug}", read("packaging/build-deb.sh"))
+        self.assertIn(f"<name>{display}</name>", read("packaging/devstation.metainfo.xml"))
+        self.assertIn(f"<pkgname>{slug}</pkgname>", read("packaging/devstation.metainfo.xml"))
+        self.assertFalse((ROOT / "packaging/personal.py").exists())
+        for path in ("packaging/postinst", "packaging/shortcut.desktop"):
+            self.assertFalse((ROOT / path).exists())
         self.assertIn(f"$version == {version}", read("packaging/build-deb.sh"))
         self.assertIn(f'"{label}"', read("desktop/src/main.tsx"))
         for path in ("README.md", "STATUS.md"):

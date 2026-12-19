@@ -11,21 +11,21 @@ use ai_devstation::{
 use serde_json::json;
 use std::{env, process::ExitCode};
 
-const HELP:&str="AI DevStation · consulta local
-  ai-devstation history cleanup ID [--confirm REV] [--json]
-  ai-devstation integrations --profile essential|openclaw|adaptive [--github DONO/REPO] [--json]
-  ai-devstation history list|backup|restore REFERÊNCIA [--json]
-  ai-devstation adjust add|undo --profile ID local-bin|nvm-dir [--confirm REV] [--json]
-  ai-devstation maintenance update|clean (--profile ID | --item ID ...) [--json]
-  ai-devstation editor [--confirm REV] [--json]
-  ai-devstation verify --item git [--json]
-  ai-devstation catalog [--json]
-  ai-devstation roadmap (--profile essential|adaptive|back|front|education | --item ID ...) [--lang pt-BR|en] [--json]
-  ai-devstation preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
-  ai-devstation --help | --version
+const HELP:&str="Devstation (Beta 1.8) · consulta local
+  devstation-beta-1-8 history cleanup ID [--confirm REV] [--json]
+  devstation-beta-1-8 integrations --profile essential|openclaw|adaptive [--github DONO/REPO] [--json]
+  devstation-beta-1-8 history list|backup|restore REFERÊNCIA [--json]
+  devstation-beta-1-8 adjust add|undo --profile ID local-bin|nvm-dir [--confirm REV] [--json]
+  devstation-beta-1-8 maintenance update|clean (--profile ID | --item ID ...) [--json]
+  devstation-beta-1-8 editor [--confirm REV] [--json]
+  devstation-beta-1-8 verify --item git [--json]
+  devstation-beta-1-8 catalog [--json]
+  devstation-beta-1-8 roadmap (--profile essential|adaptive|back|front|education | --item ID ...) [--lang pt-BR|en] [--json]
+  devstation-beta-1-8 preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
+  devstation-beta-1-8 --help | --version
 Os modos guided e automatic apenas simulam pacotes. Somente editor --confirm pode instalar o VS Code para o usuário.
 O comando adjust só altera arquivos do usuário com --confirm e a revisão exibida.
-Exemplo    ai-devstation preview --item code";
+Exemplo    devstation-beta-1-8 preview --item code";
 
 fn parse(args: &[String]) -> Option<(Selection, Mode)> {
     let mut items = Vec::new();
@@ -185,7 +185,7 @@ fn main() -> ExitCode {
               if structured {println!("{value}")}
               else if let Some(revision)=value["revision"].as_str(){
                println!("VS Code {} · {} bytes · SHA-256 {} · {}",value["version"],value["size"],value["digest"],if value["existing"]==true{"preservar instalação e testar"}else{"instalar em ~/.local/share/ai-devstation/vscode, criar ~/.local/bin/code e entrada do menu"});
-               println!("Confirmar · ai-devstation editor --confirm {revision}");
+               println!("Confirmar · devstation-beta-1-8 editor --confirm {revision}");
               }else {println!("VS Code · {value}")}
               if value["verified"]==false{return ExitCode::from(1)}
              }
@@ -197,7 +197,7 @@ fn main() -> ExitCode {
         "adjust" => return cli::adjust::run(&args[1..], structured),
         "--help" | "-h" if args.len() <= 1 && !structured => println!("{HELP}"),
         "--version" | "-V" if args.len() == 1 && !structured => {
-            println!("ai-devstation {}", env!("CARGO_PKG_VERSION"))
+            println!("devstation-beta-1-8 {}", env!("CARGO_PKG_VERSION"))
         }
         "catalog" if args.len() == 1 => {
             let cards = c

@@ -5,44 +5,45 @@ cd "$(dirname "$0")/.."
 umask 022
 [[ $(dpkg --print-architecture) == amd64 && $(uname -m) == x86_64 ]]
 version=$(node -p 'require("./desktop/package.json").version')
-[[ $version == 1.7.0-beta.1 ]]
+[[ $version == 1.8.0-beta.1 ]]
 export CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_STRIP=symbols
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1797120000}
 (cd desktop && npm run build)
 cargo build --release --locked --manifest-path desktop/src-tauri/Cargo.toml --features custom-protocol
 cargo build --release --locked --bin ai-devstation
-[[ $(target/release/ai-devstation --version) == "ai-devstation $version" ]]
+[[ $(target/release/ai-devstation --version) == "devstation-beta-1-8 $version" ]]
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
-id=io.github.oliveiraariel.aidevstation
-doc="$root/usr/share/doc/ai-devstation"
-install -Dm755 target/release/ai-devstation "$root/usr/bin/ai-devstation"
-install -Dm755 desktop/src-tauri/target/release/ai-devstation-desktop "$root/usr/lib/ai-devstation/desktop"
-install -Dm755 packaging/desktop-launch "$root/usr/bin/ai-devstation-desktop"
-install -Dm644 packaging/shortcut.desktop "$root/etc/xdg/autostart/$id.desktop"
+package=devstation-beta-1-8
+id=io.github.oliveiraariel.devstation.beta18
+doc="$root/usr/share/doc/$package"
+install -Dm755 target/release/ai-devstation "$root/usr/bin/$package"
+install -Dm755 desktop/src-tauri/target/release/ai-devstation-desktop "$root/usr/lib/devstation/beta-1-8/desktop"
+install -Dm755 packaging/desktop-launch "$root/usr/bin/$package-desktop"
 install -Dm644 desktop/src-tauri/icons/128x128.png "$root/usr/share/icons/hicolor/128x128/apps/$id.png"
-install -Dm755 packaging/ai-devstation.desktop "$root/usr/share/applications/$id.desktop"
+install -Dm644 packaging/ai-devstation.desktop "$root/usr/share/applications/$id.desktop"
 desktop-file-validate "$root/usr/share/applications/$id.desktop"
+install -Dm644 packaging/devstation.metainfo.xml "$root/usr/share/metainfo/$id.metainfo.xml"
+appstreamcli validate --no-net "$root/usr/share/metainfo/$id.metainfo.xml"
 install -Dm644 LICENSE "$doc/copyright"
 python3 packaging/notices.py "$doc/third-party.txt.gz"
 mkdir "$root/DEBIAN"
-install -m755 packaging/postinst "$root/DEBIAN/postinst"
 (cd "$root" && find usr -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum > DEBIAN/md5sums)
 cat > "$root/DEBIAN/control" <<CONTROL
-Package: ai-devstation
+Package: $package
 Version: ${version/-/\~}
 Section: devel
 Priority: optional
 Architecture: amd64
-Maintainer: AI DevStation contributors <oliveiraariel@users.noreply.github.com>
+Maintainer: Devstation contributors <oliveiraariel@users.noreply.github.com>
 Homepage: https://github.com/oliveiraariel/ai-devstation
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Depends: libc6 (>= 2.39), libgcc-s1, libgtk-3-0t64, libglib2.0-0t64, libgdk-pixbuf-2.0-0, libcairo2, libdbus-1-3, libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0, libsoup-3.0-0, ca-certificates, curl, python3 (>= 3.11), gpg, dpkg, apt, coreutils, xdg-user-dirs, util-linux, bsdutils
-Description: Development workstation (experimental Beta 1.7)
+Description: Devstation (Beta 1.8)
  Desktop and command-line tools for inventory and planning.
  For disposable test machines only. Review required before applying packages.
 CONTROL
 mkdir -p target/packages
-deb="target/packages/ai-devstation_${version}_amd64.deb"
+deb="target/packages/Devstation-Beta-1.8.deb"
 dpkg-deb --root-owner-group -Zxz -z6 --build "$root" "$deb"
 (cd target/packages && sha256sum "$(basename "$deb")")

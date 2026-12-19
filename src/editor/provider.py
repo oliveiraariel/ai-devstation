@@ -201,7 +201,7 @@ def verify(root, version, work):
     require(check.returncode==0 and check.stdout.splitlines()[:1]==[version.encode()], "version")
     marker=secrets.token_hex(8)
     doc=work/"AI-DevStation.txt"
-    doc.write_text("AI DevStation · "+marker+"\nVerificação automática / Automatic check\n")
+    doc.write_text("Devstation · "+marker+"\nVerificação automática / Automatic check\n")
     initial=doc.read_text()
     # Only this disposable extension sees the disposable document.
     probe=work/"extensions"/"ai-devstation.probe-1.0.0"

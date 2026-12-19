@@ -93,7 +93,7 @@ export function terminalPlan(items: string[], lang: "pt" | "en") {
   if (!items.length || items.some((id) => !index.has(id))) return "";
   const quote = (id: string) => "'" + id.replaceAll("'", "'\\''") + "'";
   return [
-    "ai-devstation roadmap --lang",
+    "devstation-beta-1-8 roadmap --lang",
     lang === "pt" ? "pt-BR" : "en",
     ...items.map((id) => "--item " + quote(id)),
   ].join(" ");

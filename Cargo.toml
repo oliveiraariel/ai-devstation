@@ -1,6 +1,6 @@
 [package]
 name = "ai-devstation"
-version = "1.7.0-beta.1"
+version = "1.8.0-beta.1"
 edition = "2021"
 rust-version = "1.82"
 publish = false

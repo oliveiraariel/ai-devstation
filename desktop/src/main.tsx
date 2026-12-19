@@ -591,7 +591,7 @@ function App() {
   }, [style]);
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
-    document.title = t.pages[page] + " · AI DevStation";
+    document.title = t.pages[page] + " · Devstation (Beta 1.8)";
     document.documentElement.dataset.theme = light ? "light" : "dark";
     try {
       for (const [k, v] of Object.entries({
@@ -714,13 +714,13 @@ function App() {
       <aside>
         <div className="brand">
           <img src={mark} alt="" />
-          <strong>AI DevStation</strong>
+          <strong>Devstation</strong>
         </div>
         <div className="nav-title">{t.station}</div>
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 1.7" : t.preview}</span>
+          <span>{native ? "Beta 1.8" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -775,7 +775,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 1.7" : t.preview}
+                {native ? "Beta 1.8" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -989,8 +989,8 @@ function App() {
                       </summary>
                       <p>
                         {tr(
-                          "Com o AI DevStation instalado, execute este comando no terminal Linux para conferir a ordem das etapas. Ele não altera o sistema.",
-                          "With AI DevStation installed, run this command in your Linux terminal to check step order. It makes no system changes.",
+                          "Com o Devstation instalado, execute este comando no terminal Linux para conferir a ordem das etapas. Ele não altera o sistema.",
+                          "With Devstation installed, run this command in your Linux terminal to check step order. It makes no system changes.",
                         )}
                       </p>
                       <textarea
@@ -1748,7 +1748,7 @@ function App() {
                     ? tr("Editar perfil", "Edit profile")
                     : tr("Adicionar perfil", "Add profile")
                   : modal === "menu"
-                    ? "AI DevStation"
+                    ? "Devstation (Beta 1.8)"
                     : t[modal]
           }
           label={t.close}
@@ -1909,8 +1909,8 @@ function App() {
               <p>{t.keys}</p>
               <p>
                 {tr(
-                  "Abra o AI DevStation pelo menu Desenvolvimento. No primeiro uso ou login, o aplicativo tenta criar o atalho na área de trabalho. Se necessário, habilite os ícones e use Permitir iniciar no menu de contexto do atalho.",
-                  "Open AI DevStation from the Development menu. At first launch or login the app attempts to create a desktop shortcut. Enable desktop icons and allow launching on the shortcut if needed.",
+                  "Abra Devstation (Beta 1.8) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
+                  "Open Devstation (Beta 1.8) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
                 )}
               </p>
               <p>{notice}</p>
@@ -1957,10 +1957,7 @@ function App() {
               </div>
               <div className="setting"><label><input type="checkbox" disabled={!shortcuts} checked={terminalLinks} onChange={e=>setTerminalLinks(e.target.checked)}/> {tr("Incluir também comandos de terminal compatíveis","Include supported terminal commands")}</label></div>
               {native && <div className="setting">
-                <button disabled={!!job} onClick={async()=>{
-                  try {await (window as any).__TAURI__.core.invoke("personal_remove")}
-                  catch {alert(tr("Feche operações ativas. Para instalações .deb, use o gerenciador de aplicativos do Linux.","Finish active tasks. For .deb installations, use the Linux package manager."))}
-                }}>{tr("Desinstalar AI DevStation…","Uninstall AI DevStation…")}</button>
+                <p>{tr("Desinstalar Devstation (Beta 1.8): feche o aplicativo e remova o pacote devstation-beta-1-8 no Gerenciador de Aplicativos ou no Synaptic. Pelo terminal:","Uninstall Devstation (Beta 1.8): close the app and remove devstation-beta-1-8 in Software Manager or Synaptic. In a terminal:")} <code>sudo apt remove devstation-beta-1-8</code>. {tr("Os projetos, as ferramentas instaladas e o histórico serão preservados.","Projects, installed tools and history will be preserved.")}</p>
                 <button disabled={!!job} onClick={()=>{
                   if(!confirm(tr("Restaurar preferências de aparência e atalhos? Os perfis serão mantidos.","Reset appearance and shortcut preferences? Profiles will be preserved.")))return;
                   for(const key of ["lang","view","order","style","styleVersion","shortcuts","terminalLinks","theme","menu","zoom"])localStorage.removeItem("devstation."+key);

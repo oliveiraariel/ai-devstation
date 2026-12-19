@@ -821,7 +821,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "ai-devstation roadmap --lang " +
+          "devstation-beta-1-8 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -867,7 +867,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar button").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "ai-devstation roadmap --lang " +
+              "devstation-beta-1-8 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );

@@ -158,16 +158,6 @@ async fn oracle_hr(window: tauri::Window, password: bool) -> Result<String, &'st
 }
 
 #[tauri::command]
-fn personal_remove(window: tauri::Window) -> Result<(), &'static str> {
-    if window.label()!="main" || BUSY.load(Ordering::Acquire) {return Err("busy");}
-    let dir=std::env::current_exe().map_err(|_|"path")?.parent().ok_or("path")?.to_owned();
-    let script=dir.join("uninstall.py");
-    if !dir.join("managed").is_file() || !script.is_file() || script.is_symlink() {return Err("system");}
-    std::process::Command::new("/usr/bin/python3").arg("-I").arg(script).spawn().map_err(|_|"start")?;
-    Ok(())
-}
-
-#[tauri::command]
 async fn clock_check() -> Result<serde_json::Value, &'static str> {
     tauri::async_runtime::spawn_blocking(|| batch::provider(serde_json::json!({"clockCheck":true}),None)).await.map_err(|_|"clock")?
 }
@@ -175,7 +165,7 @@ async fn clock_check() -> Result<serde_json::Value, &'static str> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            clock_check, personal_remove, batch::batch,
+            clock_check, batch::batch,
             batch::request_stop,
             batch::guide,
             oracle_hr,
@@ -188,7 +178,7 @@ fn main() {
             editor
         ])
         .run(tauri::generate_context!())
-        .expect("AI DevStation");
+        .expect("Devstation (Beta 1.8)");
 }
 
 fn live_session() -> bool {

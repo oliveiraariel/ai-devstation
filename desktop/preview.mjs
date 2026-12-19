@@ -39,5 +39,5 @@ const notices = [
   .replaceAll("--", "—");
 writeFileSync(
   "AI-DevStation.html",
-  `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><title>AI DevStation</title><style>${css}</style></head><body><div id="root"></div><script type="module">${js}</script><!--${notices}--></body></html>`,
+  `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${policy}"><title>Devstation</title><style>${css}</style></head><body><div id="root"></div><script type="module">${js}</script><!--${notices}--></body></html>`,
 );

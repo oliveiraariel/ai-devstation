@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=AI DevStation shortcut
-TryExec=ai-devstation-desktop
-Exec=ai-devstation-desktop --shortcut-only
-Terminal=false
-NoDisplay=true
-OnlyShowIn=X-Cinnamon;GNOME;

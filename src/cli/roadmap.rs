@@ -24,8 +24,8 @@ pub fn run(args: &[String], structured: bool) -> ExitCode {
     let tr = |pt: &'static str, eng: &'static str| if en { eng } else { pt };
     let invalid = || {
         let msg = tr(
-            "Seleção inválida. Consulte ai-devstation roadmap --help.",
-            "Invalid selection. See ai-devstation roadmap --help.",
+            "Seleção inválida. Consulte devstation-beta-1-8 roadmap --help.",
+            "Invalid selection. See devstation-beta-1-8 roadmap --help.",
         );
         if structured {
             println!("{}", json!({"version":1,"error":"INVALID","message":msg}))
@@ -51,7 +51,7 @@ pub fn run(args: &[String], structured: bool) -> ExitCode {
                     "Planning only. No changes."
                 )
             );
-            println!("ai-devstation roadmap (--profile essential|adaptive|back|front|education | --item ID ...) [--lang pt-BR|en] [--json]");
+            println!("devstation-beta-1-8 roadmap (--profile essential|adaptive|back|front|education | --item ID ...) [--lang pt-BR|en] [--json]");
             return ExitCode::SUCCESS;
         }
         let Some(value) = args.next() else {
