@@ -1409,7 +1409,7 @@ test("APT index retry shows required dependency changes before approval", async 
     JSON.parse(readFileSync("src/sample.json", "utf8")),
   );
   await previewRun(page, "SQLite");
-  await page.getByText("Atualizar índice APT e reavaliar").click();
+  await page.getByText("Tentar novamente com os pacotes do Linux").click();
   await expect(page.locator(".apt-updates")).toContainText("libsqlite3-0");
   expect(await page.evaluate(() => (window as any).count)).toBe(0);
   await page.getByText("Autorizar instalação").click();
@@ -1897,13 +1897,12 @@ test("clean profile refreshes lists before review, reports DNS and requires appr
     JSON.parse(readFileSync("src/sample.json", "utf8")),
   );
   await previewRun(page, "SQLite");
-  const refresh = page.getByRole("button", {
-    name: "Atualizar índice APT",
-    exact: true,
-  });
-  await refresh.click();
   await expect(page.locator(".batch-action")).toContainText("DNS");
-  await refresh.click();
+  await expect(page.locator(".batch-rows")).toContainText("SQLite");
+  await expect(
+    page.getByRole("button", { name: "Atualizar índice APT", exact: true }),
+  ).toHaveCount(0);
+  await page.locator(".batch-action button").click();
   await expect(
     page.getByRole("button", { name: "Autorizar instalação" }),
   ).toBeVisible();
@@ -2033,4 +2032,67 @@ test("background installation survives navigation and stops after current task",
   await page.evaluate(() => (window as any).finishBatch(true));
   await expect(dialog).toBeHidden();
   await expect(page.locator(".activity-strip")).toContainText("encerrada");
+});
+
+test("Studies lists all 12 tools while automatic APT refresh is pending", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (snapshot) => {
+      const w = window as any;
+      w.refreshes = 0;
+      w.__TAURI__ = {
+        core: {
+          Channel: class {},
+          invoke: async (cmd: string, a: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd === "refresh_apt") {
+              w.refreshes++;
+              await new Promise((resolve) => {
+                w.resumeApt = resolve;
+              });
+              return true;
+            }
+            if (cmd === "editor")
+              return {
+                existing: true,
+                version: "1.150.0",
+                revision: "a".repeat(64),
+              };
+            if (cmd !== "batch" || a.revision) throw Error();
+            if (!w.refreshes)
+              return {
+                prepareLinux: true,
+                rows: [],
+                packages: [],
+                changes: [],
+                revision: "prepare-linux",
+              };
+            return {
+              rows: a.ids.map((id: string) => ({
+                id,
+                route: "APT",
+                state: "pending",
+              })),
+              packages: ["sqlite3"],
+              changes: ["sqlite3=1"],
+              revision: "current",
+            };
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await open(page);
+  await page.locator(".profile").filter({ hasText: "Estudos" }).click();
+  await page.locator("footer .primary").click();
+  await page.locator("footer .primary").click();
+  await expect(page.locator(".batch-head")).toContainText("automaticamente");
+  await expect(page.locator(".batch-row")).toHaveCount(12);
+  await expect(page.locator(".batch-rows")).toContainText("Oracle HR");
+  await expect(page.locator(".batch-action button")).toHaveCount(0);
+  await page.evaluate(() => (window as any).resumeApt(true));
+  await expect(page.getByText("Autorizar instalação")).toBeVisible();
+  expect(await page.evaluate(() => (window as any).refreshes)).toBe(1);
 });

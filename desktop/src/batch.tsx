@@ -504,30 +504,7 @@ export function Batch({
         ? String(error)
         : "editor";
   }
-  async function updateIndex() {
-    if (busy || !core || remove) return;
-    setBusy(true);
-    setStatus("");
-    setPhase(
-      tr("Atualizando o índice do APT…", "Refreshing APT package lists…"),
-    );
-    try {
-      await core.invoke("refresh_apt", {});
-      if (!stop.current) await act(false);
-    } catch (e) {
-      setPhase(tr("Índice não atualizado", "Index refresh failed"));
-      setStatus(
-        reasons[String(e)] ??
-          tr(
-            "Confira a autorização e a conexão. Feche o Gerenciador de Atualizações e tente novamente.",
-            "Check permissions and network. Close Update Manager and retry.",
-          ),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function act(approve: boolean) {
+  async function act(approve: boolean, forceRefresh = false) {
     if (!core || busy) return;
     setBusy(true);
     setStatus("");
@@ -552,18 +529,53 @@ export function Batch({
               )
             : tr("Verificando o sistema…", "Checking system…"),
         );
-        const p = await core.invoke<Plan>("batch", {
+        const request = {
           ...common,
           revision: null,
           editor: false,
           oracle: false,
-        });
+        };
+        const review = () => core.invoke<Plan>("batch", request);
+        let p = forceRefresh ? null : await review();
         if (stop.current) return;
-        if (p.prepareLinux) {
-          setPlan(p);
-          setPhase(tr("Preparar o Linux", "Prepare Linux"));
-          return;
+        if (!p || p.prepareLinux) {
+          setPhase(
+            tr(
+              "Atualizando o índice APT automaticamente…",
+              "Refreshing APT package lists automatically…",
+            ),
+          );
+          setStage(1);
+          try {
+            await core.invoke("refresh_apt", {});
+          } catch (error) {
+            setPhase(
+              tr(
+                "O Linux não conseguiu atualizar o índice APT",
+                "APT refresh failed",
+              ),
+            );
+            setStatus(
+              reasons[String(error)] ??
+                tr(
+                  "Confira a autorização e a rede e tente novamente.",
+                  "Check permissions and networking and retry.",
+                ),
+            );
+            return;
+          }
+          if (stop.current) return;
+          setPhase(
+            tr(
+              "Conferindo as versões disponíveis…",
+              "Checking available versions…",
+            ),
+          );
+          p = await review();
+          if (stop.current) return;
+          if (p.prepareLinux) throw "changed";
         }
+        setPlan(p);
         current = p;
         editorOffer = null;
         if (!maintenance && !remove && ids.includes("code")) {
@@ -589,7 +601,7 @@ export function Batch({
             );
           }
         }
-        setPlan(p);
+        setPlan({ ...p });
         setStage(2);
         const pending = p.rows.some((r) => r.state === "pending" || r.release);
         if (
@@ -829,16 +841,23 @@ export function Batch({
         value={done ? total + 3 : stage + processed}
         max={total + 3}
       />
+      {!plan && !remove && (
+        <div className="batch-rows">
+          {ids.map((id) => (
+            <div key={id} className="batch-row" data-phase="checking">
+              <Package />
+              <strong>{label(id)}</strong>
+              <small style={{ gridColumn: "3" }}>
+                {busy
+                  ? tr("Em verificação", "Checking")
+                  : tr("Aguardando", "Waiting")}
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
       {plan && (
         <>
-          {plan.prepareLinux && (
-            <div className="remove-note">
-              {tr(
-                "O Linux precisa consultar os repositórios antes de calcular as versões. Autorize a atualização do índice APT. Os pacotes só serão instalados depois da revisão.",
-                "Refresh APT package lists to calculate versions. No packages will be installed until you approve the new plan.",
-              )}
-            </div>
-          )}
           {remove && !done && rows.length > 0 && (
             <div className="remove-note">
               {rows.some((r) => r.release) &&
@@ -965,9 +984,9 @@ export function Batch({
           {!remove &&
             !busy &&
             rows.some((r) => r.reason?.startsWith("apt_")) && (
-              <button className="link" onClick={updateIndex}>
+              <button className="link" onClick={() => act(false, true)}>
                 {tr(
-                  "Atualizar índice APT e reavaliar",
+                  "Tentar novamente com os pacotes do Linux",
                   "Refresh APT index and retry",
                 )}
               </button>
@@ -1084,27 +1103,21 @@ export function Batch({
           <button
             className="primary"
             disabled={!!plan && !done && actionable && oracle && !accepted}
-            onClick={() =>
-              plan?.prepareLinux
-                ? updateIndex()
-                : act(!!plan && !done && actionable)
-            }
+            onClick={() => act(!!plan && !done && actionable)}
           >
-            {plan?.prepareLinux
-              ? tr("Atualizar índice APT", "Refresh APT index")
-              : plan && !done && actionable
-                ? remove
-                  ? rows.some((r) => r.state === "pending")
-                    ? tr("Confirmar desinstalação", "Confirm uninstall")
-                    : tr("Desvincular perfil", "Unlink profile")
-                  : maintenance
-                    ? action === "update"
-                      ? tr("Confirmar atualização", "Confirm update")
-                      : tr("Confirmar reinstalação", "Confirm reinstall")
-                    : tr("Autorizar instalação", "Approve installation")
-                : plan
-                  ? tr("Reavaliar seleção", "Review again")
-                  : tr("Tentar novamente", "Try again")}
+            {plan && !done && actionable
+              ? remove
+                ? rows.some((r) => r.state === "pending")
+                  ? tr("Confirmar desinstalação", "Confirm uninstall")
+                  : tr("Desvincular perfil", "Unlink profile")
+                : maintenance
+                  ? action === "update"
+                    ? tr("Confirmar atualização", "Confirm update")
+                    : tr("Confirmar reinstalação", "Confirm reinstall")
+                  : tr("Autorizar instalação", "Approve installation")
+              : plan
+                ? tr("Reavaliar seleção", "Review again")
+                : tr("Tentar novamente", "Try again")}
           </button>
         )}
       </div>

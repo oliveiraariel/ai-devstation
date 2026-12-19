@@ -135,7 +135,7 @@ export function Environment({
         <div>
           <p>
             {tr(
-              "Laboratório opcional com Python do sistema, SQLite integrado e exercícios em uma pasta nova. Não instala pacotes.",
+              "Opcional para praticar Python e SQL com notas de alunos fictícios. Cria uma pasta nova com exemplos e um banco SQLite local. Funciona sem Oracle HR e não instala pacotes.",
               "Optional lab with system Python, built-in SQLite and exercises in a new folder. No packages installed.",
             )}
           </p>
@@ -158,10 +158,30 @@ export function Environment({
             }}
           >
             {tr(
-              "Criar laboratório na pasta pessoal",
-              "Create lab in home folder",
+              "Criar exercícios de Python e SQLite na pasta pessoal",
+              "Create Python and SQLite exercises in home folder",
             )}
           </button>
+          <details>
+            <summary>
+              {tr("Como usar os exercícios", "How to use these exercises")}
+            </summary>
+            <p>
+              {tr(
+                "Abra a pasta criada no VS Code. No terminal integrado, execute os comandos abaixo, um por vez.",
+                "Open the new folder in VS Code. Run each command in its integrated terminal.",
+              )}
+            </p>
+            <code>.venv/bin/python algoritmo.py</code>
+            <br />
+            <code>.venv/bin/python consultar.py</code>
+            <p>
+              {tr(
+                "Altere as notas em algoritmo.py ou o filtro em consulta.sql e execute novamente. Consulte LEIA-ME.txt para ver o roteiro.",
+                "Edit the grades in algoritmo.py or the filter in consulta.sql and run again. See LEIA-ME.txt for instructions.",
+              )}
+            </p>
+          </details>
           <p role="status">
             {lab === "busy"
               ? tr("Preparando…", "Preparing…")
