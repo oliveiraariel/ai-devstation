@@ -17,13 +17,14 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
         include_str!("oracle_upgrade.py")
     };
     let script = format!(
-        "{sources}\nEDITOR={{'__name__':'signed_editor'}}\nexec({},EDITOR)\n{}",
+        "EDITOR={{'__name__':'signed_editor'}}\nexec({},EDITOR)\n{}",
         serde_json::to_string(include_str!("../../../src/editor/provider.py"))
             .map_err(|_| "provider")?,
         concat!(include_str!("shortcuts.py"),"\n",include_str!("install.py"))
     );
+    // Keep each argv entry below Linux MAX_ARG_STRLEN. SQL is data, never Python source.
     let mut child = Command::new("/usr/bin/python3")
-        .args(["-I", "-B", "-S", "-c", &script])
+        .args(["-I", "-B", "-S", "-c", "import sys; HR_BUNDLE=dict(zip(('hr_create','hr_populate'),sys.argv[3:])); exec(sys.argv[1]+'\\n'+sys.argv[2])", sources, &script, include_str!("hr/hr_create.sql"), include_str!("hr/hr_populate.sql")])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -46,6 +47,11 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
                 answer = Ok(value.clone())
             } else if msg["error"] == "changed" {
                 answer = Err("changed")
+            } else if let Some(reason) = msg["error"].as_str() {
+                for known in ["apt_dns","apt_network","apt_tls","apt_signature","apt_disk",
+                              "apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout"] {
+                    if reason == known { answer = Err(known); }
+                }
             }
         }
     }
@@ -66,8 +72,22 @@ pub async fn guide(window: tauri::Window, id: String) -> Result<()> {
         .await
         .map_err(|_| "guide")?
 }
+fn stop_path(id: &str) -> Result<std::path::PathBuf> {
+    if id.len()!=32 || !id.bytes().all(|b| b.is_ascii_hexdigit()) { return Err("job"); }
+    let home=std::env::var_os("HOME").ok_or("home")?;
+    Ok(std::path::PathBuf::from(home).join(".local/share/ai-devstation").join(format!("stop-{id}")))
+}
+#[tauri::command]
+pub fn request_stop(window: tauri::Window, job_id:String) -> Result<()> {
+    if window.label()!="main" {return Err("window");}
+    let path=stop_path(&job_id)?;
+    std::fs::create_dir_all(path.parent().ok_or("home")?).map_err(|_|"stop")?;
+    std::fs::File::create_new(path).map_err(|_|"stop")?;
+    Ok(())
+}
 #[tauri::command]
 pub async fn batch(
+    job_id: String,
     window: tauri::Window,
     ids: Vec<String>,
     revision: Option<String>,
@@ -105,7 +125,9 @@ pub async fn batch(
         if remove {
             for t in &all { deps.insert(t.id.clone(),json!(t.dependencies)); }
         }
+        let signal=stop_path(&job_id)?;
         let mut intent = ids.clone();
+        intent.push(job_id.clone());
         intent.push(profile.clone());
         intent.push(action.into());
         intent.push(remove.to_string());
@@ -114,10 +136,13 @@ pub async fn batch(
                 return Err("changed");
             }
         }
-        let plan = provider(
-            json!({"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle,"shortcuts":shortcuts.unwrap_or(true)}),
+        let result = provider(
+            json!({"jobId":job_id,"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle,"shortcuts":shortcuts.unwrap_or(true)}),
             Some(&progress),
-        )?;
+        );
+        let _=std::fs::remove_file(signal);
+        let mut plan=result?;
+        plan["live"]=super::live_session().into();
         if revision.is_none() {
             let key = plan["revision"].as_str().ok_or("plan")?.to_owned();
             *REVIEW.lock().map_err(|_| "busy")? = Some((intent, key));

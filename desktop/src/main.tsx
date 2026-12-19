@@ -1,4 +1,4 @@
-import { Batch } from "./batch";
+import { Batch, requestStop } from "./batch";
 import { Environment } from "./environment";
 import { Editor } from "./editor";
 import type { Entry } from "./recovery";
@@ -58,6 +58,7 @@ import "./catalog.css";
 import "./compact.css";
 import { useZoom } from "./zoom";
 import { Overview, useInventory } from "./overview";
+import "./classic.css";
 const nav = [Layers3, Package, ClipboardCheck, Monitor];
 const icons: Record<string, typeof Box> = {
   git: GitBranch,
@@ -112,6 +113,8 @@ function ProfileIcon({ index }: { index: number }) {
   return index === 0 ? <Terminal size={26} /> : <Boxes size={27} />;
 }
 function Dialog({
+  installation = false,
+  hidden = false,
   zoom,
   locked = false,
   title,
@@ -119,6 +122,8 @@ function Dialog({
   children,
   label,
 }: {
+  installation?: boolean;
+  hidden?: boolean;
   zoom: React.ReactNode;
   title: string;
   close: () => void;
@@ -128,30 +133,94 @@ function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
+    if (hidden) return;
     const d = ref.current!;
     const trigger = document.activeElement;
     d.showModal();
+    function clamp() {
+      if (!installation || !d.style.left) return;
+      const z = d.getBoundingClientRect().width / d.offsetWidth || 1;
+      d.style.left =
+        Math.max(
+          0,
+          Math.min(parseFloat(d.style.left), innerWidth / z - d.offsetWidth),
+        ) + "px";
+      d.style.top =
+        Math.max(
+          0,
+          Math.min(parseFloat(d.style.top), innerHeight / z - d.offsetHeight),
+        ) + "px";
+    }
+    clamp();
+    const observer = new ResizeObserver(clamp);
+    observer.observe(d);
+    window.addEventListener("resize", clamp);
     d.querySelector("input")?.focus();
     return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", clamp);
       d.close();
       if (trigger instanceof HTMLElement) trigger.focus();
     };
-  }, []);
+  }, [hidden]);
+  function drag(e: React.PointerEvent, resize = false) {
+    if (
+      !installation ||
+      e.button !== 0 ||
+      (!resize && (e.target as Element).closest("button,.zoom"))
+    )
+      return;
+    const d = ref.current!,
+      handle = e.currentTarget as HTMLElement,
+      b = d.getBoundingClientRect();
+    const z = b.width / d.offsetWidth || 1,
+      x = e.clientX,
+      y = e.clientY;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    Object.assign(d.style, {
+      margin: "0",
+      left: b.left / z + "px",
+      top: b.top / z + "px",
+    });
+    handle.onpointermove = (m) => {
+      if (resize) {
+        d.style.width =
+          Math.min(innerWidth - b.left, b.width + m.clientX - x) / z + "px";
+        d.style.height =
+          Math.min(innerHeight - b.top, b.height + m.clientY - y) / z + "px";
+      } else {
+        d.style.left =
+          Math.max(0, Math.min(innerWidth - b.width, b.left + m.clientX - x)) /
+            z +
+          "px";
+        d.style.top =
+          Math.max(0, Math.min(innerHeight - b.height, b.top + m.clientY - y)) /
+            z +
+          "px";
+      }
+    };
+    handle.onlostpointercapture = () => {
+      handle.onpointermove = null;
+    };
+  }
+  const titleId = installation ? "install-title" : "dialog-title";
   return (
     <dialog
+      className={installation ? "install-window" : ""}
       ref={ref}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         close();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (!installation && e.target === ref.current) close();
       }}
     >
       <div className="dialog-body">
-        <div className="between dialog-head">
-          <h2 id="dialog-title">{title}</h2>
+        <div className="between dialog-head" onPointerDown={(e) => drag(e)}>
+          <h2 id={titleId}>{title}</h2>
           {zoom}
           <button
             disabled={locked}
@@ -164,6 +233,9 @@ function Dialog({
         </div>
         {children}
       </div>
+      {installation && (
+        <div className="grip" onPointerDown={(e) => drag(e, true)} />
+      )}
     </dialog>
   );
 }
@@ -201,8 +273,9 @@ function App() {
   ];
   const profile = profiles[selected];
   const [style, setStyle] = useState(() => {
-    const n = Number(read("style") ?? 2);
-    return Number.isInteger(n) && styles[n] ? n : 2;
+    const n = Number(read("style") ?? 6);
+    if (n === 2 && !read("styleVersion")) return 6;
+    return Number.isInteger(n) && styles[n] ? n : 6;
   });
   const [profileItems, setProfileItems] = useState(profiles[0].items);
   const [singleItems, setSingleItems] = useState<string[]>([]);
@@ -256,6 +329,74 @@ function App() {
         )
       : t.notice;
   const chosen = resolve(items);
+  const [job, setJob] = useState<{
+    ids: string[];
+    jobId: string;
+    profile: string;
+    shortcuts: boolean;
+    direct: boolean;
+    action: string;
+    remove: boolean;
+  } | null>(null);
+  const [background, setBackground] = useState(false),
+    [ask, setAsk] = useState(false),
+    [activity, setActivity] = useState(""),
+    [ended, setEnded] = useState(""),
+    [stopping, setStopping] = useState(false),
+    [stopError, setStopError] = useState(false);
+  const stop = useRef(false),
+    away = useRef(false);
+  function restoreWindow() {
+    setBackground(false);
+    away.current = false;
+  }
+  function closeJob() {
+    setJob(null);
+    setAsk(false);
+    setStopping(false);
+    setStopError(false);
+    restoreWindow();
+  }
+  useLayoutEffect(() => {
+    if (!native || modal !== "install") return;
+    if (!job) {
+      stop.current = false;
+      setActivity("");
+      setEnded("");
+      const jobId = Array.from(
+        crypto.getRandomValues(new Uint8Array(16)),
+        (v) => v.toString(16).padStart(2, "0"),
+      ).join("");
+      setJob({
+        jobId,
+        shortcuts,
+        ids: direct?.ids ?? (remove && standalone ? items : chosen),
+        action:
+          direct?.action === "remove"
+            ? "install"
+            : (direct?.action ?? "install"),
+        direct: !!direct,
+        remove,
+        profile: direct || standalone ? "single" : profile.id,
+      });
+    }
+    restoreWindow();
+    setModal(null);
+  }, [modal]);
+  useEffect(() => {
+    if (!editorBusy) {
+      setAsk(false);
+      if (stopping) {
+        closeJob();
+        setEnded(
+          tr(
+            "Operação encerrada. Confira o histórico.",
+            "Operation stopped. Check history.",
+          ),
+        );
+      }
+    }
+  }, [editorBusy, stopping]);
   const inventory = useInventory(lang, chosen);
   const scope = standalone
     ? tr("Seleção avulsa", "Individual selection")
@@ -457,6 +598,7 @@ function App() {
         view,
         order,
         style: String(style),
+        styleVersion: "1.3",
         shortcuts: shortcuts ? "on" : "off",
         theme: light ? "light" : "dark",
         menu: collapsed ? "small" : "large",
@@ -470,7 +612,7 @@ function App() {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        if (!modal) {
+        if (!modal && (!job || background)) {
           setSearch("");
           setModal("search");
         }
@@ -478,7 +620,7 @@ function App() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [modal]);
+  }, [modal, job, background]);
   function go(next: number, value = "", separate = next === 1) {
     if (next === 0 || next === 1) {
       const target = next === 1 && separate;
@@ -576,7 +718,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 1.2" : t.preview}</span>
+          <span>{native ? "Beta 1.3" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -631,7 +773,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 1.2" : t.preview}
+                {native ? "Beta 1.3" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -1450,7 +1592,131 @@ function App() {
           )}
         </main>
       </div>
-      {modal && (
+      {job && (
+        <Dialog
+          installation
+          hidden={background}
+          zoom={zoom}
+          title={
+            job.remove
+              ? tr("Desinstalação", "Uninstall")
+              : job.action === "update"
+                ? tr("Atualizar ferramentas", "Update tools")
+                : job.action === "reinstall"
+                  ? tr("Reinstalar ferramentas", "Reinstall tools")
+                  : tr("Instalação", "Installation")
+          }
+          label={t.close}
+          locked={stopping}
+          close={() => {
+            if (!stopping) {
+              if (editorBusy) setAsk(!ask);
+              else closeJob();
+            }
+          }}
+        >
+          {ask && (
+            <div className="decision" role="alert">
+              <strong>
+                {tr(
+                  "O que deseja fazer com a instalação?",
+                  "What should happen to this operation?",
+                )}
+              </strong>
+              <p>
+                {tr(
+                  "Ao parar, a ferramenta ou o lote APT em andamento será concluído. Os próximos itens não serão iniciados.",
+                  "Stopping finishes the current tool or APT transaction and skips subsequent items.",
+                )}
+              </p>
+              {stopError && (
+                <p>
+                  {tr(
+                    "Falha ao solicitar a parada. Tente novamente.",
+                    "Could not request stop. Retry.",
+                  )}
+                </p>
+              )}
+              <button
+                autoFocus
+                onClick={() => {
+                  away.current = true;
+                  setBackground(true);
+                  setAsk(false);
+                }}
+              >
+                {tr("Continuar em segundo plano", "Continue in background")}
+              </button>
+              <button
+                onClick={async () => {
+                  stop.current = true;
+                  setStopping(true);
+                  setAsk(false);
+                  try {
+                    await requestStop(job.jobId);
+                  } catch {
+                    stop.current = false;
+                    setStopping(false);
+                    setStopError(true);
+                    setAsk(true);
+                  }
+                }}
+              >
+                {tr("Parar instalação", "Stop installation")}
+              </button>
+              <button onClick={() => setAsk(false)}>
+                {tr("Voltar", "Back")}
+              </button>
+            </div>
+          )}
+          {stopping && (
+            <p role="status">
+              {tr(
+                "Aguardando a etapa atual terminar…",
+                "Waiting for the current step to finish…",
+              )}
+            </p>
+          )}
+          <div hidden={ask} className="job-body">
+            <Batch
+              {...job}
+              tr={tr}
+              busy={editorBusy}
+              setBusy={setEditorBusy}
+              refresh={inventory.refresh}
+              activity={setActivity}
+              stop={stop}
+              finish={(message) => {
+                if (away.current) setEnded(message);
+                else {
+                  go(3);
+                  setSummary(message);
+                }
+                closeJob();
+              }}
+            />
+          </div>
+        </Dialog>
+      )}
+      {(background || ended) && (
+        <button
+          className="activity-strip"
+          onClick={() => {
+            if (job) restoreWindow();
+            else {
+              go(3);
+              setSummary(ended);
+              setEnded("");
+            }
+          }}
+        >
+          {ended || activity} ·{" "}
+          {job
+            ? tr("Mostrar janela", "Show window")
+            : tr("Ver resumo", "View summary")}
+        </button>
+      )}
+      {modal && !(native && modal === "install") && (
         <Dialog
           zoom={zoom}
           key={modal}
@@ -1476,35 +1742,13 @@ function App() {
                     : t[modal]
           }
           label={t.close}
-          locked={editorBusy}
+          locked={editorBusy && !job}
           close={() => {
-            if (!editorBusy) setModal(null);
+            if (!editorBusy || job) setModal(null);
           }}
         >
           {modal === "install" ? (
             <>
-              {native && (
-                <Batch
-                  shortcuts={shortcuts}
-                  ids={direct?.ids ?? (remove && standalone ? items : chosen)}
-                  action={
-                    direct?.action === "remove"
-                      ? "install"
-                      : (direct?.action ?? "install")
-                  }
-                  direct={!!direct}
-                  remove={remove}
-                  profile={direct || standalone ? "single" : profile.id}
-                  tr={tr}
-                  busy={editorBusy}
-                  setBusy={setEditorBusy}
-                  refresh={inventory.refresh}
-                  finish={(message) => {
-                    go(3);
-                    setSummary(message);
-                  }}
-                />
-              )}
               {!native && editorOnly && (
                 <Editor
                   tr={tr}
@@ -1680,6 +1924,7 @@ function App() {
                               "Editorial",
                               "Industrial",
                               "Studio",
+                              "Windows 98",
                             ][i]
                           : n}
                       </option>

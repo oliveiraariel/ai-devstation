@@ -10,6 +10,7 @@ import { index } from "./plans";
 import "./batch.css";
 
 type Row = {
+  blockedBy?: string[];
   id: string;
   phase?: string;
   task?: string;
@@ -29,6 +30,8 @@ type Row = {
   reason?: string;
 };
 type Plan = {
+  live?: boolean;
+  prepareLinux?: boolean;
   rows: Row[];
   packages: string[];
   updates?: string[];
@@ -52,6 +55,13 @@ const core = (
     };
   }
 ).__TAURI__?.core;
+// During preparation and editor checks the React stop flag alone prevents dispatch.
+let executingJob = "";
+export async function requestStop(jobId: string) {
+  if (executingJob !== jobId) return;
+  if (!core) throw Error();
+  await core.invoke("request_stop", { jobId });
+}
 function ToolProgress({
   row,
   tr,
@@ -120,6 +130,9 @@ function ToolProgress({
   );
 }
 export function Batch({
+  jobId,
+  stop,
+  activity,
   shortcuts,
   ids,
   action,
@@ -132,6 +145,9 @@ export function Batch({
   finish,
   refresh,
 }: {
+  jobId: string;
+  stop: { current: boolean };
+  activity: (msg: string) => void;
   shortcuts: boolean;
   ids: string[];
   action: string;
@@ -152,6 +168,7 @@ export function Batch({
     [accepted, accept] = useState(false);
   const rows = plan?.rows ?? [];
   const labels: Record<string, string> = {
+    stopped: tr("Interrompida", "Stopped"),
     kept: tr("Preservada", "Kept"),
     archived: tr("Arquivada", "Archived"),
     removed: tr("Removida", "Removed"),
@@ -167,6 +184,34 @@ export function Batch({
     guide: tr("Etapa manual", "Manual step"),
   };
   const reasons: Record<string, string> = {
+    hr_credentials: tr(
+      "Confira as permissões e o conteúdo de oracle-hr.txt. O arquivo foi preservado.",
+      "Check oracle-hr.txt and its permissions. File preserved.",
+    ),
+    hr_partial: tr(
+      "HR incompleto. Os objetos existentes foram preservados. Confira o esquema no FREEPDB1.",
+      "Incomplete HR. Objects preserved. Inspect the schema in FREEPDB1.",
+    ),
+    hr_create: tr(
+      "O banco recusou a criação do usuário HR ou suas permissões.",
+      "Database rejected HR account creation or grants.",
+    ),
+    hr_port: tr(
+      "A porta 1521 deve estar vinculada apenas a 127.0.0.1.",
+      "Port 1521 must bind only to 127.0.0.1.",
+    ),
+    hr_listener: tr(
+      "O serviço FREEPDB1 ainda não aceita conexões. Reavalie o HR.",
+      "FREEPDB1 listener not ready. Retry HR.",
+    ),
+    hr_login: tr(
+      "Falha ao conectar HR ao FREEPDB1. Confira a conta e a senha.",
+      "HR login failed. Check account and password.",
+    ),
+    hr_verify: tr(
+      "Falha na carga do HR. Confira as sete tabelas e os 107 funcionários.",
+      "HR import failed. Check seven tables and 107 employees.",
+    ),
     timeout: tr(
       "O tempo de espera terminou. Confira a conexão antes de repetir.",
       "Timed out. Check connectivity before retrying.",
@@ -222,6 +267,74 @@ export function Batch({
     auth_missing: tr(
       "O Linux não oferece pkexec. Confira o PolicyKit no Gerenciador de Aplicativos.",
       "pkexec is missing. Check PolicyKit in Software Manager.",
+    ),
+    apt_dns: tr(
+      "O Linux não conseguiu localizar o servidor. Confira a rede e o DNS da máquina virtual.",
+      "Cannot resolve repository host. Check VM networking and DNS.",
+    ),
+    apt_network: tr(
+      "Sem conexão com o repositório. Confira a rede e tente novamente.",
+      "Repository connection failed. Check the network and retry.",
+    ),
+    apt_lock: tr(
+      "Outro processo está usando o APT. Aguarde o Gerenciador de Atualizações terminar.",
+      "APT is busy. Wait for Update Manager to finish.",
+    ),
+    apt_auth: tr(
+      "O Linux não concedeu autorização. Tente novamente na sessão gráfica.",
+      "Linux did not grant permission. Retry from a desktop session.",
+    ),
+    apt_disk: tr(
+      "Falta espaço para os pacotes. Libere espaço na máquina virtual.",
+      "Not enough space for packages. Free some disk space.",
+    ),
+    apt_tls: tr(
+      "Confira a data e a hora da máquina virtual e os certificados do Linux.",
+      "Check VM clock and Linux certificates.",
+    ),
+    apt_signature: tr(
+      "O APT não validou a assinatura de uma fonte. Confira os repositórios do Linux.",
+      "APT could not authenticate a source. Check system repositories.",
+    ),
+    apt_dpkg: tr(
+      "Uma instalação ficou interrompida. Conclua a reparação no gerenciador de pacotes.",
+      "A package installation was interrupted. Repair it in the package manager.",
+    ),
+    apt_stale: tr(
+      "O arquivo do pacote mudou ou saiu do servidor. Atualize o índice e reavalie.",
+      "Package file changed or missing. Refresh the index and retry.",
+    ),
+    editor_network: tr(
+      "Não foi possível baixar o VS Code ou consultar a Microsoft. Confira a rede.",
+      "Could not reach Microsoft or download VS Code. Check networking.",
+    ),
+    editor_tool: tr(
+      "Confira GnuPG e dpkg-deb no Linux. A verificação do pacote exige essas ferramentas.",
+      "Check GnuPG and dpkg-deb. Both are needed to validate the package.",
+    ),
+    editor_integrity: tr(
+      "A assinatura ou o conteúdo do VS Code não confere. Instalação interrompida.",
+      "VS Code signature or package did not validate.",
+    ),
+    editor_stale: tr(
+      "Versões da Microsoft divergentes ou índice fora da validade. Confira o relógio e reavalie.",
+      "Microsoft versions differ or the index expired. Check the clock and retry.",
+    ),
+    editor_open: tr(
+      "O VS Code foi instalado, mas o teste de abertura ou gravação falhou. Abra-o pelo menu e reavalie.",
+      "VS Code installed but its launch or save test failed. Open it from the menu and retry.",
+    ),
+    editor_space: tr(
+      "Espaço insuficiente para extrair o VS Code.",
+      "Not enough space to extract VS Code.",
+    ),
+    editor_conflict: tr(
+      "Já existe uma cópia ou um atalho do VS Code incompatível. Os arquivos foram preservados.",
+      "Conflicting VS Code installation or shortcut preserved.",
+    ),
+    editor_home: tr(
+      "O caminho da pasta pessoal não é compatível com o instalador do VS Code.",
+      "Home path unsupported by the VS Code installer.",
     ),
     apt_resolution: tr(
       "O APT não conseguiu resolver este pacote sem remoções ou conflitos. Atualize o índice e reavalie.",
@@ -308,7 +421,7 @@ export function Batch({
   );
   const [stage, setStage] = useState(0);
   const actionable = rows.some((r) => r.state === "pending" || r.release);
-  const total = plan ? rows.length : ids.length;
+  const total = plan && !plan.prepareLinux ? rows.length : ids.length;
   const processed = rows.filter(
     (r) => !["pending", "running"].includes(r.state),
   ).length;
@@ -320,6 +433,22 @@ export function Batch({
         .querySelector(".batch-row[data-phase=running]")
         ?.scrollIntoView({ block: "nearest" });
   }, [active]);
+  const running = rows.find((r) => r.state === "running");
+  const pct =
+    running?.percent ??
+    (running?.total
+      ? Math.floor((100 * (running.received ?? 0)) / running.total)
+      : undefined);
+  useEffect(() => {
+    activity(
+      phase +
+        " · " +
+        processed +
+        "/" +
+        total +
+        (pct !== undefined ? " · " + pct + "%" : ""),
+    );
+  }, [phase, processed, total, pct]);
   function change(row: Row) {
     if (row.phase) {
       if (approvePhase.current) return;
@@ -366,6 +495,15 @@ export function Batch({
       void act(false);
     }
   }, []);
+  function editorIssue(error: unknown) {
+    const key = "editor_" + String(error);
+    return reasons[key]
+      ? key
+      : ["timeout", "changed", "version", "publish"].includes(String(error)) &&
+          reasons[String(error)]
+        ? String(error)
+        : "editor";
+  }
   async function updateIndex() {
     if (busy || !core || remove) return;
     setBusy(true);
@@ -375,14 +513,15 @@ export function Batch({
     );
     try {
       await core.invoke("refresh_apt", {});
-      await act(false);
-    } catch {
+      if (!stop.current) await act(false);
+    } catch (e) {
       setPhase(tr("Índice não atualizado", "Index refresh failed"));
       setStatus(
-        tr(
-          "Confira a autorização e a conexão. Feche o Gerenciador de Atualizações e tente novamente.",
-          "Check permissions and network. Close Update Manager and retry.",
-        ),
+        reasons[String(e)] ??
+          tr(
+            "Confira a autorização e a conexão. Feche o Gerenciador de Atualizações e tente novamente.",
+            "Check permissions and network. Close Update Manager and retry.",
+          ),
       );
     } finally {
       setBusy(false);
@@ -394,7 +533,7 @@ export function Batch({
     setStatus("");
     const progress = new core.Channel();
     progress.onmessage = change;
-    const common = { ids, profile, remove, progress, action, shortcuts };
+    const common = { jobId, ids, profile, remove, progress, action, shortcuts };
     let current = plan,
       editorOffer = offer;
     try {
@@ -419,6 +558,12 @@ export function Batch({
           editor: false,
           oracle: false,
         });
+        if (stop.current) return;
+        if (p.prepareLinux) {
+          setPlan(p);
+          setPhase(tr("Preparar o Linux", "Prepare Linux"));
+          return;
+        }
         current = p;
         editorOffer = null;
         if (!maintenance && !remove && ids.includes("code")) {
@@ -436,10 +581,10 @@ export function Batch({
               p.rows = p.rows.map((r) =>
                 r.id === "code" ? { ...r, state: "present" } : r,
               );
-          } catch {
+          } catch (e) {
             p.rows = p.rows.map((r) =>
               r.id === "code"
-                ? { ...r, state: "blocked", reason: "editor" }
+                ? { ...r, state: "blocked", reason: editorIssue(e) }
                 : r,
             );
           }
@@ -448,6 +593,7 @@ export function Batch({
         setStage(2);
         const pending = p.rows.some((r) => r.state === "pending" || r.release);
         if (
+          p.live ||
           direct ||
           maintenance ||
           remove ||
@@ -478,9 +624,12 @@ export function Batch({
           return;
         }
       }
-      if (!current || (needsOracle(current.rows) && !accepted)) return;
+      if (stop.current || !current || (needsOracle(current.rows) && !accepted))
+        return;
       approvePhase.current = true;
       setStage(3);
+      let editorReason =
+        current.rows.find((r) => r.id === "code")?.reason ?? "editor";
       let editor = !!editorOffer?.existing && ids.length > 1;
       if (editorOffer && !remove && !editor) {
         const o = editorOffer;
@@ -515,7 +664,10 @@ export function Batch({
             error?: string;
           }>("editor", { profile, revision: o.revision, progress: channel });
           editor = r.installed === true && r.verified === true && !r.error;
-        } catch {
+          if (!editor)
+            editorReason = r.installed ? "editor_open" : editorIssue(r.error);
+        } catch (e) {
+          editorReason = editorIssue(e);
           editor = false;
         }
         change({
@@ -529,6 +681,8 @@ export function Batch({
           ? tr("Conferindo plano de remoção…", "Rechecking removal plan…")
           : tr("Preparando o ambiente…", "Preparing environment…"),
       );
+      if (stop.current) return;
+      executingJob = jobId;
       const result = await core.invoke<{
         rows: Row[];
         folder?: string;
@@ -541,6 +695,12 @@ export function Batch({
         oracle: accepted,
       });
       setDone(true);
+      if (!maintenance && !remove && !editor)
+        result.rows = result.rows.map((r) =>
+          r.id === "code" && r.state === "blocked"
+            ? { ...r, reason: editorReason }
+            : r,
+        );
       if (editorOffer?.existing && editor)
         result.rows = result.rows.map((r) =>
           r.id === "code" ? { ...r, state: "present" } : r,
@@ -618,7 +778,7 @@ export function Batch({
             retained,
         );
       }
-      if (complete && (!remove || direct)) {
+      if (!stop.current && complete && (!remove || direct)) {
         finish(summary);
         if (!approve) refresh();
       }
@@ -643,11 +803,20 @@ export function Batch({
       setPlan(null);
     } finally {
       setBusy(false);
+      executingJob = "";
       if (approve) refresh();
     }
   }
   return (
     <section className="batch">
+      {plan?.live && (
+        <strong role="alert">
+          {tr(
+            "Sessão Live. As alterações podem desaparecer ao reiniciar.",
+            "Live session. Changes may disappear on restart.",
+          )}
+        </strong>
+      )}
       <div className="batch-head" aria-live="polite">
         <strong>{phase}</strong>
         <b>
@@ -662,6 +831,14 @@ export function Batch({
       />
       {plan && (
         <>
+          {plan.prepareLinux && (
+            <div className="remove-note">
+              {tr(
+                "O Linux precisa consultar os repositórios antes de calcular as versões. Autorize a atualização do índice APT. Os pacotes só serão instalados depois da revisão.",
+                "Refresh APT package lists to calculate versions. No packages will be installed until you approve the new plan.",
+              )}
+            </div>
+          )}
           {remove && !done && rows.length > 0 && (
             <div className="remove-note">
               {rows.some((r) => r.release) &&
@@ -767,16 +944,19 @@ export function Batch({
                     ["manual_source", "repo_access"].includes(r.reason) &&
                     r.state !== "done")) && (
                   <small>
-                    {reasons[r.reason ?? ""] ??
-                      (r.route === "APT"
-                        ? tr(
-                            "Confira o índice APT, conflitos e o agente de autorização.",
-                            "Check APT index, conflicts and authentication agent.",
-                          )
-                        : tr(
-                            "Confira a origem, os requisitos e a conexão.",
-                            "Check source, requirements and connectivity.",
-                          ))}
+                    {r.blockedBy?.length
+                      ? tr("Depende de ", "Requires ") +
+                        r.blockedBy.map(label).join(", ")
+                      : (reasons[r.reason ?? ""] ??
+                        (r.route === "APT"
+                          ? tr(
+                              "Confira o índice APT, conflitos e o agente de autorização.",
+                              "Check APT index, conflicts and authentication agent.",
+                            )
+                          : tr(
+                              "Confira a origem, os requisitos e a conexão.",
+                              "Check source, requirements and connectivity.",
+                            )))}
                   </small>
                 )}
               </div>
@@ -784,9 +964,7 @@ export function Batch({
           </div>
           {!remove &&
             !busy &&
-            rows.some(
-              (r) => r.reason === "apt_resolution" || r.reason === "apt_apply",
-            ) && (
+            rows.some((r) => r.reason?.startsWith("apt_")) && (
               <button className="link" onClick={updateIndex}>
                 {tr(
                   "Atualizar índice APT e reavaliar",
@@ -906,21 +1084,27 @@ export function Batch({
           <button
             className="primary"
             disabled={!!plan && !done && actionable && oracle && !accepted}
-            onClick={() => act(!!plan && !done && actionable)}
+            onClick={() =>
+              plan?.prepareLinux
+                ? updateIndex()
+                : act(!!plan && !done && actionable)
+            }
           >
-            {plan && !done && actionable
-              ? remove
-                ? rows.some((r) => r.state === "pending")
-                  ? tr("Confirmar desinstalação", "Confirm uninstall")
-                  : tr("Desvincular perfil", "Unlink profile")
-                : maintenance
-                  ? action === "update"
-                    ? tr("Confirmar atualização", "Confirm update")
-                    : tr("Confirmar reinstalação", "Confirm reinstall")
-                  : tr("Autorizar instalação", "Approve installation")
-              : plan
-                ? tr("Reavaliar seleção", "Review again")
-                : tr("Tentar novamente", "Try again")}
+            {plan?.prepareLinux
+              ? tr("Atualizar índice APT", "Refresh APT index")
+              : plan && !done && actionable
+                ? remove
+                  ? rows.some((r) => r.state === "pending")
+                    ? tr("Confirmar desinstalação", "Confirm uninstall")
+                    : tr("Desvincular perfil", "Unlink profile")
+                  : maintenance
+                    ? action === "update"
+                      ? tr("Confirmar atualização", "Confirm update")
+                      : tr("Confirmar reinstalação", "Confirm reinstall")
+                    : tr("Autorizar instalação", "Approve installation")
+                : plan
+                  ? tr("Reavaliar seleção", "Review again")
+                  : tr("Tentar novamente", "Try again")}
           </button>
         )}
       </div>

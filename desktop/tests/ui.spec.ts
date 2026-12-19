@@ -215,10 +215,10 @@ test("manual selection, custom profiles and dependencies", async ({ page }) => {
     page.locator(".chips").getByLabel("Adaptive Control Room"),
   ).toBeChecked();
 });
-test("six persisted designs across common widths", async ({ page }) => {
+test("seven persisted designs across common widths", async ({ page }) => {
   await open(page);
-  await expect(page.locator("html")).toHaveClass("s2");
-  for (const i of [0, 1, 3, 4, 5, 2]) {
+  await expect(page.locator("html")).toHaveClass("s6");
+  for (const i of [0, 1, 3, 4, 5, 2, 6]) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator("aside .extra button").first().click();
     await page.locator("dialog select").selectOption(String(i));
@@ -1855,4 +1855,182 @@ test("HR access works from inventory with existing SQL Developer", async ({
   await expect(page.locator(".hr-access")).toContainText("FREEPDB1");
   await page.getByRole("button", { name: /Ver senha HR/ }).click();
   await expect(page.locator(".hr-access")).toContainText("hr.json");
+});
+
+test("clean profile refreshes lists before review, reports DNS and requires approval", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (snapshot) => {
+      let tries = 0;
+      (window as any).__TAURI__ = {
+        core: {
+          Channel: class {
+            onmessage = () => {};
+          },
+          invoke: async (cmd: string, a: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd === "refresh_apt") {
+              if (++tries === 1) throw "apt_dns";
+              return true;
+            }
+            if (cmd !== "batch") throw Error();
+            if (a.revision) throw Error("unexpected install");
+            return tries < 2
+              ? {
+                  prepareLinux: true,
+                  revision: "prepare-linux",
+                  packages: [],
+                  changes: [],
+                  rows: [],
+                }
+              : {
+                  revision: "reviewed",
+                  packages: ["sqlite3"],
+                  changes: ["sqlite3=1"],
+                  rows: [{ id: "SQLite", route: "APT", state: "pending" }],
+                };
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await previewRun(page, "SQLite");
+  const refresh = page.getByRole("button", {
+    name: "Atualizar índice APT",
+    exact: true,
+  });
+  await refresh.click();
+  await expect(page.locator(".batch-action")).toContainText("DNS");
+  await refresh.click();
+  await expect(
+    page.getByRole("button", { name: "Autorizar instalação" }),
+  ).toBeVisible();
+});
+
+test("profile retains VS Code network failure after batch returns", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (snapshot) => {
+      (window as any).__TAURI__ = {
+        core: {
+          Channel: class {
+            onmessage = () => {};
+          },
+          invoke: async (cmd: string, a: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd === "editor") throw "network";
+            if (cmd !== "batch") throw Error();
+            return {
+              revision: "reviewed",
+              packages: ["sqlite3"],
+              changes: ["sqlite3=1"],
+              rows: [
+                {
+                  id: "code",
+                  route: "VS Code",
+                  state: a.revision ? "blocked" : "pending",
+                },
+                {
+                  id: "SQLite",
+                  route: "APT",
+                  state: a.revision ? "done" : "pending",
+                },
+              ],
+            };
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await previewRun(page, "VS Code");
+  await expect(page.locator(".batch-rows")).toContainText("Microsoft");
+  await page.getByRole("button", { name: "Autorizar instalação" }).click();
+  await expect(page.locator(".batch-action")).toContainText("1/2");
+  await expect(page.locator(".batch-rows")).toContainText("Microsoft");
+});
+
+test("background installation survives navigation and stops after current task", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (snapshot) => {
+      const w = window as any;
+      w.__TAURI__ = {
+        core: {
+          Channel: class {
+            onmessage = () => {};
+          },
+          invoke: async (cmd: string, a: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd === "request_stop") {
+              w.stopId = a.jobId;
+              return true;
+            }
+            if (cmd !== "batch") throw Error();
+            const row = { id: "SQLite", route: "APT", state: "pending" };
+            if (!a.revision)
+              return {
+                revision: "key",
+                rows: [row],
+                packages: ["sqlite3"],
+                changes: ["sqlite3=1"],
+              };
+            w.batchId = a.jobId;
+            a.progress.onmessage({ ...row, state: "running", percent: 42 });
+            await new Promise((resolve) => {
+              w.finishBatch = resolve;
+            });
+            return { rows: [{ ...row, state: "done" }] };
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await previewRun(page, "SQLite");
+  const dialog = page.locator(".install-window");
+  await page.getByRole("button", { name: "Autorizar instalação" }).click();
+  await expect(dialog.locator('[data-phase="running"]')).toBeVisible();
+  for (const [selector, delta] of [
+    [".dialog-head h2", 20],
+    [".grip", -45],
+  ] as const) {
+    const b = (await dialog.locator(selector).boundingBox())!;
+    const x = b.x + b.width * 0.8,
+      y = b.y + b.height * 0.8;
+    const before = (await dialog.boundingBox())!;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + delta, y + delta);
+    await page.mouse.up();
+    const after = (await dialog.boundingBox())!;
+    expect(
+      selector === ".grip" ? after.width - before.width : after.x - before.x,
+    ).toBeCloseTo(delta, 0);
+  }
+  await dialog.locator(".dialog-head .square").last().click();
+  await page.getByText("Continuar em segundo plano").click();
+  await expect(dialog).toBeHidden();
+  await page.locator("aside").getByText("Visão geral").click();
+  await expect(page.locator(".activity-strip")).toContainText("42%");
+  await page.locator("aside .extra button").first().click();
+  await page.keyboard.press("Escape");
+  await page.locator(".activity-strip").click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByText("Parar instalação", { exact: true }).click();
+  await expect(dialog).toContainText("Aguardando a etapa");
+  expect(
+    await page.evaluate(() => {
+      const w = window as any;
+      return w.stopId?.length === 32 && w.stopId === w.batchId;
+    }),
+  ).toBe(true);
+  await page.evaluate(() => (window as any).finishBatch(true));
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".activity-strip")).toContainText("encerrada");
 });

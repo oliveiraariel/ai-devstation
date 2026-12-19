@@ -75,12 +75,67 @@ def report(**values):
         emit({**row,**values})
 
 
+APT_OPTIONS=('-o','Acquire::Retries=3','-o','DPkg::Lock::Timeout=60',
+             '-o','Acquire::http::Timeout=30','-o','Acquire::https::Timeout=30')
+
+
+def apt_reason(code,output):
+    # Do not send raw repository URLs, proxy credentials or terminal text to the UI.
+    if code in (126,127):
+        return 'apt_auth'
+    text=output.decode('utf8','replace').lower()
+    for reason,needles in (
+        ('apt_disk',('no space left','not enough free space','espaço insuficiente','sem espaço')),
+        ('apt_dpkg',('dpkg was interrupted','dpkg foi interrompido','dpkg --configure -a')),
+        ('apt_tls',('certificate verification','certificate has expired','not valid yet','ainda não é válido','certificado')),
+        ('apt_signature',('no_pubkey','expkeysig','badsig','is not signed','não está assinado','assinaturas inválidas')),
+        ('apt_dns',('resolving','could not resolve','falha temporária resolvendo','resolver o nome','ao resolver')),
+        ('apt_stale',('404 ','hash sum mismatch','file has unexpected size','was not found','tamanho inesperado')),
+        ('apt_network',('connection failed','could not connect','network is unreachable','timed out','conectar','tempo limite','rede inacessível')),
+        ('apt_lock',('could not get lock','unable to acquire','held by process','bloqueio','obter trava','lock-frontend','/lists/lock')),
+    ):
+        if any(x in text for x in needles):
+            return reason
+    return 'apt_apply'
+
+
+def refresh_index():
+    if not os.access('/usr/bin/pkexec',os.X_OK):
+        raise Stop('auth_missing')
+    try:
+        result=subprocess.run(['/usr/bin/pkexec','/usr/bin/apt-get',*APT_OPTIONS,
+            '--error-on=any','update'],cwd='/',env=ENV,stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=600)
+    except subprocess.TimeoutExpired:
+        raise Stop('timeout')
+    if result.returncode:
+        raise Stop(apt_reason(result.returncode,result.stdout))
+    DATA.mkdir(parents=True,exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=DATA,delete=False) as mark:
+        mark.write(b'ok')
+    os.replace(mark.name,DATA/'apt-refresh-v1')
+    return True
+
+
+def needs_refresh(ids):
+    names=packages(ids)
+    if not names or not os.access('/usr/bin/pkexec',os.X_OK):
+        return False
+    try:
+        if 0 <= time.time()-(DATA/'apt-refresh-v1').stat().st_mtime < 21600:
+            return False
+    except OSError:
+        pass
+    return bool(set(names)-set(installed(names)))
+
+
 def stream_operation(args,seconds):
     import selectors
     deadline=time.monotonic()+seconds
     proc=subprocess.Popen(args,cwd='/',env=ENV,stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     layers=0
+    recent=b''
     try:
         with selectors.DefaultSelector() as sel:
             sel.register(proc.stdout,selectors.EVENT_READ)
@@ -92,6 +147,7 @@ def stream_operation(args,seconds):
                 chunk=os.read(proc.stdout.fileno(),32768)
                 if not chunk:
                     break
+                recent=(recent+chunk)[-65536:]
                 lines=(pending+chunk).replace(b'\r',b'\n').split(b'\n')
                 pending=lines.pop()[-4096:]
                 for line in lines:
@@ -103,7 +159,10 @@ def stream_operation(args,seconds):
                         report(task='layers',layers=layers)
                     elif b'Writing manifest' in line:
                         report(task='image')
-        if proc.wait(timeout=max(1,deadline-time.monotonic())):
+        status=proc.wait(timeout=max(1,deadline-time.monotonic()))
+        if status:
+            if args[:2]==('/usr/bin/pkexec','/usr/bin/apt-get'):
+                raise Stop(apt_reason(status,recent))
             raise Stop('command')
     finally:
         proc.stdout.close()
@@ -115,7 +174,7 @@ def stream_operation(args,seconds):
 def apt_run(cmd,emit,row):
     global ACTIVE
     ACTIVE=(emit,row)
-    run('/usr/bin/pkexec',cmd[0],'-o','APT::Status-Fd=1',*cmd[1:],cwd=Path('/'),seconds=3600)
+    run('/usr/bin/pkexec',cmd[0],*APT_OPTIONS,'-o','APT::Status-Fd=1',*cmd[1:],cwd=Path('/'),seconds=3600)
 
 
 def run(*args, cwd=None, seconds=300, data=None, optional=False):
@@ -511,34 +570,61 @@ def oracle(item):
         raise Stop('oracle')
     if item=="Oracle AI Database Free":
         return 'present' if exists else 'done'
-    if "HR_FOUND" in sql("select 'HR_FOUND' from dba_users where username='HR';"):
-        if 'HR_OK' in sql("select 'HR_OK' from hr.employees where rownum=1;"):
+    found="HR_FOUND" in sql("select 'HR_FOUND' from dba_users where username='HR';")
+    credentials=DATA/'oracle-hr.txt'
+    expected="127.0.0.1:1521/FREEPDB1\nHR\nhr\n"
+    if found:
+        state=sql("""select case when count(*)=0 then 'HR_EMPTY'
+when count(case when object_type='TABLE' and object_name in
+('EMPLOYEES','DEPARTMENTS','LOCATIONS','REGIONS','COUNTRIES','JOBS','JOB_HISTORY') then 1 end)=7
+then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
+        if 'HR_OK' in state:
             marker=DATA/'hr-disabled'
             if marker.is_file() and marker.read_text()==footprint(HR):
                 sql('alter user HR account unlock;')
                 marker.unlink()
                 return 'done'
             return 'present'
-        raise Stop("conflict")
+        if 'HR_EMPTY' not in state or not credentials.is_file():
+            raise Stop('hr_partial')
+    if credentials.is_symlink() or (credentials.exists() and
+            (not credentials.is_file() or credentials.stat().st_uid!=os.getuid()
+             or credentials.stat().st_mode & 0o077 or credentials.read_text()!=expected)):
+        raise Stop('hr_credentials')
     scripts=[]
     for name,sha in [('hr_create','19bb40fdad9ff31b66aad4bb2eff1a13b730fec2f39eb13f25bd157c980e023f'),
                      ('hr_populate','420375c58700178b74949ccfc1a7b22bc2fd305c486fc558fca43f8ce3ddc4df')]:
-        data=read_url("https://raw.githubusercontent.com/oracle-samples/db-sample-schemas/main/human_resources/"+name+".sql",150000)
+        data=HR_BUNDLE[name].encode() if 'HR_BUNDLE' in globals() else read_url("https://raw.githubusercontent.com/oracle-samples/db-sample-schemas/main/human_resources/"+name+".sql",150000)
         if hashlib.sha256(data).hexdigest()!=sha:
             raise Stop("integrity")
         scripts.append(data.decode())
         report(task='scripts',percent=len(scripts)*50)
     report(task='schema')
     if run(pod,'port',ORACLE,'1521/tcp').strip()!='127.0.0.1:1521':
-        raise Stop('conflict')
-    password='hr'
-    credentials=DATA/'oracle-hr.txt'
-    with credentials.open('x') as out:
-        out.write("127.0.0.1:1521/FREEPDB1\nHR\n"+password+"\n")
-    sql('create user HR identified by "'+password+'" default tablespace USERS quota 100M on USERS;\ngrant create session,create table,create view,create sequence,create procedure,create trigger to HR;')
-    run(pod,'exec','-i',ORACLE,'sqlplus','-s','/nolog',data='whenever sqlerror exit failure\nconnect HR/"'+password+'"@localhost:1521/FREEPDB1\nset define off\n'+'\n'.join(scripts)+'\ncommit;\nexit\n')
-    if 'HR_OK' not in sql("select 'HR_OK' from hr.employees having count(*)=107;"):
-        raise Stop('oracle')
+        raise Stop('hr_port')
+    # A local SYSDBA session can succeed before the PDB has registered with the listener.
+    for _ in range(45):
+        status=run(pod,'exec',ORACLE,'lsnrctl','status',optional=True,seconds=6) or ''
+        if re.search(r'(?i)service "freepdb1(?:[.][^"]*)?"[^\n]*\n[^\n]*status READY',status):
+            break
+        time.sleep(2)
+    else:
+        raise Stop('hr_listener')
+    if not credentials.exists():
+        with os.fdopen(os.open(credentials,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
+            out.write(expected)
+    if not found:
+        try:
+            sql('create user HR identified by "hr" default tablespace USERS quota 100M on USERS;\ngrant create session,create table,create view,create sequence,create procedure,create trigger to HR;')
+        except Stop:
+            raise Stop('hr_create') from None
+    cmd=(pod,'exec','-i',ORACLE,'sqlplus','-L','-s','/nolog')
+    connect='whenever sqlerror exit failure rollback\nconnect HR/"hr"@//127.0.0.1:1521/FREEPDB1\n'
+    if 'LOGIN_OK' not in (run(*cmd,data=connect+"select 'LOGIN_OK' from dual;\nexit\n",optional=True) or ''):
+        raise Stop('hr_login')
+    output=run(*cmd,data=connect+'set define off\nset sqlblanklines on\n'+'\n'.join(scripts)+'\ncommit;\nexit\n',optional=True)
+    if output is None or re.search(r'(ORA|SP2)-[0-9]+',output) or not hr_ready() or 'HR_OK' not in sql("select 'HR_OK' from hr.employees having count(*)=107;"):
+        raise Stop('hr_verify')
     return 'done'
 
 
@@ -995,6 +1081,9 @@ def locked_removal(req,emit,con):
     failed=set()
     for row in rows:
         item=row['id']
+        if stop_requested():
+            row.update(state='stopped')
+            continue
         if row['state']=='kept':
             if row.get('release'):
                 with con:
@@ -1054,9 +1143,12 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
     failures=set()
     for row in rows:
         item=row['id']
+        if stop_requested() and item!="code" and not (apt_done and item in APT):
+            row.update(state="stopped")
+            continue
         if any(dep in failures and (item not in REPOS or dep=='git') for dep in dependencies.get(item,[])):
             failures.add(item)
-            row.update(state='blocked', reason='dependency')
+            row.update(state='blocked', reason='dependency',blockedBy=[dep for dep in dependencies.get(item,[]) if dep in failures])
             emit(row)
             continue
         if item=='code':
@@ -1120,8 +1212,22 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
 
         except Exception as ex:
             failures.add(item)
-            if item in APT and isinstance(ex,Stop) and str(ex) in ('command','changed'):
-                apt_failure='apt_apply' if str(ex)=='command' else 'changed'
+            if item in APT and isinstance(ex,Stop) and (str(ex) in ('command','changed','timeout') or str(ex).startswith('apt_')):
+                apt_failure='apt_apply' if str(ex)=='command' else str(ex)
+                # One apt-get executes the group. Reconcile actual packages on partial exit.
+                expected=dict(v.split('=',1) for v in plan['changes'])
+                try:
+                    found=installed(packages([item])) if apt_failure not in ('changed','apt_auth','apt_lock') else {}
+                    if all(p in found and found[p]==expected.get(p) for p in APT[item].split()):
+                        track(con,item,profile,dict(route='APT',scope='system',packages={p:v for p,v in found.items() if p in plan['packages']},prior=plan.get('prior',[])))
+                        row['state']='done'
+                        failures.discard(item)
+                        with con:
+                            con.execute("UPDATE operations SET state='done' WHERE rowid=?",(rid,))
+                        emit(row)
+                        continue
+                except (Stop,OSError,sqlite3.Error):
+                    pass
                 ex=Stop(apt_failure)
             row.update(state='failed',reason=str(ex) if isinstance(ex,Stop) else 'unavailable')
         with con:
@@ -1731,6 +1837,9 @@ def maintenance(req,emit):
         for r in plan['rows']:
             if r['state']!='pending':
                 continue
+            if stop_requested() and not (apt_result is not None and r.get('packages')):
+                r.update(state='stopped')
+                continue
             item=r['id']
             r['state']='running'
             ACTIVE=(emit,r)
@@ -1791,12 +1900,19 @@ def main():
     return result
 
 
+STOP_FILE=None
+
+def stop_requested():
+    return STOP_FILE is not None and STOP_FILE.exists()
+
 def dispatch(req):
+    global STOP_FILE
+    job=req.get('jobId','')
+    STOP_FILE=DATA/('stop-'+job) if re.fullmatch('[0-9a-f]{32}',job) else None
     if req.get('refreshApt') is True:
         if os.geteuid()==0:
             raise Stop('platform')
-        run('/usr/bin/pkexec','/usr/bin/apt-get','update',cwd=Path('/'),seconds=600)
-        return True
+        return refresh_index()
     if 'scan' in req:
         return merge_catalog(req['scan'])
     if 'updates' in req:
@@ -1828,6 +1944,10 @@ def dispatch(req):
     if req.get('remove'):
         return removal(req,emit)
     emit({'phase':'inventory'})
+    if needs_refresh(req['ids']):
+        if req.get('revision'):
+            raise Stop('changed')
+        return dict(prepareLinux=True,rows=[],packages=[],changes=[],revision='prepare-linux')
     plan=preview(req['ids'])
     emit({'phase':'plan'})
     if req.get('revision') and any(r['id'] in (HR,DBFREE) and r['state']=='pending' for r in plan['rows']) and req.get("oracle") is not True:

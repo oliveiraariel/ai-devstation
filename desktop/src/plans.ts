@@ -6,6 +6,7 @@ export const styles = [
   "Editorial",
   "Industrial",
   "Estúdio",
+  "Windows 98",
 ];
 export type Tool = {
   id: string;

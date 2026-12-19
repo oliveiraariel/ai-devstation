@@ -35,11 +35,28 @@ def run(*args, timeout=30):
 
 def download(url, path, limit):
     seconds = 300 if limit > 10000000 else 18
+    if not os.access('/usr/bin/curl',os.X_OK):
+        # A clean desktop may not have curl yet. Keep the same signed manifest checks.
+        import urllib.request
+        class Direct(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self,*args):
+                raise Stop('network')
+        require(url.startswith((REPO,'https://packages.microsoft.com/keys/',API)))
+        try:
+            with urllib.request.build_opener(Direct).open(url,timeout=seconds) as response, path.open("wb") as f:
+                require(response.status==200,"network")
+                while block:=response.read(min(262144,limit+1-f.tell())):
+                    require(f.tell()+len(block)<=limit,"network")
+                    f.write(block)
+                require(f.tell()>0,"network")
+        except OSError:
+            raise Stop("network") from None
+        return
     try:
-        result = run("/usr/bin/curl", "-q", "--fail", "--silent", "--proto", "=https",
+        result = run("/usr/bin/curl", "-q", "--fail", "--silent", "--retry", "2", "--retry-max-time", "20", "--proto", "=https",
                      "--connect-timeout", "8", "--max-time", str(seconds),
                      "--max-filesize", str(limit), "--output", path, "--write-out",
-                     "%{http_code}", url, timeout=seconds+5)
+                     "%{http_code}", url, timeout=seconds+25)
     except (Stop, subprocess.TimeoutExpired):
         raise Stop("network") from None
     require(result == "200" and 0 < path.stat().st_size <= limit, "network")
@@ -51,6 +68,7 @@ def sha(path):
 
 
 def metadata(work):
+    require(os.access('/usr/bin/gpg',os.X_OK),'tool')
     key, release, index, api = [work / x for x in ("key.asc", "InRelease", "Packages.gz", "api")]
     download("https://packages.microsoft.com/keys/microsoft.asc", key, 65536)
     download(REPO+"dists/stable/InRelease", release, 131072)

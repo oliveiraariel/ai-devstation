@@ -19,6 +19,7 @@ for name, p in json.loads(Path("desktop/package-lock.json").read_text())["packag
         records[name.removeprefix("node_modules/") + " " + p["version"]] = (Path("desktop") / name, p.get("license"))
 texts = {}
 lines = []
+records["Oracle HR | oracle-samples/db-sample-schemas/human_resources"] = (Path("desktop/src-tauri/src/hr"), "MIT")
 for label, (folder, license_id) in sorted(records.items()):
     refs = []
     for f in sorted(folder.iterdir()):

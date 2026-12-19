@@ -10,8 +10,8 @@ import zipapp
 from pathlib import Path
 
 ID = 'io.github.oliveiraariel.aidevstation'
-VERSION = '1.2.0-beta.1'
-RELEASE = 'Beta 1.2'
+VERSION = '1.3.0-beta.1'
+RELEASE = 'Beta 1.3'
 NAME = f'Instalar AI DevStation {RELEASE}'
 
 
@@ -164,6 +164,10 @@ def gui():
     buttons=box(body,False,10)
     cancel=Gtk.Button(label="Cancelar")
     go=Gtk.Button(label="Autorizar e instalar")
+    if set(Path('/proc/cmdline').read_text().split()) & {'boot=casper','boot=live'}:
+        heading.set_text("Você está em uma sessão Live")
+        copy.set_text("As instalações podem desaparecer ao reiniciar. Para manter as ferramentas, inicie o Linux pelo disco instalado.")
+        go.set_label("Instalar nesta sessão")
     go.set_name("go")
     buttons.pack_end(go,False,False,0)
     buttons.pack_end(cancel,False,False,0)

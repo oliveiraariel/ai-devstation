@@ -12,6 +12,7 @@ import sample from "./sample.json";
 import "./overview.css";
 
 type Snapshot = Omit<typeof sample, "tools" | "desktop" | "release" | "os"> & {
+  live?: boolean;
   limited?: boolean;
   environment?: Record<string, boolean>;
   desktop: string | null;
@@ -908,6 +909,14 @@ export function Overview({
             </p>
           ) : (
             <>
+              {data.live && (
+                <p role="alert">
+                  {tr(
+                    "Sessão Live. Inicie o Linux pelo disco instalado para manter as ferramentas após reiniciar.",
+                    "Live session. Boot from the installed disk to keep your tools after restart.",
+                  )}
+                </p>
+              )}
               <div className="ov-line machine">
                 <strong>
                   <Monitor size={19} />{" "}

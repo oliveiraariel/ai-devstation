@@ -11,6 +11,7 @@ async fn inventory() -> Result<serde_json::Value, &'static str> {
     }
     let result = tauri::async_runtime::spawn_blocking(|| {
         let mut current = ai_devstation::overview::overview();
+        current["live"]=live_session().into();
         match batch::provider(serde_json::json!({"scan":current["tools"]}), None) {
             Ok(rows) if rows.is_array() => current["tools"] = rows,
             _ => current["limited"] = true.into(),
@@ -179,6 +180,7 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             batch::batch,
+            batch::request_stop,
             batch::guide,
             study_lab,
             oracle_hr,
@@ -192,4 +194,9 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("AI DevStation");
+}
+
+fn live_session() -> bool {
+    std::fs::read_to_string("/proc/cmdline").unwrap_or_default().split_whitespace()
+        .any(|s| matches!(s, "boot=live" | "boot=casper"))
 }
