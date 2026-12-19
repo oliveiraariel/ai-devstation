@@ -1,5 +1,5 @@
 # Estado do Devstation
-**Beta 1.8 — pacote nativo compilado e verificado** · [Alterações e pendências atuais](docs/engineering/beta-1-8.md) · [Histórico de versões](CHANGELOG.md) · O registro abaixo é histórico.
+**Beta 1.8 — pacote nativo compilado e verificado** · [Alterações e pendências atuais](docs/engineering/beta-1-8.md) · [Histórico de versões](CHANGELOG.md) · [Pendências dos testes Beta 1.8](docs/engineering/beta-1-8-pendencias.md) · O registro abaixo é histórico.
 
 **15/12/2026 · Etapa 13 de 15 · Homologação bloqueada**
 
