@@ -2,14 +2,14 @@
 """User-session installer/remover. All package writes are performed by APT."""
 import os, sys, subprocess, tempfile, fcntl, threading, re
 from pathlib import Path
-PACKAGE = "devstation-beta-2-1"
-VERSION = "2.1.0~beta.1"
-NAME = "Devstation (Beta 2.1)"
-MENU = Path("/usr/share/applications/devstation-beta-2-1.desktop")
-EXE = Path("/usr/lib/devstation/beta-2-1/desktop")
+PACKAGE = "devstation-beta-2-2"
+VERSION = "2.2.0~beta.1"
+NAME = "Devstation (Beta 2.2)"
+MENU = Path("/usr/share/applications/devstation-beta-2-2.desktop")
+EXE = Path("/usr/lib/devstation/beta-2-2/desktop")
 APT = "/usr/bin/apt-get"
 PKEXEC = "/usr/bin/pkexec"
-LEGACY = {"ai-devstation": "Alpha", "devstation-beta-1-8": "Beta 1.8", "devstation-beta-1-9": "Beta 1.9", "devstation-beta-1-10": "Beta 1.10", "devstation-beta-2-0": "Beta 2.0"}
+LEGACY = {"ai-devstation": "Alpha", "devstation-beta-1-8": "Beta 1.8", "devstation-beta-1-9": "Beta 1.9", "devstation-beta-1-10": "Beta 1.10", "devstation-beta-2-0": "Beta 2.0", "devstation-beta-2-1": "Beta 2.1"}
 MINT_REFRESH = Path("/usr/bin/mintinstall-update-pkgcache")
 
 def legacy_installed():
@@ -27,7 +27,7 @@ def legacy_remove_command(packages):
         raise ValueError("Versões antigas não reconhecidas.")
     paths = {Path("/usr/bin/ai-devstation"), Path("/usr/bin/ai-devstation-desktop"), Path("/usr/lib/ai-devstation/desktop")}
     paths.update(Path("/usr/lib/devstation/beta-1-"+str(n)+"/desktop") for n in (8,9,10))
-    paths.add(Path("/usr/lib/devstation/beta-2-0/desktop"))
+    paths.update(Path("/usr/lib/devstation/beta-2-"+str(n)+"/desktop") for n in (0,1))
     for proc in Path("/proc").glob("[0-9]*/exe"):
         try:
             if proc.readlink() in paths: raise ValueError("Feche as versões anteriores antes de removê-las.")
@@ -104,7 +104,7 @@ def package_command(mode, deb=None):
 STYLE = b"""
 window.devstation { background: linear-gradient(150deg, #07111e, #102337 58%, #091322); color: #e8f5ff; }
 .devstation label { color: #e8f5ff; }
-.devstation .brand { font-size: 36px; font-weight: bold; }
+.devstation .brand { font-size: 30px; font-weight: bold; }
 .devstation .version { font-size: 13px; color: #63e5df; font-weight: bold; }
 .devstation .halo { background: radial-gradient(circle, #184a54, #102b3e 58%, #102337); border: 1px solid #38d9cf; border-radius: 80px; box-shadow: 0 0 20px #218c91; padding: 15px; }
 .devstation .muted { color: #b3c6d9; font-size: 13px; }
@@ -134,43 +134,57 @@ def gui(mode):
     from gi.repository import Gtk, GLib, Gdk, GdkPixbuf
     title=("Instalar " if mode=="install" else "Desinstalar ")+NAME
     win=Gtk.Window(title=title)
-    win.set_default_size(600, 510); win.set_position(Gtk.WindowPosition.CENTER)
+    win.set_default_size(480, -1); win.set_position(Gtk.WindowPosition.CENTER)
     win.get_style_context().add_class("devstation")
     css=Gtk.CssProvider(); css.load_from_data(STYLE)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-    box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=14,margin=26)
+    box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=12,margin=20)
     win.add(box)
     brand=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=5)
     box.pack_start(brand,False,False,0)
     halo=Gtk.Box();halo.set_halign(Gtk.Align.CENTER);halo.get_style_context().add_class("halo")
     logo=logo_path()
     if logo:
-        pix=GdkPixbuf.Pixbuf.new_from_file_at_scale(str(logo),108,108,True)
+        pix=GdkPixbuf.Pixbuf.new_from_file_at_scale(str(logo),80,80,True)
         halo.add(Gtk.Image.new_from_pixbuf(pix));win.set_icon(pix)
     else: halo.add(Gtk.Image.new_from_icon_name("applications-development",Gtk.IconSize.DIALOG))
     brand.pack_start(halo,False,False,5)
     heading=Gtk.Label(label="Devstation");heading.get_style_context().add_class("brand");brand.pack_start(heading,False,False,0)
-    version=Gtk.Label(label="BETA 2.1  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
+    version=Gtk.Label(label="BETA 2.2  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
     version.get_style_context().add_class("version");brand.pack_start(version,False,False,0)
     panel=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10)
-    panel.get_style_context().add_class("panel");box.pack_start(panel,True,True,0)
-    note=Gtk.Label(label=("Pronto para instalar" if mode=="install" else "Pronto para desinstalar"));note.get_style_context().add_class("status");note.set_xalign(0);note.set_line_wrap(True);panel.pack_start(note,False,False,0)
-    info=Gtk.Label(label=("Instalação nativa no Linux. A senha administrativa pode ser solicitada." if mode=="install" else "Feche esta versão antes de continuar. As ferramentas, os projetos e os bancos serão preservados."))
-    info.get_style_context().add_class("muted");info.set_xalign(0);info.set_line_wrap(True);panel.pack_start(info,False,False,0)
-    bar=Gtk.ProgressBar();panel.pack_start(bar,False,False,0)
+    panel.get_style_context().add_class("panel");box.pack_start(panel,False,False,0)
+    note=Gtk.Label(label=("Autorizar a instalação?" if mode=="install" else "Pronto para desinstalar"));note.get_style_context().add_class("status");note.set_xalign(0);note.set_line_wrap(True);note.set_max_width_chars(52);panel.pack_start(note,False,False,0)
+    info=Gtk.Label(label=("O Devstation será instalado pelo gerenciador de pacotes do Linux. Seus projetos, perfis e ferramentas serão preservados. A senha administrativa pode ser solicitada." if mode=="install" else "Feche esta versão antes de continuar. As ferramentas, os projetos e os bancos serão preservados."))
+    info.get_style_context().add_class("muted");info.set_xalign(0);info.set_line_wrap(True);info.set_max_width_chars(52);panel.pack_start(info,False,False,0)
+    bar=Gtk.ProgressBar();bar.set_no_show_all(True);panel.pack_start(bar,False,False,0)
     log=Gtk.TextView(editable=False,monospace=True);log.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
     scroll=Gtk.ScrolledWindow();scroll.set_min_content_height(130);scroll.add(log)
-    details=Gtk.Expander(label="Detalhes da operação");details.add(scroll);panel.pack_start(details,True,True,0)
-    choice=Gtk.CheckButton(label="Criar atalho na área de trabalho" if mode=="install" else "Remover atalho gerenciado desta versão");choice.set_active(True);panel.pack_start(choice,False,False,0)
+    details=Gtk.Expander(label="Detalhes da operação");details.add(scroll);panel.pack_start(details,False,False,0)
+    choice=Gtk.CheckButton(label="Criar atalho na área de trabalho" if mode=="install" else "Remover atalho gerenciado desta versão");choice.set_active(True)
+    options=Gtk.Expander(label="Opções de instalação" if mode=="install" else "Opções de remoção")
+    option_box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=6,margin_top=7)
+    options.add(option_box);option_box.pack_start(choice,False,False,0);panel.pack_start(options,False,False,0)
     old_choices = {}
     if mode=="install":
         for package in legacy_installed():
             old=Gtk.CheckButton(label="Remover "+LEGACY[package]+" após instalar")
-            old.set_active(False);panel.pack_start(old,False,False,0);old_choices[package]=old
+            old.set_active(False);option_box.pack_start(old,False,False,0);old_choices[package]=old
     buttons=Gtk.Box(spacing=10);box.pack_start(buttons,False,False,0)
-    close=Gtk.Button(label="Cancelar");go=Gtk.Button(label="Instalar" if mode=="install" else "Desinstalar")
+    close=Gtk.Button(label="Cancelar");go=Gtk.Button(label="Autorizar e instalar" if mode=="install" else "Desinstalar")
     go.get_style_context().add_class("primary")
     buttons.pack_end(go,False,False,0);buttons.pack_end(close,False,False,0)
+    launch=Gtk.Button(label="Abrir Devstation");launch.get_style_context().add_class("primary")
+    launch.set_no_show_all(True);buttons.pack_end(launch,False,False,0)
+    launch.set_sensitive(False)
+    def open_app(*_):
+        try:
+            subprocess.Popen(["/usr/bin/"+PACKAGE+"-desktop"],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
+        except OSError:
+            info.set_text("Não foi possível abrir automaticamente. Use o menu Desenvolvimento.")
+            return
+        win.destroy()
+    launch.connect("clicked",open_app)
     active=False
     def append(line):
         buf=log.get_buffer();buf.insert(buf.get_end_iter(),line);log.scroll_to_iter(buf.get_end_iter(),0,False,0,0);return False
@@ -188,16 +202,19 @@ def gui(mode):
         if not ok:
             details.set_expanded(True)
             return False
-        dialog=Gtk.MessageDialog(transient_for=win,modal=True,message_type=Gtk.MessageType.INFO,buttons=Gtk.ButtonsType.OK,text=headline)
-        dialog.get_style_context().add_class("devstation")
-        dialog.format_secondary_text(msg)
-        dialog.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
-        dialog.set_default_response(Gtk.ResponseType.OK)
-        dialog.run();dialog.destroy();win.destroy()
+        # The same small window becomes the final confirmation, exactly like the old
+        # user-session assistant. No native package-manager window is left behind.
+        options.hide()
+        details.set_expanded(False)
+        go.hide()
+        if mode=="install":
+            launch.set_sensitive(True);launch.show()
+        close.grab_focus()
+        win.resize(480, 1)
         return False
     def work(want, old_packages):
         try:
-            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.1.deb") if mode=="install" else None
+            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.2.deb") if mode=="install" else None
             data=Path.home()/".local/share/ai-devstation"
             if mode=="remove" or old_packages:
                 if data.resolve()!=data: raise ValueError("Diretório de dados não reconhecido.")
@@ -210,9 +227,10 @@ def gui(mode):
                 p=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
                 for line in p.stdout: GLib.idle_add(append,line)
                 if p.wait() or (not installed() if mode=="install" else present()):raise ValueError("APT não confirmou a operação. Consulte os detalhes da operação.")
-                msg="Instalação concluída. Abra Devstation (Beta 2.1) pelo menu Desenvolvimento." if mode=="install" else "Desinstalação concluída."
+                msg="Devstation (Beta 2.2) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
                 if want:
-                    try: shortcut(desktop(),mode=="install")
+                    try:
+                        if shortcut(desktop(),mode=="install") and mode=="install": msg+=" Atalho na área de trabalho disponível."
                     except (OSError,ValueError) as e: msg+=" Atalho: "+str(e)
                 if mode=="install" and old_packages:
                     try:
@@ -227,7 +245,7 @@ def gui(mode):
                             n=package.rsplit("-",1)[1]
                             try:
                                 link=desktop()/("Devstation ("+LEGACY[package]+").desktop")
-                                target=Path("/usr/share/applications")/(package+".desktop" if package in ("devstation-beta-1-10","devstation-beta-2-0") else "io.github.oliveiraariel.devstation.beta1"+n+".desktop")
+                                target=Path("/usr/share/applications")/(package+".desktop" if package in ("devstation-beta-1-10","devstation-beta-2-0","devstation-beta-2-1") else "io.github.oliveiraariel.devstation.beta1"+n+".desktop")
                                 if link.is_symlink() and link.readlink()==target: link.unlink()
                             except (OSError,ValueError): pass
                     except (OSError,ValueError) as e: msg+=" Versões antigas: "+str(e)
@@ -237,7 +255,7 @@ def gui(mode):
     def start(*_):
         nonlocal active
         if active:return
-        active=True;close.set_sensitive(False);go.set_sensitive(False);choice.set_sensitive(False)
+        active=True;bar.show();close.set_sensitive(False);go.set_sensitive(False);choice.set_sensitive(False)
         note.set_text("Instalando…" if mode=="install" else "Desinstalando…");info.set_text("Aguardando autorização e processamento do APT. Não feche esta janela.");GLib.timeout_add(120,pulse)
         old_packages=[k for k,v in old_choices.items() if v.get_active()]
         for v in old_choices.values(): v.set_sensitive(False)

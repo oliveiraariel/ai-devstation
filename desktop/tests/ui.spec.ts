@@ -827,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-1 roadmap --lang " +
+          "devstation-beta-2-2 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -873,7 +873,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-1 roadmap --lang " +
+              "devstation-beta-2-2 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -2203,7 +2203,7 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.1"))).toBe("seen");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.2"))).toBe("seen");
   await page.reload();
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.locator(".scan-panel")).toBeVisible();
@@ -2280,5 +2280,5 @@ test("first-run welcome failure returns to overview without recording success", 
   await page.evaluate(() => (window as any).failInventory());
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.1"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.2"))).toBeNull();
 });
