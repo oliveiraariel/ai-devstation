@@ -2096,7 +2096,7 @@ test("Studies lists all 10 tools while automatic APT refresh is pending", async 
   expect(await page.evaluate(() => (window as any).refreshes)).toBe(1);
 });
 
-test("profile shortcuts and partial refresh reach a reviewed install once", async ({
+test("profile blocks a partial refresh until a successful refresh and reviewed install", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 728 });
@@ -2117,7 +2117,8 @@ test("profile shortcuts and partial refresh reach a reviewed install once", asyn
               };
             if (cmd === "refresh_apt") {
               w.calls.push("refresh");
-              return { warning: "apt_dns" };
+              return w.calls.filter((c: string) => c === "refresh").length === 1
+                ? { warning: "apt_dns" } : true;
             }
             if (cmd !== "batch") throw Error();
             if (!a.afterRefresh) {
@@ -2165,11 +2166,17 @@ test("profile shortcuts and partial refresh reach a reviewed install once", asyn
     .toBeGreaterThanOrEqual(12);
   await top.click();
   await page.locator("footer .primary").click();
-  await expect(page.locator(".apt-warning")).toContainText("DNS");
+  await expect(page.locator(".batch-action")).toContainText("DNS");
+  expect(await page.evaluate(() => (window as any).calls)).toEqual(["check", "refresh"]);
+  await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
+  await page.locator(".batch-action button").click();
+  await expect(page.getByText("Autorizar instalação")).toBeVisible();
   await page.locator(".oracle-opt input").check();
   await page.getByText("Autorizar instalação").click();
   await expect(page.locator(".result-notice")).toContainText("10/10");
   expect(await page.evaluate(() => (window as any).calls)).toEqual([
+    "check",
+    "refresh",
     "check",
     "refresh",
     "review",

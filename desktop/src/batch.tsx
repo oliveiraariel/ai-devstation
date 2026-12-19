@@ -566,13 +566,12 @@ export function Batch({
             ),
           );
           setStage(1);
-          let warning: string | undefined;
           try {
             const response = await core.invoke<true | { warning: string }>(
               "refresh_apt",
               {},
             );
-            if (response !== true) warning = response.warning;
+            if (response !== true) throw response.warning ?? "apt_index";
           } catch (error) {
             setPhase(
               tr(
@@ -598,7 +597,6 @@ export function Batch({
           );
           p = await review(true);
           p.afterRefresh = true;
-          p.warning = warning;
           if (stop.current) return;
           if (p.prepareLinux) throw "changed";
         }

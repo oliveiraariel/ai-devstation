@@ -21,12 +21,19 @@ class CleanDesktop(unittest.TestCase):
         with patch.object(a.os,'access',return_value=True), patch.object(a,'installed',return_value={}), patch.object(a.subprocess,'run') as run:
             self.assertTrue(a.needs_refresh(['git']))
             run.return_value=Mock(returncode=100,stdout=b'Temporary failure resolving mirror')
-            self.assertEqual(a.refresh_index(),{'warning':'apt_dns'})
-            self.assertTrue(a.needs_refresh(['git']))
+            with self.assertRaisesRegex(a.Stop,'apt_dns'):
+                a.refresh_index()
+            self.assertFalse(a.apt_refresh_recent())
             run.return_value=Mock(returncode=0)
             a.refresh_index()
-            self.assertFalse(a.needs_refresh(['git']))
+            self.assertTrue(a.apt_refresh_recent())
+            # A later operation needs a new refresh even when a marker exists.
+            self.assertTrue(a.needs_refresh(['git']))
             self.assertIn('--error-on=any',run.call_args.args[0])
+            run.return_value=Mock(returncode=100,stdout=b'404 Not Found')
+            with self.assertRaisesRegex(a.Stop,'apt_stale'):
+                a.refresh_index()
+            self.assertFalse(a.apt_refresh_recent())
 
     def test_no_curl_uses_bounded_https(self):
         dest = self.a.HOME/'download'
@@ -83,13 +90,45 @@ class CleanDesktop(unittest.TestCase):
                     a.refresh_index()
             self.assertFalse((a.DATA/'apt-refresh-v1').exists())
 
-    def test_partial_refresh_does_not_loop_or_skip_revision_check(self):
+    def test_successful_refresh_is_required_and_does_not_skip_revision_check(self):
         a=self.a
         req=dict(ids=['git'],dependencies={},afterRefresh=True)
-        with patch.object(a.os,'geteuid',return_value=1001),patch.object(a,'needs_refresh',return_value=True),patch.object(a,'preview',return_value=dict(rows=[],revision='current')),patch.object(a,'apply') as apply:
+        with patch.object(a.os,'geteuid',return_value=1001),patch.object(a,'needs_refresh',return_value=True),patch.object(a,'preview',return_value=dict(rows=[],revision='current')) as review,patch.object(a,'apply') as apply:
+            self.assertTrue(a.dispatch(req)['prepareLinux'])
+            review.assert_not_called()
+            with self.assertRaisesRegex(a.Stop,'changed'):
+                a.dispatch(dict(req,revision='current'))
+            apply.assert_not_called()
+            (a.DATA/'apt-refresh-v1').touch()
             self.assertEqual(a.dispatch(req)['revision'],'current')
             with self.assertRaisesRegex(a.Stop,'changed'):
                 a.dispatch(dict(req,revision='old'))
             apply.assert_not_called()
             a.dispatch(dict(req,revision='current'))
             apply.assert_called_once()
+
+    def test_maintenance_prepares_before_planning_even_for_installed_packages(self):
+        a=self.a
+        versions={'curl':'1','firefox':'2','python3':'3.12'}
+        with patch.object(a.os,'geteuid',return_value=1001),patch.object(a,'EDITOR',{},create=True),patch.object(a,'installed',side_effect=lambda names:{p:versions[p] for p in names if p in versions}),patch.object(a,'maintenance',return_value={'revision':'reviewed'}) as maintain:
+            for action in ('update','reinstall'):
+                with self.subTest(action=action):
+                    req=dict(ids=['curl','Firefox','python3'],action=action)
+                    maintain.reset_mock()
+                    self.assertTrue(a.dispatch(req)['prepareLinux'])
+                    maintain.assert_not_called()
+                    (a.DATA/'apt-refresh-v1').touch()
+                    self.assertEqual(a.dispatch(dict(req,afterRefresh=True))['revision'],'reviewed')
+                    maintain.assert_called_once()
+                    # A new operation cannot reuse the marker to bypass refresh.
+                    self.assertTrue(a.dispatch(req)['prepareLinux'])
+
+    def test_non_apt_maintenance_does_not_require_admin_refresh(self):
+        a=self.a
+        with patch.object(a,'installed',return_value={}):
+            self.assertFalse(a.needs_refresh(['Bruno'],'update'))
+            self.assertFalse(a.needs_refresh(['Bruno'],'install'))
+            self.assertFalse(a.needs_refresh(['Firefox'],'update'))
+        with patch.object(a,'installed',return_value={'git':'1'}):
+            self.assertFalse(a.needs_refresh(['git'],'install'))
+            self.assertTrue(a.needs_refresh(['git'],'update'))

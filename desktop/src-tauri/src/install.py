@@ -101,6 +101,8 @@ def apt_reason(code,output):
 
 
 def refresh_index():
+    # The previous success must not authorize a new plan after a failed refresh.
+    (DATA/'apt-refresh-v1').unlink(missing_ok=True)
     if not os.access('/usr/bin/pkexec',os.X_OK):
         raise Stop('auth_missing')
     try:
@@ -111,11 +113,9 @@ def refresh_index():
         raise Stop('timeout')
     if result.returncode:
         reason=apt_reason(result.returncode,result.stdout)
-        # Some mirrors may have succeeded. Never mark a partial update as fresh.
-        # Reuse only the indexes accepted by APT and simulate every requested package.
-        if result.returncode==100 and reason in ('apt_dns','apt_network','apt_lock','apt_stale','apt_apply'):
-            return dict(warning='apt_index' if reason=='apt_apply' else reason)
-        raise Stop(reason)
+        # A partially refreshed index may still reference obsolete packages.
+        # Do not prepare or apply an APT plan unless the complete refresh succeeded.
+        raise Stop('apt_index' if reason=='apt_apply' else reason)
     DATA.mkdir(parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=DATA,delete=False) as mark:
         mark.write(b'ok')
@@ -123,16 +123,23 @@ def refresh_index():
     return True
 
 
-def needs_refresh(ids):
+def needs_refresh(ids,action='install'):
+    # A fresh review requires a refresh for every actual APT operation.
+    # Native maintenance may use alternate package names (e.g. Firefox and Python).
+    if action in ('update','reinstall'):
+        names=sorted({p for item in ids for p in system_names(item)})
+        return bool(names and installed(names))
     names=packages(ids)
-    if not names or not os.access('/usr/bin/pkexec',os.X_OK):
-        return False
+    return bool(names and set(names)-set(installed(names)))
+
+
+def apt_refresh_recent():
+    # Only a successful refresh in this preparation flow is eligible for review.
+    # This bound permits time to review without repeating authentication at apply.
     try:
-        if 0 <= time.time()-(DATA/'apt-refresh-v1').stat().st_mtime < 21600:
-            return False
+        return 0 <= time.time()-(DATA/'apt-refresh-v1').stat().st_mtime < 21600
     except OSError:
-        pass
-    return bool(set(names)-set(installed(names)))
+        return False
 
 
 def stream_operation(args,seconds):
@@ -2003,16 +2010,18 @@ def dispatch(req):
         fresh=req.get('fresh') and root.is_dir() and not root.is_symlink()
         track(con,'code',scope,receipt('code') if fresh else None)
         return True
-    if req.get('action') in ('update','reinstall'):
-        EDITOR['transfer']=lambda n,total:report(task='download',received=n,total=total)
-        return maintenance(req,emit)
     if req.get('remove'):
         return removal(req,emit)
     emit({'phase':'inventory'})
-    if not req.get('afterRefresh') and needs_refresh(req['ids']):
-        if req.get('revision'):
-            raise Stop('changed')
-        return dict(prepareLinux=True,rows=[],packages=[],changes=[],revision='prepare-linux')
+    action=req.get('action','install')
+    if needs_refresh(req['ids'],action):
+        if not req.get('afterRefresh') or not apt_refresh_recent():
+            if req.get('revision'):
+                raise Stop('changed')
+            return dict(prepareLinux=True,rows=[],packages=[],changes=[],revision='prepare-linux')
+    if action in ('update','reinstall'):
+        EDITOR['transfer']=lambda n,total:report(task='download',received=n,total=total)
+        return maintenance(req,emit)
     plan=preview(req['ids'])
     emit({'phase':'plan'})
     if req.get('revision') and any(r['id'] in (HR,DBFREE) and r['state']=='pending' for r in plan['rows']) and req.get("oracle") is not True:
