@@ -4,6 +4,7 @@ Versões experimentais. O GitHub preserva uma branch e um commit para cada entre
 
 | Versão | Data da entrega | Resumo | Referência |
 |---|---|---|---|
+| 1.9 | 19/12/2026 | Assistente gráfico APT com conclusão e atalho opcional, desinstalação gráfica exclusiva por versão, instalação sem tique redundante e painel de leitura inicial. Homologação Mint pendente. | [Descritivo](docs/engineering/beta-1-9.md) · [Branch](https://github.com/oliveiraariel/ai-devstation/tree/release/beta-1-9) |
 | 1.8 | 19/12/2026 | Nome Devstation (Beta 1.8); pacote .deb nativo por versão, metadados de menu/AppStream, remoção pelo APT sem efeitos no HOME e orientação para resíduos antigos. Compilação e ciclo APT em Ubuntu de CI aprovados; homologação visual no Mint pendente. | [Descritivo](docs/engineering/beta-1-8.md) · [Branch](https://github.com/oliveiraariel/ai-devstation/tree/release/beta-1-8) |
 | 1.7 | 19/12/2026 | Preparação APT obrigatória antes de instalar/atualizar/reinstalar; bloqueio após falha de sincronização; revisão de versão e governança de entregas. Instalador experimental compilado e verificado; homologação real pendente. | [Descritivo](docs/engineering/beta-1-7.md) · [Branch](https://github.com/oliveiraariel/ai-devstation/tree/release/beta-1-7) |
 | 1.6 | 19/12/2026 | Atalhos, dependências, laboratório Oracle HR, acesso local, verificações pós-instalação, relógio, UI e desinstalador. | [Descritivo](docs/engineering/beta-1-6.md) · [Commit](https://github.com/oliveiraariel/ai-devstation/commit/c530b0763a111294acb38e40437dae15d986967b) |

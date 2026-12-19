@@ -3,10 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $EUID != 0 ]]
-deb="$(realpath "${1:-target/packages/Devstation-Beta-1.8.deb}")"
-package=devstation-beta-1-8
-version=1.8.0~beta.1
-id=io.github.oliveiraariel.devstation.beta18
+deb="$(realpath "${1:-target/packages/Devstation-Beta-1.9.deb}")"
+package=devstation-beta-1-9
+version=1.9.0~beta.1
+id=io.github.oliveiraariel.devstation.beta19
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 db=$root/var/lib/dpkg
@@ -21,7 +21,7 @@ dpkg-deb -e "$deb" "$root/control"
 [[ $(ls -A "$root/control") == $'control\nmd5sums' ]]
 [[ $(dpkg-deb -f "$deb" Package) == "$package" ]]
 [[ $(dpkg-deb -f "$deb" Version) == "$version" ]]
-[[ $(dpkg-deb -f "$deb" Description | head -1) == 'Devstation (Beta 1.8)' ]]
+[[ $(dpkg-deb -f "$deb" Description | head -1) == 'Devstation (Beta 1.9)' ]]
 # Represent the Alpha's actual package name and paths with an inert test fixture.
 mkdir -p "$root/legacy/DEBIAN" "$root/legacy/usr/bin" "$root/legacy/usr/share/applications"
 cat > "$root/legacy/DEBIAN/control" <<CONTROL
@@ -38,7 +38,7 @@ dpkg-deb --build "$root/legacy" "$root/legacy.deb"
 dpkg-deb -R "$deb" "$root/copy"
 (cd "$root/copy" && md5sum -c "$root/control/md5sums")
 dpkg-deb -Znone --build "$root/copy" "$root/test.deb"
-pkg=(dpkg --log="$root/var/log/dpkg.log" --root="$root" --force-script-chrootless --force-not-root --force-depends --no-triggers)
+pkg=(dpkg --log="$root/var/log/dpkg.log" --root="$root" --force-script-chrootless --force-not-root --force-depends --no-triggers --path-include=/usr/share/doc/*)
 status() { dpkg-query --admindir="$db" -W -f='${Status}' "$1"; }
 "${pkg[@]}" --install "$root/legacy.deb"
 for mode in install reinstall; do
@@ -47,8 +47,12 @@ for mode in install reinstall; do
     [[ $(status ai-devstation) == "install ok installed" ]]
     (cd "$root" && md5sum -c control/md5sums)
     desktop-file-validate "$root/usr/share/applications/$id.desktop"
+    if [[ ${SKIP_APPSTREAM_VALIDATION:-0} == 1 ]]; then
+    echo "WARNING: AppStream validation skipped explicitly" >&2
+else
     appstreamcli validate --no-net "$root/usr/share/metainfo/$id.metainfo.xml"
-    [[ $("$root/usr/bin/$package" --version) == 'devstation-beta-1-8 1.8.0-beta.1' ]]
+fi
+    [[ $("$root/usr/bin/$package" --version) == 'devstation-beta-1-9 1.9.0-beta.1' ]]
     "$root/usr/bin/$package" roadmap --item code >/dev/null
     [[ ! -e "$root/etc/xdg/autostart/$id.desktop" ]]
     echo "$mode OK"

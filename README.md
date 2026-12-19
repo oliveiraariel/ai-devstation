@@ -1,30 +1,32 @@
 # Devstation
-**Beta 1.8 — pacote nativo compilado e verificado** · [Alterações e validação](docs/engineering/beta-1-8.md) · [Histórico de versões](CHANGELOG.md)
+**Beta 1.9 — instalação gráfica nativa e leitura inicial** · [Alterações e validação](docs/engineering/beta-1-9.md) · [Histórico de versões](CHANGELOG.md)
 
 **AI Development Environment Manager** · [English guide](docs/EN.md)
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Beta 1.8](docs/engineering/beta-1-8.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Beta 1.9](docs/engineering/beta-1-9.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
 
 **Homologação pendente.** Veja a [matriz e as limitações atuais](docs/engineering/12.md). A janela Linux consulta o histórico existente em Visão geral, sem misturar simulações e operações do executor.
 
 ## Instalar e remover no Linux Mint / Ubuntu
 
-Use o pacote nativo `Devstation-Beta-1.8.deb` ([build e artefato](https://github.com/oliveiraariel/ai-devstation/actions/runs/50491724498); confira o [SHA-256](packaging/beta-1-8/SHA256SUMS)). Abra-o no instalador de pacotes do Mint ou execute na pasta do download:
+Extraia `Devstation-Beta-1.9.zip` e abra o executável **Instalar Devstation Beta 1.9** (ou execute `python3 "Instalar Devstation Beta 1.9"` nessa pasta). Ele instala o `.deb` nativo que acompanha o ZIP, pelo APT, com opção de atalho na área de trabalho e botão Concluir. O registro é exclusivo por versão, e não uma instalação pessoal paralela.
+
+Como alternativa, abra `Devstation-Beta-1.9.deb` pelo instalador do Mint ou execute:
 
 ```sh
-sudo apt install ./Devstation-Beta-1.8.deb
-dpkg-query -W devstation-beta-1-8
+sudo apt install ./Devstation-Beta-1.9.deb
+dpkg-query -W devstation-beta-1-9
 ```
 
-Abra **Devstation (Beta 1.8)** no menu Desenvolvimento. O registro APT tem nome exclusivo `devstation-beta-1-8`. Feche o aplicativo antes de removê-lo pelo Gerenciador de Aplicativos (ou Synaptic) ou pelo terminal:
+Abra **Devstation (Beta 1.9)** no menu Desenvolvimento. Para desinstalar, feche o aplicativo e abra **Desinstalar Devstation (Beta 1.9)** no menu, ou use Preferências para abrir o desinstalador e feche o aplicativo antes de confirmar. O gerenciador nativo ou o terminal também podem remover o pacote:
 
 ```sh
-sudo apt remove devstation-beta-1-8
+sudo apt remove devstation-beta-1-9
 ```
 
-A remoção não apaga ferramentas, projetos nem dados pessoais do Devstation. A Beta 1.8 não cria atalhos pessoais automaticamente: o menu é fornecido pelo pacote. A exibição exata no Gerenciador de Aplicativos do Mint requer teste real de integração. Para diagnosticar vestígios da Alpha ou Beta pessoal, veja [Beta 1.8](docs/engineering/beta-1-8.md).
+A remoção não apaga ferramentas, projetos nem dados pessoais. O assistente gráfico pode remover o atalho gerenciado; a remoção direta pelo APT não escreve no HOME e pode deixar um link inativo. Não execute versões em paralelo. A integração visual no Mint exige teste real. Veja [Beta 1.9](docs/engineering/beta-1-9.md) e o [histórico da Beta 1.8](docs/engineering/beta-1-8.md).
 
 ## Experimentar a interface
 

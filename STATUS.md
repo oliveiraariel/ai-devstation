@@ -1,5 +1,5 @@
 # Estado do Devstation
-**Beta 1.8 — pacote nativo compilado e verificado** · [Alterações e pendências atuais](docs/engineering/beta-1-8.md) · [Histórico de versões](CHANGELOG.md) · [Pendências dos testes Beta 1.8](docs/engineering/beta-1-8-pendencias.md) · O registro abaixo é histórico.
+**Beta 1.9 — instalação gráfica nativa e leitura inicial** · [Alterações e pendências atuais](docs/engineering/beta-1-9.md) · [Histórico de versões](CHANGELOG.md) · [Pendências dos testes Beta 1.8](docs/engineering/beta-1-8-pendencias.md) · O registro abaixo é histórico.
 
 **15/12/2026 · Etapa 13 de 15 · Homologação bloqueada**
 
@@ -8,8 +8,8 @@
 | Última referência aceita | [13 · Cenário B](https://github.com/oliveiraariel/ai-devstation/commit/4ba7fd37cdc1d33727b262c9e2bbaad1027cdb2c) |
 | Fases aprovadas | 12 de 15 |
 | Fase atual | [12 · Homologação](docs/engineering/12.md) · 0 de 8 combinações nos alvos |
-| Últimos fontes | [Beta 1.8 · Instalação e desinstalação nativas](docs/engineering/beta-1-8.md) |
-| Última entrega compilada | [Beta 1.8 · Pacote nativo](docs/engineering/beta-1-8.md) · [Build GitHub Actions](https://github.com/oliveiraariel/ai-devstation/actions/runs/50491724498) |
+| Últimos fontes | [Beta 1.9 · Instalação gráfica e leitura inicial](docs/engineering/beta-1-9.md) |
+| Última entrega compilada | [Beta 1.9 · Pacote nativo e assistente](docs/engineering/beta-1-9.md) |
 | Próxima etapa | 14 de 15 · ID 13 · Entrega bloqueada |
 | Software | Pacote .deb nativo por versão. Lotes experimentais na janela Linux. Pacotes do sistema exigem autorização. HTML sem instalação |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |

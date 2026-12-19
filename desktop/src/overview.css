@@ -350,3 +350,16 @@
     position: static;
   }
 }
+.scan-panel {
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 24px;
+  margin: 16px 0 24px;
+  min-height: 220px;
+  color: var(--text);
+}
+.scan-panel h2 { font-size: 1.55rem; margin: 0 0 12px; }
+.scan-panel p { max-width: 75ch; font-size: 1rem; line-height: 1.5; }
+.scan-panel progress { display: block; width: 100%; height: 18px; accent-color: var(--mint); margin: 20px 0; }
+.scan-panel ul { list-style: none; padding: 0; margin: 0; line-height: 1.9; }
+.scan-panel li { color: var(--muted); }

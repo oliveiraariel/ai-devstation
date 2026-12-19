@@ -2,7 +2,7 @@
 
 19/12/2026 · Testes práticos em máquina virtual Linux Mint/Cinnamon descartável.
 
-**Estado: pausado, aguardando autorização do responsável.** Registro de melhorias e dos resultados relatados durante os testes da [Beta 1.8](beta-1-8.md). Não representa implementação de alterações, aceite de fase, homologação ou geração de uma nova versão. A numeração prevista para a próxima entrega é Beta 1.9, a confirmar na retomada.
+**Estado: retomado em 19/12/2026.** Implementação encaminhada na [Beta 1.9](beta-1-9.md), com validação prática no Mint ainda pendente. A lista abaixo é o registro histórico original. Registro de melhorias e dos resultados relatados durante os testes da [Beta 1.8](beta-1-8.md). Não representa implementação de alterações, aceite de fase, homologação ou geração de uma nova versão. A numeração prevista para a próxima entrega é Beta 1.9, a confirmar na retomada.
 
 Referência de software: [release/beta-1-8 — commit 9b00ec9](https://github.com/oliveiraariel/ai-devstation/commit/9b00ec94ad3766e1d11861373384f05acf6ca866). Segue o procedimento histórico adotado em [Beta 1.5 · Pendências](beta-1-5-pendencias.md).
 

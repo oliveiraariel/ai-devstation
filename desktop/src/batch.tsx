@@ -168,8 +168,7 @@ export function Batch({
   const [plan, setPlan] = useState<Plan | null>(null),
     [offer, setOffer] = useState<Offer | null>(null);
   const [status, setStatus] = useState(""),
-    [done, setDone] = useState(false),
-    [accepted, accept] = useState(false);
+    [done, setDone] = useState(false);
   const rows = plan?.rows ?? [];
   const labels: Record<string, string> = {
     stopped: tr("Interrompida", "Stopped"),
@@ -528,7 +527,7 @@ export function Batch({
       if (!approve) {
         approvePhase.current = false;
         setDone(false);
-        accept(false);
+
         setPlan(null);
         setOffer(null);
         setStage(0);
@@ -546,6 +545,17 @@ export function Batch({
           if(["skew","unsynced"].includes(clock) && !window.confirm((clock==="skew"?tr("Há uma diferença de mais de cinco minutos entre o relógio local e os servidores.","Local time differs from servers by over five minutes."):tr("O Linux informa que o relógio não está sincronizado.","Linux reports an unsynchronized clock."))+" "+new Date().toLocaleString()+" · "+tr("Confira a data e a hora para evitar falhas no APT. Continuar mesmo assim?","Check date and time to avoid APT failures. Continue anyway?"))){
             setPhase(tr("Instalação pausada antes de alterar o sistema","Paused before system changes"));
             setStatus(tr("Ajuste a data e a hora e tente novamente.","Correct date and time and retry."));return
+          }
+        }
+        // Consent is obtained before APT preparation, for the exact selection.
+        // Maintenance/removal still review their actual destructive or migration plans.
+        if (!remove && !maintenance) {
+          const names = ids.map(label).join(", ");
+          const oracleNotice = ids.some(id => ["Oracle AI Database Free","Oracle HR"].includes(id))
+            ? "\n\n" + tr("Oracle Free: banco local persistente (127.0.0.1:1521), espaço de até 15 GiB; laboratório HR com usuário/senha hr, credenciais privadas no diretório do Devstation.", "Oracle Free: persistent local database (127.0.0.1:1521), allow 15 GiB; HR lab username/password hr, credentials stored privately.") : "";
+          if (!window.confirm(tr("Instalar a seleção abaixo? O Linux poderá atualizar índices e dependências e solicitar autenticação. Nenhuma desinstalação será autorizada. Alguns canais podem adicionar Flathub, baixar repositórios, criar pastas de projetos ou executar scripts npm, conforme as ferramentas selecionadas.", "Install the selection below? Linux may refresh indexes, update dependencies and request authentication. No removals are authorized. Depending on the selection, channels may add Flathub, clone repositories, create project folders or run npm scripts.") + "\n\n" + names + oracleNotice)) {
+            setPhase(tr("Instalação cancelada","Installation canceled"));
+            return;
           }
         }
         const request = {
@@ -629,21 +639,8 @@ export function Batch({
         setPlan({ ...p });
         setStage(2);
         const pending = p.rows.some((r) => r.state === "pending" || r.release);
-        if (
-          p.warning ||
-          p.live ||
-          direct ||
-          maintenance ||
-          remove ||
-          needsOracle(p.rows) ||
-          p.packages.length ||
-          p.rows.some(
-            (r) =>
-              ["Flatpak", "npm-user", "GitHub", "Oracle Desktop"].includes(
-                r.route,
-              ) || ["blocked", "guide"].includes(r.state),
-          )
-        ) {
+        // Exact reviewed plan is still checked again by the executor.
+        if (p.warning || p.live || maintenance || remove || !pending || (needsOracle(p.rows) && !ids.some(id => ["Oracle AI Database Free", "Oracle HR"].includes(id)))) {
           setPhase(
             pending
               ? tr("Revise antes de autorizar", "Review before approving")
@@ -662,7 +659,7 @@ export function Batch({
           return;
         }
       }
-      if (stop.current || !current || (needsOracle(current.rows) && !accepted))
+      if (stop.current || !current)
         return;
       approvePhase.current = true;
       setStage(3);
@@ -731,7 +728,7 @@ export function Batch({
         afterRefresh: current.afterRefresh ?? false,
         revision: current.revision,
         editor,
-        oracle: accepted,
+        oracle: needsOracle(current.rows),
       });
       setDone(true);
       if (!maintenance && !remove && !editor)
@@ -1102,13 +1099,7 @@ export function Batch({
               </p>
             )}
           {oracle && !busy && !done && (
-            <label className="oracle-opt">
-              <input
-                type="checkbox"
-                disabled={busy || done}
-                checked={accepted}
-                onChange={(e) => accept(e.target.checked)}
-              />
+            <p className="oracle-opt" role="note">
               {maintenance
                 ? rows.some((r) => r.recover)
                   ? tr(
@@ -1132,7 +1123,7 @@ export function Batch({
                       "Autorizo baixar Oracle Free da Oracle e iniciar um contêiner local persistente em 127.0.0.1:1521. Reserve 15 GiB. Se criar HR, a senha será hr e ficará em ~/.local/share/ai-devstation/oracle-hr.txt, restrita ao meu usuário.",
                       "Allow Oracle Free download and a persistent local container on 127.0.0.1:1521. Reserve 15 GiB. The local lab password hr is stored in ~/.local/share/ai-devstation/oracle-hr.txt.",
                     )}
-            </label>
+            </p>
           )}
         </>
       )}
@@ -1141,7 +1132,6 @@ export function Batch({
         {!busy && (
           <button
             className="primary"
-            disabled={!!plan && !done && actionable && oracle && !accepted}
             onClick={() => act(!!plan && !done && actionable)}
           >
             {plan && !done && actionable

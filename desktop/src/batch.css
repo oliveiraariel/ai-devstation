@@ -167,3 +167,6 @@
   border-left: 3px solid var(--mint);
   background: var(--wash);
 }
+.batch .oracle-opt { margin: 0; padding: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.batch .batch-action { position: static; padding-bottom: 16px; }
+.batch .batch-rows { max-height: min(35vh, 310px); }

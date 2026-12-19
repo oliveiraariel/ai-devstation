@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Desinstalar Devstation (Beta 1.9)
+Name[en]=Uninstall Devstation (Beta 1.9)
+Comment=Remover somente esta versão do Devstation
+Exec=/usr/bin/python3 /usr/lib/devstation/beta-1-9/native-gui.py remove
+TryExec=/usr/lib/devstation/beta-1-9/native-gui.py
+Icon=io.github.oliveiraariel.devstation.beta19
+Terminal=false
+Categories=Development;

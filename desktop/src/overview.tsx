@@ -163,12 +163,14 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
   const [online, setOnline] = useState(navigator.onLine);
   const [data, setData] = useState<Snapshot | null>(invoke ? null : sample);
   const [busy, setBusy] = useState(!!invoke);
+  const [scanStage, setScanStage] = useState<"sources" | "inventory">("sources");
   const [failed, setFailed] = useState(false);
   const generation = useRef(0);
   async function refresh() {
     if (!invoke) return;
     const id = ++generation.current;
     setBusy(true);
+    setScanStage("sources");
     setFeeds({});
     setChecked(false);
     void query();
@@ -180,6 +182,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
         syncSources(),
         new Promise((resolve) => window.setTimeout(resolve, 2500)),
       ]);
+      if (id === generation.current) setScanStage("inventory");
       const next = await Promise.race([
         invoke("inventory"),
         new Promise<never>((_, reject) => {
@@ -415,6 +418,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     setDemo,
     online,
     busy,
+    scanStage,
     fetching,
     refresh,
     checked,
@@ -454,6 +458,7 @@ export function Overview({
     setDemo,
     online,
     busy,
+    scanStage,
     fetching,
     refresh,
     checked,
@@ -888,9 +893,15 @@ export function Overview({
         </p>
       )}
       {busy && (
-        <p role="status">
-          {tr("Lendo o inventário local…", "Reading local inventory…")}
-        </p>
+        <section className="scan-panel" role="status" aria-live="polite" aria-busy="true">
+          <h2>{tr("Verificando seu sistema…", "Scanning your system…")}</h2>
+          <p>{tr("Aguarde. O Devstation está identificando as ferramentas instaladas e consultando suas versões. A visão geral será exibida automaticamente.", "Please wait. Devstation is detecting installed tools and checking versions. The overview will appear automatically.")}</p>
+          <progress aria-label={tr("Leitura em andamento", "Scan in progress")} />
+          <ul>
+            <li>{tr("Fontes de versões", "Version sources")} — {fetching || looking || scanStage === "sources" ? tr("Consultando…", "Checking…") : tr("Consulta encerrada", "Query finished")}</li>
+            <li>{tr("Inventário de aplicativos e pacotes", "Application and package inventory")} — {scanStage === "inventory" ? tr("Em andamento", "In progress") : tr("Aguardando", "Waiting")}</li>
+          </ul>
+        </section>
       )}
       {failed && (
         <p role="alert">
@@ -993,6 +1004,7 @@ export function Overview({
           </div>
         </>
       )}
+      {(!busy || data) && <>
       <div className="ov-line">
         <h2>
           {filter === null
@@ -1196,6 +1208,7 @@ export function Overview({
         </>
       )}
       <LocalHistory lang={lang} />
+      </>}
     </section>
   );
 }

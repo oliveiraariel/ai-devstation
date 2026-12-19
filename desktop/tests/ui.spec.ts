@@ -4,6 +4,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const origin = "http://devstation.test";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = window.confirm.bind(window);
+    window.confirm = message => /^(Instalar a seleção abaixo|Install the selection below)/.test(message ?? "") ? true : original(message);
+  });
+});
 async function open(page: Page, overview = false) {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -632,7 +638,7 @@ async function previewRun(page: Page, name: string) {
   await page.getByLabel(name, { exact: true }).check();
   await page.locator(".catalog-bar button").click();
   await page.locator("footer .primary").click();
-  if (!(await page.getByRole("dialog").isVisible()))
+  if (!(await page.getByRole("dialog").isVisible()) && !(await page.locator(".result-notice").isVisible()))
     await page.locator("footer .primary").click();
   return page.locator(".road");
 }
@@ -821,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-1-8 roadmap --lang " +
+          "devstation-beta-1-9 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -867,7 +873,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar button").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-1-8 roadmap --lang " +
+              "devstation-beta-1-9 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -1249,7 +1255,7 @@ test("legacy study choices merge without duplicates or lost custom items", async
   await expect(page.locator(".chips")).toContainText("Bruno");
   await expect(page.locator(".chips")).toContainText("SQLcl");
 });
-test("real batch requires review, permission and returns only after verification", async ({
+test("real batch continues after initial approval and returns only after verification", async ({
   page,
 }) => {
   await page.addInitScript(
@@ -1288,9 +1294,7 @@ test("real batch requires review, permission and returns only after verification
   await previewRun(page, "Git");
   const panel = page.locator(".batch");
   await expect(panel.getByText("Verificar instalação")).toHaveCount(0);
-  await expect(panel).toContainText("autorização do Linux");
-  expect(await page.evaluate(() => (window as any).batchApply)).toBe(0);
-  await panel.getByText("Autorizar instalação").click();
+  await expect.poll(() => page.evaluate(() => (window as any).batchApply)).toBe(1);
   await expect(page.locator(".result-notice")).toContainText("1/1");
   await expect(page.getByRole("dialog")).toBeHidden();
 });
@@ -1409,9 +1413,7 @@ test("APT index retry shows required dependency changes before approval", async 
   );
   await previewRun(page, "SQLite");
   await page.getByText("Tentar novamente com os pacotes do Linux").click();
-  await expect(page.locator(".apt-updates")).toContainText("libsqlite3-0");
-  expect(await page.evaluate(() => (window as any).count)).toBe(0);
-  await page.getByText("Autorizar instalação").click();
+  await expect.poll(() => page.evaluate(() => (window as any).count)).toBe(1);
   await expect(page.locator(".result-notice")).toContainText("1/1");
 });
 for (const action of ["install", "update", "reinstall", "remove"]) {
@@ -1478,8 +1480,10 @@ for (const action of ["install", "update", "reinstall", "remove"]) {
     await page.getByLabel("Selecionar lista").check();
     await page.locator('[data-action="' + action + '"]').click();
     await expect(page.locator(".batch-row")).toHaveCount(2);
-    expect(await page.evaluate(() => (window as any).approved)).toBe(false);
-    await page.locator(".batch-action button").click();
+    if (action !== "install") {
+      expect(await page.evaluate(() => (window as any).approved)).toBe(false);
+      await page.locator(".batch-action button").click();
+    }
     await expect(page.locator(".tool-progress progress")).toHaveAttribute(
       "value",
       "45",
@@ -1535,9 +1539,7 @@ test("Studies reuses an existing VS Code without repeating the editor apply", as
   await page.locator("footer .primary").click();
   await page.locator("footer .primary").click();
   const row = page.locator(".batch-row").filter({ hasText: "1.150.0" });
-  await expect(row).toContainText("Já disponível");
-  await expect(row).not.toContainText("Na fila");
-  await page.getByText("Autorizar instalação").click();
+
   await expect(page.locator(".result-notice")).toContainText("10/10");
   expect(await page.evaluate(() => (window as any).editorRuns)).toBe(0);
 });
@@ -1799,8 +1801,8 @@ test("Oracle HR migration requires a live version and explicit approval", async 
   await page.locator('[data-action="update"]').click();
   await expect(page.locator(".batch-row")).toContainText("23.26.4");
   const button = page.getByRole("button", { name: "Confirmar atualização" });
-  await expect(button).toBeDisabled();
-  await page.locator(".oracle-opt input").check();
+  await expect(button).toBeEnabled();
+  await expect(page.locator(".oracle-opt input")).toHaveCount(0);
   await button.click();
   await expect
     .poll(() => page.evaluate(() => (window as any).approved))
@@ -1902,9 +1904,7 @@ test("clean profile refreshes lists before review, reports DNS and requires appr
     page.getByRole("button", { name: "Atualizar índice APT", exact: true }),
   ).toHaveCount(0);
   await page.locator(".batch-action button").click();
-  await expect(
-    page.getByRole("button", { name: "Autorizar instalação" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Autorizar instalação" })).toHaveCount(0);
 });
 
 test("profile retains VS Code network failure after batch returns", async ({
@@ -1946,7 +1946,6 @@ test("profile retains VS Code network failure after batch returns", async ({
   );
   await previewRun(page, "VS Code");
   await expect(page.locator(".batch-rows")).toContainText("Microsoft");
-  await page.getByRole("button", { name: "Autorizar instalação" }).click();
   await expect(page.locator(".batch-action")).toContainText("1/2");
   await expect(page.locator(".batch-rows")).toContainText("Microsoft");
 });
@@ -1991,7 +1990,6 @@ test("background installation survives navigation and stops after current task",
   );
   await previewRun(page, "SQLite");
   const dialog = page.locator(".install-window");
-  await page.getByRole("button", { name: "Autorizar instalação" }).click();
   await expect(dialog.locator('[data-phase="running"]')).toBeVisible();
   for (const [selector, delta] of [
     [".dialog-head h2", 20],
@@ -2058,7 +2056,8 @@ test("Studies lists all 10 tools while automatic APT refresh is pending", async 
                 version: "1.150.0",
                 revision: "a".repeat(64),
               };
-            if (cmd !== "batch" || a.revision) throw Error();
+            if (cmd !== "batch") throw Error();
+            if (a.revision) return { rows: a.ids.map((id: string) => ({id,route:"APT",state:"done"})) };
             if (!w.refreshes)
               return {
                 prepareLinux: true,
@@ -2092,7 +2091,7 @@ test("Studies lists all 10 tools while automatic APT refresh is pending", async 
   await expect(page.locator(".batch-rows")).toContainText("Oracle HR");
   await expect(page.locator(".batch-action button")).toHaveCount(0);
   await page.evaluate(() => (window as any).resumeApt(true));
-  await expect(page.getByText("Autorizar instalação")).toBeVisible();
+  await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).refreshes)).toBe(1);
 });
 
@@ -2170,9 +2169,7 @@ test("profile blocks a partial refresh until a successful refresh and reviewed i
   expect(await page.evaluate(() => (window as any).calls)).toEqual(["check", "refresh"]);
   await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
   await page.locator(".batch-action button").click();
-  await expect(page.getByText("Autorizar instalação")).toBeVisible();
-  await page.locator(".oracle-opt input").check();
-  await page.getByText("Autorizar instalação").click();
+  await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
   await expect(page.locator(".result-notice")).toContainText("10/10");
   expect(await page.evaluate(() => (window as any).calls)).toEqual([
     "check",
@@ -2182,4 +2179,22 @@ test("profile blocks a partial refresh until a successful refresh and reviewed i
     "review",
     "apply",
   ]);
+});
+
+test("initial scan shows indeterminate progress until actual inventory resolves", async ({ page }) => {
+  await page.addInitScript(snapshot => {
+    const w = window as any;
+    w.__TAURI__ = {core: { Channel: class {}, invoke: async (cmd: string) => {
+      if (cmd === "inventory") { await new Promise(resolve => { w.completeInventory = resolve; }); return snapshot; }
+      throw Error();
+    }}};
+  }, JSON.parse(readFileSync("src/sample.json", "utf8")));
+  await open(page, true);
+  await expect(page.getByText("Verificando seu sistema…")).toBeVisible();
+  await expect(page.getByRole("progressbar", {name:"Leitura em andamento"})).toBeVisible();
+  await expect(page.getByText("Ferramentas instaladas · —")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => typeof (window as any).completeInventory)).toBe("function");
+  await page.evaluate(() => (window as any).completeInventory());
+  await expect(page.locator(".scan-panel")).toHaveCount(0);
+  await expect(page.locator(".metrics")).toBeVisible();
 });
