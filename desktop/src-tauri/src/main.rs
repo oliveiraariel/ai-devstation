@@ -166,14 +166,23 @@ async fn clock_check() -> Result<serde_json::Value, &'static str> {
 fn native_remove(window: tauri::Window) -> Result<(), &'static str> {
     if window.label() != "main" || BUSY.load(Ordering::Acquire) { return Err("busy"); }
     std::process::Command::new("/usr/bin/python3")
-        .args(["/usr/lib/devstation/beta-1-9/native-gui.py", "remove"])
+        .args(["/usr/lib/devstation/beta-1-10/native-gui.py", "remove"])
         .spawn().map_err(|_| "unavailable")?;
     Ok(())
+}
+#[tauri::command]
+async fn native_refresh(window: tauri::Window) -> Result<bool, &'static str> {
+    if window.label() != "main" || BUSY.load(Ordering::Acquire) { return Err("busy"); }
+    tauri::async_runtime::spawn_blocking(|| {
+        std::process::Command::new("/usr/bin/python3")
+            .args(["/usr/lib/devstation/beta-1-10/native-gui.py", "refresh"])
+            .status().map(|status|status.success()).map_err(|_|"unavailable")
+    }).await.map_err(|_|"unavailable")?
 }
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            native_remove, clock_check, batch::batch,
+            native_remove, native_refresh, clock_check, batch::batch,
             batch::request_stop,
             batch::guide,
             oracle_hr,
@@ -186,7 +195,7 @@ fn main() {
             editor
         ])
         .run(tauri::generate_context!())
-        .expect("Devstation (Beta 1.9)");
+        .expect("Devstation (Beta 1.10)");
 }
 
 fn live_session() -> bool {

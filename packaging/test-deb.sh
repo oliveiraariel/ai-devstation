@@ -3,10 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $EUID != 0 ]]
-deb="$(realpath "${1:-target/packages/Devstation-Beta-1.9.deb}")"
-package=devstation-beta-1-9
-version=1.9.0~beta.1
-id=io.github.oliveiraariel.devstation.beta19
+deb="$(realpath "${1:-target/packages/Devstation-Beta-1.10.deb}")"
+package=devstation-beta-1-10
+version=1.10.0~beta.1
+id=io.github.oliveiraariel.devstation.beta110
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 db=$root/var/lib/dpkg
@@ -21,7 +21,7 @@ dpkg-deb -e "$deb" "$root/control"
 [[ $(ls -A "$root/control") == $'control\nmd5sums' ]]
 [[ $(dpkg-deb -f "$deb" Package) == "$package" ]]
 [[ $(dpkg-deb -f "$deb" Version) == "$version" ]]
-[[ $(dpkg-deb -f "$deb" Description | head -1) == 'Devstation (Beta 1.9)' ]]
+[[ $(dpkg-deb -f "$deb" Description | head -1) == 'Devstation (Beta 1.10)' ]]
 # Represent the Alpha's actual package name and paths with an inert test fixture.
 mkdir -p "$root/legacy/DEBIAN" "$root/legacy/usr/bin" "$root/legacy/usr/share/applications"
 cat > "$root/legacy/DEBIAN/control" <<CONTROL
@@ -46,13 +46,14 @@ for mode in install reinstall; do
     [[ $(status "$package") == "install ok installed" ]]
     [[ $(status ai-devstation) == "install ok installed" ]]
     (cd "$root" && md5sum -c control/md5sums)
-    desktop-file-validate "$root/usr/share/applications/$id.desktop"
+    desktop-file-validate "$root/usr/share/applications/$package.desktop"
+    [[ -s "$root/usr/share/pixmaps/$package.png" && -s "$root/usr/share/icons/hicolor/128x128/apps/$package.png" ]]
     if [[ ${SKIP_APPSTREAM_VALIDATION:-0} == 1 ]]; then
     echo "WARNING: AppStream validation skipped explicitly" >&2
 else
     appstreamcli validate --no-net "$root/usr/share/metainfo/$id.metainfo.xml"
 fi
-    [[ $("$root/usr/bin/$package" --version) == 'devstation-beta-1-9 1.9.0-beta.1' ]]
+    [[ $("$root/usr/bin/$package" --version) == 'devstation-beta-1-10 1.10.0-beta.1' ]]
     "$root/usr/bin/$package" roadmap --item code >/dev/null
     [[ ! -e "$root/etc/xdg/autostart/$id.desktop" ]]
     echo "$mode OK"

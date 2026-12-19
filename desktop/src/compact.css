@@ -207,3 +207,9 @@ footer .primary {
     position: static;
   }
 }
+
+/* Checklist in the actual installation review; deselected rows remain available. */
+.list:not(.tool-grid) .tool > input[type=checkbox] { flex: none; width: 17px; height: 17px; accent-color: var(--mint); }
+.excluded-tool { opacity: .72; }
+.excluded-tool strong { text-decoration: line-through; }
+.excluded-note { padding: 8px; border: 1px solid var(--line); }

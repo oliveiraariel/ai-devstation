@@ -1087,8 +1087,6 @@ def locked_removal(req,emit,con):
                 consumers.update(k for k in keep if k in GLOBAL or 'npm' in graph.get(k,[]))
             if consumers:
                 raise Stop('shared')
-            if individual and len(uses.get(key,set()))>1:
-                raise Stop('shared')
             if not individual and uses[key]-{scope}:
                 raise Stop('shared')
             row=inspect_removal(key,rec,individual)

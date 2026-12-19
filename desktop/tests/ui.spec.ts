@@ -215,7 +215,7 @@ test("manual selection, custom profiles and dependencies", async ({ page }) => {
   await page.locator(".chips").getByLabel("Node.js").uncheck();
   await expect(
     page.locator(".chips").getByLabel("Adaptive Control Room"),
-  ).not.toBeChecked();
+  ).toBeChecked();
   await page.getByText("Restaurar seleção").click();
   await expect(
     page.locator(".chips").getByLabel("Adaptive Control Room"),
@@ -544,11 +544,11 @@ test("standalone editor does not inherit the AI profile", async ({ page }) => {
   await page.locator(".profile").nth(1).click();
   await page.locator("aside").getByText("Ferramentas").click();
   await expect(page.locator(".card")).toHaveCount(145);
-  await expect(page.locator(".catalog-bar button")).toBeDisabled();
+  await expect(page.locator(".catalog-bar .primary")).toBeDisabled();
   await page.getByLabel("Filtrar ferramentas").fill("vs code");
   await expect(page.locator(".card")).toHaveCount(2);
   await page.getByLabel("VS Code", { exact: true }).check();
-  await page.locator(".catalog-bar button").click();
+  await page.locator(".catalog-bar .primary").click();
   await expect(page.locator(".tool strong")).toHaveText(["VS Code"]);
   await page.locator("footer .link:not(.adjust)").click();
   await page.locator(".mode button").last().click();
@@ -582,7 +582,7 @@ test("shared dependencies, category filters and review", async ({ page }) => {
   ).toHaveCount(1);
   await cat.selectOption("Front-end · React");
   await page.getByLabel("Next.js", { exact: true }).check();
-  await page.locator(".catalog-bar button").click();
+  await page.locator(".catalog-bar .primary").click();
   const names = await page.locator(".tool strong").allTextContents();
   expect(names.sort()).toEqual(
     ["Laravel", "PHP", "Composer", "Node.js", "npm", "React", "Next.js"].sort(),
@@ -636,7 +636,7 @@ async function previewRun(page: Page, name: string) {
   await open(page);
   await page.locator("aside").getByText("Ferramentas").click();
   await page.getByLabel(name, { exact: true }).check();
-  await page.locator(".catalog-bar button").click();
+  await page.locator(".catalog-bar .primary").click();
   await page.locator("footer .primary").click();
   if (!(await page.getByRole("dialog").isVisible()) && !(await page.locator(".result-notice").isVisible()))
     await page.locator("footer .primary").click();
@@ -827,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-1-9 roadmap --lang " +
+          "devstation-beta-1-10 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -870,10 +870,10 @@ for (const locale of ["pt-BR", "en"]) {
               .click();
             const target = page.getByLabel("Spring Boot", { exact: true });
             if (!(await target.isChecked())) await target.check();
-            await page.locator(".catalog-bar button").click();
+            await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-1-9 roadmap --lang " +
+              "devstation-beta-1-10 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -1115,7 +1115,7 @@ test("single tool and review action fit the Mint desktop at default zoom", async
   await open(page);
   await page.locator("aside").getByText("Ferramentas").click();
   await page.getByLabel("VS Code", { exact: true }).check();
-  await page.locator(".catalog-bar button").click();
+  await page.locator(".catalog-bar .primary").click();
   await expect(page.locator("footer .primary")).toBeInViewport({ ratio: 1 });
   await expect(page.locator(".tool").first()).toBeInViewport({ ratio: 1 });
   await expect(page.locator("footer .adjust")).toBeInViewport({ ratio: 1 });
@@ -1340,7 +1340,7 @@ for (const profile of [true, false]) {
     } else {
       await page.locator("aside").getByText("Ferramentas").click();
       await page.getByLabel("Git", { exact: true }).check();
-      await page.locator(".catalog-bar button").click();
+      await page.locator(".catalog-bar .primary").click();
     }
     await page.locator(".remove-action").click();
     const panel = page.locator(".batch");
@@ -1479,6 +1479,7 @@ for (const action of ["install", "update", "reinstall", "remove"]) {
       .click();
     await page.getByLabel("Selecionar lista").check();
     await page.locator('[data-action="' + action + '"]').click();
+    if (action === "install") await page.locator("footer .start").click();
     await expect(page.locator(".batch-row")).toHaveCount(2);
     if (action !== "install") {
       expect(await page.evaluate(() => (window as any).approved)).toBe(false);
@@ -2197,4 +2198,56 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await page.evaluate(() => (window as any).completeInventory());
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
+});
+
+test("review excludes one dependency, cancel leaves it selected, recheck restores it", async ({page}) => {
+  await open(page);
+  await page.locator("aside").getByText("Ferramentas").click();
+  await page.getByLabel("Laravel",{exact:true}).check();
+  await page.locator(".catalog-bar .primary").click();
+  const composer=page.getByLabel("Composer",{exact:true});
+  const laravel=page.getByLabel("Laravel",{exact:true});
+  const php=page.getByLabel("PHP",{exact:true});
+  await expect(composer).toBeChecked();
+  page.once("dialog", d=>d.dismiss());
+  await composer.click();
+  await expect(composer).toBeChecked();
+  page.once("dialog", d=>d.accept());
+  await composer.click();
+  await expect(composer).not.toBeChecked();
+  await expect(laravel).toBeChecked();
+  await expect(php).toBeChecked();
+  await expect(page.locator(".excluded-note")).toBeVisible();
+  await composer.check();
+  await expect(composer).toBeChecked();
+  await expect(laravel).toBeChecked();
+});
+
+test("native partial selection reaches batch without omitted dependency", async ({page}) => {
+  await page.addInitScript(snapshot=>{
+    const w=window as any;
+    w.seen=[];
+    w.__TAURI__={core:{Channel:class {onmessage=()=>{}},invoke:async(cmd:string,a:any)=>{
+      if(cmd==="inventory") return snapshot;
+      if(cmd==="batch"){
+        w.seen.push({ids:a.ids,excluded:a.excluded,revision:a.revision});
+        return {revision:"plan",packages:[],changes:[],rows:a.ids.map((id:string)=>({id,route:"APT",state:a.revision?"done":"pending"}))};
+      }
+      throw Error(cmd);
+    }}};
+  },JSON.parse(readFileSync("src/sample.json","utf8")));
+  await open(page);
+  await page.locator("aside").getByText("Ferramentas").click();
+  await page.getByLabel("Laravel",{exact:true}).check();
+  await page.locator(".catalog-bar .primary").click();
+  page.once("dialog",d=>d.accept());
+  await page.getByLabel("Composer",{exact:true}).click();
+  await page.locator("footer .start").click();
+  await expect.poll(()=>page.evaluate(()=> (window as any).seen.length)).toBe(2);
+  const seen=await page.evaluate(()=> (window as any).seen);
+  expect(seen[0].ids).toContain("Laravel");
+  expect(seen[0].ids).not.toContain("Composer");
+  expect(seen[0].excluded).toContain("Composer");
+  expect(seen[1].ids).toEqual(seen[0].ids);
+  expect(seen[1].excluded).toEqual(seen[0].excluded);
 });

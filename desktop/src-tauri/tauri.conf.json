@@ -1,6 +1,6 @@
 {
-  "productName": "Devstation (Beta 1.9)",
-  "version": "1.9.0-beta.1",
+  "productName": "Devstation (Beta 1.10)",
+  "version": "1.10.0-beta.1",
   "identifier": "io.github.oliveiraariel.aidevstation",
   "build": {
     "beforeBuildCommand": "npm run build",
@@ -9,7 +9,7 @@
   },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{"label":"main","title":"Devstation (Beta 1.9)","width":1280,"height":800,"minWidth":320,"minHeight":300}],
+    "windows": [{"label":"main","title":"Devstation (Beta 1.10)","width":1280,"height":800,"minWidth":320,"minHeight":300}],
     "security": {
       "capabilities": [],
       "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"

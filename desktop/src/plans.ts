@@ -28,7 +28,7 @@ export type Plan = {
 };
 export const catalog: Tool[] = data.choices;
 export const index = new Map(catalog.map((t) => [t.id, t]));
-export function resolve(ids: string[]) {
+export function resolve(ids: string[], excluded: string[] = []) {
   const set = new Set<string>();
   function add(id: string) {
     if (!index.has(id) || set.has(id)) return;
@@ -36,7 +36,7 @@ export function resolve(ids: string[]) {
     index.get(id)!.dependencies.forEach(add);
   }
   ids.forEach(add);
-  return [...set];
+  return [...set].filter(id => !excluded.includes(id));
 }
 export const plans: Plan[] = data.presets;
 export function restore(value: string | null): Plan[] {
@@ -93,7 +93,7 @@ export function terminalPlan(items: string[], lang: "pt" | "en") {
   if (!items.length || items.some((id) => !index.has(id))) return "";
   const quote = (id: string) => "'" + id.replaceAll("'", "'\\''") + "'";
   return [
-    "devstation-beta-1-9 roadmap --lang",
+    "devstation-beta-1-10 roadmap --lang",
     lang === "pt" ? "pt-BR" : "en",
     ...items.map((id) => "--item " + quote(id)),
   ].join(" ");

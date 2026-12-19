@@ -1,14 +1,52 @@
 #!/usr/bin/python3
 """User-session installer/remover. All package writes are performed by APT."""
-import os, sys, subprocess, tempfile, fcntl, threading
+import os, sys, subprocess, tempfile, fcntl, threading, re
 from pathlib import Path
-PACKAGE = "devstation-beta-1-9"
-VERSION = "1.9.0~beta.1"
-NAME = "Devstation (Beta 1.9)"
-MENU = Path("/usr/share/applications/io.github.oliveiraariel.devstation.beta19.desktop")
-EXE = Path("/usr/lib/devstation/beta-1-9/desktop")
+PACKAGE = "devstation-beta-1-10"
+VERSION = "1.10.0~beta.1"
+NAME = "Devstation (Beta 1.10)"
+MENU = Path("/usr/share/applications/devstation-beta-1-10.desktop")
+EXE = Path("/usr/lib/devstation/beta-1-10/desktop")
 APT = "/usr/bin/apt-get"
 PKEXEC = "/usr/bin/pkexec"
+LEGACY = {"ai-devstation": "Alpha", "devstation-beta-1-8": "Beta 1.8", "devstation-beta-1-9": "Beta 1.9"}
+MINT_REFRESH = Path("/usr/bin/mintinstall-update-pkgcache")
+
+def legacy_installed():
+    found = []
+    for package in LEGACY:
+        p = subprocess.run(["/usr/bin/dpkg-query", "-W", "-f=${Status}|${Version}", package], capture_output=True, text=True)
+        if p.returncode or not p.stdout.startswith("install ok installed|"): continue
+        version = p.stdout.split("|",1)[1]
+        if package == "ai-devstation" and not re.fullmatch(r"0\.1\.0~alpha\.[0-9]+",version): continue
+        found.append(package)
+    return found
+
+def legacy_remove_command(packages):
+    if not packages or set(packages)-set(legacy_installed()) or len(set(packages)) != len(packages):
+        raise ValueError("Versões antigas não reconhecidas.")
+    paths = {Path("/usr/bin/ai-devstation"), Path("/usr/bin/ai-devstation-desktop"), Path("/usr/lib/ai-devstation/desktop")}
+    paths.update(Path("/usr/lib/devstation/beta-1-"+str(n)+"/desktop") for n in (8,9))
+    for proc in Path("/proc").glob("[0-9]*/exe"):
+        try:
+            if proc.readlink() in paths: raise ValueError("Feche as versões anteriores antes de removê-las.")
+        except OSError: pass
+    # Only the named historical packages can be removed; never autoremove or purge.
+    result = subprocess.run([APT,"-s","remove",*packages],capture_output=True,text=True,env={**os.environ,"LC_ALL":"C"})
+    removals = {line.split()[1].split(":")[0] for line in result.stdout.splitlines() if line.startswith("Remv ")}
+    if result.returncode or removals != set(packages) or any(line.startswith("Inst ") for line in result.stdout.splitlines()):
+        raise ValueError("O APT não confirmou a remoção exclusiva das versões antigas.")
+    return [PKEXEC,APT,"-y","remove",*packages]
+
+def refresh_manager():
+    # Official Mint user-session helper, never run as root or edit its cache directly.
+    if not MINT_REFRESH.is_file(): return ""
+    try:
+        p = subprocess.run([str(MINT_REFRESH)],capture_output=True,text=True,timeout=75)
+        if p.returncode == 0: return " Gerenciador de Aplicativos atualizado; reabra-o."
+    except (OSError,subprocess.TimeoutExpired): pass
+    return " Não foi possível atualizar o catálogo do Mint; feche e reabra o Gerenciador."
+
 
 def desktop(home=None):
     home = (home or Path.home()).resolve()
@@ -76,6 +114,13 @@ def gui(mode):
     log=Gtk.TextView(editable=False,monospace=True);log.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
     scroll=Gtk.ScrolledWindow();scroll.add(log);box.pack_start(scroll,True,True,0)
     choice=Gtk.CheckButton(label="Criar atalho na área de trabalho" if mode=="install" else "Remover atalho gerenciado desta versão");choice.set_active(True);box.pack_start(choice,False,False,0)
+    old_choices = {}
+    if mode=="install":
+        for package in legacy_installed():
+            old=Gtk.CheckButton(label="Remover "+LEGACY[package]+" ("+package+") após instalar")
+            old.set_active(False);box.pack_start(old,False,False,0);old_choices[package]=old
+        if old_choices:
+            note.set_text(note.get_text()+" Se desejar, marque as versões antigas a remover. Projetos e ferramentas permanecem.")
     buttons=Gtk.Box(spacing=8);box.pack_start(buttons,False,False,0)
     close=Gtk.Button(label="Cancelar");go=Gtk.Button(label="Instalar" if mode=="install" else "Desinstalar");launch=Gtk.Button(label="Abrir Devstation")
     buttons.pack_end(go,False,False,0);buttons.pack_end(close,False,False,0);buttons.pack_start(launch,False,False,0)
@@ -87,12 +132,14 @@ def gui(mode):
         bar.pulse();return True
     def finish(ok,msg):
         nonlocal active
-        active=False;note.set_text(msg);bar.set_fraction(1 if ok else 0);close.set_sensitive(True);close.set_label("Concluir" if ok else "Fechar");go.set_sensitive(not ok);choice.set_sensitive(not ok);launch.set_sensitive(ok and mode=="install");return False
-    def work(want):
+        active=False;note.set_text(msg);
+        for v in old_choices.values(): v.set_sensitive(not ok)
+        bar.set_fraction(1 if ok else 0);close.set_sensitive(True);close.set_label("Concluir" if ok else "Fechar");go.set_sensitive(not ok);choice.set_sensitive(not ok);launch.set_sensitive(ok and mode=="install");return False
+    def work(want, old_packages):
         try:
-            deb=Path(__file__).resolve().with_name("Devstation-Beta-1.9.deb") if mode=="install" else None
+            deb=Path(__file__).resolve().with_name("Devstation-Beta-1.10.deb") if mode=="install" else None
             data=Path.home()/".local/share/ai-devstation"
-            if mode=="remove":
+            if mode=="remove" or old_packages:
                 if data.resolve()!=data: raise ValueError("Diretório de dados não reconhecido.")
                 data.mkdir(parents=True,exist_ok=True)
                 lock=os.fdopen(os.open(data/"batch.lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600),"r+")
@@ -107,6 +154,23 @@ def gui(mode):
                 if want:
                     try: shortcut(desktop(),mode=="install")
                     except (OSError,ValueError) as e: msg+=" Atalho: "+str(e)
+                if mode=="install" and old_packages:
+                    try:
+                        cmd=legacy_remove_command(old_packages)
+                        p=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
+                        for line in p.stdout: GLib.idle_add(append,line)
+                        if p.wait() or set(old_packages)&set(legacy_installed()): raise ValueError("Remoção não confirmada.")
+                        msg+=" Versões antigas selecionadas removidas."
+                        # Remove only the exact symlinks previously created by our graphical installers.
+                        for package in old_packages:
+                            if package=="ai-devstation": continue
+                            n=package.rsplit("-",1)[1]
+                            try:
+                                link=desktop()/("Devstation (Beta 1."+n+").desktop")
+                                if link.is_symlink() and link.readlink()==Path("/usr/share/applications/io.github.oliveiraariel.devstation.beta1"+n+".desktop"): link.unlink()
+                            except (OSError,ValueError): pass
+                    except (OSError,ValueError) as e: msg+=" Versões antigas: "+str(e)
+                msg+=refresh_manager()
                 GLib.idle_add(finish,True,msg)
         except Exception as e: GLib.idle_add(finish,False,str(e))
     def start(*_):
@@ -114,11 +178,16 @@ def gui(mode):
         if active:return
         active=True;close.set_sensitive(False);go.set_sensitive(False);choice.set_sensitive(False);launch.set_sensitive(False)
         note.set_text("Aguardando autorização e processamento do APT…");GLib.timeout_add(120,pulse)
-        threading.Thread(target=work,args=(choice.get_active(),),daemon=True).start()
+        old_packages=[k for k,v in old_choices.items() if v.get_active()]
+        for v in old_choices.values(): v.set_sensitive(False)
+        threading.Thread(target=work,args=(choice.get_active(),old_packages),daemon=True).start()
     go.connect("clicked",start);close.connect("clicked",lambda *_:win.destroy())
     launch.connect("clicked",lambda *_:(subprocess.Popen(["/usr/bin/"+PACKAGE+"-desktop"],start_new_session=True),win.destroy()))
     win.connect("delete-event",lambda *_:active);win.connect("destroy",Gtk.main_quit)
     win.show_all();launch.set_sensitive(False);Gtk.main()
 
 if __name__=="__main__":
+    if len(sys.argv)==2 and sys.argv[1]=="refresh":
+        if os.geteuid()==0: raise SystemExit(1)
+        raise SystemExit(0 if refresh_manager().startswith(" Gerenciador") else 1)
     gui("remove" if len(sys.argv)==2 and sys.argv[1]=="remove" else "install")

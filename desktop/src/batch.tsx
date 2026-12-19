@@ -138,6 +138,7 @@ export function Batch({
   activity,
   terminalLinks, shortcuts,
   ids,
+  excluded,
   action,
   direct,
   profile,
@@ -154,6 +155,7 @@ export function Batch({
   terminalLinks: boolean;
   shortcuts: boolean;
   ids: string[];
+  excluded: string[];
   action: string;
   direct: boolean;
   profile: string;
@@ -520,7 +522,7 @@ export function Batch({
     setStatus("");
     const progress = new core.Channel();
     progress.onmessage = change;
-    const common = { jobId, ids, profile, remove, progress, action, shortcuts, terminalLinks };
+    const common = { jobId, ids, excluded, profile, remove, progress, action, shortcuts, terminalLinks };
     let current = plan,
       editorOffer = offer;
     try {
@@ -553,7 +555,7 @@ export function Batch({
           const names = ids.map(label).join(", ");
           const oracleNotice = ids.some(id => ["Oracle AI Database Free","Oracle HR"].includes(id))
             ? "\n\n" + tr("Oracle Free: banco local persistente (127.0.0.1:1521), espaço de até 15 GiB; laboratório HR com usuário/senha hr, credenciais privadas no diretório do Devstation.", "Oracle Free: persistent local database (127.0.0.1:1521), allow 15 GiB; HR lab username/password hr, credentials stored privately.") : "";
-          if (!window.confirm(tr("Instalar a seleção abaixo? O Linux poderá atualizar índices e dependências e solicitar autenticação. Nenhuma desinstalação será autorizada. Alguns canais podem adicionar Flathub, baixar repositórios, criar pastas de projetos ou executar scripts npm, conforme as ferramentas selecionadas.", "Install the selection below? Linux may refresh indexes, update dependencies and request authentication. No removals are authorized. Depending on the selection, channels may add Flathub, clone repositories, create project folders or run npm scripts.") + "\n\n" + names + oracleNotice)) {
+          if (!window.confirm(tr("Instalar a seleção abaixo? O Linux poderá atualizar índices e dependências e solicitar autenticação. Nenhuma desinstalação será autorizada. Alguns canais podem adicionar Flathub, baixar repositórios, criar pastas de projetos ou executar scripts npm, conforme as ferramentas selecionadas.", "Install the selection below? Linux may refresh indexes, update dependencies and request authentication. No removals are authorized. Depending on the selection, channels may add Flathub, clone repositories, create project folders or run npm scripts.") + "\n\n" + names + (excluded.length ? "\n\n" + tr("Dependências omitidas: ", "Omitted dependencies: ") + excluded.map(label).join(", ") : "") + oracleNotice)) {
             setPhase(tr("Instalação cancelada","Installation canceled"));
             return;
           }
@@ -909,6 +911,8 @@ export function Batch({
                   " O contêiner selecionado será removido. HR será bloqueado se selecionado. O volume de dados será preservado.",
                   " The selected container will be removed. Selected HR accounts will be locked. The data volume is retained.",
                 )}
+              {profile === "single" && rows.some(r => r.state === "pending" && (r.owners?.length ?? 0) > 1) &&
+                tr(" Uma ferramenta selecionada pertence a mais de um perfil. A desinstalação individual a desvinculará de todos eles.", " A selected tool belongs to multiple profiles. Individual removal will unlink it from all of them.")}
               {rows.some((r) => r.external && r.state === "pending") &&
                 tr(
                   " A seleção inclui software instalado fora do perfil. Confira a origem e o destino.",

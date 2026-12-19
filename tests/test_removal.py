@@ -78,6 +78,17 @@ class Removal(unittest.TestCase):
         self.req['profile']='back'
         self.assertEqual(self.plan(True)['rows'][0]['state'],'archived')
 
+    def test_individual_can_remove_multi_profile_tool_after_review(self):
+        root=self.project()
+        self.a.track(self.con,'React','back')
+        self.req.update(profile='single',ids=['React'])
+        p=self.plan()
+        self.assertEqual(p['rows'][0]['owners'],['back','education'])
+        self.assertEqual(p['rows'][0]['state'],'pending')
+        self.assertTrue(root.exists())
+        self.assertEqual(self.plan(True)['rows'][0]['state'],'archived')
+        self.assertEqual(list(self.con.execute("SELECT * FROM uses WHERE tool='React'")),[])
+
     def test_existing_git_never_claimed(self):
         self.a.track(self.con,'git','education')
         self.assertEqual(self.plan()['rows'][0]['reason'],'prior')

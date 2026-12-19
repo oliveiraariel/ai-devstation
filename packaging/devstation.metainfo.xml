@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.oliveiraariel.devstation.beta19</id>
-  <name>Devstation (Beta 1.9)</name>
+  <id>io.github.oliveiraariel.devstation.beta110</id>
+  <name>Devstation (Beta 1.10)</name>
   <summary>Prepare and manage a Linux development workstation</summary>
   <summary xml:lang="pt_BR">Prepare e gerencie uma estação Linux de desenvolvimento</summary>
   <metadata_license>CC0-1.0</metadata_license>
@@ -13,11 +13,12 @@
     <p>Experimental desktop and command-line application for inventory, planning, installing and maintaining development tools. Use in disposable Linux test machines.</p>
     <p xml:lang="pt_BR">Aplicativo experimental para inventário, planejamento, instalação e manutenção de ferramentas de desenvolvimento. Use em máquinas Linux descartáveis de teste.</p>
   </description>
-  <launchable type="desktop-id">io.github.oliveiraariel.devstation.beta19.desktop</launchable>
-  <pkgname>devstation-beta-1-9</pkgname>
-  <icon type="stock">io.github.oliveiraariel.devstation.beta19</icon>
+  <launchable type="desktop-id">devstation-beta-1-10.desktop</launchable>
+  <pkgname>devstation-beta-1-10</pkgname>
+  <icon type="stock">devstation-beta-1-10</icon>
+  <provides><binary>devstation-beta-1-10-desktop</binary></provides>
   <categories><category>Development</category></categories>
   <url type="homepage">https://github.com/oliveiraariel/ai-devstation</url>
-  <releases><release version="1.9.0-beta.1" date="2026-12-19" type="development"/></releases>
+  <releases><release version="1.10.0-beta.1" date="2026-12-19" type="development"/></releases>
   <content_rating type="oars-1.1"/>
 </component>

@@ -91,6 +91,7 @@ pub async fn batch(
     after_refresh: Option<bool>,
     window: tauri::Window,
     ids: Vec<String>,
+    excluded: Option<Vec<String>>,
     revision: Option<String>,
     editor: bool,
     oracle: bool,
@@ -116,19 +117,28 @@ pub async fn batch(
         if ids.is_empty() || ids.len() > all.len() || profile.is_empty() || profile.len()>120 || ids.iter().collect::<std::collections::HashSet<_>>().len()!=ids.len() {
             return Err("selection");
         }
+        let excluded=excluded.unwrap_or_default();
+        if excluded.iter().any(|d| ids.contains(d) || !all.iter().any(|t| &t.id==d)) ||
+            excluded.iter().collect::<std::collections::HashSet<_>>().len()!=excluded.len() ||
+            ((remove || action!="install") && !excluded.is_empty()) {
+            return Err("selection");
+        }
         let mut deps = serde_json::Map::new();
         for id in &ids {
             let t = all.iter().find(|t| t.id == *id).ok_or("selection")?;
-            if !remove && action=="install" && !t.dependencies.iter().all(|d| ids.contains(d)) {
+            if !remove && action=="install" && !t.dependencies.iter().all(|d| ids.contains(d) || excluded.contains(d)) {
                 return Err("selection");
             }
-            deps.insert(id.clone(), json!(t.dependencies));
+            // Omitted catalog dependencies never enter the executor's ordered queue.
+            let selected_deps: Vec<_> = t.dependencies.iter().filter(|d| ids.contains(d)).collect();
+            deps.insert(id.clone(), json!(selected_deps));
         }
         if remove {
             for t in &all { deps.insert(t.id.clone(),json!(t.dependencies)); }
         }
         let signal=stop_path(&job_id)?;
         let mut intent = ids.clone();
+        intent.push(format!("excluded:{}", excluded.join("|")));
         intent.push(job_id.clone());
         intent.push(after_refresh.unwrap_or(false).to_string());
         intent.push(profile.clone());

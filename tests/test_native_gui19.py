@@ -39,3 +39,15 @@ class NativeGui(unittest.TestCase):
             with self.assertRaises(ValueError): gui.package_command('remove')
         with patch.object(gui,'running',return_value=False), patch.object(gui.subprocess,'run',return_value=MagicMock(returncode=0,stdout='Remv '+gui.PACKAGE+' [1]\n')):
             self.assertEqual(gui.package_command('remove'),[gui.PKEXEC,gui.APT,'-y','remove',gui.PACKAGE])
+
+    def test_legacy_removal_requires_exact_known_set(self):
+        with patch.object(gui,'legacy_installed',return_value=['ai-devstation','devstation-beta-1-8']), patch.object(gui.subprocess,'run',return_value=MagicMock(returncode=0,stdout='Remv ai-devstation [0.1]\n')):
+            self.assertEqual(gui.legacy_remove_command(['ai-devstation']),[gui.PKEXEC,gui.APT,'-y','remove','ai-devstation'])
+            with self.assertRaises(ValueError): gui.legacy_remove_command(['git'])
+            with self.assertRaises(ValueError): gui.legacy_remove_command(['ai-devstation','devstation-beta-1-8'])
+        with patch.object(gui,'legacy_installed',return_value=['ai-devstation']), patch.object(gui.subprocess,'run',return_value=MagicMock(returncode=0,stdout='Remv ai-devstation [0.1]\nRemv git [1]\n')):
+            with self.assertRaises(ValueError): gui.legacy_remove_command(['ai-devstation'])
+
+    def test_legacy_detection_checks_alpha_version(self):
+        with patch.object(gui.subprocess,'run',side_effect=[MagicMock(returncode=0,stdout='install ok installed|9.0'),MagicMock(returncode=0,stdout='install ok installed|1.8.0~beta.1'),MagicMock(returncode=1,stdout='')]):
+            self.assertEqual(gui.legacy_installed(),['devstation-beta-1-8'])

@@ -279,6 +279,11 @@ function App() {
   const [profileItems, setProfileItems] = useState(profiles[0].items);
   const [singleItems, setSingleItems] = useState<string[]>([]);
   const [standalone, setStandalone] = useState(false);
+  const [profileExcluded, setProfileExcluded] = useState<string[]>([]);
+  const [singleExcluded, setSingleExcluded] = useState<string[]>([]);
+  const excluded = standalone ? singleExcluded : profileExcluded;
+  const setExcluded = standalone ? setSingleExcluded : setProfileExcluded;
+  const [draftExcluded, setDraftExcluded] = useState<string[]>([]);
   const items = standalone ? singleItems : profileItems;
   const setItems = standalone ? setSingleItems : setProfileItems;
   const views = [
@@ -305,12 +310,12 @@ function App() {
   const [draft, setDraft] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [only, setOnly] = useState(false);
-  const picked = resolve(draft);
+  const picked = resolve(draft, draftExcluded);
   const factory = plans.find((p) => p.id === editing?.id);
   const temporary = modal === "selection";
   const modified =
     !standalone &&
-    (items.length !== profile.items.length ||
+    (excluded.length > 0 || items.length !== profile.items.length ||
       items.some((id) => !profile.items.includes(id)));
 
   const title = useRef<HTMLHeadingElement>(null);
@@ -319,6 +324,8 @@ function App() {
   const editorOnly = items.length === 1 && items[0] === "code";
   const native = "__TAURI__" in window;
   const [summary, setSummary] = useState("");
+  const [refreshingManager, setRefreshingManager] = useState(false);
+  const [managerNote, setManagerNote] = useState("");
 
   const notice =
     "__TAURI__" in window
@@ -327,9 +334,10 @@ function App() {
           "Review dependencies and approve installation in the next step.",
         )
       : t.notice;
-  const chosen = resolve(items);
+  const chosen = resolve(items, excluded);
   const [job, setJob] = useState<{
     ids: string[];
+    excluded: string[];
     jobId: string;
     profile: string;
     terminalLinks: boolean;
@@ -370,7 +378,8 @@ function App() {
       setJob({
         jobId,
         terminalLinks, shortcuts,
-        ids: direct?.ids ?? (remove && standalone ? items : chosen),
+        ids: direct?.ids ?? (remove ? (standalone ? chosen.filter(id => items.includes(id)) : resolve(profile.items)) : chosen),
+        excluded: remove || direct ? [] : excluded.filter(id => chosen.some(k => index.get(k)?.dependencies.includes(id))),
         action:
           direct?.action === "remove"
             ? "install"
@@ -404,39 +413,51 @@ function App() {
   const facts = new Map(inventory.entries.map((row) => [row.t.id, row]));
   const tools = chosen.map((id) => index.get(id)!);
   const deps = chosen.filter((id) => !items.includes(id)).length;
-  const pool = [...new Set([...resolve(profile.items), ...chosen])].map((id) =>
+  const pool = [...new Set([...resolve(profile.items), ...chosen, ...excluded])].map((id) =>
     index.get(id)!,
   );
-  function update(next: string[]) {
+  function update(next: string[], omit: string[] = []) {
     setItems(next);
+    setExcluded(omit);
     setReviewed(false);
   }
-  const current = items,
-    commitSelection = update;
+  const current = items;
   const satisfied=(id:string)=>!items.includes(id) && chosen.includes(id) && !inventory.demo && facts.get(id)?.t.presence==="Present";
   function toggle(id: string, editor = false) {
-    const items = editor ? draft : current;
-    const chosen = resolve(items);
-    const update = editor ? setDraft : commitSelection;
-    if (!chosen.includes(id)) {
-      update([...items, id]);
+    const roots = editor ? draft : current;
+    const omit = editor ? draftExcluded : excluded;
+    const active = resolve(roots, omit);
+    const change = (next: string[], exclusions: string[]) => {
+      if (editor) { setDraft(next); setDraftExcluded(exclusions); }
+      else update(next, exclusions);
+    };
+    if (!active.includes(id)) {
+      change([...new Set([...roots, id])], omit.filter(x => x !== id));
       return;
     }
-    const next = items.filter((x) => !resolve([x]).includes(id));
-    const removed = chosen.filter(
-      (x) => x !== id && !resolve(next).includes(x),
-    );
-    if (
-      removed.length &&
-      !window.confirm(
-        tr("Também sairão da seleção", "Also removed from selection") +
-          " — " +
-          removed.map((x) => index.get(x)!.name).join(", ") +
-          ".",
-      )
-    )
+    // The saved-profile editor keeps its existing dependency-complete contract.
+    if (editor && !temporary) {
+      const next = roots.filter(x => !resolve([x]).includes(id));
+      const removed = active.filter(x => x !== id && !resolve(next).includes(x));
+      if (removed.length && !window.confirm(tr("Também sairão da seleção", "Also removed from selection") + " — " + removed.map(x => index.get(x)!.name).join(", ") + ".")) return;
+      change(next, []);
       return;
-    update(next);
+    }
+    const remaining = active.filter(x => x !== id);
+    const consumers = remaining.filter(x => resolve([x]).includes(id));
+    if (consumers.length && !window.confirm(
+      tr("Sem esta ferramenta, os seguintes itens podem não funcionar corretamente: ", "Without this tool, the following items may not work correctly: ") +
+      consumers.map(x => index.get(x)!.name).join(", ") + ".\n\n" +
+      tr("O APT ainda poderá instalar dependências obrigatórias. Continuar sem esta ferramenta na seleção?", "APT may still install mandatory package dependencies. Continue without this item in the selection?")
+    )) return;
+    const next = roots.filter(x => x !== id);
+    const exclusions = page === 2 || temporary || consumers.length ? [...new Set([...omit, id])] : omit.filter(x => x !== id);
+    // Keep every other row in the review, even when a removed root introduced it.
+    if (page === 2 || temporary) {
+      const covered = resolve(next, exclusions);
+      for (const other of remaining) if (!covered.includes(other)) next.push(other);
+    }
+    change(next, exclusions);
   }
   function edit(
     plan: Plan | null = null,
@@ -447,6 +468,7 @@ function App() {
     setName(plan?.[lang] ?? "");
     setDesc(plan ? tr(plan.description, plan.english) : "");
     setDraft(plan?.items ?? initial);
+    setDraftExcluded(selectionOnly ? excluded : []);
     setQuery("");
     setOnly(false);
     setModal(selectionOnly ? "selection" : "save");
@@ -489,6 +511,7 @@ function App() {
         : profiles.length,
     );
     setProfileItems(draft);
+    setProfileExcluded([]);
     setModal(null);
     setReviewed(false);
     go(0);
@@ -553,7 +576,7 @@ function App() {
   }, [success, inventory.entries.length]);
   const visible =
     page === 2
-      ? tools
+      ? [...new Set([...resolve(items), ...excluded])].map(id => index.get(id)!)
       : match(filter).filter((x) =>
           category === "system"
             ? !x.project
@@ -591,7 +614,7 @@ function App() {
   }, [style]);
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
-    document.title = t.pages[page] + " · Devstation (Beta 1.9)";
+    document.title = t.pages[page] + " · Devstation (Beta 1.10)";
     document.documentElement.dataset.theme = light ? "light" : "dark";
     try {
       for (const [k, v] of Object.entries({
@@ -720,7 +743,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 1.9" : t.preview}</span>
+          <span>{native ? "Beta 1.10" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -775,7 +798,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 1.9" : t.preview}
+                {native ? "Beta 1.10" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -851,10 +874,15 @@ function App() {
             <Overview
               inventory={inventory}
               manage={(ids, action) => {
-                setDirect({
-                  ids: action === "install" ? resolve(ids) : ids,
-                  action,
-                });
+                if (action === "install") {
+                  setSingleItems(ids);
+                  setSingleExcluded([]);
+                  setStandalone(true);
+                  setReviewed(false);
+                  go(2);
+                  return;
+                }
+                setDirect({ ids, action });
                 setRemove(action === "remove");
                 setModal("install");
               }}
@@ -936,6 +964,9 @@ function App() {
                     >
                       {tr("Salvar como novo", "Save as new")}
                     </button>
+                    {native && <button className="link profile-remove" onClick={() => {
+                      setDirect(null); setRemove(true); setModal("install");
+                    }}>{tr("Desinstalar perfil", "Uninstall profile")}</button>}
                     <button
                       className="primary review-top"
                       disabled={!items.length}
@@ -949,6 +980,7 @@ function App() {
               )}
               {page === 2 && (
                 <section className="summary">
+                  {excluded.length > 0 && <p role="alert" className="excluded-note">{tr("Itens desmarcados ficam fora deste plano. As ferramentas selecionadas podem não funcionar sem suas dependências. O APT ainda resolve requisitos obrigatórios de pacotes.", "Unchecked items are excluded from this plan. Selected tools may not work without dependencies. APT still resolves mandatory package requirements.")}</p>}
                   <h2>
                     {reviewed ? (
                       <>
@@ -979,7 +1011,7 @@ function App() {
                       </div>
                     ))}
                   </dl>
-                  {items.length > 0 && (
+                  {items.length > 0 && !excluded.length && (
                     <details className="terminal-plan">
                       <summary>
                         {tr(
@@ -1303,9 +1335,12 @@ function App() {
                               {tr("dependências", "dependencies")}
                             </p>
                           </div>
+                          {native && standalone && <button className="link catalog-remove" disabled={!items.some(id => chosen.includes(id))} onClick={() => {
+                            setDirect({ids:items.filter(id => chosen.includes(id)), action:"remove"}); setRemove(true); setModal("install");
+                          }}>{tr("Desinstalar selecionadas", "Uninstall selected")}</button>}
                           <button
                             className="primary"
-                            disabled={!items.length}
+                            disabled={!chosen.length}
                             onClick={() => go(2)}
                           >
                             {t.next} ({chosen.length})
@@ -1482,7 +1517,8 @@ function App() {
                             </label>
                           );
                         return (
-                          <div className="tool" key={item.id}>
+                          <div className={"tool" + (!chosen.includes(item.id) ? " excluded-tool" : "")} key={item.id}>
+                            <input type="checkbox" aria-label={item.name} checked={chosen.includes(item.id)} onChange={() => toggle(item.id)} />
                             <Icon className={item.id} />
                             <div>
                               <strong>{item.name}</strong>
@@ -1503,7 +1539,7 @@ function App() {
                               </p>
                             </div>
                             <small>
-                              {chosen.includes(item.id) &&
+                              {!chosen.includes(item.id) ? tr("Fora da seleção", "Excluded") : chosen.includes(item.id) &&
                               !items.includes(item.id)
                                 ? satisfied(item.id)?tr("Já instalada · verificar","Installed · check"):t.dependency
                                 : item.project
@@ -1552,7 +1588,7 @@ function App() {
                   </button>
                 ) : reviewed || native ? (
                   <>
-                    {native && (!standalone || items.length === 1) && (
+                    {native && (!standalone || items.some(id => chosen.includes(id))) && (
                       <button
                         className="link remove-action"
                         onClick={() => {
@@ -1568,7 +1604,7 @@ function App() {
                     )}
                     <button
                       className="primary start"
-                      disabled={!items.length}
+                      disabled={!chosen.length}
                       onClick={() => {
                         setDirect(null);
                         setRemove(false);
@@ -1748,7 +1784,7 @@ function App() {
                     ? tr("Editar perfil", "Edit profile")
                     : tr("Adicionar perfil", "Add profile")
                   : modal === "menu"
-                    ? "Devstation (Beta 1.9)"
+                    ? "Devstation (Beta 1.10)"
                     : t[modal]
           }
           label={t.close}
@@ -1886,7 +1922,7 @@ function App() {
                   onClick={
                     temporary
                       ? () => {
-                          update(draft);
+                          update(draft, draftExcluded);
                           setModal(null);
                         }
                       : persist
@@ -1909,8 +1945,8 @@ function App() {
               <p>{t.keys}</p>
               <p>
                 {tr(
-                  "Abra Devstation (Beta 1.9) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
-                  "Open Devstation (Beta 1.9) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
+                  "Abra Devstation (Beta 1.10) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
+                  "Open Devstation (Beta 1.10) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
                 )}
               </p>
               <p>{notice}</p>
@@ -1957,11 +1993,19 @@ function App() {
               </div>
               <div className="setting"><label><input type="checkbox" disabled={!shortcuts} checked={terminalLinks} onChange={e=>setTerminalLinks(e.target.checked)}/> {tr("Incluir também comandos de terminal compatíveis","Include supported terminal commands")}</label></div>
               {native && <div className="setting">
-                <p>{tr("Desinstalar Devstation (Beta 1.9): feche o aplicativo e remova o pacote devstation-beta-1-9 no Gerenciador de Aplicativos ou no Synaptic. Pelo terminal:","Uninstall Devstation (Beta 1.9): close the app and remove devstation-beta-1-9 in Software Manager or Synaptic. In a terminal:")} <code>sudo apt remove devstation-beta-1-9</code>. {tr("Os projetos, as ferramentas instaladas e o histórico serão preservados.","Projects, installed tools and history will be preserved.")}</p>
+                <p>{tr("Desinstalar Devstation (Beta 1.10): feche o aplicativo e remova o pacote devstation-beta-1-10 no Gerenciador de Aplicativos ou no Synaptic. Pelo terminal:","Uninstall Devstation (Beta 1.10): close the app and remove devstation-beta-1-10 in Software Manager or Synaptic. In a terminal:")} <code>sudo apt remove devstation-beta-1-10</code>. {tr("Os projetos, as ferramentas instaladas e o histórico serão preservados.","Projects, installed tools and history will be preserved.")}</p>
                 <button disabled={!!job} onClick={async()=>{
                   try { await (window as any).__TAURI__.core.invoke("native_remove",{}); }
                   catch { alert(tr("Conclua as operações antes de desinstalar.","Finish active operations before uninstalling.")); }
-                }}>{tr("Desinstalar Devstation (Beta 1.9)…","Uninstall Devstation (Beta 1.9)…")}</button>
+                }}>{tr("Desinstalar Devstation (Beta 1.10)…","Uninstall Devstation (Beta 1.10)…")}</button>
+                <button disabled={!!job || refreshingManager} onClick={async()=>{
+                  setRefreshingManager(true); setManagerNote(tr("Atualizando catálogo do Mint…","Refreshing Mint catalogue…"));
+                  try { const ok=await (window as any).__TAURI__.core.invoke("native_refresh",{});
+                    setManagerNote(ok ? tr("Catálogo atualizado. Feche e reabra o Gerenciador de Aplicativos.","Catalogue refreshed. Close and reopen Software Manager.") : tr("Atualização indisponível ou não concluída. Confira pelo Synaptic.","Refresh unavailable or incomplete. Check Synaptic.")); }
+                  catch { setManagerNote(tr("Não foi possível atualizar o catálogo.","Could not refresh catalogue.")); }
+                  finally { setRefreshingManager(false); }
+                }}>{tr("Atualizar catálogo do Mint","Refresh Mint catalogue")}</button>
+                {managerNote && <p role="status">{managerNote}</p>}
                 <button disabled={!!job} onClick={()=>{
                   if(!confirm(tr("Restaurar preferências de aparência e atalhos? Os perfis serão mantidos.","Reset appearance and shortcut preferences? Profiles will be preserved.")))return;
                   for(const key of ["lang","view","order","style","styleVersion","shortcuts","terminalLinks","theme","menu","zoom"])localStorage.removeItem("devstation."+key);
