@@ -1,4 +1,4 @@
-# AI DevStation — regras obrigatórias de trabalho e versionamento
+# Devstation — regras obrigatórias de trabalho e versionamento
 
 Estas regras se aplicam a todo o repositório. Leia também [CONTINUIDADE.md](docs/CONTINUIDADE.md), [STATUS.md](STATUS.md) e [CHANGELOG.md](CHANGELOG.md).
 
@@ -18,6 +18,13 @@ Estas regras se aplicam a todo o repositório. Leia também [CONTINUIDADE.md](do
 7. Entregue o nome da versão, o link da referência remota/commit e do registro de mudanças, os resultados de validação e o estado real do pacote. Biblioteca e ZIP são cópias de entrega, não o histórico primário.
 
 Mudanças não entregues podem ser preservadas em commits de trabalho ou PR em rascunho, sem alterar a versão histórica. O versionamento de uma entrega deve ser concluído antes de iniciar outra.
+
+## Empacotamento nativo a partir da Beta 1.8
+
+- Entregar .deb nativo amd64 com o nome de produto `Devstation (Beta X.Y)`, identidade de pacote `devstation-beta-X-Y`, versão Debian correspondente, binários, lançador, ícone, desktop entry e metainfo AppStream exclusivos por versão. Não voltar ao ZIP pessoal como instalação padrão, nem substituir arquivos de outra versão.
+- Manter a identidade interna de armazenamento (Tauri e dados ai-devstation) por compatibilidade, salvo migração explícita e testada. Não executar versões simultaneamente.
+- Não criar atalhos/autostart ou modificar o HOME por scripts de manutenção de pacotes. APT/dpkg deve controlar a instalação, reinstalação, remoção e purge; remover um pacote não remove ferramentas gerenciadas, projetos, perfis, histórico, bancos ou versões diferentes. Nunca purgar versões antigas silenciosamente.
+- Validar metadados e manifesto, testar ciclo dpkg isolado e, quando houver runner descartável, o ciclo APT real. O nome visível no Mintinstall pode ser derivado do nome técnico do pacote; não alterar o gerenciador de sistema para forçar o título nem declarar homologação visual sem teste real. Documentar como atualizar a lista de pacotes.
 
 ## Validação e segurança
 

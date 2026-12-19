@@ -1,5 +1,5 @@
 # Devstation
-**Beta 1.8 — pacote nativo; compilação pendente** · [Alterações e validação](docs/engineering/beta-1-8.md) · [Histórico de versões](CHANGELOG.md)
+**Beta 1.8 — pacote nativo compilado e verificado** · [Alterações e validação](docs/engineering/beta-1-8.md) · [Histórico de versões](CHANGELOG.md)
 
 **AI Development Environment Manager** · [English guide](docs/EN.md)
 
@@ -11,7 +11,7 @@ Aplicação planejada para preparar e manter estações Linux de desenvolvimento
 
 ## Instalar e remover no Linux Mint / Ubuntu
 
-Use o pacote nativo `Devstation-Beta-1.8.deb` quando a compilação for publicada. Abra-o no instalador de pacotes do Mint ou execute na pasta do download:
+Use o pacote nativo `Devstation-Beta-1.8.deb` ([build e artefato](https://github.com/oliveiraariel/ai-devstation/actions/runs/50491724498); confira o [SHA-256](packaging/beta-1-8/SHA256SUMS)). Abra-o no instalador de pacotes do Mint ou execute na pasta do download:
 
 ```sh
 sudo apt install ./Devstation-Beta-1.8.deb
