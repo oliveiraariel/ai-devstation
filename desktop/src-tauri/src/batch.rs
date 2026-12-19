@@ -24,7 +24,7 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
     );
     // Keep each argv entry below Linux MAX_ARG_STRLEN. SQL is data, never Python source.
     let mut child = Command::new("/usr/bin/python3")
-        .args(["-I", "-B", "-S", "-c", "import sys; HR_BUNDLE=dict(zip(('hr_create','hr_populate'),sys.argv[3:])); exec(sys.argv[1]+'\\n'+sys.argv[2])", sources, &script, include_str!("hr/hr_create.sql"), include_str!("hr/hr_populate.sql")])
+        .args(["-I", "-B", "-S", "-c", "import sys; HR_HELPER=sys.argv[5]; HR_BUNDLE=dict(zip(('hr_create','hr_populate'),sys.argv[3:5])); exec(sys.argv[1]+'\\n'+sys.argv[2])", sources, &script, include_str!("hr/hr_create.sql"), include_str!("hr/hr_populate.sql"), include_str!("hr_connect.py")])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -48,7 +48,7 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
             } else if msg["error"] == "changed" {
                 answer = Err("changed")
             } else if let Some(reason) = msg["error"].as_str() {
-                for known in ["apt_dns","apt_network","apt_tls","apt_signature","apt_disk",
+                for known in ["apt_clock","apt_dns","apt_network","apt_tls","apt_signature","apt_disk",
                               "apt_apply","apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout"] {
                     if reason == known { answer = Err(known); }
                 }
@@ -94,6 +94,7 @@ pub async fn batch(
     revision: Option<String>,
     editor: bool,
     oracle: bool,
+    terminal_links: Option<bool>,
     shortcuts: Option<bool>,
     profile: String,
     remove: bool,
@@ -139,7 +140,7 @@ pub async fn batch(
             }
         }
         let result = provider(
-            json!({"afterRefresh":after_refresh.unwrap_or(false),"jobId":job_id,"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle,"shortcuts":shortcuts.unwrap_or(true)}),
+            json!({"afterRefresh":after_refresh.unwrap_or(false),"jobId":job_id,"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle,"shortcuts":shortcuts.unwrap_or(true),"terminalLinks":terminal_links.unwrap_or(false)}),
             Some(&progress),
         );
         let _=std::fs::remove_file(signal);

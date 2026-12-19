@@ -60,7 +60,7 @@ class CleanDesktop(unittest.TestCase):
         credentials=a.DATA/'oracle-hr.txt'
         credentials.write_text('127.0.0.1:1521/FREEPDB1\nHR\nhr\n')
         credentials.chmod(0o600)
-        info='[{"Config":{"Labels":{"io.devstation.study":"1"}},"State":{"Running":true}}]'
+        info='[{"Config":{"Labels":{"io.devstation.study":"1","io.devstation.storage":"123456789abc"}},"Mounts":[{"Name":"devstation-data-123456789abc","Destination":"/opt/oracle/oradata"}],"State":{"Running":true}}]'
         with patch.object(a,'run',side_effect=[info,'127.0.0.1:1521','', 'Service "freepdb1" has 1 instance(s).\n Instance "FREE", status READY','LOGIN_OK','success']) as run, patch.object(a.time,'sleep') as wait, patch.object(a,'sql',side_effect=['DS_READY','HR_FOUND','HR_EMPTY','HR_READY','HR_OK']),patch.object(a,'read_url') as fetch:
             self.assertEqual(a.oracle(a.HR),'done')
             wait.assert_called_once()
@@ -70,7 +70,7 @@ class CleanDesktop(unittest.TestCase):
 
     def test_partial_hr_is_preserved(self):
         a=self.a
-        with patch.object(a,'run',return_value='[{"Config":{"Labels":{"io.devstation.study":"1"}},"State":{"Running":true}}]') as run, patch.object(a,'sql',side_effect=['DS_READY','HR_FOUND','HR_PARTIAL']),self.assertRaisesRegex(a.Stop,'hr_partial'):
+        with patch.object(a,'run',return_value='[{"Config":{"Labels":{"io.devstation.study":"1","io.devstation.storage":"123456789abc"}},"Mounts":[{"Name":"devstation-data-123456789abc","Destination":"/opt/oracle/oradata"}],"State":{"Running":true}}]') as run, patch.object(a,'sql',side_effect=['DS_READY','HR_FOUND','HR_PARTIAL']),self.assertRaisesRegex(a.Stop,'hr_partial'):
             a.oracle(a.HR)
         self.assertEqual(run.call_count,1)
 

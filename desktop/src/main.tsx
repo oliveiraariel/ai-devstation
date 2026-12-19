@@ -115,7 +115,6 @@ function ProfileIcon({ index }: { index: number }) {
 function Dialog({
   installation = false,
   hidden = false,
-  zoom,
   locked = false,
   title,
   close,
@@ -124,7 +123,7 @@ function Dialog({
 }: {
   installation?: boolean;
   hidden?: boolean;
-  zoom: React.ReactNode;
+
   title: string;
   close: () => void;
   locked?: boolean;
@@ -221,7 +220,6 @@ function Dialog({
       <div className="dialog-body">
         <div className="between dialog-head" onPointerDown={(e) => drag(e)}>
           <h2 id={titleId}>{title}</h2>
-          {zoom}
           <button
             disabled={locked}
             className="square"
@@ -244,6 +242,7 @@ function App() {
     read("lang") === "en" ? "en" : "pt",
   );
   const zoom = useZoom(lang === "pt");
+  const [terminalLinks,setTerminalLinks]=useState(read("terminalLinks")==="on");
   const [shortcuts, setShortcuts] = useState(read("shortcuts") !== "off");
   const [light, setLight] = useState(read("theme") === "light");
   const [collapsed, setCollapsed] = useState(read("menu") === "small");
@@ -333,6 +332,7 @@ function App() {
     ids: string[];
     jobId: string;
     profile: string;
+    terminalLinks: boolean;
     shortcuts: boolean;
     direct: boolean;
     action: string;
@@ -369,7 +369,7 @@ function App() {
       ).join("");
       setJob({
         jobId,
-        shortcuts,
+        terminalLinks, shortcuts,
         ids: direct?.ids ?? (remove && standalone ? items : chosen),
         action:
           direct?.action === "remove"
@@ -413,6 +413,7 @@ function App() {
   }
   const current = items,
     commitSelection = update;
+  const satisfied=(id:string)=>!items.includes(id) && chosen.includes(id) && !inventory.demo && facts.get(id)?.t.presence==="Present";
   function toggle(id: string, editor = false) {
     const items = editor ? draft : current;
     const chosen = resolve(items);
@@ -599,6 +600,7 @@ function App() {
         order,
         style: String(style),
         styleVersion: "1.3",
+        terminalLinks: terminalLinks?"on":"off",
         shortcuts: shortcuts ? "on" : "off",
         theme: light ? "light" : "dark",
         menu: collapsed ? "small" : "large",
@@ -607,7 +609,7 @@ function App() {
     } catch {
       setLocked(true);
     }
-  }, [shortcuts, lang, light, collapsed, page, t, style, view, order]);
+  }, [terminalLinks, shortcuts, lang, light, collapsed, page, t, style, view, order]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -718,7 +720,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 1.5" : t.preview}</span>
+          <span>{native ? "Beta 1.6" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -773,7 +775,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 1.5" : t.preview}
+                {native ? "Beta 1.6" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -1190,7 +1192,7 @@ function App() {
                           <span>
                             <input
                               type="checkbox"
-                              checked={chosen.includes(item.id)}
+                              checked={chosen.includes(item.id) && !satisfied(item.id)} disabled={satisfied(item.id)} title={satisfied(item.id)?tr("Dependência já instalada. Será verificada sem reinstalar.","Installed dependency. Will check without reinstalling."):undefined}
                               onChange={() => toggle(item.id)}
                             />
                             <Icon size={17} className={item.id} />
@@ -1200,7 +1202,7 @@ function App() {
                                 {" "}
                                 ·{" "}
                                 {facts.get(item.id)?.t.presence === "Present"
-                                  ? tr("Já instalada", "Already installed")
+                                  ? satisfied(item.id)?tr("Dependência instalada · verificar","Installed dependency · check"):tr("Já instalada", "Already installed")
                                   : facts.get(item.id)?.t.presence ===
                                       "AbsentInScope"
                                     ? tr("Não encontrada", "Not found")
@@ -1384,7 +1386,7 @@ function App() {
                                 <input
                                   type="checkbox"
                                   aria-label={item.name}
-                                  checked={chosen.includes(item.id)}
+                                  checked={chosen.includes(item.id) && !satisfied(item.id)} disabled={satisfied(item.id)} title={satisfied(item.id)?tr("Dependência já instalada. Será verificada sem reinstalar.","Installed dependency. Will check without reinstalling."):undefined}
                                   onChange={() => toggle(item.id)}
                                 />
                               </div>
@@ -1503,7 +1505,7 @@ function App() {
                             <small>
                               {chosen.includes(item.id) &&
                               !items.includes(item.id)
-                                ? t.dependency
+                                ? satisfied(item.id)?tr("Já instalada · verificar","Installed · check"):t.dependency
                                 : item.project
                                   ? tr("Projeto", "Project")
                                   : tr("Ambiente", "Environment")}
@@ -1604,7 +1606,7 @@ function App() {
         <Dialog
           installation
           hidden={background}
-          zoom={zoom}
+
           title={
             job.remove
               ? tr("Desinstalação", "Uninstall")
@@ -1726,7 +1728,7 @@ function App() {
       )}
       {modal && !(native && modal === "install") && (
         <Dialog
-          zoom={zoom}
+
           key={modal}
           title={
             temporary
@@ -1948,11 +1950,23 @@ function App() {
                     onChange={(e) => setShortcuts(e.target.checked)}
                   />{" "}
                   {tr(
-                    "Criar atalhos na área de trabalho",
-                    "Create desktop shortcuts",
+                    "Criar atalhos para aplicativos gráficos",
+                    "Create shortcuts for graphical applications",
                   )}
                 </label>
               </div>
+              <div className="setting"><label><input type="checkbox" disabled={!shortcuts} checked={terminalLinks} onChange={e=>setTerminalLinks(e.target.checked)}/> {tr("Incluir também comandos de terminal compatíveis","Include supported terminal commands")}</label></div>
+              {native && <div className="setting">
+                <button disabled={!!job} onClick={async()=>{
+                  try {await (window as any).__TAURI__.core.invoke("personal_remove")}
+                  catch {alert(tr("Feche operações ativas. Para instalações .deb, use o gerenciador de aplicativos do Linux.","Finish active tasks. For .deb installations, use the Linux package manager."))}
+                }}>{tr("Desinstalar AI DevStation…","Uninstall AI DevStation…")}</button>
+                <button disabled={!!job} onClick={()=>{
+                  if(!confirm(tr("Restaurar preferências de aparência e atalhos? Os perfis serão mantidos.","Reset appearance and shortcut preferences? Profiles will be preserved.")))return;
+                  for(const key of ["lang","view","order","style","styleVersion","shortcuts","terminalLinks","theme","menu","zoom"])localStorage.removeItem("devstation."+key);
+                  location.reload()
+                }}>{tr("Restaurar preferências","Reset preferences")}</button>
+              </div>}
               <div className="setting">
                 {t.theme}
                 <button className="link" onClick={() => setLight(!light)}>

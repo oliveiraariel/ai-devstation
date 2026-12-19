@@ -88,13 +88,13 @@ class Batch(unittest.TestCase):
 
     def test_existing_hr_is_not_replaced(self):
         a=self.a
-        with patch.object(a,"run",return_value='[{"Config":{"Labels":{"io.devstation.study":"1"}},"State":{"Running":true}}]'),patch.object(a,"sql",side_effect=["DS_READY","HR_FOUND","HR_OK"]),patch.object(a,"read_url") as fetch:
+        with patch.object(a,"run",return_value='[{"Config":{"Labels":{"io.devstation.study":"1","io.devstation.storage":"123456789abc"}},"Mounts":[{"Name":"devstation-data-123456789abc","Destination":"/opt/oracle/oradata"}],"State":{"Running":true}}]'),patch.object(a,"sql",side_effect=["DS_READY","HR_FOUND","HR_OK"]),patch.object(a,"read_url") as fetch:
             self.assertEqual(a.oracle("Oracle HR"),"present")
             fetch.assert_not_called()
 
     def test_oracle_hash_failure_does_not_create_credentials(self):
         a=self.a
-        with patch.object(a,"run",return_value='[{"Config":{"Labels":{"io.devstation.study":"1"}},"State":{"Running":true}}]'),patch.object(a,"sql",side_effect=["DS_READY",""]),patch.object(a,"read_url",return_value=b"changed"):
+        with patch.object(a,"run",return_value='[{"Config":{"Labels":{"io.devstation.study":"1","io.devstation.storage":"123456789abc"}},"Mounts":[{"Name":"devstation-data-123456789abc","Destination":"/opt/oracle/oradata"}],"State":{"Running":true}}]'),patch.object(a,"sql",side_effect=["DS_READY",""]),patch.object(a,"read_url",return_value=b"changed"):
             with self.assertRaisesRegex(a.Stop,"integrity"):
                 a.oracle("Oracle HR")
             self.assertFalse((a.DATA/"oracle-hr.txt").exists())

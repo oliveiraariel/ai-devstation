@@ -1,4 +1,5 @@
 # AI DevStation
+**Beta 1.6 em teste** · [Instalação, desinstalador e validação](docs/engineering/beta-1-6.md)
 
 **AI Development Environment Manager** · [English guide](docs/EN.md)
 

@@ -377,3 +377,11 @@ html.s6[data-theme="light"]
   border-inline-start: 3px solid var(--red);
   margin: 0;
 }
+@media(min-width: 901px){
+  html .profiles {gap:10px;margin-top:10px}
+  html .profile-box .profile {display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto 1fr auto;gap:5px 9px;padding:10px 12px;min-height:0;height:auto}
+  html .profile-box .profile-icon {width:30px;height:30px;margin:0}
+  html .profile-box .profile strong {align-self:center;margin:0 24px 0 0;font-size:1rem}
+  html .profile-box .profile .desc,html .profile-box .profile .count {grid-column:1/-1;margin:0;line-height:1.32}
+  html .profile-box .profile .radio {top:12px;right:10px}
+}

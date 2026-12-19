@@ -1,4 +1,5 @@
 # Estado do AI DevStation
+**Beta 1.6 em teste** · [Alterações e pendências atuais](docs/engineering/beta-1-6.md) · O registro abaixo é histórico.
 
 **15/12/2026 · Etapa 13 de 15 · Homologação bloqueada**
 

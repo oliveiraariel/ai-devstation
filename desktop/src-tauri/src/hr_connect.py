@@ -42,7 +42,7 @@ def pod(*args, data='', seconds=15):
     return p.stdout.strip() if p.returncode==0 else ''
 
 
-def check():
+def check(migrate=True):
     if not Path(POD).is_file() or (DATA/'oracle-pending-v1.json').exists():
         raise Issue('database')
     info = json.loads(pod('inspect','--type','container',NAME) or '[{}]')[0]
@@ -74,7 +74,7 @@ exit
     # A private marker allows recovery if SQL committed before the file was replaced.
     marker=DATA/'hr-change.pending'
     credentials=DATA/'oracle-hr.txt'
-    if secret=='hr':
+    if secret=='hr' or not migrate:
         verify(cid,secret)
         marker.unlink(missing_ok=True)
         return
@@ -243,7 +243,7 @@ def launch():
     import fcntl
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        check()
+        check(False)
     if running():
         raise Issue('close')
     result=prepare()
@@ -261,6 +261,24 @@ if __name__=='__main__':
             show_password()
             print('closed')
         else:
+            if sys.argv[1]=='shortcut':
+                root=DATA/'sqldeveloper'
+                if (DATA/'oracle-hr.txt').is_file() and not (DATA/'hr-disabled').exists() and not running():
+                    try:
+                        result=launch()
+                        if result=='ready': sys.exit(0)
+                        raise Issue('profile')
+                    except Exception as e:
+                        import gi
+                        gi.require_version('Gtk','3.0')
+                        from gi.repository import Gtk
+                        reason=str(e) if isinstance(e,Issue) else 'indisponível'
+                        dialog=Gtk.MessageDialog(text='Conexão hr pendente ('+reason+').',buttons=Gtk.ButtonsType.CLOSE)
+                        dialog.format_secondary_text('Confira o Oracle HR no DevStation. O SQL Developer continuará disponível.')
+                        dialog.run()
+                        if reason=='profile' and 'result' in locals(): sys.exit(0)
+                os.chdir(root)
+                os.execv('./devstation-launch',['./devstation-launch'])
             print(launch())
     except Issue as error:
         print(str(error))

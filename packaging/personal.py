@@ -10,8 +10,8 @@ import zipapp
 from pathlib import Path
 
 ID = 'io.github.oliveiraariel.aidevstation'
-VERSION = '1.5.0-beta.1'
-RELEASE = 'Beta 1.5'
+VERSION = '1.6.0-beta.1'
+RELEASE = 'Beta 1.6'
 NAME = f'Instalar AI DevStation {RELEASE}'
 
 
@@ -21,6 +21,7 @@ def build(deb, target):
         subprocess.run(['dpkg-deb', '-x', deb, work], check=True)
         app = work / 'app'
         app.mkdir()
+        shutil.copy(Path(__file__).with_name('uninstall.py'),app/'uninstall.py')
         shutil.copy(__file__, app / '__main__.py')
         shutil.copy(work / 'usr/lib/ai-devstation/desktop', app / 'desktop')
         shutil.copy(work / 'usr/bin/ai-devstation', app / 'ai-devstation')
@@ -54,7 +55,7 @@ def install(archive, home, progress=lambda *args: None):
         import json, hashlib
         with zipfile.ZipFile(archive) as z:
             checks=json.loads(z.read("checks.json"))
-            for name in ['desktop','ai-devstation','icon.png','notices/copyright','notices/third-party.txt.gz']:
+            for name in ['uninstall.py','desktop','ai-devstation','icon.png','notices/copyright','notices/third-party.txt.gz']:
                 z.extract(name, work)
                 if hashlib.sha256((work / name).read_bytes()).hexdigest() != checks[name]:
                     raise ValueError("Falha de integridade. Baixe o instalador novamente.")
@@ -85,9 +86,17 @@ Categories=Development;
         f.write(content)
     Path(f.name).chmod(0o755)
     Path(f.name).replace(menu)
+    remover=menu.with_name(ID+'-uninstall.desktop')
+    if not os.path.lexists(remover) or (not remover.is_symlink() and remover.is_file() and marker in remover.read_text().splitlines()):
+        with tempfile.NamedTemporaryFile(mode='w',dir=menu.parent,delete=False) as out:
+            out.write(content.replace('Name=AI DevStation','Name=Desinstalar AI DevStation').replace(f'Exec="{dest}/desktop"',f'Exec=/usr/bin/python3 -I "{dest}/uninstall.py"'))
+        Path(out.name).replace(remover)
     linked = False
     try:
-        desk = Path(subprocess.check_output(['/usr/bin/xdg-user-dir','DESKTOP'], text=True).strip())
+        try:
+            desk = Path(subprocess.check_output(['/usr/bin/xdg-user-dir','DESKTOP'], text=True).strip())
+        except (OSError,subprocess.SubprocessError):
+            desk=next((home/n for n in ('Área de Trabalho','Área de trabalho','Desktop') if (home/n).is_dir()),home).resolve()
         if desk.is_dir() and desk.resolve() != home.resolve() and desk.resolve().is_relative_to(home.resolve()):
             old = desk / "AI DevStation (pessoal).desktop"
             link = desk / "AI DevStation.desktop"

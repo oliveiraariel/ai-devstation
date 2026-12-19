@@ -28,6 +28,12 @@ def shortcut_spec(item,record):
     if item==DESKTOP:
         root,menu=paths(item)
         icon=next((line[5:] for line in menu.read_text().splitlines() if line.startswith('Icon=')),'applications-development')
+        if 'HR_HELPER' in globals():
+            helper=DATA/'hr-launch-1.6.py'
+            if not os.path.lexists(helper):
+                with helper.open('x') as f: f.write(HR_HELPER)
+            if helper.is_symlink() or helper.read_text()!=HR_HELPER: raise ValueError('occupied')
+            return ['/usr/bin/python3','-I',str(helper),'shortcut'],icon,False
         return [str(root/'devstation-launch')],icon,False
     if item=='code':
         return [str(DATA/'vscode/bin/code')],str(DATA/'vscode/resources/app/resources/linux/code.png'),False
@@ -133,14 +139,25 @@ def manage_link(desk,item,record,remove):
 
 def desktop_results(req,result):
     remove=req.get('remove')
-    if not req.get('revision') or not (remove or req.get('shortcuts') is True) or not isinstance(result,dict):
+    if not req.get('revision') or not isinstance(result,dict):
         return
+    graphical=set(FLAT)|{DESKTOP,'code'}
+    terminal=req.get('terminalLinks') is True
+    if not remove and not terminal:
+        try:
+            desk=desktop_dir()
+            for old in (set(CLI)|set(GLOBAL)|set(PROJECTS))-graphical:
+                try: manage_link(desk,old,None,True)
+                except (ValueError,OSError): pass
+        except (ValueError,OSError): pass
+    if not remove and req.get('shortcuts') is not True: return
     errors=[]
     count=0
     for row in result.get('rows',[]):
         item=row['id']
         if row['state'] not in (('removed','archived') if remove else ('done','present')):
             continue
+        if not remove and not terminal and item not in graphical: continue
         if item not in CLI and item not in GLOBAL and item not in FLAT and item not in PROJECTS and item not in (DESKTOP,'code'):
             continue
         try:

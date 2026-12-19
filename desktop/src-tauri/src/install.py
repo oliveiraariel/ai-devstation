@@ -87,6 +87,7 @@ def apt_reason(code,output):
     for reason,needles in (
         ('apt_disk',('no space left','not enough free space','espaço insuficiente','sem espaço')),
         ('apt_dpkg',('dpkg was interrupted','dpkg foi interrompido','dpkg --configure -a')),
+        ('apt_clock',('invalid for another','inválido por mais','não é válido até o momento','release file is not valid yet')),
         ('apt_tls',('certificate verification','certificate has expired','not valid yet','ainda não é válido','certificado')),
         ('apt_signature',('signature verification failed','not signed','não assinado','não é assinado','invalid signature','assinatura inválida','no_pubkey','expkeysig','badsig','is not signed','não está assinado','assinaturas inválidas')),
         ('apt_dns',('resolving','could not resolve','falha temporária resolvendo','resolver o nome','ao resolver')),
@@ -189,6 +190,7 @@ def run(*args, cwd=None, seconds=300, data=None, optional=False):
             return ''
         out=subprocess.run(args,cwd=cwd or HOME,env=ENV,input=data or "",capture_output=True,text=True,
                            errors="replace",timeout=seconds)
+        if optional and 'sqlplus' in args and re.search(r'ORA-(12514|12541|12528)',out.stdout): return 'ORA-12514'
         if out.returncode == 0:
             return out.stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
@@ -563,16 +565,23 @@ def oracle(item):
         start_database(token,image_id)
     else:
         raise Stop('oracle')
+    if item in (DBFREE,HR):
+        try:
+            current=record if exists else json.loads(run(pod,'inspect',ORACLE))[0]
+            token=current['Config']['Labels']['io.devstation.storage']
+            if not re.fullmatch('[a-f0-9]{12}',token) or not any(m.get('Name')=='devstation-data-'+token and m.get('Destination')=='/opt/oracle/oradata' for m in current['Mounts']):
+                raise Stop('hr_volume')
+        except (KeyError,TypeError,IndexError,ValueError): raise Stop('hr_volume')
     report(task='database')
     for _ in range(90):
         try:
-            if 'DS_READY' in sql("select 'DS_READY' from dual;"):
+            if 'DS_READY' in sql("select 'DS_READY' from v$pdbs where name='FREEPDB1' and open_mode='READ WRITE';",seconds=8):
                 break
         except Stop:
             pass
         time.sleep(4)
     else:
-        raise Stop('oracle')
+        raise Stop('hr_start')
     if item=="Oracle AI Database Free":
         return 'present' if exists else 'done'
     found="HR_FOUND" in sql("select 'HR_FOUND' from dba_users where username='HR';")
@@ -609,8 +618,8 @@ then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
         raise Stop('hr_port')
     # A local SYSDBA session can succeed before the PDB has registered with the listener.
     for _ in range(45):
-        status=run(pod,'exec',ORACLE,'lsnrctl','status',optional=True,seconds=6) or ''
-        if re.search(r'(?i)service "freepdb1(?:[.][^"]*)?"[^\n]*\n[^\n]*status READY',status):
+        status=run(pod,'exec',ORACLE,'lsnrctl','services',optional=True,seconds=6) or ''
+        if re.search(r'(?im)^\s*service\s+"freepdb1(?:[.][^"]*)?"(?:(?!\n\s*service ")[\s\S])*?status\s+READY\b',status):
             break
         time.sleep(2)
     else:
@@ -625,8 +634,14 @@ then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
             raise Stop('hr_create') from None
     cmd=(pod,'exec','-i',ORACLE,'sqlplus','-L','-s','/nolog')
     connect='whenever sqlerror exit failure rollback\nconnect HR/"hr"@//127.0.0.1:1521/FREEPDB1\n'
-    if 'LOGIN_OK' not in (run(*cmd,data=connect+"select 'LOGIN_OK' from dual;\nexit\n",optional=True) or ''):
-        raise Stop('hr_login')
+    for attempt in range(6):
+        login=run(*cmd,data=connect+"select 'LOGIN_OK' from dual;\nexit\n",optional=True,seconds=10) or ''
+        if 'LOGIN_OK' in login: break
+        if stop_requested(): raise Stop('stopped')
+        # Only retry transient listener errors, never a rejected credential.
+        if not re.search(r'ORA-(12514|12541|12528)',login): raise Stop('hr_login')
+        time.sleep(3)
+    else: raise Stop('hr_listener')
     output=run(*cmd,data=connect+'set define off\nset sqlblanklines on\n'+'\n'.join(scripts)+'\ncommit;\nexit\n',optional=True)
     if output is None or re.search(r'(ORA|SP2)-[0-9]+',output) or not hr_ready() or 'HR_OK' not in sql("select 'HR_OK' from hr.employees having count(*)=107;"):
         raise Stop('hr_verify')
@@ -1897,9 +1912,38 @@ def maintenance(req,emit):
         return dict(rows=plan['rows'])
 
 
+def postcheck(item):
+    try:
+        if item=='code': return 'verified' if (DATA/'vscode/bin/code').is_file() else 'installed'
+        if item==HR:
+            if not hr_ready(): return 'account'
+            helper={'__name__':'helper'}
+            exec(HR_HELPER,helper)
+            helper['check'](False)
+            if desktop_ready():
+                if helper['running']() or helper['prepare']()!='ready': return 'profile'
+            return 'ready'
+        if item==DBFREE:
+            return 'ready' if 'DS_OK' in sql("select 'DS_OK' from dual;",seconds=8) else 'pending'
+        if item==DESKTOP: return 'configured' if desktop_ready() else 'pending'
+        if item in CLI and item in APT:
+            exe=JDK17/'bin/java' if item=='OpenJDK 17' else Path('/usr/bin')/CLI[item]
+            if item in ('git','python3','OpenJDK 17','bsdtar','Podman','curl','wget','SQLite','gh','CMake','zip','unzip','pkg-config'):
+                arg={'zip':'-v','unzip':'-v','OpenJDK 17':'-version'}.get(item,'--version')
+                return 'verified' if run(str(exe),arg,optional=True,seconds=6) else 'pending'
+        if item=='venv':
+            return 'verified' if run('/usr/bin/python3','-I','-m','venv','--help',optional=True,seconds=5) else 'pending'
+        return 'installed'
+    except Exception as exc:
+        return str(exc) if item==HR and str(exc) in ('custom','login','tables','credentials','profile','account','port','database','starting','conflict') else 'pending'
+
 def main():
     req=json.load(sys.stdin)
     result=dispatch(req)
+    if req.get('revision') and not req.get('remove') and isinstance(result,dict):
+        for row in result.get('rows',[]):
+            if row.get('state') not in ('done','present'): continue
+            row['check']=postcheck(row['id'])
     if 'desktop_results' in globals():
         desktop_results(req,result)
     return result
@@ -1910,10 +1954,26 @@ STOP_FILE=None
 def stop_requested():
     return STOP_FILE is not None and STOP_FILE.exists()
 
+def clock_check():
+    import email.utils
+    offsets=[]
+    for url in ('https://archive.ubuntu.com/ubuntu/','https://packages.linuxmint.com/'):
+        try:
+            request=urllib.request.Request(url,method='HEAD',headers={'Cache-Control':'no-cache'})
+            with urllib.request.urlopen(request,timeout=2) as r:
+                if not r.url.startswith('https://') or int(r.headers.get('Age','0'))>60: continue
+                offsets.append(email.utils.parsedate_to_datetime(r.headers['Date']).timestamp()-time.time())
+        except Exception: pass
+    if len(offsets)==2 and abs(offsets[0]-offsets[1])<90 and min(map(abs,offsets))>300:
+        return 'skew'
+    if any(abs(v)<120 for v in offsets): return 'ok'
+    return 'unsynced' if run('/usr/bin/timedatectl','show','--property=NTPSynchronized','--value',optional=True,seconds=3)=='no' else 'unknown'
+
 def dispatch(req):
     global STOP_FILE
     job=req.get('jobId','')
     STOP_FILE=DATA/('stop-'+job) if re.fullmatch('[0-9a-f]{32}',job) else None
+    if req.get('clockCheck'): return clock_check()
     if req.get('refreshApt') is True:
         if os.geteuid()==0:
             raise Stop('platform')

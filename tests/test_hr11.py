@@ -83,6 +83,9 @@ class StudyAccess(unittest.TestCase):
             self.assertFalse(list(desk.glob('*.desktop')))
             req['shortcuts']=True
             a.desktop_results(req,result)
+            self.assertFalse(list(desk.glob('*.desktop')))
+            req['terminalLinks']=True
+            a.desktop_results(req,result)
             link,=desk.glob('*.desktop')
             self.assertTrue(os.access(link,os.X_OK))
             if shutil.which('desktop-file-validate'):
@@ -90,6 +93,9 @@ class StudyAccess(unittest.TestCase):
             a.desktop_results(req,result)
             self.assertEqual(result['shortcutsCreated'],0)
             original=link.read_bytes()
+            req['terminalLinks']=False
+            a.desktop_results(req,result)
+            self.assertFalse(link.exists())
             link.write_bytes(b'custom')
             result['rows'][0]['state']='removed'
             req.update(remove=True,shortcuts=False)

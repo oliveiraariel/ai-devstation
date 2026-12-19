@@ -10,6 +10,7 @@ import { index } from "./plans";
 import "./batch.css";
 
 type Row = {
+  check?: string;
   blockedBy?: string[];
   id: string;
   phase?: string;
@@ -135,7 +136,7 @@ export function Batch({
   jobId,
   stop,
   activity,
-  shortcuts,
+  terminalLinks, shortcuts,
   ids,
   action,
   direct,
@@ -150,6 +151,7 @@ export function Batch({
   jobId: string;
   stop: { current: boolean };
   activity: (msg: string) => void;
+  terminalLinks: boolean;
   shortcuts: boolean;
   ids: string[];
   action: string;
@@ -186,6 +188,8 @@ export function Batch({
     guide: tr("Etapa manual", "Manual step"),
   };
   const reasons: Record<string, string> = {
+    hr_volume: tr("Volume local do Oracle não reconhecido. Dados preservados.","Unrecognized Oracle volume. Data preserved."),
+    hr_start: tr("FREEPDB1 não confirmou leitura e escrita. Verifique a inicialização e o acesso administrativo.","FREEPDB1 did not confirm read-write access. Check startup and admin access."),
     hr_credentials: tr(
       "Confira as permissões e o conteúdo de oracle-hr.txt. O arquivo foi preservado.",
       "Check oracle-hr.txt and its permissions. File preserved.",
@@ -290,6 +294,7 @@ export function Batch({
       "Falta espaço para os pacotes. Libere espaço na máquina virtual.",
       "Not enough space for packages. Free some disk space.",
     ),
+    apt_clock: tr("O APT recusou índices com data futura. Confira a data e a hora do Linux e do computador que hospeda a VM. Sincronize e tente novamente.","APT rejected future-dated indexes. Check the guest and host clocks, synchronize and retry."),
     apt_tls: tr(
       "Confira a data e a hora da máquina virtual e os certificados do Linux.",
       "Check VM clock and Linux certificates.",
@@ -516,7 +521,7 @@ export function Batch({
     setStatus("");
     const progress = new core.Channel();
     progress.onmessage = change;
-    const common = { jobId, ids, profile, remove, progress, action, shortcuts };
+    const common = { jobId, ids, profile, remove, progress, action, shortcuts, terminalLinks };
     let current = plan,
       editorOffer = offer;
     try {
@@ -535,6 +540,14 @@ export function Batch({
               )
             : tr("Verificando o sistema…", "Checking system…"),
         );
+        if(!remove){
+          const clock=await core.invoke<string>("clock_check",{}).catch(()=>"unknown");
+          if(stop.current)return;
+          if(["skew","unsynced"].includes(clock) && !window.confirm((clock==="skew"?tr("Há uma diferença de mais de cinco minutos entre o relógio local e os servidores.","Local time differs from servers by over five minutes."):tr("O Linux informa que o relógio não está sincronizado.","Linux reports an unsynchronized clock."))+" "+new Date().toLocaleString()+" · "+tr("Confira a data e a hora para evitar falhas no APT. Continuar mesmo assim?","Check date and time to avoid APT failures. Continue anyway?"))){
+            setPhase(tr("Instalação pausada antes de alterar o sistema","Paused before system changes"));
+            setStatus(tr("Ajuste a data e a hora e tente novamente.","Correct date and time and retry."));return
+          }
+        }
         const request = {
           ...common,
           revision: null,
@@ -731,7 +744,7 @@ export function Batch({
         );
       if (editorOffer?.existing && editor)
         result.rows = result.rows.map((r) =>
-          r.id === "code" ? { ...r, state: "present" } : r,
+          r.id === "code" ? { ...r, state: "present", check:"verified" } : r,
         );
       setPlan({ ...current, rows: result.rows });
       const ok = result.rows.filter((r) =>
@@ -745,6 +758,7 @@ export function Batch({
         ].includes(r.state),
       ).length;
       const complete =
+        !result.rows.some(r=>r.check && !["verified","ready","configured","installed"].includes(r.check)) &&
         ok === result.rows.length &&
         ok > 0 &&
         (remove || result.rows.length === ids.length);
@@ -937,8 +951,10 @@ export function Batch({
                 )}
                 <div>
                   <strong>{label(r.id)}</strong>
+                  {r.check && !["ready","installed","configured","verified"].includes(r.check) && <small role="alert">{tr("Confira o funcionamento","Check functionality")} · {r.check==="profile"?tr("Feche o SQL Developer e abra pelo atalho.","Close SQL Developer and use its shortcut."):r.check==="login"?tr("Verifique a senha da conta hr.","Check the hr password."):r.check}</small>}
                   <small>
                     {r.route}{" "}
+                    {!remove && action==="install" && (r.state==="present"?tr(" · Preservar"," · Keep"):r.state==="pending"?(r.id==="Oracle HR"?tr(" · Configurar e testar"," · Configure and test"):r.id==="Oracle AI Database Free"?tr(" · Iniciar ou instalar"," · Start or install"):tr(" · Instalar"," · Install")):"")}
                     {remove && r.state === "pending"
                       ? r.external
                         ? tr(" · Externa", " · External")
@@ -979,7 +995,7 @@ export function Batch({
                     <ArrowUpRight size={15} />
                   </button>
                 ) : (
-                  <b>{labels[r.state]}</b>
+                  <b>{r.check==="ready"?tr("Pronta","Ready"):r.check==="installed"?tr("Instalada · teste manual","Installed · test manually"):r.check==="configured"?tr("Configurada","Configured"):r.check==="verified"?tr("Verificada","Verified"):r.check?tr("Verificação pendente","Check pending"):labels[r.state]}</b>
                 )}
                 {(["blocked", "failed", "kept", "remove_failed"].includes(
                   r.state,
