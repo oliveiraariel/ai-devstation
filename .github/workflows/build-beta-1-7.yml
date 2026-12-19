@@ -31,7 +31,14 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = 0866b4711bbd06b5a36c41452ab18504d561aba3
           python3 -m unittest discover -s tests -p 'test_*.py'
-          cargo test --locked
+          # The real systemd environment generator reads machine-wide environment.d.
+          # Run tests with those directories isolated, as the fixtures require a clean baseline.
+          sudo unshare --mount --propagation private -- bash -ceu '
+            for d in /etc/environment.d /run/environment.d /usr/local/lib/environment.d /usr/lib/environment.d; do
+              if [ -d "$d" ]; then mount -t tmpfs -o mode=0755 tmpfs "$d"; fi
+            done
+            exec runuser -u "$1" -- env HOME="$2" PATH="$3" CARGO_BUILD_JOBS=2 "$4" test --locked
+          ' bash "$(id -un)" "$HOME" "$PATH" "$(command -v cargo)"
           npm ci --prefix desktop --no-audit --no-fund
           bash packaging/build-deb.sh
       - name: Package and verify personal installer
