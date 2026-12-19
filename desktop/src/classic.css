@@ -356,3 +356,24 @@ html.s6[data-theme="light"]
   ) {
   background-color: #ddd;
 }
+
+.shell main .actions .review-top {
+  margin-inline-start: auto;
+}
+.shell main .actions {
+  row-gap: 8px;
+}
+.shell .workspace main {
+  padding-bottom: 22px;
+}
+.shell main[data-page="2"] footer {
+  bottom: 14px;
+}
+.shell:has(.activity-strip) main[data-page="2"] footer {
+  bottom: 40px;
+}
+.shell .batch .apt-warning {
+  padding: 6px 8px;
+  border-inline-start: 3px solid var(--red);
+  margin: 0;
+}

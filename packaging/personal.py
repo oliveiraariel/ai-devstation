@@ -10,8 +10,8 @@ import zipapp
 from pathlib import Path
 
 ID = 'io.github.oliveiraariel.aidevstation'
-VERSION = '1.4.0-beta.1'
-RELEASE = 'Beta 1.4'
+VERSION = '1.5.0-beta.1'
+RELEASE = 'Beta 1.5'
 NAME = f'Instalar AI DevStation {RELEASE}'
 
 

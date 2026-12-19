@@ -32,6 +32,8 @@ type Row = {
 type Plan = {
   live?: boolean;
   prepareLinux?: boolean;
+  afterRefresh?: boolean;
+  warning?: string;
   rows: Row[];
   packages: string[];
   updates?: string[];
@@ -340,6 +342,10 @@ export function Batch({
       "O APT não conseguiu resolver este pacote sem remoções ou conflitos. Atualize o índice e reavalie.",
       "APT could not resolve this package safely. Refresh package lists and retry.",
     ),
+    apt_index: tr(
+      "Um ou mais repositórios falharam na atualização do índice APT.",
+      "One or more repositories failed during APT refresh.",
+    ),
     apt_apply: tr(
       "O APT não concluiu a instalação. Confira a autorização, a conexão e se outro gerenciador está aberto.",
       "APT did not finish. Check authorization, network and other package managers.",
@@ -535,7 +541,8 @@ export function Batch({
           editor: false,
           oracle: false,
         };
-        const review = () => core.invoke<Plan>("batch", request);
+        const review = (afterRefresh = false) =>
+          core.invoke<Plan>("batch", { ...request, afterRefresh });
         let p = forceRefresh ? null : await review();
         if (stop.current) return;
         if (!p || p.prepareLinux) {
@@ -546,8 +553,13 @@ export function Batch({
             ),
           );
           setStage(1);
+          let warning: string | undefined;
           try {
-            await core.invoke("refresh_apt", {});
+            const response = await core.invoke<true | { warning: string }>(
+              "refresh_apt",
+              {},
+            );
+            if (response !== true) warning = response.warning;
           } catch (error) {
             setPhase(
               tr(
@@ -571,7 +583,9 @@ export function Batch({
               "Checking available versions…",
             ),
           );
-          p = await review();
+          p = await review(true);
+          p.afterRefresh = true;
+          p.warning = warning;
           if (stop.current) return;
           if (p.prepareLinux) throw "changed";
         }
@@ -605,6 +619,7 @@ export function Batch({
         setStage(2);
         const pending = p.rows.some((r) => r.state === "pending" || r.release);
         if (
+          p.warning ||
           p.live ||
           direct ||
           maintenance ||
@@ -702,6 +717,7 @@ export function Batch({
         shortcutErrors?: string[];
       }>("batch", {
         ...common,
+        afterRefresh: current.afterRefresh ?? false,
         revision: current.revision,
         editor,
         oracle: accepted,
@@ -821,6 +837,15 @@ export function Batch({
   }
   return (
     <section className="batch">
+      {plan?.warning && (
+        <p role="alert" className="apt-warning">
+          {reasons[plan.warning] ?? reasons.apt_index}{" "}
+          {tr(
+            "O plano usa os índices locais disponíveis. Alguns pacotes podem estar desatualizados ou indisponíveis.",
+            "Using available local indexes. Packages may be outdated or unavailable.",
+          )}
+        </p>
+      )}
       {plan?.live && (
         <strong role="alert">
           {tr(

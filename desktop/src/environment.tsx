@@ -1,9 +1,3 @@
-import { useState } from "react";
-const core = (
-  window as Window & {
-    __TAURI__?: { core: { invoke: (name: string) => Promise<string> } };
-  }
-).__TAURI__?.core;
 const commands: Record<string, string[]> = {
   SQLite: ["sqlite3"],
   Podman: ["podman"],
@@ -25,7 +19,6 @@ export function Environment({
   tr: (p: string, e: string) => string;
   checks?: Record<string, boolean>;
 }) {
-  const [lab, setLab] = useState("");
   const has = (id: string) => ids.includes(id);
   const keys = [
     ...new Set(
@@ -36,14 +29,14 @@ export function Environment({
   ];
   const missing = keys.filter((k) => !checks?.[k]);
   const ok = keys.filter((k) => checks?.[k]);
-  const study = has("python3") && has("SQLite");
+
   return (
     <>
-      {has("Podman") && (
+      {has("Oracle HR") && (
         <p>
           {tr(
-            "Podman executa o servidor Oracle em um contêiner local. Para praticar só com SQLite, desmarque Oracle HR e a extensão Oracle SQL Developer.",
-            "Podman runs Oracle in a local container. For SQLite alone, deselect Oracle HR and the Oracle SQL Developer extension.",
+            "O Podman executa o banco Oracle localmente. Após a instalação, use Abrir Oracle HR na Visão geral para consultar as tabelas no SQL Developer Desktop.",
+            "Podman runs Oracle locally. After installation, use Open Oracle HR in Overview to query tables in SQL Developer Desktop.",
           )}
         </p>
       )}
@@ -112,7 +105,7 @@ export function Environment({
               )}
             </li>
           )}
-          {has("Podman") && (
+          {has("Oracle HR") && (
             <li>
               {tr(
                 "Verifique espaço, memória, volume persistente e porta local antes de criar o banco. Use um esquema HR novo para estudar.",
@@ -131,74 +124,6 @@ export function Environment({
           )}
         </ul>
       </details>
-      {study && core && (
-        <div>
-          <p>
-            {tr(
-              "Opcional para praticar Python e SQL com notas de alunos fictícios. Cria uma pasta nova com exemplos e um banco SQLite local. Funciona sem Oracle HR e não instala pacotes.",
-              "Optional lab with system Python, built-in SQLite and exercises in a new folder. No packages installed.",
-            )}
-          </p>
-          <button
-            type="button"
-            className="link"
-            disabled={lab === "busy" || lab.startsWith("DevStation-")}
-            onClick={async () => {
-              setLab("busy");
-              try {
-                const name = await core.invoke("study_lab");
-                setLab(
-                  /^DevStation-Estudos-[a-zA-Z0-9_-]+$/.test(name)
-                    ? name
-                    : "error",
-                );
-              } catch {
-                setLab("error");
-              }
-            }}
-          >
-            {tr(
-              "Criar exercícios de Python e SQLite na pasta pessoal",
-              "Create Python and SQLite exercises in home folder",
-            )}
-          </button>
-          <details>
-            <summary>
-              {tr("Como usar os exercícios", "How to use these exercises")}
-            </summary>
-            <p>
-              {tr(
-                "Abra a pasta criada no VS Code. No terminal integrado, execute os comandos abaixo, um por vez.",
-                "Open the new folder in VS Code. Run each command in its integrated terminal.",
-              )}
-            </p>
-            <code>.venv/bin/python algoritmo.py</code>
-            <br />
-            <code>.venv/bin/python consultar.py</code>
-            <p>
-              {tr(
-                "Altere as notas em algoritmo.py ou o filtro em consulta.sql e execute novamente. Consulte LEIA-ME.txt para ver o roteiro.",
-                "Edit the grades in algoritmo.py or the filter in consulta.sql and run again. See LEIA-ME.txt for instructions.",
-              )}
-            </p>
-          </details>
-          <p role="status">
-            {lab === "busy"
-              ? tr("Preparando…", "Preparing…")
-              : lab === "error"
-                ? tr(
-                    "Confira o Python 3, os módulos venv e sqlite3 e a permissão de escrita na pasta pessoal.",
-                    "Check Python 3, venv, sqlite3 and home folder permissions.",
-                  )
-                : lab
-                  ? tr("Abra no VS Code", "Open in VS Code") +
-                    " · ~/" +
-                    lab +
-                    "/LEIA-ME.txt"
-                  : ""}
-          </p>
-        </div>
-      )}
     </>
   );
 }

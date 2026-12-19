@@ -21,8 +21,7 @@ class CleanDesktop(unittest.TestCase):
         with patch.object(a.os,'access',return_value=True), patch.object(a,'installed',return_value={}), patch.object(a.subprocess,'run') as run:
             self.assertTrue(a.needs_refresh(['git']))
             run.return_value=Mock(returncode=100,stdout=b'Temporary failure resolving mirror')
-            with self.assertRaisesRegex(a.Stop,'apt_dns'):
-                a.refresh_index()
+            self.assertEqual(a.refresh_index(),{'warning':'apt_dns'})
             self.assertTrue(a.needs_refresh(['git']))
             run.return_value=Mock(returncode=0)
             a.refresh_index()
@@ -74,3 +73,23 @@ class CleanDesktop(unittest.TestCase):
         with patch.object(a,'run',return_value='[{"Config":{"Labels":{"io.devstation.study":"1"}},"State":{"Running":true}}]') as run, patch.object(a,'sql',side_effect=['DS_READY','HR_FOUND','HR_PARTIAL']),self.assertRaisesRegex(a.Stop,'hr_partial'):
             a.oracle(a.HR)
         self.assertEqual(run.call_count,1)
+
+    def test_refusal_and_invalid_signature_never_use_partial_update(self):
+        a=self.a
+        with patch.object(a.os,'access',return_value=True),patch.object(a.subprocess,'run') as run:
+            for status,out,reason in [(126,b'','apt_auth'),(100,b'NO_PUBKEY','apt_signature'),(100,b'certificate verification failed','apt_tls')]:
+                run.return_value=Mock(returncode=status,stdout=out)
+                with self.assertRaisesRegex(a.Stop,reason):
+                    a.refresh_index()
+            self.assertFalse((a.DATA/'apt-refresh-v1').exists())
+
+    def test_partial_refresh_does_not_loop_or_skip_revision_check(self):
+        a=self.a
+        req=dict(ids=['git'],dependencies={},afterRefresh=True)
+        with patch.object(a.os,'geteuid',return_value=1001),patch.object(a,'needs_refresh',return_value=True),patch.object(a,'preview',return_value=dict(rows=[],revision='current')),patch.object(a,'apply') as apply:
+            self.assertEqual(a.dispatch(req)['revision'],'current')
+            with self.assertRaisesRegex(a.Stop,'changed'):
+                a.dispatch(dict(req,revision='old'))
+            apply.assert_not_called()
+            a.dispatch(dict(req,revision='current'))
+            apply.assert_called_once()

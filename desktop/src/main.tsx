@@ -718,7 +718,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 1.4" : t.preview}</span>
+          <span>{native ? "Beta 1.5" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -773,7 +773,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 1.4" : t.preview}
+                {native ? "Beta 1.5" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -933,6 +933,14 @@ function App() {
                       onClick={() => edit(null, items)}
                     >
                       {tr("Salvar como novo", "Save as new")}
+                    </button>
+                    <button
+                      className="primary review-top"
+                      disabled={!items.length}
+                      onClick={() => go(2)}
+                    >
+                      {t.next}
+                      <ArrowRight size={18} />
                     </button>
                   </div>
                 </fieldset>

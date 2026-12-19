@@ -1197,7 +1197,7 @@ test("history is one line per execution at Mint size", async ({ page }) => {
       ),
   ).toBeTruthy();
 });
-test("one Studies profile covers both labs and can drop the local Oracle stack", async ({
+test("Studies uses Oracle Desktop for SQL and VS Code for programming", async ({
   page,
 }) => {
   await open(page);
@@ -1207,7 +1207,6 @@ test("one Studies profile covers both labs and can drop the local Oracle stack",
   const chips = page.locator(".chips");
   for (const name of [
     "VS Code",
-    "SQLite",
     "Git",
     "Python 3",
     "Python venv",
@@ -1215,16 +1214,16 @@ test("one Studies profile covers both labs and can drop the local Oracle stack",
     "Oracle SQL Developer Desktop",
     "OpenJDK 17",
     "bsdtar",
-    "Oracle SQL Developer for VS Code",
     "Podman",
     "Oracle AI Database Free",
   ])
     await expect(chips.getByLabel(name, { exact: true })).toBeChecked();
-  await expect(chips.locator("input:checked")).toHaveCount(12);
+  await expect(chips.locator("input:checked")).toHaveCount(10);
   page.once("dialog", (d) => d.accept());
   await chips.getByLabel("Oracle HR", { exact: true }).uncheck();
   await expect(chips.getByLabel("Podman", { exact: true })).not.toBeChecked();
-  await expect(chips.getByLabel("SQLite", { exact: true })).toBeChecked();
+  await expect(chips).not.toContainText("SQLite");
+  await expect(chips).not.toContainText("Oracle SQL Developer for VS Code");
 });
 test("legacy study choices merge without duplicates or lost custom items", async ({
   page,
@@ -1539,7 +1538,7 @@ test("Studies reuses an existing VS Code without repeating the editor apply", as
   await expect(row).toContainText("Já disponível");
   await expect(row).not.toContainText("Na fila");
   await page.getByText("Autorizar instalação").click();
-  await expect(page.locator(".result-notice")).toContainText("12/12");
+  await expect(page.locator(".result-notice")).toContainText("10/10");
   expect(await page.evaluate(() => (window as any).editorRuns)).toBe(0);
 });
 
@@ -2034,7 +2033,7 @@ test("background installation survives navigation and stops after current task",
   await expect(page.locator(".activity-strip")).toContainText("encerrada");
 });
 
-test("Studies lists all 12 tools while automatic APT refresh is pending", async ({
+test("Studies lists all 10 tools while automatic APT refresh is pending", async ({
   page,
 }) => {
   await page.addInitScript(
@@ -2089,10 +2088,91 @@ test("Studies lists all 12 tools while automatic APT refresh is pending", async 
   await page.locator("footer .primary").click();
   await page.locator("footer .primary").click();
   await expect(page.locator(".batch-head")).toContainText("automaticamente");
-  await expect(page.locator(".batch-row")).toHaveCount(12);
+  await expect(page.locator(".batch-row")).toHaveCount(10);
   await expect(page.locator(".batch-rows")).toContainText("Oracle HR");
   await expect(page.locator(".batch-action button")).toHaveCount(0);
   await page.evaluate(() => (window as any).resumeApt(true));
   await expect(page.getByText("Autorizar instalação")).toBeVisible();
   expect(await page.evaluate(() => (window as any).refreshes)).toBe(1);
+});
+
+test("profile shortcuts and partial refresh reach a reviewed install once", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 728 });
+  await page.addInitScript(
+    (snapshot) => {
+      const w = window as any;
+      w.calls = [];
+      w.__TAURI__ = {
+        core: {
+          Channel: class {},
+          invoke: async (cmd: string, a: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd === "editor")
+              return {
+                existing: true,
+                version: "1.150.0",
+                revision: "f".repeat(64),
+              };
+            if (cmd === "refresh_apt") {
+              w.calls.push("refresh");
+              return { warning: "apt_dns" };
+            }
+            if (cmd !== "batch") throw Error();
+            if (!a.afterRefresh) {
+              w.calls.push("check");
+              return {
+                prepareLinux: true,
+                rows: [],
+                packages: [],
+                changes: [],
+                revision: "prepare-linux",
+              };
+            }
+            w.calls.push(a.revision ? "apply" : "review");
+            return {
+              rows: a.ids.map((id: string) => ({
+                id,
+                route: "APT",
+                state: a.revision ? "done" : "pending",
+              })),
+              packages: ["git"],
+              changes: ["git=1"],
+              revision: "ok",
+            };
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await open(page);
+  await page.locator(".profile").filter({ hasText: "Estudos" }).click();
+  const top = page.locator(".review-top"),
+    bottom = page.locator("footer .primary");
+  await expect(top).toBeInViewport();
+  const a = (await top.boundingBox())!,
+    b = (await page.getByText("Salvar como novo").boundingBox())!;
+  expect(a.x - b.x - b.width).toBeGreaterThan(40);
+  expect(Math.abs(a.y - b.y)).toBeLessThan(6);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect
+    .poll(async () => {
+      let box = (await bottom.boundingBox())!;
+      return 728 - box.y - box.height;
+    })
+    .toBeGreaterThanOrEqual(12);
+  await top.click();
+  await page.locator("footer .primary").click();
+  await expect(page.locator(".apt-warning")).toContainText("DNS");
+  await page.locator(".oracle-opt input").check();
+  await page.getByText("Autorizar instalação").click();
+  await expect(page.locator(".result-notice")).toContainText("10/10");
+  expect(await page.evaluate(() => (window as any).calls)).toEqual([
+    "check",
+    "refresh",
+    "review",
+    "apply",
+  ]);
 });

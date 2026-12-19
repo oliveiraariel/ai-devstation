@@ -49,7 +49,7 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
                 answer = Err("changed")
             } else if let Some(reason) = msg["error"].as_str() {
                 for known in ["apt_dns","apt_network","apt_tls","apt_signature","apt_disk",
-                              "apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout"] {
+                              "apt_apply","apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout"] {
                     if reason == known { answer = Err(known); }
                 }
             }
@@ -88,6 +88,7 @@ pub fn request_stop(window: tauri::Window, job_id:String) -> Result<()> {
 #[tauri::command]
 pub async fn batch(
     job_id: String,
+    after_refresh: Option<bool>,
     window: tauri::Window,
     ids: Vec<String>,
     revision: Option<String>,
@@ -128,6 +129,7 @@ pub async fn batch(
         let signal=stop_path(&job_id)?;
         let mut intent = ids.clone();
         intent.push(job_id.clone());
+        intent.push(after_refresh.unwrap_or(false).to_string());
         intent.push(profile.clone());
         intent.push(action.into());
         intent.push(remove.to_string());
@@ -137,7 +139,7 @@ pub async fn batch(
             }
         }
         let result = provider(
-            json!({"jobId":job_id,"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle,"shortcuts":shortcuts.unwrap_or(true)}),
+            json!({"afterRefresh":after_refresh.unwrap_or(false),"jobId":job_id,"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle,"shortcuts":shortcuts.unwrap_or(true)}),
             Some(&progress),
         );
         let _=std::fs::remove_file(signal);

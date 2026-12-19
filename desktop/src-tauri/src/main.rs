@@ -139,25 +139,6 @@ fn interface_zoom(webview: tauri::Webview, percent: u16) -> Result<(), &'static 
 }
 
 #[tauri::command]
-async fn study_lab() -> Result<String, &'static str> {
-    if BUSY.swap(true, Ordering::AcqRel) {
-        return Err("busy");
-    }
-    let result = tauri::async_runtime::spawn_blocking(|| {
-        let out = std::process::Command::new("/usr/bin/python3")
-            .args(["-I", "-B", "-c", include_str!("study.py")])
-            .output()
-            .map_err(|_| "unavailable")?;
-        if !out.status.success() {
-            return Err("unavailable");
-        }
-        Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
-    })
-    .await;
-    BUSY.store(false, Ordering::Release);
-    result.map_err(|_| "unavailable")?
-}
-#[tauri::command]
 async fn oracle_hr(window: tauri::Window, password: bool) -> Result<String, &'static str> {
     if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
         return Err("busy");
@@ -182,7 +163,6 @@ fn main() {
             batch::batch,
             batch::request_stop,
             batch::guide,
-            study_lab,
             oracle_hr,
             interface_zoom,
             inventory,

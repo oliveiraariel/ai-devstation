@@ -88,11 +88,11 @@ def apt_reason(code,output):
         ('apt_disk',('no space left','not enough free space','espaço insuficiente','sem espaço')),
         ('apt_dpkg',('dpkg was interrupted','dpkg foi interrompido','dpkg --configure -a')),
         ('apt_tls',('certificate verification','certificate has expired','not valid yet','ainda não é válido','certificado')),
-        ('apt_signature',('no_pubkey','expkeysig','badsig','is not signed','não está assinado','assinaturas inválidas')),
+        ('apt_signature',('signature verification failed','not signed','não assinado','não é assinado','invalid signature','assinatura inválida','no_pubkey','expkeysig','badsig','is not signed','não está assinado','assinaturas inválidas')),
         ('apt_dns',('resolving','could not resolve','falha temporária resolvendo','resolver o nome','ao resolver')),
         ('apt_stale',('404 ','hash sum mismatch','file has unexpected size','was not found','tamanho inesperado')),
         ('apt_network',('connection failed','could not connect','network is unreachable','timed out','conectar','tempo limite','rede inacessível')),
-        ('apt_lock',('could not get lock','unable to acquire','held by process','bloqueio','obter trava','lock-frontend','/lists/lock')),
+        ('apt_lock',('não foi possível obter a trava','não foi possível obter o bloqueio','could not get lock','unable to acquire','held by process','bloqueio','obter trava','lock-frontend','/lists/lock')),
     ):
         if any(x in text for x in needles):
             return reason
@@ -109,7 +109,12 @@ def refresh_index():
     except subprocess.TimeoutExpired:
         raise Stop('timeout')
     if result.returncode:
-        raise Stop(apt_reason(result.returncode,result.stdout))
+        reason=apt_reason(result.returncode,result.stdout)
+        # Some mirrors may have succeeded. Never mark a partial update as fresh.
+        # Reuse only the indexes accepted by APT and simulate every requested package.
+        if result.returncode==100 and reason in ('apt_dns','apt_network','apt_lock','apt_stale','apt_apply'):
+            return dict(warning='apt_index' if reason=='apt_apply' else reason)
+        raise Stop(reason)
     DATA.mkdir(parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=DATA,delete=False) as mark:
         mark.write(b'ok')
@@ -1944,7 +1949,7 @@ def dispatch(req):
     if req.get('remove'):
         return removal(req,emit)
     emit({'phase':'inventory'})
-    if needs_refresh(req['ids']):
+    if not req.get('afterRefresh') and needs_refresh(req['ids']):
         if req.get('revision'):
             raise Stop('changed')
         return dict(prepareLinux=True,rows=[],packages=[],changes=[],revision='prepare-linux')
