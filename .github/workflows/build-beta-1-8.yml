@@ -1,0 +1,76 @@
+name: Build Beta 1.8 test installer
+on:
+  push:
+    branches:
+      - build/beta-1-8
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9b00ec94ad3766e1d11861373384f05acf6ca866
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev desktop-file-utils appstream
+          rustup update stable
+          rustup default stable
+      - name: Test and compile exact release source
+        run: |
+          test "$(git rev-parse HEAD)" = 9b00ec94ad3766e1d11861373384f05acf6ca866
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          # The real systemd environment generator reads machine-wide environment.d.
+          # Run tests with those directories isolated, as the fixtures require a clean baseline.
+          sudo unshare --mount --propagation private -- bash -ceu '
+            for d in /etc/environment.d /run/environment.d /usr/local/lib/environment.d /usr/lib/environment.d; do
+              if [ -d "$d" ]; then mount -t tmpfs -o mode=0755 tmpfs "$d"; fi
+            done
+            exec runuser -u "$1" -- env HOME="$2" PATH="$3" CARGO_BUILD_JOBS=2 "$4" test --locked
+          ' bash "$(id -un)" "$HOME" "$PATH" "$(command -v cargo)"
+          npm ci --prefix desktop --no-audit --no-fund
+          bash packaging/build-deb.sh
+      - name: Test native package in isolated dpkg root
+        run: bash packaging/test-deb.sh
+      - name: Test real APT registration in disposable Ubuntu runner
+        run: |
+          deb="$(realpath target/packages/Devstation-Beta-1.8.deb)"
+          pkg=devstation-beta-1-8
+          sudo apt-get install -y "$deb"
+          test "$(dpkg-query -W -f='${Status}' "$pkg")" = 'install ok installed'
+          test "$(dpkg-query -W -f='${Version}' "$pkg")" = '1.8.0~beta.1'
+          apt-cache show "$pkg" | grep -F 'Description: Devstation (Beta 1.8)'
+          dpkg-query -L "$pkg"
+          test "$(devstation-beta-1-8 --version)" = 'devstation-beta-1-8 1.8.0-beta.1'
+          devstation-beta-1-8 roadmap --item code >/dev/null
+          sudo apt-get remove -y "$pkg"
+          test ! -e /usr/bin/devstation-beta-1-8
+          test ! -e /usr/bin/devstation-beta-1-8-desktop
+          test ! -e /usr/share/applications/io.github.oliveiraariel.devstation.beta18.desktop
+          test ! -e /usr/share/metainfo/io.github.oliveiraariel.devstation.beta18.metainfo.xml
+          sudo apt-get install -y "$deb"
+          sudo apt-get purge -y "$pkg"
+          test ! -e /usr/lib/devstation/beta-1-8/desktop
+          if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'install ok installed'; then exit 1; fi
+      - name: Prepare checked native installer
+        run: |
+          mkdir -p output
+          cp target/packages/Devstation-Beta-1.8.deb output/
+          (cd output && sha256sum Devstation-Beta-1.8.deb > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Devstation-Beta-1.8
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
