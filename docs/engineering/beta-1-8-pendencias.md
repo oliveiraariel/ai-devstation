@@ -27,6 +27,20 @@ Referência de software: [release/beta-1-8 — commit 9b00ec9](https://github.co
 - [ ] Definir e testar uma estratégia segura de reconciliação e remoção dos atalhos gerenciados, sem excluir projetos, preferências, dados, ferramentas ou outras versões. Manter também a entrada nativa do menu.
 - [ ] Distinguir o atalho do próprio Devstation da política de atalhos das ferramentas do catálogo, já tratada nas [pendências da Beta 1.5](beta-1-5-pendencias.md).
 
+### 4 · Entrada gráfica de desinstalação do próprio Devstation
+
+- [ ] O responsável não encontrou um ícone de desinstalação do Devstation na Beta 1.8.
+- [ ] Oferecer uma ação gráfica de desinstalação claramente localizável e identificada com a versão (por exemplo, **Desinstalar Devstation (Beta 1.9)**), preferencialmente pelo menu do sistema e/ou uma opção acessível no próprio aplicativo, sem confundir com a remoção de ferramentas ou perfis.
+- [ ] A remoção precisa chamar o mecanismo nativo autorizado do APT/dpkg, após confirmação e encerramento de operações em andamento, sem apagar outras versões, ferramentas gerenciadas, projetos ou dados. Testar remoção, atualização do cadastro no gerenciador, retirada do ícone/entrada correspondente e ausência de atalhos órfãos. Não criar um segundo desinstalador que remova arquivos do pacote fora do dpkg.
+
+### 5 · Simplificar a autorização para instalar perfis
+
+- [ ] No início da instalação do perfil Estudos, o responsável relatou uma solicitação de senha e, posteriormente, outra autorização via caixa de seleção (“Autorizo…”). Considerou a segunda confirmação redundante e solicitou que o fluxo seja simplificado.
+- [ ] Revisar a sequência completa de preparação APT, revisão do plano, consentimentos específicos (incluindo o laboratório Oracle HR), confirmação e autenticação do Linux. Concentrar os consentimentos e as informações essenciais na revisão do plano; permitir uma única ação explícita de autorização pelo usuário, quando tecnicamente seguro, seguida da autenticação exigida pelo sistema. Eliminar a exigência de um tique adicional quando a mesma decisão já tiver sido explicitamente autorizada.
+- [ ] Não confundir autenticação administrativa com consentimento para uma ação específica, nem suprimir autorização do Linux, consentimento necessário para credenciais/dados ou confirmação de operações materialmente diferentes do plano aprovado. Se a preparação alterar o plano de forma relevante, mostrar a diferença e solicitar nova autorização apenas quando necessária.
+- [ ] Verificar também a legibilidade e a acessibilidade do rodapé da janela de revisão: nas capturas, parte do texto abaixo do botão “Autorizar instalação” está cortada. Garantir que avisos importantes sejam visíveis sem exigir redimensionamento manual.
+- [ ] Critério de teste: instalação de Estudos e demais perfis com revisão inteligível, sequência de autorizações sem repetição desnecessária, tratamento de cancelamento/recusa, preservação das proteções do executor e execução somente do plano aprovado.
+
 ## Resultados dos testes relatados pelo responsável
 
 | Teste | Resultado observado |
@@ -35,8 +49,9 @@ Referência de software: [release/beta-1-8 — commit 9b00ec9](https://github.co
 | Interface do instalador | Tela das versões anteriores não apareceu; janela de instalação permaneceu aberta após conclusão, sem botão explícito de fechamento. |
 | Atalho na área de trabalho | Não foi criado. |
 | Atualizações encontradas ao abrir o programa | 7 atualizações pendentes. |
-| Aplicação das atualizações | As 7 foram instaladas corretamente, segundo o responsável. Evidência prática positiva para a preparação/atualização APT; nomes das ferramentas e logs não informados. |
-| Instalação do perfil Estudos | Próximo teste anunciado pelo responsável; resultado ainda não informado. |
+| Aplicação das atualizações | As 7 foram instaladas corretamente, segundo o responsável. Captura da Visão geral após a atualização mostra 10 ferramentas atualizadas e 0 atualizações disponíveis; evidência prática positiva para a preparação/atualização APT. Nomes das 7 ferramentas e logs não informados. |
+| Instalação do perfil Estudos | Iniciada aparentemente de forma correta, em Mint 22.3/Cinnamon. Solicitou senha e depois confirmação via tique “Autorizo…”. Capturas mostram a revisão do plano (1/10, Python 3 preservado, itens em fila, 7 atualizações necessárias para instalar e 51 pacotes do sistema), distinta da leitura inicial de atualizações de ferramentas. Resultado final ainda não informado. |
+| Ícone de desinstalação do Devstation | Não localizado pelo responsável. |
 | Visibilidade e desinstalação pelo Gerenciador de Aplicativos do Mint | Aguardar confirmação em teste real. |
 
 Preservar a correção da preparação APT da Beta 1.7, a identidade exclusiva e o registro nativo da Beta 1.8, a desinstalação segura, e a política de atalhos essenciais das ferramentas. Não interpretar o sucesso das sete atualizações como homologação de todo o catálogo ou de todas as combinações da matriz.
