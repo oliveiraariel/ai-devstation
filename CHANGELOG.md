@@ -4,6 +4,7 @@ Versões experimentais. O GitHub preserva uma branch e um commit para cada entre
 
 | Versão | Data da entrega | Resumo | Referência |
 |---|---|---|---|
+| 2.6 | 20/12/2026 | Preferências, perfis e remoção em lote. | [Registro](docs/engineering/beta-2-6.md) · release/beta-2-6 |
 | 2.5 | 20/12/2026 | Reativa o HR no volume do laboratório após reinstalar Estudos e verifica login e tabelas. | [Registro](docs/engineering/beta-2-5.md) · release/beta-2-5 |
 | 2.4 | 20/12/2026 | Corrige a simulação dpkg, arquiva SQL Developer modificado e informa o resultado das remoções. | [Registro](docs/engineering/beta-2-4.md) · release/beta-2-4 |
 | 2.3 | 20/12/2026 | Atalho executável, confirmação inicial, espera e fechamento, correção da revisão de remoção. | [Registro](docs/engineering/beta-2-3.md) · release/beta-2-3 |

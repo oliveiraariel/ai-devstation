@@ -16,7 +16,7 @@ class NativePackage(unittest.TestCase):
         config = json.loads((ROOT / "desktop/src-tauri/tauri.conf.json").read_text())
         # Preserve the Tauri storage identity; native package/catalog identity is versioned.
         self.assertEqual(config["identifier"], "io.github.oliveiraariel.aidevstation")
-        self.assertEqual(app.findtext("id"), "io.github.oliveiraariel.devstation.beta25")
+        self.assertEqual(app.findtext("id"), "io.github.oliveiraariel.devstation.beta26")
         self.assertEqual(app.findtext("launchable"), app.findtext("pkgname") + ".desktop")
         self.assertEqual(app.findtext("name"), desktop["Name"])
         self.assertEqual(app.findtext("icon"), desktop["Icon"])
@@ -31,5 +31,5 @@ class NativePackage(unittest.TestCase):
             self.assertNotIn(forbidden, build)
         for forbidden in ("ln -s", "xdg-user-dir", "mkdir", "rm -", "--shortcut-only"):
             self.assertNotIn(forbidden, launch)
-        self.assertIn("/usr/lib/devstation/beta-2-5/desktop", launch)
+        self.assertIn("/usr/lib/devstation/beta-2-6/desktop", launch)
         self.assertNotIn("personal_remove", (ROOT / "desktop/src-tauri/src/main.rs").read_text())

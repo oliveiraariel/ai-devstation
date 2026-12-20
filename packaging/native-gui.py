@@ -2,14 +2,14 @@
 """User-session installer/remover. All package writes are performed by APT."""
 import os, sys, subprocess, tempfile, fcntl, threading, re
 from pathlib import Path
-PACKAGE = "devstation-beta-2-5"
-VERSION = "2.5.0~beta.1"
-NAME = "Devstation (Beta 2.5)"
-MENU = Path("/usr/share/applications/devstation-beta-2-5.desktop")
-EXE = Path("/usr/lib/devstation/beta-2-5/desktop")
+PACKAGE = "devstation-beta-2-6"
+VERSION = "2.6.0~beta.1"
+NAME = "Devstation (Beta 2.6)"
+MENU = Path("/usr/share/applications/devstation-beta-2-6.desktop")
+EXE = Path("/usr/lib/devstation/beta-2-6/desktop")
 APT = "/usr/bin/apt-get"
 PKEXEC = "/usr/bin/pkexec"
-LEGACY = {"ai-devstation": "Alpha", "devstation-beta-1-8": "Beta 1.8", "devstation-beta-1-9": "Beta 1.9", "devstation-beta-1-10": "Beta 1.10", "devstation-beta-2-0": "Beta 2.0", "devstation-beta-2-1": "Beta 2.1", "devstation-beta-2-2": "Beta 2.2", "devstation-beta-2-3": "Beta 2.3", "devstation-beta-2-4": "Beta 2.4"}
+LEGACY = {"ai-devstation": "Alpha", "devstation-beta-1-8": "Beta 1.8", "devstation-beta-1-9": "Beta 1.9", "devstation-beta-1-10": "Beta 1.10", "devstation-beta-2-0": "Beta 2.0", "devstation-beta-2-1": "Beta 2.1", "devstation-beta-2-2": "Beta 2.2", "devstation-beta-2-3": "Beta 2.3", "devstation-beta-2-4": "Beta 2.4", "devstation-beta-2-5": "Beta 2.5"}
 MINT_REFRESH = Path("/usr/bin/mintinstall-update-pkgcache")
 
 def legacy_installed():
@@ -27,7 +27,7 @@ def legacy_remove_command(packages):
         raise ValueError("Versões antigas não reconhecidas.")
     paths = {Path("/usr/bin/ai-devstation"), Path("/usr/bin/ai-devstation-desktop"), Path("/usr/lib/ai-devstation/desktop")}
     paths.update(Path("/usr/lib/devstation/beta-1-"+str(n)+"/desktop") for n in (8,9,10))
-    paths.update(Path("/usr/lib/devstation/beta-2-"+str(n)+"/desktop") for n in (0,1,2,3,4))
+    paths.update(Path("/usr/lib/devstation/beta-2-"+str(n)+"/desktop") for n in (0,1,2,3,4,5))
     for proc in Path("/proc").glob("[0-9]*/exe"):
         try:
             if proc.readlink() in paths: raise ValueError("Feche as versões anteriores antes de removê-las.")
@@ -170,7 +170,7 @@ def gui(mode):
     else: halo.add(Gtk.Image.new_from_icon_name("applications-development",Gtk.IconSize.DIALOG))
     brand.pack_start(halo,False,False,5)
     heading=Gtk.Label(label="Devstation");heading.get_style_context().add_class("brand");brand.pack_start(heading,False,False,0)
-    version=Gtk.Label(label="BETA 2.5  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
+    version=Gtk.Label(label="BETA 2.6  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
     version.get_style_context().add_class("version");brand.pack_start(version,False,False,0)
     panel=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10)
     panel.get_style_context().add_class("panel");box.pack_start(panel,False,False,0)
@@ -234,7 +234,7 @@ def gui(mode):
         return False
     def work(want, old_packages):
         try:
-            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.5.deb") if mode=="install" else None
+            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.6.deb") if mode=="install" else None
             data=Path.home()/".local/share/ai-devstation"
             if mode=="remove" or old_packages:
                 if data.resolve()!=data: raise ValueError("Diretório de dados não reconhecido.")
@@ -247,7 +247,7 @@ def gui(mode):
                 p=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
                 for line in p.stdout: GLib.idle_add(append,line)
                 if p.wait() or (not installed() if mode=="install" else present()):raise ValueError("APT não confirmou a operação. Consulte os detalhes da operação.")
-                msg="Devstation (Beta 2.5) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
+                msg="Devstation (Beta 2.6) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
                 if want:
                     try:
                         if shortcut(desktop(),mode=="install") and mode=="install": msg+=" Atalho na área de trabalho disponível."
@@ -265,7 +265,7 @@ def gui(mode):
                             n=package.rsplit("-",1)[1]
                             try:
                                 link=desktop()/("Devstation ("+LEGACY[package]+").desktop")
-                                target=Path("/usr/share/applications")/(package+".desktop" if package in ("devstation-beta-1-10","devstation-beta-2-0","devstation-beta-2-1","devstation-beta-2-2","devstation-beta-2-3","devstation-beta-2-4") else "io.github.oliveiraariel.devstation.beta1"+n+".desktop")
+                                target=Path("/usr/share/applications")/(package+".desktop" if package in ("devstation-beta-1-10","devstation-beta-2-0","devstation-beta-2-1","devstation-beta-2-2","devstation-beta-2-3","devstation-beta-2-4","devstation-beta-2-5") else "io.github.oliveiraariel.devstation.beta1"+n+".desktop")
                                 if link.is_symlink() and link.readlink()==target: link.unlink()
                             except (OSError,ValueError): pass
                     except (OSError,ValueError) as e: msg+=" Versões antigas: "+str(e)

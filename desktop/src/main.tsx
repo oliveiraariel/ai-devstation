@@ -274,6 +274,7 @@ function App() {
   const profile = profiles[selected];
   const [style, setStyle] = useState(() => {
     const n = Number(read("style") ?? 6);
+    if (n === 1) return 0; // Precisão foi incorporado ao Original.
     if (n === 2 && !read("styleVersion")) return 6;
     return Number.isInteger(n) && styles[n] ? n : 6;
   });
@@ -409,13 +410,13 @@ function App() {
   }, [editorBusy, stopping]);
   const inventory = useInventory(lang, chosen);
   // Once per release/user. Failure never blocks the overview or marks onboarding complete.
-  const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.5") !== "seen");
+  const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.6") !== "seen");
   const startup = firstOpen && inventory.busy;
   useEffect(() => {
     if (!firstOpen || inventory.busy) return;
     setFirstOpen(false);
     if (!inventory.failed && inventory.data) {
-      try { localStorage.setItem("devstation.welcome.2.5", "seen"); } catch { /* session still continues */ }
+      try { localStorage.setItem("devstation.welcome.2.6", "seen"); } catch { /* session still continues */ }
     }
   }, [firstOpen, inventory.busy, inventory.failed, inventory.data]);
   const scope = standalone
@@ -625,7 +626,7 @@ function App() {
   }, [style, startup]);
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
-    document.title = t.pages[page] + " · Devstation (Beta 2.5)";
+    document.title = t.pages[page] + " · Devstation (Beta 2.6)";
     document.documentElement.dataset.theme = light ? "light" : "dark";
     try {
       for (const [k, v] of Object.entries({
@@ -755,7 +756,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 2.5" : t.preview}</span>
+          <span>{native ? "Beta 2.6" : t.preview}</span>
         </div>
       </aside>
       <div className="workspace">
@@ -810,7 +811,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 2.5" : t.preview}
+                {native ? "Beta 2.6" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -1796,7 +1797,7 @@ function App() {
                     ? tr("Editar perfil", "Edit profile")
                     : tr("Adicionar perfil", "Add profile")
                   : modal === "menu"
-                    ? "Devstation (Beta 2.5)"
+                    ? "Devstation (Beta 2.6)"
                     : t[modal]
           }
           label={t.close}
@@ -1957,14 +1958,14 @@ function App() {
               <p>{t.keys}</p>
               <p>
                 {tr(
-                  "Abra Devstation (Beta 2.5) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
-                  "Open Devstation (Beta 2.5) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
+                  "Abra Devstation (Beta 2.6) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
+                  "Open Devstation (Beta 2.6) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
                 )}
               </p>
               <p>{notice}</p>
             </>
           ) : modal === "settings" ? (
-            <>
+            <div className="prefs">
               <div className="setting">
                 <label>
                   {tr("Estilo visual", "Visual style")}{" "}
@@ -1972,7 +1973,7 @@ function App() {
                     value={style}
                     onChange={(e) => setStyle(Number(e.target.value))}
                   >
-                    {styles.map((n, i) => (
+                    {styles.map((n, i) => i === 1 ? null : (
                       <option key={n} value={i}>
                         {lang === "en"
                           ? [
@@ -1991,40 +1992,6 @@ function App() {
                 </label>
               </div>
               <div className="setting">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={shortcuts}
-                    onChange={(e) => setShortcuts(e.target.checked)}
-                  />{" "}
-                  {tr(
-                    "Criar atalhos para aplicativos gráficos",
-                    "Create shortcuts for graphical applications",
-                  )}
-                </label>
-              </div>
-              <div className="setting"><label><input type="checkbox" disabled={!shortcuts} checked={terminalLinks} onChange={e=>setTerminalLinks(e.target.checked)}/> {tr("Incluir também comandos de terminal compatíveis","Include supported terminal commands")}</label></div>
-              {native && <div className="setting">
-                <p>{tr("Desinstalar Devstation (Beta 2.5): feche o aplicativo e remova o pacote devstation-beta-2-5 no Gerenciador de Aplicativos ou no Synaptic. Pelo terminal:","Uninstall Devstation (Beta 2.5): close the app and remove devstation-beta-2-5 in Software Manager or Synaptic. In a terminal:")} <code>sudo apt remove devstation-beta-2-5</code>. {tr("Os projetos, as ferramentas instaladas e o histórico serão preservados.","Projects, installed tools and history will be preserved.")}</p>
-                <button disabled={!!job} onClick={async()=>{
-                  try { await (window as any).__TAURI__.core.invoke("native_remove",{}); }
-                  catch { alert(tr("Conclua as operações antes de desinstalar.","Finish active operations before uninstalling.")); }
-                }}>{tr("Desinstalar Devstation (Beta 2.5)…","Uninstall Devstation (Beta 2.5)…")}</button>
-                <button disabled={!!job || refreshingManager} onClick={async()=>{
-                  setRefreshingManager(true); setManagerNote(tr("Atualizando catálogo do Mint…","Refreshing Mint catalogue…"));
-                  try { const ok=await (window as any).__TAURI__.core.invoke("native_refresh",{});
-                    setManagerNote(ok ? tr("Catálogo atualizado. Feche e reabra o Gerenciador de Aplicativos.","Catalogue refreshed. Close and reopen Software Manager.") : tr("Atualização indisponível ou não concluída. Confira pelo Synaptic.","Refresh unavailable or incomplete. Check Synaptic.")); }
-                  catch { setManagerNote(tr("Não foi possível atualizar o catálogo.","Could not refresh catalogue.")); }
-                  finally { setRefreshingManager(false); }
-                }}>{tr("Atualizar catálogo do Mint","Refresh Mint catalogue")}</button>
-                {managerNote && <p role="status">{managerNote}</p>}
-                <button disabled={!!job} onClick={()=>{
-                  if(!confirm(tr("Restaurar preferências de aparência e atalhos? Os perfis serão mantidos.","Reset appearance and shortcut preferences? Profiles will be preserved.")))return;
-                  for(const key of ["lang","view","order","style","styleVersion","shortcuts","terminalLinks","theme","menu","zoom"])localStorage.removeItem("devstation."+key);
-                  location.reload()
-                }}>{tr("Restaurar preferências","Reset preferences")}</button>
-              </div>}
-              <div className="setting">
                 {t.theme}
                 <button className="link" onClick={() => setLight(!light)}>
                   {light ? t.light : t.dark}
@@ -2039,7 +2006,43 @@ function App() {
                   {lang === "pt" ? "Português" : "English"}
                 </button>
               </div>
-            </>
+              <div className="setting">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={shortcuts}
+                    onChange={(e) => setShortcuts(e.target.checked)}
+                  />{" "}
+                  {tr(
+                    "Criar atalhos de aplicativos",
+                    "Create app shortcuts",
+                  )}
+                </label>
+              </div>
+              <div className="setting"><label><input type="checkbox" disabled={!shortcuts} checked={terminalLinks} onChange={e=>setTerminalLinks(e.target.checked)}/> {tr("Incluir comandos de terminal","Include terminal commands")}</label></div>
+              {native && <div className="maintenance">
+                <p>{tr("Ao desinstalar, seus projetos, ferramentas e histórico serão mantidos.","Uninstalling keeps your projects, tools and history.")}</p>
+                <div className="pref-actions">
+                <button disabled={!!job} onClick={async()=>{
+                  try { await (window as any).__TAURI__.core.invoke("native_remove",{}); }
+                  catch { alert(tr("Conclua as operações antes de desinstalar.","Finish active operations before uninstalling.")); }
+                }}>{tr("Desinstalar Devstation…","Uninstall Devstation…")}</button>
+                <button disabled={!!job || refreshingManager} onClick={async()=>{
+                  setRefreshingManager(true); setManagerNote(tr("Atualizando catálogo do Mint…","Refreshing Mint catalogue…"));
+                  try { const ok=await (window as any).__TAURI__.core.invoke("native_refresh",{});
+                    setManagerNote(ok ? tr("Catálogo atualizado. Feche e reabra o Gerenciador de Aplicativos.","Catalogue refreshed. Close and reopen Software Manager.") : tr("Atualização indisponível ou não concluída. Confira pelo Synaptic.","Refresh unavailable or incomplete. Check Synaptic.")); }
+                  catch { setManagerNote(tr("Não foi possível atualizar o catálogo.","Could not refresh catalogue.")); }
+                  finally { setRefreshingManager(false); }
+                }}>{tr("Atualizar catálogo Mint","Refresh Mint catalogue")}</button>
+                <button disabled={!!job} onClick={()=>{
+                  if(!confirm(tr("Restaurar preferências de aparência e atalhos? Os perfis serão mantidos.","Reset appearance and shortcut preferences? Profiles will be preserved.")))return;
+                  for(const key of ["lang","view","order","style","styleVersion","shortcuts","terminalLinks","theme","menu","zoom"])localStorage.removeItem("devstation."+key);
+                  location.reload()
+                }}>{tr("Restaurar padrões","Reset defaults")}</button>
+                </div>
+                {managerNote && <p role="status">{managerNote}</p>}
+              </div>}
+            </div>
           ) : (
             <>
               <div className="filter">

@@ -385,3 +385,64 @@ html.s6[data-theme="light"]
   html .profile-box .profile .desc,html .profile-box .profile .count {grid-column:1/-1;margin:0;line-height:1.32}
   html .profile-box .profile .radio {top:12px;right:10px}
 }
+
+/* Shared geometry keeps the controls stationary when switching styles. */
+html .shell dialog[open]:has(.prefs) {
+  width: 540px;
+  height: 438px;
+  overflow: auto;
+}
+html .shell dialog:has(.prefs) .dialog-body { padding: 0 18px 14px }
+html .shell dialog:has(.prefs) .dialog-head { height: 42px; margin: 4px 0 10px; padding: 0 8px }
+html .shell dialog:has(.prefs) .dialog-head h2 {font-size:16px;line-height:1.2}
+html.s6 .shell .dialog-head button.square {
+  width:21px; min-width:21px; height:21px; flex:0 0 21px; padding:0;
+  display:grid; place-items:center;
+}
+.shell .prefs {font-size:14px; line-height:1.35}
+.shell .prefs .setting, .prefs .setting label {
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:8px; min-height:42px; padding:0; margin:0;
+}
+.prefs .setting label {width:100%}
+.prefs .setting label:has(input) {justify-content:flex-start}
+.shell .prefs .setting:nth-child(4), .prefs .maintenance {
+  border-top:1px solid var(--line); margin-top:8px; padding-top:8px;
+}
+.shell .prefs :is(button,select) {
+  font-size:13px; line-height:18px; min-height:32px; padding:5px 8px;
+}
+.shell .prefs .setting :is(select,button) {
+  width:154px; max-width:100%; text-align:center; border:1px solid var(--line);
+}
+.shell .prefs .maintenance p {font-size:13px; margin:4px 0 12px;line-height:18px}
+.prefs .pref-actions {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.shell .prefs .pref-actions button {flex:1 0 auto;border:1px solid var(--line);font-size:12.5px}
+html .shell main fieldset .profiles {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:10px;
+}
+html .shell .profiles .profile-box {display:flex;flex-direction:column}
+html .shell .profiles .profile-box .profile {
+  display:grid; grid-template-columns:30px minmax(0,1fr) 22px;
+  grid-template-rows:auto 1fr auto;gap:6px 9px; padding:12px;
+  height:auto; min-height:0; text-align:left; align-items:start;
+}
+.shell .profiles .profile:before {content:none}
+.shell .profiles .profile .profile-icon {
+  display:flex;position:static;grid-area:1/1;width:30px;height:30px;margin:0;
+}
+.shell .profiles .profile .radio {position:static;grid-area:1/3;align-self:center;margin:0}
+.shell .profiles .profile strong {
+  grid-area:1/2; margin:0; align-self:center; font-size:15px;line-height:1.3;
+  overflow-wrap:break-word; word-break:normal;
+}
+.shell .profiles .profile :is(.desc,.count) {
+  grid-column:1/-1; margin:0; font-size:13px; line-height:1.4;
+}
+.shell .profiles .profile .count {font-size:12px}
+.shell main .chips {display:flex; flex-flow:row wrap;gap:8px}
+.shell main .chips label {max-width:100%}
+.shell main .chips label span {flex-wrap:wrap;gap:6px; font-size:13px; overflow-wrap:normal}
+.s2 .shell .prefs .maintenance {font-family: Plex, sans-serif}
+.s2 .shell .prefs .pref-actions button {font-family: inherit}
+.shell main:has(fieldset) .hero h1 {font-size:clamp(1.5rem,2.3vw,2rem);line-height:1.15}

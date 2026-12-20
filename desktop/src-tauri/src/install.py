@@ -1045,17 +1045,33 @@ def inspect_removal(item,rec,individual):
     return row
 
 
+def remove_batch(rows):
+    names=list(dict.fromkeys(name for row in rows for name in row['packages']))
+    removal_packages(names)
+    reason='verify'
+    try:
+        run('/usr/bin/pkexec','/usr/bin/dpkg','--remove',*names,cwd=Path('/'),seconds=1800)
+    except Stop as ex:
+        # dpkg may have removed only part of the group.
+        reason=str(ex)
+    status=run('/usr/bin/dpkg-query','-W','-f=${Package} ${db:Status-Abbrev}\n')
+    records=[line.split() for line in status.splitlines()]
+    if not records or any(len(parts)!=2 or len(parts[1])<2 for parts in records):
+        raise Stop('verify')
+    remaining={pkg for pkg,state in records if state[1] not in ('c','n')}
+    for row in rows:
+        if remaining.intersection(row['packages']):
+            row.update(state='remove_failed',reason=reason)
+        else:
+            row['state']='removed'
+
+
 def remove_one(row):
     item=row['id']
     if row['route']=='APT':
-        names=list(row['packages'])
-        removal_packages(names)
-        run('/usr/bin/pkexec','/usr/bin/dpkg','--remove',*names,cwd=Path('/'),seconds=1800)
-        # A missing query result is not proof of a successful removal.
-        status=run('/usr/bin/dpkg-query','-W','-f=${Package} ${db:Status-Abbrev}\n')
-        if not status or any(line.split()[0] in names and line.split()[1][1:2] not in ('c','n')
-                             for line in status.splitlines() if len(line.split())>=2):
-            raise Stop('verify')
+        remove_batch([row])
+        if row['state']=='remove_failed':
+            raise Stop(row['reason'])
     elif item in FLAT:
         run(FP,'--user','uninstall','--noninteractive','-y','--app',FLAT[item])
         if FLAT[item] in run(FP,'--user','list','--app','--columns=application').splitlines():
@@ -1156,7 +1172,8 @@ def locked_removal(req,emit,con):
                     visit(other)
             ordered.remove(key)
             ordered.append(key)
-    for key in selected:
+    # Process user applications before their system packages.
+    for key in sorted(selected,key=lambda k: ROUTES[k]=="APT"):
         visit(key)
     rows=[]
     keep=set(uses)-set(selected)
@@ -1190,27 +1207,12 @@ def locked_removal(req,emit,con):
     if key!=req['revision']:
         raise Stop('changed')
     failed=set()
-    for row in rows:
+    def depends(k,item):
+        return item in graph.get(k,[]) or (item=='node' and (k in GLOBAL or 'npm' in graph.get(k,[])))
+
+    def finish(row,rid):
         item=row['id']
-        if stop_requested():
-            row.update(state='stopped')
-            continue
-        if row['state']=='kept':
-            if row.get('release'):
-                with con:
-                    con.execute('DELETE FROM uses WHERE tool=? AND owner=?',(item,scope))
-            continue
-        emit({**row,'state':'running'})
-        with con:
-            rid=con.execute('INSERT INTO operations VALUES (?,?,?)',(int(time.time()),item,'removing')).lastrowid
-        try:
-            if any(item in graph.get(k,[]) or (item=='node' and (k in GLOBAL or 'npm' in graph.get(k,[]))) for k in failed):
-                raise Stop('dependency')
-            if inspect_removal(item,read_receipt(con,item),individual)!={k:v for k,v in row.items() if k not in ('owners','affected')}:
-                raise Stop('changed')
-            row['state']=remove_one(row)
-        except Exception as ex:
-            row.update(state='remove_failed',reason=str(ex) if isinstance(ex,Stop) else 'command')
+        if row['state']=='remove_failed':
             failed.add(item)
         with con:
             if row['state']!='remove_failed':
@@ -1220,6 +1222,49 @@ def locked_removal(req,emit,con):
                     con.execute("DELETE FROM uses WHERE tool='npm'")
             con.execute('UPDATE operations SET state=? WHERE rowid=?',(row['state'],rid))
         emit(row)
+
+    pending=[r for r in rows if r['state']!='kept']
+    for row in rows:
+        if row.get('release') and not stop_requested():
+            with con:
+                con.execute('DELETE FROM uses WHERE tool=? AND owner=?',(row['id'],scope))
+    while pending:
+        group=[pending.pop(0)]
+        # Never batch a prerequisite with a consumer that might fail.
+        if group[0]['route']=='APT':
+            while pending and pending[0]['route']=='APT' and not any(
+                    depends(r['id'],pending[0]['id']) for r in group):
+                group.append(pending.pop(0))
+        ready=[]
+        for row in group:
+            item=row['id']
+            if stop_requested():
+                row.update(state='stopped')
+                continue
+            emit({**row,'state':'running'})
+            with con:
+                rid=con.execute('INSERT INTO operations VALUES (?,?,?)',(int(time.time()),item,'removing')).lastrowid
+            try:
+                if any(depends(k,item) for k in failed):
+                    raise Stop('dependency')
+                if inspect_removal(item,read_receipt(con,item),individual)!={k:v for k,v in row.items() if k not in ('owners','affected')}:
+                    raise Stop('changed')
+                ready.append((row,rid))
+            except Exception as ex:
+                row.update(state='remove_failed',reason=str(ex) if isinstance(ex,Stop) else 'command')
+                finish(row,rid)
+        if not ready:
+            continue
+        try:
+            if len(ready)==1:
+                ready[0][0]['state']=remove_one(ready[0][0])
+            else:
+                remove_batch([r for r,_ in ready])
+        except Exception as ex:
+            for row,_ in ready:
+                row.update(state='remove_failed',reason=str(ex) if isinstance(ex,Stop) else 'command')
+        for row,rid in ready:
+            finish(row,rid)
     return dict(rows=rows)
 
 

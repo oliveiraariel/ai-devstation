@@ -680,11 +680,11 @@ html.s4 #root .primary:focus-visible,
   letter-spacing: 0.18em;
 }
 .s5 h1 {
-  font-size: clamp(2.25rem, 4vw, 4rem);
+  font-size: clamp(1.6rem, 2.4vw, 2.25rem);
   letter-spacing: -0.055em;
 }
 .s5 .hero {
-  padding: 13px 0 32px;
+  padding: 10px 0 14px;
 }
 .s5 .hero:after {
   content: "";
@@ -700,145 +700,12 @@ html.s4 #root .primary:focus-visible,
   );
   opacity: 0.45;
 }
-.s5 .profile {
-  padding: 20px 50px 20px 83px;
-  display: block;
-  position: relative;
-}
-.s5 .profile .desc,
-.s5 .count {
-  display: block;
-  font-size: 0.92rem;
-}
-.s5 .profile .desc {
-  margin: 4px 0 9px;
-}
-.s5 .profile-icon {
-  position: absolute;
-  left: 20px;
-  top: 22px;
-}
-.s5 .profile strong {
-  font-size: 1.2rem;
-}
-.s5 .count svg {
-  display: none;
-}
-.s5 .profiles {
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
 .s5 .selected {
   box-shadow: inset 4px 0 var(--mint);
-}
-.s5 fieldset {
-  margin: 0;
-}
-.s5 .count {
-  font-size: 0.81rem;
-}
-.s5 main:has(fieldset) .tools {
-  margin: 0;
-  background: #234bb8;
-  color: white;
-  border: none;
-  position: relative;
-  overflow: hidden;
-  padding: 23px 26px;
-  min-height: 335px;
-  isolation: isolate;
-}
-.s5 main:has(fieldset) .tools:after {
-  content: "";
-  background: var(--arches) right bottom/contain no-repeat;
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.55;
-}
-.s5 .chips {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-}
-.s5 .chips span {
-  color: white;
-  background: none;
-  font-size: 1rem;
-  border: 0;
-  border-top: 1px solid #ffffff50;
-  padding: 12px 0;
-  gap: 14px;
-}
-.s5 .chips svg,
-.s5 main:has(fieldset) .tools .link {
-  color: white;
-}
-.s5 .badge {
-  color: inherit;
-  background: #ffffff2b;
-}
-.s5 .tools h2 {
-  font-size: 1.24rem;
-}
-.s5 .chips:has(:nth-child(6)) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 15px;
-}
-.s5 .chips:has(:nth-child(6)) span {
-  font-size: 0.88rem;
-  overflow-wrap: anywhere;
 }
 html.s5 #root .primary {
   background: #2955ce;
   color: white;
-}
-@media (min-width: 980px) {
-  .s5 main:has(fieldset) {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    column-gap: 28px;
-  }
-  .s5 .hero,
-  .s5 footer {
-    grid-column: 1/-1;
-  }
-  .s5 .shell {
-    --rail: 86px;
-  }
-  .s5 aside span,
-  .s5 aside .nav-title,
-  .s5 aside .version {
-    display: none;
-  }
-  .s5 aside .brand strong {
-    position: absolute;
-    left: 114px;
-    top: calc(18px + var(--bar));
-    z-index: 3;
-    display: block;
-  }
-  .s5 aside {
-    overflow: visible;
-  }
-  .s5 aside .brand {
-    margin: 0 0 19px;
-    padding: 0;
-    justify-content: center;
-  }
-  .s5 aside nav button,
-  .s5 .extra button {
-    justify-content: center;
-    height: 48px;
-  }
-  .s5 .desktop,
-  .s5 .crumb {
-    display: none;
-  }
-  .s5 main {
-    max-width: 1350px;
-  }
 }
 @media (max-width: 979px) {
   .s5 main:has(fieldset) .tools {
@@ -896,14 +763,6 @@ html.s5 #root .primary {
   .s1 h1,
   .s2 h1 {
     font-size: 1.8rem;
-  }
-}
-@media (min-width: 980px) {
-  .s5 aside .brand strong {
-    top: 18px;
-  }
-  .s5 .shell:not(.collapsed) {
-    --rail: 86px;
   }
 }
 @media (min-width: 931px) {

@@ -134,9 +134,22 @@ class Removal(unittest.TestCase):
         a.track(self.con,'git','education',{'packages':{'git':'1'}})
         with patch.object(a,'installed',return_value={'git':'1'}), patch.object(a,'removal_packages'),patch.object(Path,'is_file',return_value=True),patch.object(a,'run',side_effect=a.Stop('command')) as run:
             self.assertEqual(self.plan(True)['rows'][0]['state'],'remove_failed')
-            self.assertEqual(run.call_args.args,('/usr/bin/pkexec','/usr/bin/dpkg','--remove','git'))
+            self.assertEqual(run.call_args_list[0].args,('/usr/bin/pkexec','/usr/bin/dpkg','--remove','git'))
             self.assertTrue(a.read_receipt(self.con,'git'))
             self.assertEqual(a.history()[0]['passed'],0)
+
+    def test_batch_partial_failure_preserves_only_remaining_receipt(self):
+        a=self.a
+        for item in ('git','Podman'):
+            a.track(self.con,item,'education',{'packages':{a.APT[item]:'1'}})
+        def versions(names):
+            return {name:'1' for name in names}
+        with patch.object(a,'installed',side_effect=versions), patch.object(a,'removal_packages'), patch.object(Path,'is_file',return_value=True), patch.object(a,'run',side_effect=[a.Stop('command'),'git rc\npodman ii']) as run:
+            rows=self.plan(True)['rows']
+            self.assertEqual({r['id']:r['state'] for r in rows},{'git':'removed','Podman':'remove_failed'})
+            self.assertEqual(run.call_count,2)
+            self.assertTrue(a.read_receipt(self.con,'Podman'))
+            self.assertFalse(a.read_receipt(self.con,'git'))
 
     def test_keep_on_dependent_failure(self):
         a=self.a
@@ -242,10 +255,12 @@ class Removal(unittest.TestCase):
             (data/name).unlink()
             if item!='python3': a.track(self.con,item,'education',dict(route='APT',packages={name:'1.0'}))
         original=a.run
+        requests=[]
         def isolated(cmd,*args,**kw):
             if cmd=='/usr/bin/dpkg-query':
                 return original(cmd,'--admindir='+str(db),*args,**kw)
             if cmd=='/usr/bin/pkexec':
+                requests.append(args[2:])
                 self.assertEqual(args[:2],('/usr/bin/dpkg','--remove'))
                 return original(args[0],*opts,*args[1:],**kw)
             self.assertEqual(cmd,'/usr/bin/dpkg')
@@ -254,6 +269,8 @@ class Removal(unittest.TestCase):
             self.assertEqual(len(a.installed(a.packages(items))),5)
             rows=self.plan(True)['rows']
             self.assertEqual([r['state'] for r in rows],['removed']*5,rows)
+            self.assertEqual(len(requests),1)
+            self.assertCountEqual(requests[0],a.packages(items))
             self.assertFalse(a.installed(a.packages(items)))
             self.assertEqual(a.installed(['python3']),{'python3':'1.0'})
 

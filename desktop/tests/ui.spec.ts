@@ -221,10 +221,10 @@ test("manual selection, custom profiles and dependencies", async ({ page }) => {
     page.locator(".chips").getByLabel("Adaptive Control Room"),
   ).toBeChecked();
 });
-test("seven persisted designs across common widths", async ({ page }) => {
+test("six persisted designs across common widths", async ({ page }) => {
   await open(page);
   await expect(page.locator("html")).toHaveClass("s6");
-  for (const i of [0, 1, 3, 4, 5, 2, 6]) {
+  for (const i of [0, 3, 4, 5, 2, 6]) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator("aside .extra button").first().click();
     await page.locator("dialog select").selectOption(String(i));
@@ -827,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-5 roadmap --lang " +
+          "devstation-beta-2-6 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -873,7 +873,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-5 roadmap --lang " +
+              "devstation-beta-2-6 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -1826,7 +1826,7 @@ test("desktop shortcuts default on and persist opt-out", async ({ page }) => {
   for (const first of [true, false]) {
     await page.getByRole("button", { name: "Preferências" }).first().click();
     const checkbox = page.getByRole("checkbox", {
-      name: "Criar atalhos para aplicativos gráficos",
+      name: "Criar atalhos de aplicativos",
     });
     if (first) {
       await expect(checkbox).toBeChecked();
@@ -2215,7 +2215,7 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.5"))).toBe("seen");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.6"))).toBe("seen");
   await page.reload();
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.locator(".scan-panel")).toBeVisible();
@@ -2292,7 +2292,7 @@ test("first-run welcome failure returns to overview without recording success", 
   await page.evaluate(() => (window as any).failInventory());
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.5"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.6"))).toBeNull();
 });
 
 test("pending verification shows a result and closes without claiming success", async ({page}) => {
@@ -2333,4 +2333,36 @@ test("Studies keeps HR access during an inconclusive scan", async ({page})=>{
   await page.locator("aside").getByText("Visão geral").click();
   await page.getByRole("button",{name:/Abrir Oracle HR/}).click();
   await expect(page.locator(".hr-access")).toContainText("reativar o laboratório");
+});
+
+test("native preferences and profile geometry across six styles", async ({page}) => {
+  await page.setViewportSize({width:1280,height:800});
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.style","1");
+    localStorage.setItem("devstation.welcome.2.6","seen");
+    (window as any).__TAURI__={core:{invoke:async (cmd:string)=>{
+      if(cmd!=="inventory") throw Error("offline");
+      return {time:1780000000,os:"linuxmint",release:"22.3",arch:"x86_64",
+        desktop:"Cinnamon",target:"Planned",services:[],tools:[]};
+    }}};
+  });
+  await open(page);
+  await expect(page.locator("html")).toHaveClass("s0");
+  await page.locator("aside .extra button").first().click();
+  const panel=page.locator("dialog[open]");
+  await expect(panel.locator("option")).toHaveCount(6);
+  for(const style of [0,2,3,4,5,6]){
+    await panel.locator("select").selectOption(String(style));
+    await page.evaluate(()=>document.fonts.ready);
+    await expect(panel).toHaveCSS("width","540px");
+    await expect(panel).toHaveCSS("height","438px");
+    await expect(panel.locator(".pref-actions button")).toHaveCount(3);
+    expect.soft(await panel.locator(".pref-actions button").evaluateAll(nodes=>new Set(nodes.map(e=>e.getBoundingClientRect().top)).size)).toBe(1);
+    expect.soft(await panel.evaluate(e=>e.scrollHeight<=e.clientHeight && e.scrollWidth<=e.clientWidth)).toBe(true);
+    expect.soft(await page.locator(".profile strong").evaluateAll(nodes=>nodes.every(e=>e.clientWidth>120))).toBe(true);
+    if(style===6) await expect(panel.locator(".square")).toHaveCSS("width","21px");
+  }
+  await panel.locator("select").selectOption("5");
+  await page.keyboard.press("Escape");
+  expect(await page.locator("aside").evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
 });
