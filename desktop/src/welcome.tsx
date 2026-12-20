@@ -14,7 +14,7 @@ export function Welcome({ lang, stage }: {
           <img src={mark} alt="" />
         </div>
         <h1 id="welcome-title">Devstation</h1>
-        <p className="welcome-version">BETA 2.6</p>
+        <p className="welcome-version">BETA 2.7</p>
         <div className="welcome-reading" role="status" aria-live="polite" aria-busy="true">
           <h2>{pt ? "Verificando seu sistema…" : "Scanning your system…"}</h2>
           <p>{stage === "sources"

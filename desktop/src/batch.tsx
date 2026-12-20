@@ -15,6 +15,8 @@ type Row = {
   id: string;
   phase?: string;
   task?: string;
+  package?: string;
+  packages?: Record<string,string>;
   recover?: boolean;
   received?: number;
   total?: number;
@@ -88,9 +90,17 @@ function ToolProgress({
       ? Math.min(100, Math.floor((100 * row.received) / row.total))
       : row.percent;
   const tasks: Record<string, string> = {
-    verify: tr("Verificando arquivos", "Checking files"),
-    download: tr("Baixando", "Downloading"),
-    packages: tr("Configurando pacotes APT", "Configuring APT packages"),
+    verify: row.route==="APT" ? tr("Verificando versão", "Checking version") : tr("Verificando arquivos", "Checking files"),
+    authorize: tr("Iniciando o APT · confira se o Linux pediu sua senha", "Starting APT · check for a password prompt"),
+    simulate: tr("Conferindo dependências", "Checking dependencies"),
+    prepare: tr("Preparando pacote", "Preparing package"),
+    indexing: tr("Lendo índices e conferindo versões", "Reading indexes and checking versions"),
+    unpack: tr("Instalando pacote", "Installing package"),
+    configure: tr("Configurando pacote", "Configuring package"),
+    installed: tr("Pacote instalado", "Package installed"),
+    index: tr("Baixando índices", "Downloading indexes"),
+    download: row.phase==="apt" ? tr("Baixando pacotes", "Downloading packages") : tr("Baixando", "Downloading"),
+    packages: tr("Processando pacotes APT", "Processing APT packages"),
     layers: tr("Camadas iniciadas", "Layers started") + " · " + row.layers,
     image: tr("Salvando imagem", "Saving image"),
     backup: tr(
@@ -123,7 +133,7 @@ function ToolProgress({
   return (
     <div className="tool-progress">
       <span>
-        {label}
+        {label}{row.package ? " · " + row.package : ""}
         {row.received
           ? " · " + (row.received / 1048576).toFixed(1) + " MiB"
           : ""}
@@ -181,7 +191,13 @@ export function Batch({
     [offer, setOffer] = useState<Offer | null>(null);
   const [status, setStatus] = useState(""),
     [done, setDone] = useState(false);
+  const [apt, setApt] = useState<Row | null>(null);
   const rows = plan?.rows ?? [];
+  const batchRows = rows.filter(r => apt?.phase === "apt" && r.route === "APT" &&
+    ["running", "pending"].includes(r.state));
+  const currentPackage = apt?.package;
+  const packageOwner = currentPackage && batchRows.find(r =>
+    r.packages ? Object.hasOwn(r.packages,currentPackage) : r.target?.split(" ").includes(currentPackage));
   const labels: Record<string, string> = {
     stopped: tr("Interrompida", "Stopped"),
     kept: tr("Preservada", "Kept"),
@@ -193,6 +209,7 @@ export function Batch({
     restored: tr("Restaurado", "Restored"),
     blocked: tr("Bloqueada", "Blocked"),
     pending: tr("Na fila", "Queued"),
+    batch: tr("No lote APT", "In APT batch"),
     running: tr("Executando", "Running"),
     failed: tr("Falhou", "Failed"),
     done: tr("Verificada", "Verified"),
@@ -450,14 +467,14 @@ export function Batch({
     (r) => !["pending", "running"].includes(r.state),
   ).length;
   const label = (id: string) => index.get(id)?.name ?? id;
-  const active = rows.find((r) => r.state === "running")?.id;
+  const active = apt ? (packageOwner ? packageOwner.id : undefined) : rows.find((r) => r.state === "running")?.id;
   useEffect(() => {
     if (active)
       document
         .querySelector(".batch-row[data-phase=running]")
         ?.scrollIntoView({ block: "nearest" });
   }, [active]);
-  const running = rows.find((r) => r.state === "running");
+  const running = apt ?? rows.find((r) => r.state === "running");
   const pct =
     running?.percent ??
     (running?.total
@@ -474,6 +491,17 @@ export function Batch({
     );
   }, [phase, processed, total, pct]);
   function change(row: Row) {
+    if (row.phase === "index" || row.phase === "apt") {
+      setApt(row.phase === "index"
+        ? row.percent === 100 ? {...row, task:"indexing",percent:undefined} : {...row, task:"index"}
+        : row);
+      if (row.phase === "apt") setPhase(
+        row.task === "download" ? tr("Baixando pacotes do Linux…","Downloading Linux packages…") :
+        row.task === "authorize" ? tr("Autorização e preparação dos pacotes","Authorization and package preparation") :
+        tr("Aplicando pacotes do Linux…","Applying Linux packages…"));
+      return;
+    }
+    setApt(null);
     if (row.phase) {
       if (approvePhase.current) return;
       if (row.phase === "inventory") {
@@ -532,9 +560,18 @@ export function Batch({
     if (!core || busy) return;
     setBusy(true);
     setStatus("");
-    const progress = new core.Channel();
-    progress.onmessage = change;
-    const common = { jobId, ids, excluded, profile, remove, progress, action, shortcuts, terminalLinks };
+    // Each native invocation ends its Tauri channel. Never reuse a review channel for execution.
+    const invokeProgress = async <T,>(cmd: string, args: object) => {
+      const progress = new core.Channel();
+      progress.onmessage = change;
+      try {
+        return await core.invoke<T>(cmd, {...args,progress});
+      } finally {
+        progress.onmessage = () => {};
+        setApt(null);
+      }
+    };
+    const common = { jobId, ids, excluded, profile, remove, action, shortcuts, terminalLinks };
     let current = plan,
       editorOffer = offer;
     try {
@@ -589,7 +626,7 @@ export function Batch({
           oracle: false,
         };
         const review = (afterRefresh = false) =>
-          core.invoke<Plan>("batch", { ...request, afterRefresh });
+          invokeProgress<Plan>("batch", { ...request, afterRefresh });
         let p = forceRefresh ? null : await review();
         if (stop.current) return;
         if (!p || p.prepareLinux) {
@@ -601,7 +638,8 @@ export function Batch({
           );
           setStage(1);
           try {
-            const response = await core.invoke<true | { warning: string }>(
+            setApt({phase:"index",task:"authorize",route:"APT",id:"",state:"running"});
+            const response = await invokeProgress<true | { warning: string }>(
               "refresh_apt",
               {},
             );
@@ -740,11 +778,11 @@ export function Batch({
       setPhase(
         remove
           ? tr("Conferindo plano de remoção…", "Rechecking removal plan…")
-          : tr("Preparando o ambiente…", "Preparing environment…"),
+          : tr("Revalidando o plano e as versões…", "Rechecking plan and versions…"),
       );
       if (stop.current) return;
       executingJob = jobId;
-      const result = await core.invoke<{
+      const result = await invokeProgress<{
         rows: Row[];
         folder?: string;
         shortcutsCreated?: number;
@@ -898,6 +936,13 @@ export function Batch({
         value={done ? total + 3 : stage + processed}
         max={total + 3}
       />
+      {apt && (
+        <div className="apt-live">
+          <strong>{apt.phase === "index" ? tr("Índices APT", "APT indexes") :
+            tr("Lote APT", "APT batch") + (packageOwner ? " · " + label(packageOwner.id) : "")}</strong>
+          <ToolProgress row={apt} tr={tr} />
+        </div>
+      )}
       {!plan && (
         <div className="batch-rows">
           {ids.map((id) => (
@@ -950,7 +995,11 @@ export function Batch({
             </div>
           )}
           <div className="batch-rows">
-            {rows.map((r) => (
+            {rows.map(row => {
+              const r = batchRows.includes(row)
+                ? {...row, state: row === packageOwner ? "running" : "batch"}
+                : row;
+              return (
               <div className="batch-row" key={r.id} data-phase={r.state}>
                 {r.state === "running" ? (
                   <LoaderCircle className="spin" />
@@ -1001,7 +1050,7 @@ export function Batch({
                           : Math.ceil(offer.size / 1048576) + " MiB")
                       : ""}
                   </small>
-                  {r.state === "running" && <ToolProgress row={r} tr={tr} />}
+                  {!apt && r.state === "running" && <ToolProgress row={r} tr={tr} />}
                 </div>
                 {r.url ? (
                   <button
@@ -1042,7 +1091,8 @@ export function Batch({
                   </small>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
           {!remove &&
             !busy &&
@@ -1156,7 +1206,9 @@ export function Batch({
       )}
       {busy && <p className="batch-wait">
         <strong>{tr("Tempo decorrido", "Elapsed time")} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong><br/>
-        {remove && plan ? tr("O sistema pode levar alguns minutos para encerrar serviços e remover pacotes. Aguarde a conclusão.", "Stopping services and removing packages may take several minutes. Please wait.") :
+        {apt?.phase === "index" ? tr("O Linux atualiza a lista de versões antes de instalar. Pode pedir a senha novamente para aplicar os pacotes.", "Linux refreshes version lists first. It may ask for your password again to apply packages.") :
+         apt?.phase === "apt" ? tr("A porcentagem indica a etapa do lote. Cada ferramenta será conferida ao final. Aguarde a conclusão.", "The percentage tracks the current batch stage. Each tool will be checked afterwards. Wait for completion.") :
+         remove && plan ? tr("O sistema pode levar alguns minutos para encerrar serviços e remover pacotes. Aguarde a conclusão.", "Stopping services and removing packages may take several minutes. Please wait.") :
          remove && !plan ? tr("Conferindo quais itens podem ser removidos. Nada será removido antes da sua confirmação.", "Checking what can be removed. Nothing will be removed before confirmation.") :
         tr("O Linux pode levar alguns minutos para preparar dependências e configurar serviços entre ferramentas. Aguarde e confira se há um pedido de senha.", "Linux may need several minutes to prepare dependencies and configure services between tools. Please wait and check for authentication prompts.")}
       </p>}

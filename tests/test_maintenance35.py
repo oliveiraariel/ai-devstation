@@ -79,6 +79,15 @@ class Maintenance(TestCase):
         self.assertEqual(events[-1]['layers'],1)
         self.assertNotIn('secret',json.dumps(events))
 
+    def test_apt_progress_with_architecture_and_private_details(self):
+        a=self.a
+        events=[]
+        a.ACTIVE=(events.append,{'phase':'apt'})
+        a.stream_operation(['/usr/bin/printf','dlstatus:1:28.3:private\npmstatus:git:amd64:40:Unpacking git\npmstatus:git:60:Configuring git\npmstatus:git:90:Installed git\n'],5)
+        self.assertEqual([e['task'] for e in events],['download','unpack','configure','installed'])
+        self.assertEqual([e.get('package') for e in events],[None,'git','git','git'])
+        self.assertNotIn('private',json.dumps(events))
+
     def test_preserve_on_replacement_error(self):
         a=self.a
         con=a.db()

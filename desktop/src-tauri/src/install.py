@@ -101,21 +101,16 @@ def apt_reason(code,output):
 
 
 def refresh_index():
-    # The previous success must not authorize a new plan after a failed refresh.
     (DATA/'apt-refresh-v1').unlink(missing_ok=True)
     if not os.access('/usr/bin/pkexec',os.X_OK):
         raise Stop('auth_missing')
     try:
-        result=subprocess.run(['/usr/bin/pkexec','/usr/bin/apt-get',*APT_OPTIONS,
-            '--error-on=any','update'],cwd='/',env=ENV,stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=600)
-    except subprocess.TimeoutExpired:
-        raise Stop('timeout')
-    if result.returncode:
-        reason=apt_reason(result.returncode,result.stdout)
-        # A partially refreshed index may still reference obsolete packages.
-        # Do not prepare or apply an APT plan unless the complete refresh succeeded.
-        raise Stop('apt_index' if reason=='apt_apply' else reason)
+        stream_operation(['/usr/bin/pkexec','/usr/bin/apt-get',*APT_OPTIONS,
+            '-o','APT::Status-Fd=1','--error-on=any','update'],600)
+    except Stop as error:
+        if str(error)=='apt_apply':
+            raise Stop('apt_index')
+        raise
     DATA.mkdir(parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=DATA,delete=False) as mark:
         mark.write(b'ok')
@@ -164,9 +159,27 @@ def stream_operation(args,seconds):
                 lines=(pending+chunk).replace(b'\r',b'\n').split(b'\n')
                 pending=lines.pop()[-4096:]
                 for line in lines:
-                    match=re.match(rb'^(dlstatus|pmstatus):[^:]*:([0-9]+(?:\.[0-9]+)?):',line)
+                    # APT reports a stage percentage for the whole transaction.
+                    # Never forward raw messages, repository URLs or credentials.
+                    match=re.match(rb'^(dlstatus|pmstatus):([^:]*)(?::[a-z][a-z0-9-]*)?:([0-9]+(?:\.[0-9]+)?):(.*)',line)
                     if match:
-                        report(task='download' if match[1]==b'dlstatus' else 'packages',percent=min(100,int(float(match[2]))))
+                        task='download' if match[1]==b'dlstatus' else 'packages'
+                        detail=match[4].strip().lower()
+                        if task=='packages':
+                            if detail.startswith(b'preparing to configure'):
+                                task='configure'
+                            elif detail.startswith(b'preparing '):
+                                task='prepare'
+                            elif detail.startswith((b'unpacking',b'preparing to unpack',b'installing')):
+                                task='unpack'
+                            elif detail.startswith((b'configuring',b'setting up')):
+                                task='configure'
+                            elif detail.startswith(b'installed '):
+                                task='installed'
+                        args_progress=dict(task=task,percent=min(100,int(float(match[3]))))
+                        if task!='download' and match[2]!=b'dpkg-exec' and re.fullmatch(rb'[a-z0-9][a-z0-9.+-]{0,99}',match[2]):
+                            args_progress['package']=match[2].decode('ascii')
+                        report(**args_progress)
                     elif line.startswith(b'Copying blob'):
                         layers+=1
                         report(task='layers',layers=layers)
@@ -186,8 +199,12 @@ def stream_operation(args,seconds):
 
 def apt_run(cmd,emit,row):
     global ACTIVE
-    ACTIVE=(emit,row)
-    run('/usr/bin/pkexec',cmd[0],*APT_OPTIONS,'-o','APT::Status-Fd=1',*cmd[1:],cwd=Path('/'),seconds=3600)
+    ACTIVE=(emit,dict(phase='apt',id=row['id'],state='running',route='APT'))
+    try:
+        report(task='authorize')
+        run('/usr/bin/pkexec',cmd[0],*APT_OPTIONS,'-o','APT::Status-Fd=1',*cmd[1:],cwd=Path('/'),seconds=3600)
+    finally:
+        ACTIVE=(emit,row)
 
 
 def run(*args, cwd=None, seconds=300, data=None, optional=False):
@@ -1333,6 +1350,7 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
                     raise Stop(apt_failure)
                 if pending and not apt_done:
                     apt_done=True
+                    emit({**row,'task':'simulate'})
                     check=apt_plan(plan['packages'])
                     if check!=plan['changes'] or getattr(check,'updates',[])!=plan.get('updates',[]):
                         raise Stop('changed')
@@ -1340,6 +1358,7 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
                     if len(chosen)!=len(plan['packages']) or not all(re.fullmatch('[a-z0-9.+-]+=[0-9A-Za-z.+:~-]+',v) for v in chosen):
                         raise Stop('changed')
                     apt_run(['/usr/bin/apt-get','--no-remove','-y','install',*chosen],emit,row)
+                emit({**row,'task':'verify'})
                 versions=installed(packages([item]))
                 if not all(versions.get(p) and p+"="+versions[p] in plan['changes']+plan.get('prior',[]) for p in APT[item].split()):
                     raise Stop('apt')
@@ -2008,11 +2027,13 @@ def maintenance(req,emit):
                 elif r.get('packages'):
                     if apt_result is None:
                         apt_result=False
+                        emit({**r,'task':'simulate'})
                         changes,cmd=apt_maintenance(plan['packages'],action=='reinstall')
                         if changes!=plan['changes']:
                             raise Stop('changed')
                         apt_run([cmd[0],'-y',*cmd[1:]],emit,r)
                         apt_result=True
+                    emit({**r,'task':'verify'})
                     if not apt_result or installed(list(r['packages']))!=r['packages']:
                         raise Stop('apt_apply')
                     rec=read_receipt(con,item)
@@ -2110,7 +2131,10 @@ def dispatch(req):
     job=req.get('jobId','')
     STOP_FILE=DATA/('stop-'+job) if re.fullmatch('[0-9a-f]{32}',job) else None
     if req.get('clockCheck'): return clock_check()
+    global ACTIVE
     if req.get('refreshApt') is True:
+        ACTIVE=(lambda row:print(json.dumps({'progress':row}),flush=True),
+                dict(phase='index',route='APT',state='running',id=''))
         if os.geteuid()==0:
             raise Stop('platform')
         return refresh_index()

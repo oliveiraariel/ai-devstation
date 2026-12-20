@@ -827,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-6 roadmap --lang " +
+          "devstation-beta-2-7 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -873,7 +873,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-6 roadmap --lang " +
+              "devstation-beta-2-7 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -1430,6 +1430,7 @@ for (const action of ["install", "update", "reinstall", "remove"]) {
     await page.addInitScript((action) => {
       const ids = ["curl", "wget"];
       (window as any).approved = false;
+      const channels = new WeakSet();
       (window as any).__TAURI__ = {
         core: {
           Channel: class {
@@ -1450,6 +1451,8 @@ for (const action of ["install", "update", "reinstall", "remove"]) {
                 })),
               };
             if (cmd !== "batch") throw Error();
+            if (channels.has(args.progress)) throw Error("reused channel");
+            channels.add(args.progress);
             if (
               args.ids.length !== 2 ||
               !ids.every((id) => args.ids.includes(id)) ||
@@ -1466,6 +1469,7 @@ for (const action of ["install", "update", "reinstall", "remove"]) {
             (window as any).approved = true;
             args.progress.onmessage({
               ...rows[0],
+              phase: action==="update" ? "apt" : undefined,
               state: "running",
               task: "download",
               percent: 45,
@@ -2050,26 +2054,43 @@ test("Studies lists all 10 tools while automatic APT refresh is pending", async 
     (snapshot) => {
       const w = window as any;
       w.refreshes = 0;
+      const channels = new WeakSet();
       w.__TAURI__ = {
         core: {
           Channel: class {},
           invoke: async (cmd: string, a: any) => {
             if (cmd === "inventory") return snapshot;
+            if (a.progress) {
+              if (channels.has(a.progress)) throw Error("channel already closed");
+              channels.add(a.progress);
+            }
             if (cmd === "refresh_apt") {
+              a.progress.onmessage({phase:"index",percent:36});
               w.refreshes++;
               await new Promise((resolve) => {
                 w.resumeApt = resolve;
               });
               return true;
             }
+            if (cmd === "editor" && a.revision) {
+              a.progress.onmessage({received:1024,total:2048});
+              await new Promise(resolve=>{w.resumeCode=resolve});
+              return {installed:true,verified:true};
+            }
             if (cmd === "editor")
               return {
-                existing: true,
+                existing: false,
                 version: "1.150.0",
                 revision: "a".repeat(64),
               };
             if (cmd !== "batch") throw Error();
-            if (a.revision) return { rows: a.ids.map((id: string) => ({id,route:"APT",state:"done"})) };
+            if (a.revision) {
+              a.progress.onmessage({phase:"apt",task:"download",percent:62});
+              await new Promise(resolve=>{w.resumeDownload=resolve});
+              a.progress.onmessage({phase:"apt",task:"configure",package:"git",percent:74});
+              await new Promise(resolve=>{w.resumeConfig=resolve});
+              return { rows: a.ids.map((id: string) => ({id,route:"APT",state:"done"})) };
+            }
             if (!w.refreshes)
               return {
                 prepareLinux: true,
@@ -2081,7 +2102,7 @@ test("Studies lists all 10 tools while automatic APT refresh is pending", async 
             return {
               rows: a.ids.map((id: string) => ({
                 id,
-                route: "APT",
+                route: id==="code"?"VS Code":"APT", target:id,
                 state: "pending",
               })),
               packages: ["sqlite3"],
@@ -2102,7 +2123,16 @@ test("Studies lists all 10 tools while automatic APT refresh is pending", async 
   await expect(page.locator(".batch-row")).toHaveCount(10);
   await expect(page.locator(".batch-rows")).toContainText("Oracle HR");
   await expect(page.locator(".batch-action button.primary")).toHaveCount(0);
+  await expect(page.locator(".apt-live")).toContainText("36%");
   await page.evaluate(() => (window as any).resumeApt(true));
+  await expect(page.locator(".tool-progress")).toContainText("50%");
+  await page.evaluate(() => (window as any).resumeCode(true));
+  await expect(page.locator(".apt-live")).toContainText("62%");
+  await page.evaluate(() => (window as any).resumeDownload(true));
+  await expect(page.locator(".apt-live")).toContainText("Configurando pacote · git · 74%");
+  await expect(page.locator(".batch-row[data-phase=running]")).toContainText("Git");
+  await page.evaluate(() => (window as any).resumeConfig(true));
+  await expect(page.locator(".apt-live")).toHaveCount(0);
   await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).refreshes)).toBe(1);
 });
@@ -2215,7 +2245,7 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.6"))).toBe("seen");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.7"))).toBe("seen");
   await page.reload();
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.locator(".scan-panel")).toBeVisible();
@@ -2292,7 +2322,7 @@ test("first-run welcome failure returns to overview without recording success", 
   await page.evaluate(() => (window as any).failInventory());
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.6"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.7"))).toBeNull();
 });
 
 test("pending verification shows a result and closes without claiming success", async ({page}) => {
@@ -2339,7 +2369,7 @@ test("native preferences and profile geometry across six styles", async ({page})
   await page.setViewportSize({width:1280,height:800});
   await page.addInitScript(()=>{
     localStorage.setItem("devstation.style","1");
-    localStorage.setItem("devstation.welcome.2.6","seen");
+    localStorage.setItem("devstation.welcome.2.7","seen");
     (window as any).__TAURI__={core:{invoke:async (cmd:string)=>{
       if(cmd!=="inventory") throw Error("offline");
       return {time:1780000000,os:"linuxmint",release:"22.3",arch:"x86_64",

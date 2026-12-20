@@ -3,7 +3,7 @@ import io
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch, Mock
+from unittest.mock import patch
 from test_batch import module
 from src.editor import provider
 
@@ -18,19 +18,19 @@ class CleanDesktop(unittest.TestCase):
 
     def test_refresh_only_after_success(self):
         a = self.a
-        with patch.object(a.os,'access',return_value=True), patch.object(a,'installed',return_value={}), patch.object(a.subprocess,'run') as run:
+        with patch.object(a.os,'access',return_value=True), patch.object(a,'installed',return_value={}), patch.object(a,'stream_operation') as run:
             self.assertTrue(a.needs_refresh(['git']))
-            run.return_value=Mock(returncode=100,stdout=b'Temporary failure resolving mirror')
+            run.side_effect=a.Stop(a.apt_reason(100,b'Temporary failure resolving mirror'))
             with self.assertRaisesRegex(a.Stop,'apt_dns'):
                 a.refresh_index()
             self.assertFalse(a.apt_refresh_recent())
-            run.return_value=Mock(returncode=0)
+            run.side_effect=None
             a.refresh_index()
             self.assertTrue(a.apt_refresh_recent())
             # A later operation needs a new refresh even when a marker exists.
             self.assertTrue(a.needs_refresh(['git']))
             self.assertIn('--error-on=any',run.call_args.args[0])
-            run.return_value=Mock(returncode=100,stdout=b'404 Not Found')
+            run.side_effect=a.Stop(a.apt_reason(100,b'404 Not Found'))
             with self.assertRaisesRegex(a.Stop,'apt_stale'):
                 a.refresh_index()
             self.assertFalse(a.apt_refresh_recent())
@@ -83,9 +83,9 @@ class CleanDesktop(unittest.TestCase):
 
     def test_refusal_and_invalid_signature_never_use_partial_update(self):
         a=self.a
-        with patch.object(a.os,'access',return_value=True),patch.object(a.subprocess,'run') as run:
+        with patch.object(a.os,'access',return_value=True),patch.object(a,'stream_operation') as run:
             for status,out,reason in [(126,b'','apt_auth'),(100,b'NO_PUBKEY','apt_signature'),(100,b'certificate verification failed','apt_tls')]:
-                run.return_value=Mock(returncode=status,stdout=out)
+                run.side_effect=a.Stop(a.apt_reason(status,out))
                 with self.assertRaisesRegex(a.Stop,reason):
                     a.refresh_index()
             self.assertFalse((a.DATA/'apt-refresh-v1').exists())
