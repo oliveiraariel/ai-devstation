@@ -1,31 +1,31 @@
 # Devstation
-**Beta 2.2 — instalador gráfico nativo em arquivo único** · [Alterações e validação](docs/engineering/beta-2-2.md) · [Histórico de versões](CHANGELOG.md)
+**Beta 2.3 — revisão de remoção, progresso e atalhos** · [Alterações e validação](docs/engineering/beta-2-3.md) · [Histórico de versões](CHANGELOG.md)
 
 **AI Development Environment Manager** · [English guide](docs/EN.md)
 
 Aplicação planejada para preparar e manter estações Linux de desenvolvimento convencional e assistido por inteligência artificial. O usuário poderá instalar uma única ferramenta, seguir um roteiro manual ou automatizar um perfil inteiro.
 
-**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Beta 2.2](docs/engineering/beta-2-2.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
+**Em desenvolvimento.** A biblioteca Rust já faz inventário local, simula o impacto de pacotes APT e consulta o catálogo. O executor registra o histórico local em SQLite. A interface de terminal permite planejar, verificar o Git e ajustar o ambiente dos serviços do usuário. O executor foi exercitado em uma raiz temporária. O [pacote experimental Beta 2.3](docs/engineering/beta-2-3.md) é exclusivo para ensaio em máquina virtual descartável. Ainda não há distribuição homologada.
 
 **Homologação pendente.** Veja a [matriz e as limitações atuais](docs/engineering/12.md). A janela Linux consulta o histórico existente em Visão geral, sem misturar simulações e operações do executor.
 
 ## Instalar e remover no Linux Mint / Ubuntu
 
-Baixe **`Devstation-Beta-2.2.zip`**, extraia o arquivo no próprio Linux e clique duas vezes em **Instalar Devstation Beta 2.2**. Se o Nemo perguntar se deseja executar ou exibir o texto executável, escolha **Executar**. A entrada do ZIP tem permissão Unix 0755, sem necessidade de alterar permissões manualmente quando o extrator a preserva. Não abra o .deb diretamente para esta experiência.
+Baixe **`Devstation-Beta-2.3.zip`**, extraia o arquivo no próprio Linux e clique duas vezes em **Instalar Devstation Beta 2.3**. Se o Nemo perguntar se deseja executar ou exibir o texto executável, escolha **Executar**. A entrada do ZIP tem permissão Unix 0755, sem necessidade de alterar permissões manualmente quando o extrator a preserva. Não abra o .deb diretamente para esta experiência.
 
 O assistente gráfico centralizado contém o .deb, confirma a instalação, solicita autorização administrativa pelo Linux e apresenta progresso e detalhes opcionais. Após confirmação pelo dpkg, o botão **OK** encerra o instalador e **Abrir Devstation** inicia o aplicativo. Não modifica o instalador do Mint, não instala no HOME pelo root e não desativa controles de execução do sistema. A interface de boas-vindas da Beta 2.1 continua na primeira leitura.
 
 O .deb isolado continua disponível para administração nativa, sem o visual próprio do assistente. No terminal, se preferir:
 
 ```sh
-sudo apt install ./Devstation-Beta-2.2.deb
-dpkg-query -W devstation-beta-2-2
+sudo apt install ./Devstation-Beta-2.3.deb
+dpkg-query -W devstation-beta-2-3
 ```
 
-Abra **Devstation (Beta 2.2)** no menu Desenvolvimento. Para desinstalar, feche o aplicativo e abra **Desinstalar Devstation (Beta 2.2)** no menu, ou use Preferências para abrir o desinstalador e feche o aplicativo antes de confirmar. O gerenciador nativo ou o terminal também podem remover o pacote:
+Abra **Devstation (Beta 2.3)** no menu Desenvolvimento. Para desinstalar, feche o aplicativo e abra **Desinstalar Devstation (Beta 2.3)** no menu, ou use Preferências para abrir o desinstalador e feche o aplicativo antes de confirmar. O gerenciador nativo ou o terminal também podem remover o pacote:
 
 ```sh
-sudo apt remove devstation-beta-2-2
+sudo apt remove devstation-beta-2-3
 ```
 
 A remoção do próprio Devstation não apaga ferramentas, projetos nem dados pessoais. O assistente gráfico oferece remoção opcional de registros antigos Alpha, Beta 1.8, Beta 1.9, Beta 1.10, Beta 2.0 e Beta 2.1, se realmente instalados. Marque somente os que deseja remover. Atualiza o catálogo pelo helper do Mint quando disponível; reabra o Gerenciador de Aplicativos. Em Preferências há uma ação para atualizar novamente o catálogo. O registro APT também pode ser conferido pelo Synaptic. A exibição visual do ícone no Mint continua dependente de teste real.

@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Devstation (Beta 2.2)
+Name=Devstation (Beta 2.3)
 Comment=Inspect and prepare your Linux development environment
 Comment[pt_BR]=Examine e prepare seu ambiente Linux de desenvolvimento
-Exec=/usr/bin/devstation-beta-2-2-desktop
-TryExec=/usr/bin/devstation-beta-2-2-desktop
-Icon=devstation-beta-2-2
+Exec=/usr/bin/devstation-beta-2-3-desktop
+TryExec=/usr/bin/devstation-beta-2-3-desktop
+Icon=devstation-beta-2-3
 Terminal=false
 Categories=Development;
 Keywords=Devstation;Development;IDE;Linux;

@@ -13,11 +13,13 @@ class NativeGui(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             menu = folder/'menu.desktop'
-            menu.write_text('entry')
+            menu.write_text('[Desktop Entry]\nIcon='+gui.PACKAGE)
             link = folder/(gui.NAME+'.desktop')
             with patch.object(gui,'MENU',menu):
                 self.assertTrue(gui.shortcut(folder, True))
-                self.assertEqual(link.readlink(),menu)
+                self.assertFalse(link.is_symlink())
+                self.assertEqual(link.stat().st_mode & 0o777, 0o755)
+                self.assertIn("Icon=/usr/share/pixmaps/"+gui.PACKAGE+".png",link.read_text())
                 self.assertTrue(gui.shortcut(folder,True))
                 menu.unlink()
                 self.assertTrue(gui.shortcut(folder,False))
@@ -49,5 +51,5 @@ class NativeGui(unittest.TestCase):
             with self.assertRaises(ValueError): gui.legacy_remove_command(['ai-devstation'])
 
     def test_legacy_detection_checks_alpha_version(self):
-        with patch.object(gui.subprocess,'run',side_effect=[MagicMock(returncode=0,stdout='install ok installed|9.0'),MagicMock(returncode=0,stdout='install ok installed|1.8.0~beta.1'),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout='')]):
+        with patch.object(gui.subprocess,'run',side_effect=[MagicMock(returncode=0,stdout='install ok installed|9.0'),MagicMock(returncode=0,stdout='install ok installed|1.8.0~beta.1'),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout='')]):
             self.assertEqual(gui.legacy_installed(),['devstation-beta-1-8'])

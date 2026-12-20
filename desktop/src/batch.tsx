@@ -140,13 +140,12 @@ export function Batch({
   ids,
   excluded,
   action,
-  direct,
   profile,
   remove,
   tr,
   busy,
   setBusy,
-  finish,
+  close, finish,
   refresh,
 }: {
   jobId: string;
@@ -163,9 +162,18 @@ export function Batch({
   tr: (p: string, e: string) => string;
   busy: boolean;
   setBusy: (v: boolean) => void;
+  close: () => void;
   finish: (s: string) => void;
   refresh: () => void;
 }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!busy) return;
+    const start = Date.now();
+    setSeconds(0);
+    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now()-start)/1000)),1000);
+    return () => window.clearInterval(timer);
+  }, [busy]);
   const maintenance = action !== "install";
   const [plan, setPlan] = useState<Plan | null>(null),
     [offer, setOffer] = useState<Offer | null>(null);
@@ -550,7 +558,17 @@ export function Batch({
           }
         }
         // Consent is obtained before APT preparation, for the exact selection.
-        // Maintenance/removal still review their actual destructive or migration plans.
+        // Database migrations and removals still require review of their actual plan.
+        const simpleUpdate = action === "update" && !remove &&
+          !ids.some(id => ["Oracle AI Database Free", "Oracle HR"].includes(id));
+        if (simpleUpdate && !window.confirm(tr(
+          "Atualizar as ferramentas abaixo? O Linux poderá atualizar índices e dependências, iniciar serviços e solicitar autenticação.",
+          "Update these tools? Linux may refresh indexes, update dependencies, start services and request authentication."
+        ) + "\n\n" + ids.map(label).join(", "))) {
+          setPhase(tr("Atualização cancelada", "Update canceled"));
+          setDone(true);
+          return;
+        }
         if (!remove && !maintenance) {
           const names = ids.map(label).join(", ");
           const oracleNotice = ids.some(id => ["Oracle AI Database Free","Oracle HR"].includes(id))
@@ -612,6 +630,8 @@ export function Batch({
           if (stop.current) return;
           if (p.prepareLinux) throw "changed";
         }
+        if (!Array.isArray(p.rows) || !p.revision) throw "changed";
+        p = {...p, changes: p.changes ?? [], packages: p.packages ?? []};
         setPlan(p);
         current = p;
         editorOffer = null;
@@ -640,9 +660,9 @@ export function Batch({
         }
         setPlan({ ...p });
         setStage(2);
-        const pending = p.rows.some((r) => r.state === "pending" || r.release);
+        const pending = (ids.length === 1 && editorOffer?.existing) || p.rows.some((r) => r.state === "pending" || r.release);
         // Exact reviewed plan is still checked again by the executor.
-        if (p.warning || p.live || maintenance || remove || !pending || (needsOracle(p.rows) && !ids.some(id => ["Oracle AI Database Free", "Oracle HR"].includes(id)))) {
+        if (p.warning || p.live || (maintenance && !simpleUpdate) || remove || !pending || (needsOracle(p.rows) && !ids.some(id => ["Oracle AI Database Free", "Oracle HR"].includes(id)))) {
           setPhase(
             pending
               ? tr("Revise antes de autorizar", "Review before approving")
@@ -800,8 +820,8 @@ export function Batch({
         complete
           ? title
           : tr(
-              "Confira os itens pendentes ou preservados",
-              "Review pending or retained items",
+              "Operação finalizada. Confira as pendências e os itens preservados.",
+              "Finished. Review pending or retained items",
             ),
       );
       setStatus(summary);
@@ -817,7 +837,7 @@ export function Batch({
             retained,
         );
       }
-      if (!stop.current && complete && (!remove || direct)) {
+      if (!stop.current) {
         finish(summary);
         if (!approve) refresh();
       }
@@ -877,7 +897,7 @@ export function Batch({
         value={done ? total + 3 : stage + processed}
         max={total + 3}
       />
-      {!plan && !remove && (
+      {!plan && (
         <div className="batch-rows">
           {ids.map((id) => (
             <div key={id} className="batch-row" data-phase="checking">
@@ -950,7 +970,7 @@ export function Batch({
                 )}
                 <div>
                   <strong>{label(r.id)}</strong>
-                  {r.check && !["ready","installed","configured","verified"].includes(r.check) && <small role="alert">{tr("Confira o funcionamento","Check functionality")} · {r.check==="profile"?tr("Feche o SQL Developer e abra pelo atalho.","Close SQL Developer and use its shortcut."):r.check==="login"?tr("Verifique a senha da conta hr.","Check the hr password."):r.check}</small>}
+                  {r.check && !["ready","installed","configured","verified"].includes(r.check) && <small role="alert">{tr("Confira o funcionamento","Check functionality")} · {r.check==="pending"?tr("Aguardando validação","Awaiting validation"):r.check==="profile"?tr("Feche o SQL Developer e abra pelo atalho.","Close SQL Developer and use its shortcut."):r.check==="login"?tr("Verifique a senha da conta hr.","Check the hr password."):r.check}</small>}
                   <small>
                     {r.route}{" "}
                     {!remove && action==="install" && (r.state==="present"?tr(" · Preservar"," · Keep"):r.state==="pending"?(r.id==="Oracle HR"?tr(" · Configurar e testar"," · Configure and test"):r.id==="Oracle AI Database Free"?tr(" · Iniciar ou instalar"," · Start or install"):tr(" · Instalar"," · Install")):"")}
@@ -1131,8 +1151,14 @@ export function Batch({
           )}
         </>
       )}
+      {busy && <p className="batch-wait">
+        <strong>{tr("Tempo decorrido", "Elapsed time")} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong><br/>
+        {remove && !plan ? tr("Conferindo quais itens podem ser removidos. Nada será removido antes da sua confirmação.", "Checking what can be removed. Nothing will be removed before confirmation.") :
+        tr("O Linux pode levar alguns minutos para preparar dependências e configurar serviços entre ferramentas. Aguarde e confira se há um pedido de senha.", "Linux may need several minutes to prepare dependencies and configure services between tools. Please wait and check for authentication prompts.")}
+      </p>}
       <div className="batch-action">
         <span role="status">{status}</span>
+        {!busy && <button onClick={close}>{!done && remove ? tr("Cancelar","Cancel") : tr("Fechar","Close")}</button>}
         {!busy && (
           <button
             className="primary"

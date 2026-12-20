@@ -327,8 +327,8 @@ test("review adjusts only the current selection", async ({ page }) => {
   await dialog.getByText("Aplicar seleção").click();
   await expect(page.locator(".start")).toHaveCount(0);
   await expect(
-    page.locator(".tool").getByText("Chromium", { exact: true }),
-  ).toHaveCount(0);
+    page.locator(".tool.excluded-tool").getByLabel("Chromium", { exact: true }),
+  ).not.toBeChecked();
   await expect(
     page.locator(".tool").getByText("VS Code", { exact: true }),
   ).toBeVisible();
@@ -827,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-2 roadmap --lang " +
+          "devstation-beta-2-3 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -873,7 +873,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-2 roadmap --lang " +
+              "devstation-beta-2-3 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -1064,6 +1064,7 @@ test("automatic editor flow distinguishes failed save and verifies existing edit
   await expect(page.locator(".simulation")).toHaveCount(0);
   await expect(panel).toContainText("Bloqueada");
   await panel.getByText("Reavaliar seleção").click();
+  await expect(panel).toContainText("verificado sem reinstalar"); await panel.getByText("Fechar",{exact:true}).click();
   await expect(panel).toBeHidden();
   await expect(page.locator(".result-notice")).toContainText(
     "verificado sem reinstalar",
@@ -1093,7 +1094,9 @@ test("zoom controls, wheel, keyboard, persistence and exclusive simulation tabs"
   await expect(road.locator(":scope > .mode [aria-pressed=true]")).toHaveText(
     "Manual",
   );
-  const zoom = page.locator("dialog .zoom");
+  await expect(page.locator("dialog .zoom")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const zoom = page.locator("header .zoom");
   await zoom.locator("button").first().click();
   await expect(zoom).toContainText("90%");
   await page.keyboard.press("Control+Equal");
@@ -1295,6 +1298,8 @@ test("real batch continues after initial approval and returns only after verific
   const panel = page.locator(".batch");
   await expect(panel.getByText("Verificar instalação")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as any).batchApply)).toBe(1);
+  await expect(panel).toContainText("Instalação concluída");
+  await panel.getByText("Fechar",{exact:true}).click();
   await expect(page.locator(".result-notice")).toContainText("1/1");
   await expect(page.getByRole("dialog")).toBeHidden();
 });
@@ -1321,8 +1326,6 @@ for (const profile of [true, false]) {
               if (!a.revision)
                 return {
                   revision: "abc",
-                  packages: [],
-                  changes: [],
                   rows: [row],
                 };
               (window as any).removed++;
@@ -1414,6 +1417,9 @@ test("APT index retry shows required dependency changes before approval", async 
   await previewRun(page, "SQLite");
   await page.getByText("Tentar novamente com os pacotes do Linux").click();
   await expect.poll(() => page.evaluate(() => (window as any).count)).toBe(1);
+  const panel = page.locator(".batch");
+  await expect(panel).toContainText("Instalação concluída");
+  await panel.getByText("Fechar",{exact:true}).click();
   await expect(page.locator(".result-notice")).toContainText("1/1");
 });
 for (const action of ["install", "update", "reinstall", "remove"]) {
@@ -1478,17 +1484,19 @@ for (const action of ["install", "update", "reinstall", "remove"]) {
       .nth(action === "install" ? 2 : 1)
       .click();
     await page.getByLabel("Selecionar lista").check();
+    if (action === "update") page.once("dialog", async d => { expect(d.message()).toContain("Atualizar as ferramentas"); await d.accept(); });
     await page.locator('[data-action="' + action + '"]').click();
     if (action === "install") await page.locator("footer .start").click();
     await expect(page.locator(".batch-row")).toHaveCount(2);
-    if (action !== "install") {
+    if (action !== "install" && action !== "update") {
       expect(await page.evaluate(() => (window as any).approved)).toBe(false);
-      await page.locator(".batch-action button").click();
+      await page.locator(".batch-action button.primary").click();
     }
     await expect(page.locator(".tool-progress progress")).toHaveAttribute(
       "value",
       "45",
     );
+    await expect(page.getByText("Confirmar atualização")).toHaveCount(0); await page.locator(".batch-action").getByText("Fechar",{exact:true}).click();
     await expect(page.locator(".result-notice")).toContainText("2/2");
   });
 }
@@ -1815,7 +1823,7 @@ test("desktop shortcuts default on and persist opt-out", async ({ page }) => {
   for (const first of [true, false]) {
     await page.getByRole("button", { name: "Preferências" }).first().click();
     const checkbox = page.getByRole("checkbox", {
-      name: "Criar atalhos na área de trabalho",
+      name: "Criar atalhos para aplicativos gráficos",
     });
     if (first) {
       await expect(checkbox).toBeChecked();
@@ -1904,7 +1912,7 @@ test("clean profile refreshes lists before review, reports DNS and requires appr
   await expect(
     page.getByRole("button", { name: "Atualizar índice APT", exact: true }),
   ).toHaveCount(0);
-  await page.locator(".batch-action button").click();
+  await page.locator(".batch-action button.primary").click();
   await expect(page.getByRole("button", { name: "Autorizar instalação" })).toHaveCount(0);
 });
 
@@ -2090,7 +2098,7 @@ test("Studies lists all 10 tools while automatic APT refresh is pending", async 
   await expect(page.locator(".batch-head")).toContainText("automaticamente");
   await expect(page.locator(".batch-row")).toHaveCount(10);
   await expect(page.locator(".batch-rows")).toContainText("Oracle HR");
-  await expect(page.locator(".batch-action button")).toHaveCount(0);
+  await expect(page.locator(".batch-action button.primary")).toHaveCount(0);
   await page.evaluate(() => (window as any).resumeApt(true));
   await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).refreshes)).toBe(1);
@@ -2169,8 +2177,9 @@ test("profile blocks a partial refresh until a successful refresh and reviewed i
   await expect(page.locator(".batch-action")).toContainText("DNS");
   expect(await page.evaluate(() => (window as any).calls)).toEqual(["check", "refresh"]);
   await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
-  await page.locator(".batch-action button").click();
+  await page.locator(".batch-action button.primary").click();
   await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
+  await page.locator(".batch-action").getByText("Fechar",{exact:true}).click();
   await expect(page.locator(".result-notice")).toContainText("10/10");
   expect(await page.evaluate(() => (window as any).calls)).toEqual([
     "check",
@@ -2203,7 +2212,7 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.2"))).toBe("seen");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.3"))).toBe("seen");
   await page.reload();
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.locator(".scan-panel")).toBeVisible();
@@ -2280,5 +2289,30 @@ test("first-run welcome failure returns to overview without recording success", 
   await page.evaluate(() => (window as any).failInventory());
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.2"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.3"))).toBeNull();
+});
+
+test("pending verification shows a result and closes without claiming success", async ({page}) => {
+  await page.addInitScript(snapshot => {
+    (window as any).__TAURI__ = {core:{
+      Channel: class { onmessage = () => {}; },
+      invoke: async (cmd:string, a:any) => {
+        if(cmd==="inventory") return snapshot;
+        if(cmd!=="batch") throw Error();
+        const row = {id:"git",route:"APT"};
+        if(!a.revision) return {revision:"mock",rows:[{...row,state:"pending"}]};
+        await new Promise(resolve=>setTimeout(resolve,1500));
+        return {rows:[{...row,state:"done",check:"pending"}]};
+      }
+    }};
+  },JSON.parse(readFileSync("src/sample.json","utf8")));
+  await previewRun(page,"Git");
+  const panel=page.locator(".batch");
+  await expect(panel.locator(".batch-wait")).toContainText("dependências");
+  await expect(panel).toContainText("Operação finalizada");
+  await expect(panel).toContainText("Verificação pendente");
+  await expect(panel).not.toContainText("Instalação concluída");
+  await panel.getByText("Fechar",{exact:true}).click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator("aside")).toBeVisible();
 });
