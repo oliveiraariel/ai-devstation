@@ -195,7 +195,9 @@ def run(*args, cwd=None, seconds=300, data=None, optional=False):
         if args[:2] in (('/usr/bin/pkexec','/usr/bin/apt-get'),('/usr/bin/podman','pull')) and ACTIVE:
             stream_operation(args,seconds)
             return ''
-        out=subprocess.run(args,cwd=cwd or HOME,env=ENV,input=data or "",capture_output=True,text=True,
+        # dpkg checks for ldconfig and start-stop-daemon even with --no-act.
+        env = dict(ENV, PATH='/usr/sbin:/usr/bin:/sbin:/bin') if args[0]=='/usr/bin/dpkg' else ENV
+        out=subprocess.run(args,cwd=cwd or HOME,env=env,input=data or "",capture_output=True,text=True,
                            errors="replace",timeout=seconds)
         if optional and 'sqlplus' in args and re.search(r'ORA-(12514|12541|12528)',out.stdout): return 'ORA-12514'
         if out.returncode == 0:
@@ -917,7 +919,10 @@ def removal_packages(names):
         fields=status.split('|')
         if len(fields)!=4 or fields[0].strip()!='ii' or 'yes' in fields or fields[-1] in ('required','important'):
             raise Stop('protected')
-    run('/usr/bin/dpkg','--no-act','--remove',*names)
+    try:
+        run('/usr/bin/dpkg','--no-act','--remove',*names)
+    except Stop:
+        raise Stop('remove_check')
 
 
 def inspect_removal(item,rec,individual):
@@ -961,10 +966,23 @@ def inspect_removal(item,rec,individual):
         raise Stop('prior')
     else:
         folder=rec.get('folder','')
-        if rec['route']!=ROUTES[item] or footprint(item,folder)!=rec['signature']:
-            raise Stop('changed')
         files=paths(item,folder)
-        row.update(target=str(files[0]) if files else item,signature=rec['signature'],
+        signature=footprint(item,folder)
+        if rec['route']!=ROUTES[item]:
+            raise Stop('changed')
+        if signature!=rec['signature']:
+            # First launch can modify SQL Developer's tree. Archive the reviewed
+            # workspace intact, including changes, only for our own fixed paths.
+            if item!=DESKTOP or rec.get('files')!=list(map(str,files)) or folder:
+                raise Stop('changed')
+            root,menu=files
+            launcher=root/'devstation-launch'
+            if (root.is_symlink() or menu.is_symlink() or launcher.is_symlink()
+                or not launcher.is_file() or not menu.is_file()
+                or 'Exec="'+str(launcher)+'"' not in menu.read_text().splitlines()):
+                raise Stop('changed')
+            row['modified']=True
+        row.update(target=str(files[0]) if files else item,signature=signature,
                    archive=bool(files),folder=folder)
     return row
 
@@ -1085,12 +1103,15 @@ def locked_removal(req,emit,con):
             if key=='node':
                 consumers.discard('npm')
                 consumers.update(k for k in keep if k in GLOBAL or 'npm' in graph.get(k,[]))
-            if consumers:
+            if consumers and not individual:
+                row['blockedBy']=sorted(consumers)
                 raise Stop('shared')
             if not individual and uses[key]-{scope}:
                 raise Stop('shared')
             row=inspect_removal(key,rec,individual)
             row['owners']=sorted(uses.get(key,set()))
+            if individual and consumers:
+                row['affected']=sorted(consumers)
         except Exception as e:
             row['reason']=str(e) if isinstance(e,Stop) else 'changed'
             row['release']=not individual and (row['reason'] in ('prior','protected','bundled') or
@@ -1120,7 +1141,7 @@ def locked_removal(req,emit,con):
         try:
             if any(item in graph.get(k,[]) or (item=='node' and (k in GLOBAL or 'npm' in graph.get(k,[]))) for k in failed):
                 raise Stop('dependency')
-            if inspect_removal(item,read_receipt(con,item),individual)!={k:v for k,v in row.items() if k!='owners'}:
+            if inspect_removal(item,read_receipt(con,item),individual)!={k:v for k,v in row.items() if k not in ('owners','affected')}:
                 raise Stop('changed')
             row['state']=remove_one(row)
         except Exception as ex:

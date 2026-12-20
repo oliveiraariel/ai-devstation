@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Desinstalar Devstation (Beta 2.3)
-Name[en]=Uninstall Devstation (Beta 2.3)
+Name=Desinstalar Devstation (Beta 2.4)
+Name[en]=Uninstall Devstation (Beta 2.4)
 Comment=Remover somente esta versão do Devstation
-Exec=/usr/bin/python3 /usr/lib/devstation/beta-2-3/native-gui.py remove
-TryExec=/usr/lib/devstation/beta-2-3/native-gui.py
-Icon=devstation-beta-2-3
+Exec=/usr/bin/python3 /usr/lib/devstation/beta-2-4/native-gui.py remove
+TryExec=/usr/lib/devstation/beta-2-4/native-gui.py
+Icon=devstation-beta-2-4
 Terminal=false
 Categories=Development;

@@ -4,6 +4,7 @@ Versões experimentais. O GitHub preserva uma branch e um commit para cada entre
 
 | Versão | Data da entrega | Resumo | Referência |
 |---|---|---|---|
+| 2.4 | 20/12/2026 | Corrige a simulação dpkg, arquiva SQL Developer modificado e informa o resultado das remoções. | [Registro](docs/engineering/beta-2-4.md) · release/beta-2-4 |
 | 2.3 | 20/12/2026 | Atalho executável, confirmação inicial, espera e fechamento, correção da revisão de remoção. | [Registro](docs/engineering/beta-2-3.md) · release/beta-2-3 |
 | 2.2 | 19/12/2026 | ZIP com um único instalador textual executável, modo Unix 0755, assistente gráfico compacto com ícone central, botão OK funcional e Abrir Devstation após confirmação APT/dpkg, sem abandonar o pacote nativo. | [Descritivo](docs/engineering/beta-2-2.md) · [Branch](https://github.com/oliveiraariel/ai-devstation/tree/release/beta-2-2) |
 | 2.1 | 19/12/2026 | Pacote .deb como instalação principal, tela de boas-vindas neon na primeira abertura de cada versão, progresso indeterminado da leitura real e saída automática para a visão geral, inclusive em caso de falha. | [Descritivo](docs/engineering/beta-2-1.md) · [Branch](https://github.com/oliveiraariel/ai-devstation/tree/release/beta-2-1) |

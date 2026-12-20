@@ -827,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-3 roadmap --lang " +
+          "devstation-beta-2-4 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -873,7 +873,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-3 roadmap --lang " +
+              "devstation-beta-2-4 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -1352,6 +1352,9 @@ for (const profile of [true, false]) {
     expect(await page.evaluate(() => (window as any).removed)).toBe(0);
     await panel.getByText("Confirmar desinstalação").click();
     await expect(panel).toContainText("Removida");
+    await expect(panel).toContainText("As desinstalações terminaram. Clique em Fechar.");
+    await panel.getByRole("button",{name:"Fechar", exact:true}).click();
+    await expect(panel).toBeHidden();
     expect(await page.evaluate(() => (window as any).removed)).toBe(1);
   });
 }
@@ -1497,7 +1500,7 @@ for (const action of ["install", "update", "reinstall", "remove"]) {
       "45",
     );
     await expect(page.getByText("Confirmar atualização")).toHaveCount(0); await page.locator(".batch-action").getByText("Fechar",{exact:true}).click();
-    await expect(page.locator(".result-notice")).toContainText("2/2");
+    await expect(page.locator(".result-notice")).toContainText(action === "remove" ? "Removidas 2" : "2/2");
   });
 }
 test("Studies reuses an existing VS Code without repeating the editor apply", async ({
@@ -2212,7 +2215,7 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.3"))).toBe("seen");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.4"))).toBe("seen");
   await page.reload();
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.locator(".scan-panel")).toBeVisible();
@@ -2289,7 +2292,7 @@ test("first-run welcome failure returns to overview without recording success", 
   await page.evaluate(() => (window as any).failInventory());
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.3"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.4"))).toBeNull();
 });
 
 test("pending verification shows a result and closes without claiming success", async ({page}) => {

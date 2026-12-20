@@ -24,6 +24,8 @@ type Row = {
   release?: boolean;
   archive?: boolean;
   owners?: string[];
+  affected?: string[];
+  modified?: boolean;
   route: string;
   state: string;
   target?: string;
@@ -369,6 +371,7 @@ export function Batch({
       "Protected or manual item.",
     ),
     bundled: tr("O npm acompanha o Node.js.", "npm is bundled with Node.js."),
+    remove_check: tr("O dpkg recusou a simulação. Confira as dependências dos pacotes e o estado do sistema.", "dpkg refused the dry run. Check package dependencies and system status."),
     shared: tr(
       "Em uso por outro perfil ou ferramenta.",
       "Used by another profile or tool.",
@@ -798,7 +801,7 @@ export function Batch({
                     "VS Code verified without reinstalling",
                   )
                 : tr("Instalação concluída", "Installation complete");
-      const summary =
+      let summary =
         (complete ? title : tr("Itens concluídos", "Completed items")) +
         " · " +
         ok +
@@ -816,27 +819,24 @@ export function Batch({
             tr("Confira os atalhos de ", "Check shortcuts for ") +
             result.shortcutErrors.join(", ")
           : "");
-      setPhase(
-        complete
-          ? title
-          : tr(
-              "Operação finalizada. Confira as pendências e os itens preservados.",
-              "Finished. Review pending or retained items",
-            ),
-      );
-      setStatus(summary);
-      if (remove && result.rows.some((r) => r.state === "kept")) {
-        const retained = result.rows.filter((r) => r.state === "kept").length;
-        setStatus(
-          tr("Concluídos", "Completed") +
-            " · " +
-            ok +
-            "  /  " +
-            tr("Preservados", "Retained") +
-            " · " +
-            retained,
-        );
+      if (remove) {
+        const count = (state: string) => result.rows.filter(r => r.state === state).length;
+        const failures = result.rows.length - ok - count("kept");
+        const parts = [
+          [tr("Removidas", "Removed"), count("removed")],
+          [tr("Arquivadas", "Archived"), count("archived")],
+          [tr("Contas desativadas", "Accounts disabled"), count("locked")],
+          [tr("Preservadas", "Retained"), count("kept")],
+          [tr("Falhas ou interrupções", "Failed or stopped"), failures],
+        ];
+        summary = parts.filter(([,n]) => n).map(([name,n]) => name + " " + n).join(" · ");
+        setPhase(failures
+          ? tr("Desinstalações encerradas com pendências. Clique em Fechar.", "Uninstall finished with issues. Click Close.")
+          : tr("As desinstalações terminaram. Clique em Fechar.", "Uninstall finished. Click Close."));
+      } else {
+        setPhase(complete ? title : tr("Operação finalizada. Confira as pendências e os itens preservados.", "Finished. Review pending or retained items"));
       }
+      setStatus(summary);
       if (!stop.current) {
         finish(summary);
         if (!approve) refresh();
@@ -923,8 +923,8 @@ export function Batch({
                 )}
               {rows.some((r) => r.archive) &&
                 tr(
-                  "Arquivos intactos serão movidos para ~/.local/share/ai-devstation/preservados.",
-                  "Unmodified files move to ~/.local/share/ai-devstation/preservados.",
+                  "Os arquivos serão movidos para ~/.local/share/ai-devstation/preservados.",
+                  "Files move to ~/.local/share/ai-devstation/preservados.",
                 )}
               {rows.some((r) => r.route === "Oracle") &&
                 tr(
@@ -970,6 +970,8 @@ export function Batch({
                 )}
                 <div>
                   <strong>{label(r.id)}</strong>
+                  {r.modified && <small>{tr("Arquivos alterados desde a instalação. O arquivo de preservação inclui essas mudanças.", "Files changed since installation. The archive includes these changes.")}</small>}
+                  {!!r.affected?.length && <small role="alert">{tr("A remoção pode afetar ", "Removal may affect ")}{r.affected.map(label).join(", ")}</small>}
                   {r.check && !["ready","installed","configured","verified"].includes(r.check) && <small role="alert">{tr("Confira o funcionamento","Check functionality")} · {r.check==="pending"?tr("Aguardando validação","Awaiting validation"):r.check==="profile"?tr("Feche o SQL Developer e abra pelo atalho.","Close SQL Developer and use its shortcut."):r.check==="login"?tr("Verifique a senha da conta hr.","Check the hr password."):r.check}</small>}
                   <small>
                     {r.route}{" "}
@@ -1024,7 +1026,7 @@ export function Batch({
                     r.state !== "done")) && (
                   <small>
                     {r.blockedBy?.length
-                      ? tr("Depende de ", "Requires ") +
+                      ? (remove ? tr("Em uso por ", "Used by ") : tr("Depende de ", "Requires ")) +
                         r.blockedBy.map(label).join(", ")
                       : (reasons[r.reason ?? ""] ??
                         (r.route === "APT"
@@ -1153,13 +1155,14 @@ export function Batch({
       )}
       {busy && <p className="batch-wait">
         <strong>{tr("Tempo decorrido", "Elapsed time")} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong><br/>
-        {remove && !plan ? tr("Conferindo quais itens podem ser removidos. Nada será removido antes da sua confirmação.", "Checking what can be removed. Nothing will be removed before confirmation.") :
+        {remove && plan ? tr("O sistema pode levar alguns minutos para encerrar serviços e remover pacotes. Aguarde a conclusão.", "Stopping services and removing packages may take several minutes. Please wait.") :
+         remove && !plan ? tr("Conferindo quais itens podem ser removidos. Nada será removido antes da sua confirmação.", "Checking what can be removed. Nothing will be removed before confirmation.") :
         tr("O Linux pode levar alguns minutos para preparar dependências e configurar serviços entre ferramentas. Aguarde e confira se há um pedido de senha.", "Linux may need several minutes to prepare dependencies and configure services between tools. Please wait and check for authentication prompts.")}
       </p>}
       <div className="batch-action">
         <span role="status">{status}</span>
-        {!busy && <button onClick={close}>{!done && remove ? tr("Cancelar","Cancel") : tr("Fechar","Close")}</button>}
-        {!busy && (
+        {!busy && <button className={done && remove ? "primary" : undefined} onClick={close}>{!done && remove ? tr("Cancelar","Cancel") : tr("Fechar","Close")}</button>}
+        {!busy && !(remove && done && rows.some(r => r.state !== "kept") && !rows.some(r => r.state === "remove_failed" || r.state === "stopped")) && (
           <button
             className="primary"
             onClick={() => act(!!plan && !done && actionable)}

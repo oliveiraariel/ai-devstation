@@ -172,3 +172,86 @@ class Removal(unittest.TestCase):
             result=self.a.remove_one(dict(id=self.a.HR,signature='a'*64,route='Oracle'))
             self.assertEqual(result,'locked')
             self.assertNotIn('drop',str(sql.call_args_list).lower())
+
+    def test_individual_warns_instead_of_vetoing_catalog_dependency(self):
+        self.project('React')
+        self.project('Vite')
+        self.req.update(profile='single',ids=['React'],dependencies={'Vite':['React']})
+        row=self.plan()['rows'][0]
+        self.assertEqual(row['affected'],['Vite'])
+        self.assertEqual(self.plan(True)['rows'][0]['state'],'archived')
+        self.assertTrue(self.a.read_receipt(self.con,'Vite'))
+
+    def test_sql_first_launch_archive_rechecks_approval(self):
+        a=self.a
+        root,menu=a.paths(a.DESKTOP)
+        root.mkdir()
+        menu.parent.mkdir(exist_ok=True)
+        (root/'devstation-launch').write_text('test')
+        menu.write_text('Exec="'+str(root/'devstation-launch')+'"')
+        a.track(self.con,a.DESKTOP,'education',a.receipt(a.DESKTOP))
+        settings=root/'settings'
+        settings.write_text('first')
+        plan=self.plan()
+        self.assertTrue(plan['rows'][0]['modified'])
+        settings.write_text('second')
+        with self.assertRaisesRegex(a.Stop,'changed'):
+            a.removal(dict(self.req,revision=plan['revision']),self.events.append)
+        self.assertTrue(root.exists())
+        row=self.plan(True)['rows'][0]
+        self.assertEqual(row['state'],'archived')
+        self.assertEqual((Path(row['target'])/'0-sqldeveloper/settings').read_text(),'second')
+
+    def test_removal_hierarchy_for_each_selection_order(self):
+        import itertools
+        a=self.a
+        items=[a.HR,a.DBFREE,'Podman']
+        for order in itertools.permutations(items):
+            self.req.update(profile='single',ids=list(order),
+                            dependencies={a.HR:[a.DBFREE],a.DBFREE:['Podman']})
+            def inspect(item,*args):
+                return dict(id=item,state='pending',route=a.ROUTES[item])
+            with patch.object(a,'inspect_removal',side_effect=inspect), patch.object(a,'remove_one',return_value='removed') as remove:
+                self.plan(True)
+                self.assertEqual([call.args[0]['id'] for call in remove.call_args_list],items)
+
+    def test_studies_packages_in_private_dpkg_database(self):
+        import subprocess, shutil
+        if not all(shutil.which(x) for x in ('dpkg','dpkg-query','dpkg-deb')) or not Path('/usr/sbin/ldconfig').exists():
+            self.skipTest('Debian tools required')
+        a=self.a
+        root=a.HOME/'sandbox'
+        db=root/'var/lib/dpkg'
+        for name in ('updates','info','triggers'):
+            (db/name).mkdir(parents=True)
+        (db/'status').touch()
+        pkg=a.HOME/'pkg'
+        (pkg/'DEBIAN').mkdir(parents=True)
+        data=pkg/'usr/share/fixture'
+        data.mkdir(parents=True)
+        opts=['--root='+str(root),'--log='+str(root/'log'),'--force-not-root','--no-triggers']
+        items=['git','venv','Podman','OpenJDK 17','bsdtar']
+        for item in ['python3',*items]:
+            name=a.APT[item]
+            (pkg/'DEBIAN/control').write_text(f'Package: {name}\nVersion: 1.0\nArchitecture: all\nPriority: optional\nMaintainer: QA <qa@example.org>\nDescription: Fixture\n')
+            (data/name).touch()
+            deb=root/(name+'.deb')
+            subprocess.run(['dpkg-deb','--build',pkg,deb],check=True,capture_output=True)
+            subprocess.run(['dpkg',*opts,'-i',deb],check=True,stdout=subprocess.DEVNULL)
+            (data/name).unlink()
+            if item!='python3': a.track(self.con,item,'education',dict(route='APT',packages={name:'1.0'}))
+        original=a.run
+        def isolated(cmd,*args,**kw):
+            if cmd=='/usr/bin/dpkg-query':
+                return original(cmd,'--admindir='+str(db),*args,**kw)
+            if cmd=='/usr/bin/pkexec':
+                self.assertEqual(args[:2],('/usr/bin/dpkg','--remove'))
+                return original(args[0],*opts,*args[1:],**kw)
+            self.assertEqual(cmd,'/usr/bin/dpkg')
+            return original(cmd,*opts,*args,**kw)
+        with patch.object(a,'run',side_effect=isolated), patch.object(Path,'is_file',return_value=True):
+            self.assertEqual(len(a.installed(a.packages(items))),5)
+            rows=self.plan(True)['rows']
+            self.assertEqual([r['state'] for r in rows],['removed']*5,rows)
+            self.assertFalse(a.installed(a.packages(items)))
+            self.assertEqual(a.installed(['python3']),{'python3':'1.0'})
