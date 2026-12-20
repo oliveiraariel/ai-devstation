@@ -410,6 +410,7 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
       }),
     );
   return {
+    chosen,
     tr,
     lang,
     filter,
@@ -516,7 +517,7 @@ export function Overview({
       "Database not ready. Wait and retry.",
     ),
     account: tr(
-      "A conta HR está ausente ou bloqueada. Confira Oracle HR em Estudos.",
+      "Conta HR ausente ou bloqueada. Execute Instalar no perfil Estudos para verificar e reativar o laboratório.",
       "HR missing or locked. Check Oracle HR in Study.",
     ),
     tables: tr(
@@ -816,14 +817,14 @@ export function Overview({
         </div>
       )}
       {canManage &&
-        entries.some(
+        (inventory.chosen.includes("Oracle HR") || entries.some(
           ({ t }) =>
             [
               "Oracle SQL Developer Desktop",
               "Oracle HR",
               "Oracle AI Database Free",
             ].includes(t.id) && t.presence === "Present",
-        ) && (
+        )) && (
           <div className="hr-access">
             <small>
               {tr(

@@ -88,7 +88,7 @@ class Batch(unittest.TestCase):
 
     def test_existing_hr_is_not_replaced(self):
         a=self.a
-        with patch.object(a,"run",return_value='[{"Config":{"Labels":{"io.devstation.study":"1","io.devstation.storage":"123456789abc"}},"Mounts":[{"Name":"devstation-data-123456789abc","Destination":"/opt/oracle/oradata"}],"State":{"Running":true}}]'),patch.object(a,"sql",side_effect=["DS_READY","HR_FOUND","HR_OK"]),patch.object(a,"read_url") as fetch:
+        with patch.object(a,"run",return_value='[{"Config":{"Labels":{"io.devstation.study":"1","io.devstation.storage":"123456789abc"}},"Mounts":[{"Name":"devstation-data-123456789abc","Destination":"/opt/oracle/oradata"}],"State":{"Running":true}}]'),patch.object(a,"sql",side_effect=["DS_READY","HR_FOUND","HR_OK","HR_READY"]),patch.object(a,"read_url") as fetch:
             self.assertEqual(a.oracle("Oracle HR"),"present")
             fetch.assert_not_called()
 

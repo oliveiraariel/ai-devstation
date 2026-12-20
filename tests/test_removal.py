@@ -168,7 +168,8 @@ class Removal(unittest.TestCase):
             self.assertEqual(run.call_args_list[3].args,(a.POD,'rm','c'*64))
 
     def test_hr_does_not_drop_data(self):
-        with patch.object(self.a,'sql',return_value='LOCK_OK') as sql:
+        rec=self.study_record('a')
+        with patch.object(self.a,'run',return_value=json.dumps([rec])), patch.object(self.a,'sql',side_effect=['OPEN','','LOCK_OK']) as sql:
             result=self.a.remove_one(dict(id=self.a.HR,signature='a'*64,route='Oracle'))
             self.assertEqual(result,'locked')
             self.assertNotIn('drop',str(sql.call_args_list).lower())
@@ -255,3 +256,54 @@ class Removal(unittest.TestCase):
             self.assertEqual([r['state'] for r in rows],['removed']*5,rows)
             self.assertFalse(a.installed(a.packages(items)))
             self.assertEqual(a.installed(['python3']),{'python3':'1.0'})
+
+    def study_record(self,letter):
+        return dict(Id=letter*64,State={'Running':True},
+            Config={'Labels':{'io.devstation.study':'1','io.devstation.storage':'123456789abc'}},
+            Mounts=[dict(Name='devstation-data-123456789abc',Destination='/opt/oracle/oradata')])
+
+    def test_reactivate_after_container_replacement(self):
+        a=self.a
+        old,new=self.study_record('a'),self.study_record('b')
+        a.HR_HELPER=Path('desktop/src-tauri/src/hr_connect.py').read_text()
+        credentials=a.DATA/'oracle-hr.txt'
+        credentials.write_text('127.0.0.1:1521/FREEPDB1\nHR\nhr\n')
+        credentials.chmod(0o600)
+        marker=a.DATA/'hr-disabled'
+        with patch.object(a,'run',return_value=json.dumps([old])),patch.object(a,'sql',side_effect=['OPEN','','LOCK_OK']):
+            a.remove_one(dict(id=a.HR,route='Oracle',signature=old['Id']))
+        self.assertEqual(marker.read_text(),'volume:123456789abc')
+        def pod(cmd,op,*args,**kw):
+            return {'inspect':json.dumps([new]),'port':'127.0.0.1:1521','secret':''}[op]
+        def resume(login):
+            with patch.object(a,'run',side_effect=pod),patch.object(a,'sql',side_effect=['DS_READY','HR_FOUND','HR_OK','LOCKED','','HR_READY']) as sql,patch.object(a.subprocess,'run') as execute:
+                execute.return_value.returncode=0
+                execute.return_value.stdout=login
+                result=a.oracle(a.HR)
+                self.assertEqual(result,'done')
+                self.assertIn('alter user HR account unlock;', [call.args[0] for call in sql.call_args_list])
+                self.assertIn('user_tables',execute.call_args.kwargs['input'])
+                self.assertFalse(marker.exists())
+        resume('LOGIN_OK\nTABLES_OK')
+        marker.write_text(old['Id'])
+        with self.assertRaisesRegex(a.Stop,'hr_volume'):
+            a.resume_hr(new)
+        a.track(self.con,a.DBFREE,'education',dict(signature=new['Id']))
+        with self.con:
+            self.con.executemany('INSERT INTO operations VALUES (0,?,?)',[(a.HR,'locked'),(a.DBFREE,'removed'),(a.DBFREE,'done')])
+        resume('LOGIN_OK\nTABLES_OK')
+        marker.write_text('volume:123456789abc')
+        with self.assertRaisesRegex(a.Stop,'hr_login'):
+            resume('ORA-28000')
+        self.assertTrue(marker.exists())
+        marker.write_text('volume:aaaaaaaaaaaa')
+        with self.assertRaisesRegex(a.Stop,'hr_volume'):
+            a.resume_hr(new)
+        self.assertEqual(credentials.read_text().splitlines()[-1],'hr')
+
+    def test_unowned_lock_stays_locked(self):
+        a=self.a
+        with patch.object(a,'hr_ready',return_value=False), patch.object(a,'sql') as sql:
+            with self.assertRaisesRegex(a.Stop,'hr_locked'):
+                a.resume_hr(self.study_record('b'))
+            sql.assert_not_called()

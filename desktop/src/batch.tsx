@@ -199,6 +199,7 @@ export function Batch({
     guide: tr("Etapa manual", "Manual step"),
   };
   const reasons: Record<string, string> = {
+    hr_locked: tr("A conta HR não está aberta. Não foi possível confirmar o desbloqueio do laboratório.", "HR is not open. Lab account unlock could not be verified."),
     hr_volume: tr("Volume local do Oracle não reconhecido. Dados preservados.","Unrecognized Oracle volume. Data preserved."),
     hr_start: tr("FREEPDB1 não confirmou leitura e escrita. Verifique a inicialização e o acesso administrativo.","FREEPDB1 did not confirm read-write access. Check startup and admin access."),
     hr_credentials: tr(

@@ -827,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-4 roadmap --lang " +
+          "devstation-beta-2-5 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -873,7 +873,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-4 roadmap --lang " +
+              "devstation-beta-2-5 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -2215,7 +2215,7 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.4"))).toBe("seen");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.5"))).toBe("seen");
   await page.reload();
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.locator(".scan-panel")).toBeVisible();
@@ -2292,7 +2292,7 @@ test("first-run welcome failure returns to overview without recording success", 
   await page.evaluate(() => (window as any).failInventory());
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.4"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.5"))).toBeNull();
 });
 
 test("pending verification shows a result and closes without claiming success", async ({page}) => {
@@ -2318,4 +2318,19 @@ test("pending verification shows a result and closes without claiming success", 
   await panel.getByText("Fechar",{exact:true}).click();
   await expect(panel).toBeHidden();
   await expect(page.locator("aside")).toBeVisible();
+});
+
+test("Studies keeps HR access during an inconclusive scan", async ({page})=>{
+  await page.addInitScript(() => {
+    (window as any).__TAURI__ = {core:{invoke:async (cmd:string)=>{
+      if(cmd==="inventory") return {time:1797233400,services:[],tools:[{id:"Oracle HR",presence:"Unknown",source:"Oracle"}]};
+      if(cmd==="oracle_hr") return "account";
+      return {};
+    }}};
+  });
+  await open(page);
+  await page.locator(".profile").filter({hasText:"Estudos"}).click();
+  await page.locator("aside").getByText("Visão geral").click();
+  await page.getByRole("button",{name:/Abrir Oracle HR/}).click();
+  await expect(page.locator(".hr-access")).toContainText("reativar o laboratório");
 });

@@ -327,7 +327,7 @@ def preview(ids):
             state='present'
         if x==EXT and extension_metadata():
             state='present'
-        if live and (x==DBFREE or (x==HR and hr_ready())):
+        if live and (x==DBFREE or (x==HR and not os.path.lexists(DATA/'hr-disabled') and hr_ready())):
             state='present'
         if x in GUIDE:
             state='present' if guide_presence(x,[])[0] else 'guide'
@@ -535,6 +535,69 @@ def start_database(token,image_id):
         '-p','127.0.0.1:1521:1521','-v','devstation-data-'+token+':/opt/oracle/oradata',image_id)
 
 
+def hr_storage(record):
+    token=record['Config']['Labels'].get('io.devstation.storage','')
+    if (record['Config']['Labels'].get('io.devstation.study')!='1'
+        or not re.fullmatch('[0-9a-f]{12}',token)
+        or not any(m.get('Name')=='devstation-data-'+token and
+                   m.get('Destination')=='/opt/oracle/oradata' for m in record['Mounts'])):
+        raise Stop('hr_volume')
+    return token
+
+
+def resume_hr(record):
+    marker=DATA/'hr-disabled'
+    if not os.path.lexists(marker):
+        if not hr_ready():
+            raise Stop('hr_locked')
+        return 'present'
+    token=hr_storage(record)
+    cid=record.get('Id','')
+    if (not re.fullmatch('[0-9a-f]{64}',cid) or marker.is_symlink() or not marker.is_file()
+        or marker.stat().st_uid!=os.getuid() or marker.stat().st_size>128):
+        raise Stop('hr_volume')
+    saved=marker.read_text()
+    if saved!='volume:'+token and saved!=cid:
+        # Beta 2.4 stored a transient container ID. Require a recorded lock,
+        # removal and subsequent managed database restore before adoption.
+        if not re.fullmatch('[0-9a-f]{64}',saved):
+            raise Stop('hr_volume')
+        con=db()
+        try:
+            receipt_db=read_receipt(con,DBFREE)
+            restored=con.execute("""SELECT 1 FROM operations l JOIN operations r ON r.rowid>l.rowid
+                JOIN operations d ON d.rowid>r.rowid WHERE l.tool=? AND l.state='locked'
+                AND r.tool=? AND r.state='removed' AND d.tool=? AND d.state='done' LIMIT 1""",
+                (HR,DBFREE,DBFREE)).fetchone()
+            if not restored or receipt_db.get('signature')!=cid:
+                raise Stop('hr_volume')
+        finally:
+            con.close()
+    if run(POD,'port',cid,'1521/tcp').strip()!='127.0.0.1:1521':
+        raise Stop('hr_port')
+    run(POD,'secret','exists','devstation-'+token)
+    helper={'__name__':'helper'}
+    exec(HR_HELPER,helper)
+    helper['DATA']=DATA
+    try:
+        password=helper['password']()
+    except Exception:
+        raise Stop('hr_credentials') from None
+    status=sql("select account_status from dba_users where username='HR';").strip()
+    if status=='LOCKED':
+        sql('alter user HR account unlock;')
+    elif status!='OPEN':
+        raise Stop('hr_locked')
+    if not hr_ready():
+        raise Stop('hr_locked')
+    try:
+        helper['verify'](cid,password)
+    except Exception as exc:
+        raise Stop('hr_partial' if str(exc)=='tables' else 'hr_login') from None
+    marker.unlink()
+    return 'done'
+
+
 def oracle(item):
     pod='/usr/bin/podman'
     info=run(pod,'inspect','--type','container',ORACLE,optional=True)
@@ -602,12 +665,7 @@ when count(case when object_type='TABLE' and object_name in
 ('EMPLOYEES','DEPARTMENTS','LOCATIONS','REGIONS','COUNTRIES','JOBS','JOB_HISTORY') then 1 end)=7
 then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
         if 'HR_OK' in state:
-            marker=DATA/'hr-disabled'
-            if marker.is_file() and marker.read_text()==footprint(HR):
-                sql('alter user HR account unlock;')
-                marker.unlink()
-                return 'done'
-            return 'present'
+            return resume_hr(record)
         if 'HR_EMPTY' not in state or not credentials.is_file():
             raise Stop('hr_partial')
     if credentials.is_symlink() or (credentials.exists() and
@@ -1007,11 +1065,18 @@ def remove_one(row):
         if ext_version():
             raise Stop('verify')
     elif item==HR:
+        record=json.loads(run(POD,'inspect','--type','container',ORACLE))[0]
+        if record.get('Id')!=row['signature']:
+            raise Stop('changed')
+        token=hr_storage(record)
+        marker=DATA/'hr-disabled'
+        if sql("select account_status from dba_users where username='HR';").strip()!='OPEN':
+            raise Stop('hr_locked')
+        with marker.open('x') as out:
+            out.write('volume:'+token)
         sql('alter user HR account lock;')
-        if 'LOCK_OK' not in sql("select 'LOCK_OK' from dba_users where username='HR' and account_status like '%LOCKED%';"):
+        if 'LOCK_OK' not in sql("select 'LOCK_OK' from dba_users where username='HR' and account_status='LOCKED';"):
             raise Stop('verify')
-        with (DATA/'hr-disabled').open('x') as out:
-            out.write(row['signature'])
         return 'locked'
     elif item==DBFREE:
         identifier=row['signature']

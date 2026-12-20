@@ -5,7 +5,7 @@ import stat
 import sys
 
 def build(launcher: Path, output: Path):
-    name = "Instalar Devstation Beta 2.4"
+    name = "Instalar Devstation Beta 2.5"
     info = ZipInfo(name)
     info.create_system = 3  # Unix; used by Mint's archive manager.
     info.external_attr = (stat.S_IFREG | 0o755) << 16

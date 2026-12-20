@@ -21,7 +21,7 @@ class StandaloneInstaller(unittest.TestCase):
             metadata = folder / "fixture/DEBIAN"
             metadata.mkdir(parents=True)
             control = metadata / "control"
-            control.write_text("Package: devstation-beta-2-4\nVersion: 2.4.0~beta.1\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\nDescription: inert test fixture\n")
+            control.write_text("Package: devstation-beta-2-5\nVersion: 2.5.0~beta.1\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\nDescription: inert test fixture\n")
             deb = folder / "fixture.deb"
             subprocess.run(["dpkg-deb", "--build", str(metadata.parent), str(deb)], check=True, capture_output=True)
             launcher = folder / "Installer with spaces.run"
@@ -36,7 +36,7 @@ class StandaloneInstaller(unittest.TestCase):
             result = subprocess.run(["bash", str(launcher), "--verify"], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(b"corrompido", result.stderr)
-            control.write_text(control.read_text().replace("2.4.0~beta.1", "1.0"))
+            control.write_text(control.read_text().replace("2.5.0~beta.1", "1.0"))
             subprocess.run(["dpkg-deb", "--build", str(metadata.parent), str(deb)], check=True, capture_output=True)
             installer.build(deb, launcher)
             self.assertNotEqual(subprocess.run(["bash", str(launcher), "--verify"], capture_output=True).returncode, 0)
@@ -51,7 +51,7 @@ class StandaloneInstaller(unittest.TestCase):
             folder = Path(tmp)
             metadata = folder / "fixture/DEBIAN"
             metadata.mkdir(parents=True)
-            (metadata/"control").write_text("Package: devstation-beta-2-4\nVersion: 2.4.0~beta.1\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\nDescription: inert fixture\n")
+            (metadata/"control").write_text("Package: devstation-beta-2-5\nVersion: 2.5.0~beta.1\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\nDescription: inert fixture\n")
             deb = folder/"fixture.deb"
             subprocess.run(["dpkg-deb", "--build", str(metadata.parent), str(deb)], check=True, capture_output=True)
             launcher = folder/"internal.run"
@@ -61,11 +61,11 @@ class StandaloneInstaller(unittest.TestCase):
             archive = folder/"distribution.zip"
             module.build(launcher, archive)
             with zipfile.ZipFile(archive) as z:
-                self.assertEqual(z.namelist(), ["Instalar Devstation Beta 2.4"])
+                self.assertEqual(z.namelist(), ["Instalar Devstation Beta 2.5"])
                 self.assertEqual((z.infolist()[0].external_attr >> 16) & 0o777, 0o755)
             extracted = folder/"extracted"
             subprocess.run(["unzip", "-q", str(archive), "-d", str(extracted)], check=True)
-            script = extracted/"Instalar Devstation Beta 2.4"
+            script = extracted/"Instalar Devstation Beta 2.5"
             self.assertTrue(os.access(script, os.X_OK))
             result = subprocess.run([str(script), "--verify"], capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
