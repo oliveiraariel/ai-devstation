@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod batch;
+mod apt;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static BUSY: AtomicBool = AtomicBool::new(false);
@@ -24,7 +25,7 @@ async fn inventory() -> Result<serde_json::Value, &'static str> {
 }
 
 #[tauri::command]
-async fn refresh_apt(window: tauri::Window, progress: tauri::ipc::Channel<serde_json::Value>) -> Result<serde_json::Value, &'static str> {
+async fn refresh_apt(job_id:String, ids:Vec<String>, action:String, window: tauri::Window, progress: tauri::ipc::Channel<serde_json::Value>) -> Result<serde_json::Value, &'static str> {
     if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
         return Err("busy");
     }
@@ -36,7 +37,11 @@ async fn refresh_apt(window: tauri::Window, progress: tauri::ipc::Channel<serde_
         {
             return Err("platform");
         }
-        batch::provider(serde_json::json!({"refreshApt":true}), Some(&progress))
+        if job_id.len()!=32 || !job_id.bytes().all(|b|b.is_ascii_hexdigit()) ||
+            ids.is_empty() || ids.len()>200 || !matches!(action.as_str(),"install"|"update"|"reinstall") {
+            return Err("selection");
+        }
+        batch::provider(serde_json::json!({"refreshApt":true,"jobId":job_id,"ids":ids,"action":action}), Some(&progress))
     })
     .await;
     BUSY.store(false, Ordering::Release);
@@ -166,7 +171,7 @@ async fn clock_check() -> Result<serde_json::Value, &'static str> {
 fn native_remove(window: tauri::Window) -> Result<(), &'static str> {
     if window.label() != "main" || BUSY.load(Ordering::Acquire) { return Err("busy"); }
     std::process::Command::new("/usr/bin/python3")
-        .args(["/usr/lib/devstation/beta-2-7/native-gui.py", "remove"])
+        .args(["/usr/lib/devstation/beta-2-8/native-gui.py", "remove"])
         .spawn().map_err(|_| "unavailable")?;
     Ok(())
 }
@@ -175,7 +180,7 @@ async fn native_refresh(window: tauri::Window) -> Result<bool, &'static str> {
     if window.label() != "main" || BUSY.load(Ordering::Acquire) { return Err("busy"); }
     tauri::async_runtime::spawn_blocking(|| {
         std::process::Command::new("/usr/bin/python3")
-            .args(["/usr/lib/devstation/beta-2-7/native-gui.py", "refresh"])
+            .args(["/usr/lib/devstation/beta-2-8/native-gui.py", "refresh"])
             .status().map(|status|status.success()).map_err(|_|"unavailable")
     }).await.map_err(|_|"unavailable")?
 }
@@ -190,12 +195,12 @@ fn main() {
             inventory,
             releases,
             registry_updates,
-            refresh_apt,
+            refresh_apt, apt::end_apt,
             local_history,
             editor
         ])
         .run(tauri::generate_context!())
-        .expect("Devstation (Beta 2.7)");
+        .expect("Devstation (Beta 2.8)");
 }
 
 fn live_session() -> bool {

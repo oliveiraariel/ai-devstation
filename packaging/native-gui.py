@@ -2,14 +2,14 @@
 """User-session installer/remover. All package writes are performed by APT."""
 import os, sys, subprocess, tempfile, fcntl, threading, re
 from pathlib import Path
-PACKAGE = "devstation-beta-2-7"
-VERSION = "2.7.0~beta.1"
-NAME = "Devstation (Beta 2.7)"
-MENU = Path("/usr/share/applications/devstation-beta-2-7.desktop")
-EXE = Path("/usr/lib/devstation/beta-2-7/desktop")
+PACKAGE = "devstation-beta-2-8"
+VERSION = "2.8.0~beta.1"
+NAME = "Devstation (Beta 2.8)"
+MENU = Path("/usr/share/applications/devstation-beta-2-8.desktop")
+EXE = Path("/usr/lib/devstation/beta-2-8/desktop")
 APT = "/usr/bin/apt-get"
 PKEXEC = "/usr/bin/pkexec"
-LEGACY = {"ai-devstation": "Alpha", "devstation-beta-1-8": "Beta 1.8", "devstation-beta-1-9": "Beta 1.9", "devstation-beta-1-10": "Beta 1.10", "devstation-beta-2-0": "Beta 2.0", "devstation-beta-2-1": "Beta 2.1", "devstation-beta-2-2": "Beta 2.2", "devstation-beta-2-3": "Beta 2.3", "devstation-beta-2-4": "Beta 2.4", "devstation-beta-2-5": "Beta 2.5", "devstation-beta-2-6": "Beta 2.6"}
+LEGACY = {"ai-devstation": "Alpha", "devstation-beta-1-8": "Beta 1.8", "devstation-beta-1-9": "Beta 1.9", "devstation-beta-1-10": "Beta 1.10", "devstation-beta-2-0": "Beta 2.0", "devstation-beta-2-1": "Beta 2.1", "devstation-beta-2-2": "Beta 2.2", "devstation-beta-2-3": "Beta 2.3", "devstation-beta-2-4": "Beta 2.4", "devstation-beta-2-5": "Beta 2.5", "devstation-beta-2-6": "Beta 2.6", "devstation-beta-2-7": "Beta 2.7"}
 MINT_REFRESH = Path("/usr/bin/mintinstall-update-pkgcache")
 
 def legacy_installed():
@@ -27,7 +27,7 @@ def legacy_remove_command(packages):
         raise ValueError("Versões antigas não reconhecidas.")
     paths = {Path("/usr/bin/ai-devstation"), Path("/usr/bin/ai-devstation-desktop"), Path("/usr/lib/ai-devstation/desktop")}
     paths.update(Path("/usr/lib/devstation/beta-1-"+str(n)+"/desktop") for n in (8,9,10))
-    paths.update(Path("/usr/lib/devstation/beta-2-"+str(n)+"/desktop") for n in (0,1,2,3,4,5,6))
+    paths.update(Path("/usr/lib/devstation/beta-2-"+str(n)+"/desktop") for n in (0,1,2,3,4,5,6,7))
     for proc in Path("/proc").glob("[0-9]*/exe"):
         try:
             if proc.readlink() in paths: raise ValueError("Feche as versões anteriores antes de removê-las.")
@@ -154,6 +154,7 @@ def gui(mode):
     from gi.repository import Gtk, GLib, Gdk, GdkPixbuf
     title=("Instalar " if mode=="install" else "Desinstalar ")+NAME
     win=Gtk.Window(title=title)
+    win.set_decorated(False)
     win.set_default_size(480, -1); win.set_position(Gtk.WindowPosition.CENTER)
     win.get_style_context().add_class("devstation")
     css=Gtk.CssProvider(); css.load_from_data(STYLE)
@@ -161,7 +162,17 @@ def gui(mode):
     box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=12,margin=20)
     win.add(box)
     brand=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=5)
-    box.pack_start(brand,False,False,0)
+    grip=Gtk.EventBox()
+    grip.set_visible_window(False)
+    grip.add(brand)
+    grip.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+    def drag(_, event):
+        if event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
+            win.begin_move_drag(1,int(event.x_root),int(event.y_root),event.time)
+            return True
+        return False
+    grip.connect("button-press-event",drag)
+    box.pack_start(grip,False,False,0)
     halo=Gtk.Box();halo.set_halign(Gtk.Align.CENTER);halo.get_style_context().add_class("halo")
     logo=logo_path()
     if logo:
@@ -170,7 +181,7 @@ def gui(mode):
     else: halo.add(Gtk.Image.new_from_icon_name("applications-development",Gtk.IconSize.DIALOG))
     brand.pack_start(halo,False,False,5)
     heading=Gtk.Label(label="Devstation");heading.get_style_context().add_class("brand");brand.pack_start(heading,False,False,0)
-    version=Gtk.Label(label="BETA 2.7  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
+    version=Gtk.Label(label="BETA 2.8  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
     version.get_style_context().add_class("version");brand.pack_start(version,False,False,0)
     panel=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10)
     panel.get_style_context().add_class("panel");box.pack_start(panel,False,False,0)
@@ -234,7 +245,7 @@ def gui(mode):
         return False
     def work(want, old_packages):
         try:
-            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.7.deb") if mode=="install" else None
+            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.8.deb") if mode=="install" else None
             data=Path.home()/".local/share/ai-devstation"
             if mode=="remove" or old_packages:
                 if data.resolve()!=data: raise ValueError("Diretório de dados não reconhecido.")
@@ -247,7 +258,7 @@ def gui(mode):
                 p=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
                 for line in p.stdout: GLib.idle_add(append,line)
                 if p.wait() or (not installed() if mode=="install" else present()):raise ValueError("APT não confirmou a operação. Consulte os detalhes da operação.")
-                msg="Devstation (Beta 2.7) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
+                msg="Devstation (Beta 2.8) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
                 if want:
                     try:
                         if shortcut(desktop(),mode=="install") and mode=="install": msg+=" Atalho na área de trabalho disponível."
@@ -265,7 +276,7 @@ def gui(mode):
                             n=package.rsplit("-",1)[1]
                             try:
                                 link=desktop()/("Devstation ("+LEGACY[package]+").desktop")
-                                target=Path("/usr/share/applications")/(package+".desktop" if package in ("devstation-beta-1-10","devstation-beta-2-0","devstation-beta-2-1","devstation-beta-2-2","devstation-beta-2-3","devstation-beta-2-4","devstation-beta-2-5","devstation-beta-2-6") else "io.github.oliveiraariel.devstation.beta1"+n+".desktop")
+                                target=Path("/usr/share/applications")/(package+".desktop" if package in ("devstation-beta-1-10","devstation-beta-2-0","devstation-beta-2-1","devstation-beta-2-2","devstation-beta-2-3","devstation-beta-2-4","devstation-beta-2-5","devstation-beta-2-6","devstation-beta-2-7") else "io.github.oliveiraariel.devstation.beta1"+n+".desktop")
                                 if link.is_symlink() and link.readlink()==target: link.unlink()
                             except (OSError,ValueError): pass
                     except (OSError,ValueError) as e: msg+=" Versões antigas: "+str(e)
@@ -282,6 +293,12 @@ def gui(mode):
         threading.Thread(target=work,args=(choice.get_active(),old_packages),daemon=True).start()
     go.connect("clicked",start);close.connect("clicked",lambda *_:win.destroy())
     win.connect("delete-event",lambda *_:active);win.connect("destroy",Gtk.main_quit)
+    def escape(_,event):
+        if event.keyval == Gdk.KEY_Escape and not active:
+            win.close()
+            return True
+        return False
+    win.connect("key-press-event",escape)
     win.show_all();Gtk.main()
 
 if __name__=="__main__":

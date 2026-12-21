@@ -100,13 +100,19 @@ def apt_reason(code,output):
     return 'apt_apply'
 
 
-def refresh_index():
+def apt_request(payload):
+    print(json.dumps({'aptRequest':payload}),flush=True)
+    error=json.loads(sys.stdin.readline())['error']
+    if error:
+        raise Stop(error)
+
+
+def refresh_index(ids,action):
     (DATA/'apt-refresh-v1').unlink(missing_ok=True)
     if not os.access('/usr/bin/pkexec',os.X_OK):
         raise Stop('auth_missing')
     try:
-        stream_operation(['/usr/bin/pkexec','/usr/bin/apt-get',*APT_OPTIONS,
-            '-o','APT::Status-Fd=1','--error-on=any','update'],600)
+        apt_request(dict(ids=ids,action=action))
     except Stop as error:
         if str(error)=='apt_apply':
             raise Stop('apt_index')
@@ -187,7 +193,7 @@ def stream_operation(args,seconds):
                         report(task='image')
         status=proc.wait(timeout=max(1,deadline-time.monotonic()))
         if status:
-            if args[:2]==('/usr/bin/pkexec','/usr/bin/apt-get'):
+            if args[0]=='/usr/bin/apt-get':
                 raise Stop(apt_reason(status,recent))
             raise Stop('command')
     finally:
@@ -197,14 +203,9 @@ def stream_operation(args,seconds):
             proc.wait()
 
 
-def apt_run(cmd,emit,row):
-    global ACTIVE
-    ACTIVE=(emit,dict(phase='apt',id=row['id'],state='running',route='APT'))
-    try:
-        report(task='authorize')
-        run('/usr/bin/pkexec',cmd[0],*APT_OPTIONS,'-o','APT::Status-Fd=1',*cmd[1:],cwd=Path('/'),seconds=3600)
-    finally:
-        ACTIVE=(emit,row)
+def apt_run(pins,changes,emit,row):
+    emit(dict(phase='apt',id=row['id'],state='running',route='APT',task='simulate'))
+    apt_request(dict(pins=pins,changes=changes))
 
 
 def run(*args, cwd=None, seconds=300, data=None, optional=False):
@@ -1357,7 +1358,7 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
                     chosen=[v for v in plan['changes'] if v.split('=')[0] in plan['packages']]
                     if len(chosen)!=len(plan['packages']) or not all(re.fullmatch('[a-z0-9.+-]+=[0-9A-Za-z.+:~-]+',v) for v in chosen):
                         raise Stop('changed')
-                    apt_run(['/usr/bin/apt-get','--no-remove','-y','install',*chosen],emit,row)
+                    apt_run(chosen,check,emit,row)
                 emit({**row,'task':'verify'})
                 versions=installed(packages([item]))
                 if not all(versions.get(p) and p+"="+versions[p] in plan['changes']+plan.get('prior',[]) for p in APT[item].split()):
@@ -2031,7 +2032,7 @@ def maintenance(req,emit):
                         changes,cmd=apt_maintenance(plan['packages'],action=='reinstall')
                         if changes!=plan['changes']:
                             raise Stop('changed')
-                        apt_run([cmd[0],'-y',*cmd[1:]],emit,r)
+                        apt_run(plan['packages'],changes,emit,r)
                         apt_result=True
                     emit({**r,'task':'verify'})
                     if not apt_result or installed(list(r['packages']))!=r['packages']:
@@ -2095,7 +2096,7 @@ def postcheck(item):
         return str(exc) if item==HR and str(exc) in ('custom','login','tables','credentials','profile','account','port','database','starting','conflict') else 'pending'
 
 def main():
-    req=json.load(sys.stdin)
+    req=json.loads(sys.stdin.readline())
     result=dispatch(req)
     if req.get('revision') and not req.get('remove') and isinstance(result,dict):
         for row in result.get('rows',[]):
@@ -2137,7 +2138,7 @@ def dispatch(req):
                 dict(phase='index',route='APT',state='running',id=''))
         if os.geteuid()==0:
             raise Stop('platform')
-        return refresh_index()
+        return refresh_index(req['ids'],req['action'])
     if 'scan' in req:
         return merge_catalog(req['scan'])
     if 'updates' in req:

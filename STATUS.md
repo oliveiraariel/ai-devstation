@@ -1,5 +1,5 @@
 # Estado do Devstation
-**Beta 2.7 — progresso das atualizações APT** · [Alterações e pendências atuais](docs/engineering/beta-2-7.md) · [Histórico de versões](CHANGELOG.md) · [Pendências dos testes Beta 1.8](docs/engineering/beta-1-8-pendencias.md) · O registro abaixo é histórico.
+**Beta 2.8 — autorização APT por operação e assistentes sem barra nativa** · [Alterações e pendências atuais](docs/engineering/beta-2-8.md) · [Histórico de versões](CHANGELOG.md) · [Pendências dos testes Beta 1.8](docs/engineering/beta-1-8-pendencias.md) · O registro abaixo é histórico.
 
 **15/12/2026 · Etapa 13 de 15 · Homologação bloqueada**
 
@@ -8,8 +8,8 @@
 | Última referência aceita | [13 · Cenário B](https://github.com/oliveiraariel/ai-devstation/commit/4ba7fd37cdc1d33727b262c9e2bbaad1027cdb2c) |
 | Fases aprovadas | 12 de 15 |
 | Fase atual | [12 · Homologação](docs/engineering/12.md) · 0 de 8 combinações nos alvos |
-| Últimos fontes | [Beta 2.7 · Instalador gráfico nativo em arquivo único](docs/engineering/beta-2-7.md) |
-| Última entrega compilada | [Beta 2.7 · ZIP com assistente e pacote nativo](docs/engineering/beta-2-7.md) |
+| Últimos fontes | [Beta 2.8 · Instalador gráfico nativo em arquivo único](docs/engineering/beta-2-8.md) |
+| Última entrega compilada | [Beta 2.8 · ZIP com assistente e pacote nativo](docs/engineering/beta-2-8.md) |
 | Próxima etapa | 14 de 15 · ID 13 · Entrega bloqueada |
 | Software | Pacote .deb nativo por versão. Lotes experimentais na janela Linux. Pacotes do sistema exigem autorização. HTML sem instalação |
 | Adaptive | Conferência documental local, sem manifesto ou execução confirmada no OpenClaw do operador |

@@ -18,21 +18,21 @@ class CleanDesktop(unittest.TestCase):
 
     def test_refresh_only_after_success(self):
         a = self.a
-        with patch.object(a.os,'access',return_value=True), patch.object(a,'installed',return_value={}), patch.object(a,'stream_operation') as run:
+        with patch.object(a.os,'access',return_value=True), patch.object(a,'installed',return_value={}), patch.object(a,'apt_request') as run:
             self.assertTrue(a.needs_refresh(['git']))
             run.side_effect=a.Stop(a.apt_reason(100,b'Temporary failure resolving mirror'))
             with self.assertRaisesRegex(a.Stop,'apt_dns'):
-                a.refresh_index()
+                a.refresh_index(['git'],'install')
             self.assertFalse(a.apt_refresh_recent())
             run.side_effect=None
-            a.refresh_index()
+            a.refresh_index(['git'],'install')
             self.assertTrue(a.apt_refresh_recent())
             # A later operation needs a new refresh even when a marker exists.
             self.assertTrue(a.needs_refresh(['git']))
-            self.assertIn('--error-on=any',run.call_args.args[0])
+            self.assertEqual(run.call_args.args[0],dict(ids=['git'],action='install'))
             run.side_effect=a.Stop(a.apt_reason(100,b'404 Not Found'))
             with self.assertRaisesRegex(a.Stop,'apt_stale'):
-                a.refresh_index()
+                a.refresh_index(['git'],'install')
             self.assertFalse(a.apt_refresh_recent())
 
     def test_no_curl_uses_bounded_https(self):
@@ -83,11 +83,11 @@ class CleanDesktop(unittest.TestCase):
 
     def test_refusal_and_invalid_signature_never_use_partial_update(self):
         a=self.a
-        with patch.object(a.os,'access',return_value=True),patch.object(a,'stream_operation') as run:
+        with patch.object(a.os,'access',return_value=True),patch.object(a,'apt_request') as run:
             for status,out,reason in [(126,b'','apt_auth'),(100,b'NO_PUBKEY','apt_signature'),(100,b'certificate verification failed','apt_tls')]:
                 run.side_effect=a.Stop(a.apt_reason(status,out))
                 with self.assertRaisesRegex(a.Stop,reason):
-                    a.refresh_index()
+                    a.refresh_index(['git'],'install')
             self.assertFalse((a.DATA/'apt-refresh-v1').exists())
 
     def test_successful_refresh_is_required_and_does_not_skip_revision_check(self):

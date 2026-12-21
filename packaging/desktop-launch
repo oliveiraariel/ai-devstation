@@ -1,8 +1,8 @@
 #!/bin/bash
 # Launch only this packaged version. Never create or modify files in a user's HOME.
 set -eu
-app=/usr/lib/devstation/beta-2-7/desktop
+app=/usr/lib/devstation/beta-2-8/desktop
 if [ -t 0 ] || [ -t 1 ] || [ -t 2 ]; then
-    exec /usr/bin/setsid -f /bin/bash -c 'exec "$@" 2> >(/usr/bin/logger -t devstation-beta-2-7)' devstation "$app" "$@" </dev/null >/dev/null 2>&1
+    exec /usr/bin/setsid -f /bin/bash -c 'exec "$@" 2> >(/usr/bin/logger -t devstation-beta-2-8)' devstation "$app" "$@" </dev/null >/dev/null 2>&1
 fi
 exec "$app" "$@"

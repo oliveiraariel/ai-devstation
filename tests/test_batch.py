@@ -1,4 +1,5 @@
 """Offline tests for the native selection executor. No package manager writes."""
+import io
 import importlib.util
 import json
 import os
@@ -63,12 +64,12 @@ class Batch(unittest.TestCase):
         a=self.a
         with patch.object(a,"run",return_value="Inst git (1.2 example)\nInst curl (2.0 example)"):
             changes=a.apt_plan(["git","curl"])
-        with patch.object(a,"installed",return_value={"git":"1.2","curl":"2.0"}),patch.object(a,"apt_plan",return_value=changes),patch.object(a,"run") as run:
+        with patch.object(a,"installed",return_value={"git":"1.2","curl":"2.0"}),patch.object(a,"apt_plan",return_value=changes),patch.object(a,"apt_request") as run:
             rows=[{"id":x,"state":"pending","route":"APT"} for x in ["git","curl"]]
             plan=dict(rows=rows,packages=["git","curl"],changes=changes)
             a.apply(plan,lambda _:None,False,{})
             self.assertEqual(run.call_count,1)
-            self.assertEqual(run.call_args.args[:2],("/usr/bin/pkexec","/usr/bin/apt-get"))
+            self.assertEqual(run.call_args.args[0],dict(pins=changes,changes=changes))
             self.assertTrue(all(r["state"]=="done" for r in rows))
 
     def test_apt_drift(self):
@@ -100,7 +101,7 @@ class Batch(unittest.TestCase):
             self.assertFalse((a.DATA/"oracle-hr.txt").exists())
 
     def test_guide_outside_allowlist(self):
-        with patch.object(self.a.json,"load",return_value={"guide":"unlisted"}),patch.object(self.a.subprocess,"Popen") as spawn:
+        with patch("sys.stdin", io.StringIO(json.dumps({"guide":"unlisted"}))),patch.object(self.a.subprocess,"Popen") as spawn:
             with self.assertRaises(KeyError):
                 self.a.main()
             spawn.assert_not_called()

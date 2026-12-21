@@ -827,7 +827,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-7 roadmap --lang " +
+          "devstation-beta-2-8 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -873,7 +873,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-7 roadmap --lang " +
+              "devstation-beta-2-8 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -2245,7 +2245,7 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.7"))).toBe("seen");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.8"))).toBe("seen");
   await page.reload();
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.locator(".scan-panel")).toBeVisible();
@@ -2322,7 +2322,7 @@ test("first-run welcome failure returns to overview without recording success", 
   await page.evaluate(() => (window as any).failInventory());
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.7"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.8"))).toBeNull();
 });
 
 test("pending verification shows a result and closes without claiming success", async ({page}) => {
@@ -2369,7 +2369,7 @@ test("native preferences and profile geometry across six styles", async ({page})
   await page.setViewportSize({width:1280,height:800});
   await page.addInitScript(()=>{
     localStorage.setItem("devstation.style","1");
-    localStorage.setItem("devstation.welcome.2.7","seen");
+    localStorage.setItem("devstation.welcome.2.8","seen");
     (window as any).__TAURI__={core:{invoke:async (cmd:string)=>{
       if(cmd!=="inventory") throw Error("offline");
       return {time:1780000000,os:"linuxmint",release:"22.3",arch:"x86_64",

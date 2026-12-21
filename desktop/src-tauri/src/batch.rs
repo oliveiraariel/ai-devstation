@@ -30,16 +30,15 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
         .stderr(Stdio::null())
         .spawn()
         .map_err(|_| "start")?;
-    child
-        .stdin
-        .take()
-        .ok_or("input")?
-        .write_all(request.to_string().as_bytes())
-        .map_err(|_| "input")?;
+    let mut input = child.stdin.take().ok_or("input")?;
+    writeln!(input, "{request}").map_err(|_| "input")?;
     let mut answer = Err("unavailable");
     for line in BufReader::new(child.stdout.take().ok_or("output")?).lines() {
         if let Ok(msg) = serde_json::from_str::<Value>(&line.map_err(|_| "output")?) {
-            if let Some(data) = msg.get("progress") {
+            if let Some(apt) = msg.get("aptRequest") {
+                let result = super::apt::exchange(&request, apt, progress);
+                writeln!(input,"{}",json!({"error":result.err()})).map_err(|_|"input")?;
+            } else if let Some(data) = msg.get("progress") {
                 if let Some(ch) = progress {
                     let _ = ch.send(data.clone());
                 }

@@ -547,6 +547,10 @@ export function Batch({
       void act(false);
     }
   }, []);
+  function endSession() {
+    if (core) void core.invoke("end_apt", {jobId}).catch(() => {});
+  }
+  useEffect(() => () => endSession(), [jobId]);
   function editorIssue(error: unknown) {
     const key = "editor_" + String(error);
     return reasons[key]
@@ -558,6 +562,7 @@ export function Batch({
   }
   async function act(approve: boolean, forceRefresh = false) {
     if (!core || busy) return;
+    let awaitingReview = false;
     setBusy(true);
     setStatus("");
     // Each native invocation ends its Tauri channel. Never reuse a review channel for execution.
@@ -641,7 +646,7 @@ export function Batch({
             setApt({phase:"index",task:"authorize",route:"APT",id:"",state:"running"});
             const response = await invokeProgress<true | { warning: string }>(
               "refresh_apt",
-              {},
+              {jobId,ids,action},
             );
             if (response !== true) throw response.warning ?? "apt_index";
           } catch (error) {
@@ -719,6 +724,7 @@ export function Batch({
                 "No items recorded for this profile. Older installs are protected.",
               ),
             );
+          awaitingReview = pending && !!p.afterRefresh;
           if (!pending) setDone(true);
           return;
         }
@@ -900,6 +906,7 @@ export function Batch({
       );
       setPlan(null);
     } finally {
+      if (!awaitingReview) endSession();
       setBusy(false);
       executingJob = "";
       if (approve) refresh();
@@ -1206,7 +1213,7 @@ export function Batch({
       )}
       {busy && <p className="batch-wait">
         <strong>{tr("Tempo decorrido", "Elapsed time")} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong><br/>
-        {apt?.phase === "index" ? tr("O Linux atualiza a lista de versões antes de instalar. Pode pedir a senha novamente para aplicar os pacotes.", "Linux refreshes version lists first. It may ask for your password again to apply packages.") :
+        {apt?.phase === "index" ? tr("A autorização vale para a atualização dos índices e a aplicação dos pacotes desta seleção.", "Authorization covers the index refresh and packages in this selection.") :
          apt?.phase === "apt" ? tr("A porcentagem indica a etapa do lote. Cada ferramenta será conferida ao final. Aguarde a conclusão.", "The percentage tracks the current batch stage. Each tool will be checked afterwards. Wait for completion.") :
          remove && plan ? tr("O sistema pode levar alguns minutos para encerrar serviços e remover pacotes. Aguarde a conclusão.", "Stopping services and removing packages may take several minutes. Please wait.") :
          remove && !plan ? tr("Conferindo quais itens podem ser removidos. Nada será removido antes da sua confirmação.", "Checking what can be removed. Nothing will be removed before confirmation.") :
