@@ -14,7 +14,7 @@ class ReleaseVersion(unittest.TestCase):
         def toml(path):
             return tomllib.loads(read(path))
         version = toml("Cargo.toml")["package"]["version"]
-        match = re.fullmatch(r"(\d+)\.(\d+)\.0-beta\.1", version)
+        match = re.fullmatch(r"(\d+)\.(\d+)\.0-beta\.[1-9]\d*", version)
         self.assertIsNotNone(match)
         label = f"Beta {match[1]}.{match[2]}"
         self.assertEqual(toml("desktop/src-tauri/Cargo.toml")["package"]["version"], version)

@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 [[ $EUID != 0 ]]
 deb="$(realpath "${1:-target/packages/Devstation-Beta-2.10.deb}")"
 package=devstation-beta-2-10
-version=2.10.0~beta.1
+version=2.10.0~beta.2
 id=io.github.oliveiraariel.devstation.beta210
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
@@ -53,7 +53,7 @@ for mode in install reinstall; do
 else
     appstreamcli validate --no-net "$root/usr/share/metainfo/$id.metainfo.xml"
 fi
-    [[ $("$root/usr/bin/$package" --version) == 'devstation-beta-2-10 2.10.0-beta.1' ]]
+    [[ $("$root/usr/bin/$package" --version) == 'devstation-beta-2-10 2.10.0-beta.2' ]]
     "$root/usr/bin/$package" roadmap --item code >/dev/null
     [[ ! -e "$root/etc/xdg/autostart/$id.desktop" ]]
     echo "$mode OK"

@@ -78,6 +78,13 @@ def unit_contents(name):
         cmd+=quote(stack_root()/REPOS['control-room']/'src/server.js')
     path=quote('PATH='+str(node.parent)+':'+str(BIN)+':/usr/local/bin:/usr/bin:/bin')
     extra='Delegate=yes\nDelegateSubgroup=gateway\n' if name==GATE else 'Environment=PORT=8787\n'
+    if name==GATE and managed_equilibrium():
+        root=stack_root()/REPOS['adaptive']
+        for key,val in [('ADAPTIVE_ORCHESTRATOR_ROOT',root),
+                        ('ADAPTIVE_ORCHESTRATOR_PYTHON',root/'.venv/bin/python'),
+                        ('ARIEL_AGENT_SKILLS_ROOT',stack_root()/REPOS['skills'])]:
+            extra+='Environment='+quote(key+'='+str(val))+'\n'
+        extra+='EnvironmentFile=-%h/.local/share/ai-devstation/workspace-2.9/equilibrio.env\nEnvironment=ADAPTIVE_OPENCLAW_AGENTS_TIMEOUT=60\n'
     return ('# Devstation managed workspace\n[Unit]\nDescription='+name+
             '\nAfter=network.target\n[Service]\nType=simple\nEnvironment='+path+
             '\nEnvironment=DO_NOT_TRACK=1 OPENCLAW_NO_AUTO_UPDATE=1 OPENCLAW_TELEMETRY=0\n'+extra+'ExecStart=:'+cmd+
@@ -121,6 +128,157 @@ def remove_unit(name):
         raise Stop('workspace_service')
 
 
+ASTRA='openai/gpt-6.3-astra'
+
+
+def equilibrium_agents():
+    def entry(name,folder,effort):
+        return dict(identity={'name':name},workspace=str(HOME/'.openclaw'/folder),
+                    model={'primary':ASTRA,'fallbacks':[]},thinkingDefault=effort,
+                    fastModeDefault=False,subagents={'model':ASTRA,'thinking':'low'})
+    return {'ownership':'explicit','defaults':{'systemAgent':{'agentId':'main'},'authInheritance':{'agentId':'main'},'skipBootstrap':True,'subagents':{'maxConcurrent':3,'maxChildrenPerAgent':3,
+                         'model':ASTRA,'thinking':'low'},'model':{'primary':ASTRA,'fallbacks':[]}},
+            'entries':{'main':entry('Orquestrador','workspace','medium'),
+                       'executor':entry('Executor','workspace-executor','low')}}
+
+
+MAIN_POLICY="""# Política permanente de orquestração
+
+Você é o Orquestrador principal (main). Converse em português do Brasil.
+Esclareça o objetivo e os critérios de aceitação. Responda a consultas sem
+iniciar projetos. Respeite pedidos de somente leitura e decisões pendentes.
+O usuário solicita o Adaptive AI Orchestrator para projetos de desenvolvimento
+autorizados. Use a skill adaptive-orchestrator-bridge, consultando seu SKILL.md.
+Para projetos com decomposição, use uma única orquestração com --multi-agent
+--agent executor --project-root seguido do caminho absoluto já existente.
+Use o perfil persistente equilibrio e os papéis configurados. Omita
+--planner-agent e --execution-profile. Nunca replique o agendamento com
+subagentes nativos. Acompanhe a mesma execução pelo identificador e pelos
+registros do Adaptive e do Control Room. Retome a execução em caso de dúvida.
+Não inicie projetos duplicados nem delegue o mesmo arquivo em paralelo.
+O chat usa GPT-6.3 Astra Médio. Planejamento interno e execução comum usam
+Baixo. O limite é de três executores por orquestração, incluindo o especialista.
+Deixe o motor gerir reposição, recuperação especializada, fallback direto e
+revisão independente em Médio. Não use Alto, não troque modelos nem contorne
+limites de conta. Não exponha credenciais. Informe resultados, testes, falhas
+e evidências de revisão antes de declarar uma entrega concluída.
+"""
+
+WORKER_POLICY="""# Política permanente do Executor
+
+Você é o executor delegado do Adaptive AI Orchestrator. Trabalhe exclusivamente
+na unidade e no projeto recebidos, respeitando dependências, arquivos permitidos,
+critérios de aceitação e trabalho dos demais agentes. Consulte as skills
+pertinentes. Não inicie novas orquestrações nem delegue a outros agentes.
+Execute os testes pertinentes e relate alterações, resultados e bloqueios.
+Nunca revele credenciais. Não altere perfis, esforço ou modelo.
+Na recuperação especializada, investigue a falha e preserve o trabalho aceito.
+Na revisão final independente, não edite arquivos. Examine requisitos, testes
+e evidências. Só em caso de aprovação efetiva registre a marca exigida pelo
+Adaptive. Se reprovar, apresente as causas e as evidências.
+"""
+
+
+def managed_equilibrium():
+    return (stack_root()/'equilibrio.enabled').is_file()
+
+
+def install_policies():
+    for folder,body in [('workspace',MAIN_POLICY),('workspace-executor',WORKER_POLICY)]:
+        f=HOME/'.openclaw'/folder/'AGENTS.md'
+        if f.resolve()!=f or (f.exists() and (not f.is_file() or f.read_text()!=body)):
+            raise Stop('workspace_existing')
+        f.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+        if not f.exists():
+            with f.open('x') as out:
+                os.fchmod(out.fileno(),0o600)
+                out.write(body)
+
+
+def configure_equilibrium():
+    settings=HOME/'.config/adaptive-ai-orchestrator'
+    cli=BIN/'adaptive-orchestrator'
+    def call(*args):
+        try:
+            return json.loads(run(cli,*args,optional=True,seconds=100) or 'null') or {}
+        except ValueError:
+            raise Stop('workspace_config')
+    consent=('--authorize','--actor','user','--reason','Devstation Beta 2.10 - Perfil Equilibrio')
+    for name,command,options in [
+        ('agent-role-selection.json','agent-roles',('--planner','main','--worker','executor')),
+        ('execution-profile-selection.json','execution-profile',('equilibrio',))]:
+        path=settings/name
+        if path.resolve()!=path:
+            raise Stop('workspace_existing')
+        if not path.exists() and not call(command,'set-default',*options,*consent):
+            raise Stop('workspace_config')
+    roles=call('agent-roles','default')
+    profile=call('execution-profile','default')
+    spec=call('execution-profile','show','equilibrio')
+    if (roles.get('planner')!='main' or roles.get('worker')!='executor'
+        or profile.get('default')!='equilibrio' or profile.get('require_authorized_override') is not True
+        or spec.get('max_concurrency')!=3 or spec.get('worker_stall_overflow_slots')!=0
+        or any(spec.get(k+'_model')!=ASTRA or spec.get(k+'_thinking')!='low' for k in ('planner','worker'))):
+        raise Stop('workspace_config')
+
+
+def oauth_reference():
+    try:
+        status=json.loads(oc('models','status','--agent','main','--json',optional=True,seconds=60) or '{}')
+        profiles=[p['profileId'] for p in status['auth']['oauth']['profiles']
+                  if p.get('provider')=='openai' and p.get('type')=='oauth' and p.get('status')=='ok']
+        if len(profiles)==1 and re.fullmatch(r'[a-zA-Z0-9_.:@+-]+',profiles[0]):
+            return profiles[0]
+    except (KeyError,ValueError,AttributeError,TypeError):
+        pass
+    return None
+
+
+def model_available(agent):
+    try:
+        models=json.loads(oc('models','list','--agent',agent,'--provider','openai','--json',
+                            optional=True,seconds=60) or '{}')['models']
+        return any(m.get('key')==ASTRA and m.get('available') is True for m in models)
+    except (KeyError,ValueError,AttributeError,TypeError):
+        return False
+
+
+def oauth_env():
+    return stack_root()/'equilibrio.env'
+
+
+def oauth_line(ref):
+    return 'ADAPTIVE_OPENAI_OAUTH_PROFILE='+ref+'\n'
+
+
+def finish_login():
+    ref=oauth_reference()
+    if not ref:
+        return False
+    if not all(model_available(k) for k in ('main','executor')):
+        raise Stop('workspace_model')
+    dest=oauth_env()
+    if dest.resolve()!=dest or not own_unit(GATE):
+        raise Stop('workspace_existing')
+    if dest.exists() and dest.read_text()==oauth_line(ref):
+        return gateway_live()
+    if dest.exists() and not re.fullmatch(r'ADAPTIVE_OPENAI_OAUTH_PROFILE=[a-zA-Z0-9_.:@+-]+\n',dest.read_text()):
+        raise Stop('workspace_existing')
+    with tempfile.TemporaryDirectory(dir=stack_root()) as tmp:
+        f=Path(tmp)/'env'
+        f.write_text(oauth_line(ref))
+        f.chmod(0o600)
+        f.replace(dest)
+    try:
+        if not user_service('restart',GATE):
+            raise Stop('workspace_service')
+        wait_service(gateway_live,'workspace_gateway')
+    except Stop:
+        dest.unlink(missing_ok=True)
+        raise
+    return True
+
+
 def gateway_config():
     cfg=HOME/'.openclaw/openclaw.json'
     token=HOME/'.openclaw/secrets/adaptive-gateway-token.txt'
@@ -142,6 +300,10 @@ def gateway_config():
         except (ValueError,KeyError,TypeError):
             raise Stop('workspace_existing')
         return
+    if unit_path(GATE).exists() or os.path.lexists(oauth_env()):
+        raise Stop('workspace_existing')
+    install_policies()
+    (stack_root()/'equilibrio.enabled').touch(mode=0o600)
     token.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     if not token.exists():
         with token.open('x') as out:
@@ -151,7 +313,7 @@ def gateway_config():
         raise Stop('storage')
     config={'gateway':{'mode':'local','bind':'loopback','port':18789,
                        'auth':{'mode':'token','token':ref}},
-            'agents':{'entries':{'main':{}}},
+            'agents':equilibrium_agents(),
             'secrets':{'providers':{provider:{'source':'file','path':str(token),'mode':'singleValue'}}},
             'skills':{'load':{'extraDirs':[skills]},'entries':{SKILL:{'enabled':True,'apiKey':ref}}}}
     with cfg.open('x') as out:
@@ -191,6 +353,11 @@ def bridge_live():
 
 
 def connected():
+    if managed_equilibrium():
+        ref=oauth_reference()
+        f=oauth_env()
+        return bool(ref and f.resolve()==f and f.is_file() and f.read_text()==oauth_line(ref)
+                    and all(model_available(k) for k in ('main','executor')))
     try:
         status=json.loads(oc('models','status','--json',optional=True) or '{}')
         auth=status['auth']
@@ -281,6 +448,18 @@ def prepare_gateway():
     gateway_config()
     if oc('config','validate',optional=True) is None:
         raise Stop('workspace_config')
+    if managed_equilibrium():
+        ENV['ADAPTIVE_OPENCLAW_AGENTS_TIMEOUT']='60'
+        configure_equilibrium()
+        if not (stack_root()/'codex.ready').is_file():
+            report(task='codex')
+            if oc('plugins','install','codex','--accept-capabilities',optional=True,seconds=900) is None:
+                raise Stop('workspace_codex')
+            if oc('plugins','enable','codex','--accept-capabilities',optional=True,seconds=120) is None:
+                raise Stop('workspace_codex')
+            (stack_root()/'codex.ready').touch(mode=0o600)
+        if oc('config','validate',optional=True) is None:
+            raise Stop('workspace_config')
     configure_unit(GATE)
     wait_service(gateway_live,'workspace_gateway')
 
@@ -295,22 +474,28 @@ def prepare_bridge():
     (stack_root()/'integrated').touch()
 
 
-def workspace_status():
+def workspace_status(account=None):
     root=stack_root()
     gateway=gateway_live()
     return dict(gateway=gateway,room=room_live(),bridge=gateway and bridge_live(),
                 adaptive=engine_ready(),
                 skills=(root/REPOS['skills']/SKILL/'SKILL.md').is_file(),
-                account=gateway and connected(),cli=(BIN/'openclaw').is_file())
+                account=gateway and (connected() if account is None else account),equilibrium=managed_equilibrium(),cli=(BIN/'openclaw').is_file())
 
 
 def workspace_action(action):
     if os.geteuid()==0 or not stack_root().is_dir():
         raise Stop('workspace_missing')
-    if action=='status':
+    pending=stack_root()/'login.pending'
+    if action=='status' and not (managed_equilibrium() and pending.is_file() and own_unit(GATE)):
         return workspace_status()
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if action=='status':
+            ready=finish_login()
+            if ready:
+                pending.unlink(missing_ok=True)
+            return workspace_status(ready)
         if action=='repair':
             import contextlib
             with contextlib.closing(db()) as con:
@@ -330,10 +515,12 @@ def workspace_action(action):
             term=next((p for p in ('/usr/bin/x-terminal-emulator','/usr/bin/gnome-terminal') if Path(p).is_file()),None)
             if not term:
                 raise Stop('workspace_terminal')
+            if managed_equilibrium():
+                pending.touch(mode=0o600)
             launch([term,'--' if term.endswith('gnome-terminal') else '-e','/usr/bin/env',
                     'PATH='+ENV['PATH'],'DO_NOT_TRACK=1','OPENCLAW_NO_AUTO_UPDATE=1','OPENCLAW_TELEMETRY=0',
                     str(BIN/'openclaw'),
-                    'models','auth','login','--provider','openai','--device-code','--set-default'])
+                    'models','auth','login','--agent','main','--provider','openai','--device-code'])
             return True
         elif action in ('open','room'):
             if not room_live():
