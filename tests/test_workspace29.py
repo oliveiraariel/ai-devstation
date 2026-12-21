@@ -47,7 +47,14 @@ class Workspace(unittest.TestCase):
             if args[0]=='health':return '{"ok":true}'
             return ''
         def service(*args):return args[0]!='cat'
-        def mock_run(*args,**kw):return '0.5.0' if args[-1]=='--version' else ''
+        def mock_run(*args,**kw):
+            if args[-1]=='--version':return '0.5.0'
+            if 'agent-roles' in args:return '{"planner":"main","worker":"executor"}'
+            if 'execution-profile' in args:
+                return json.dumps(dict(default='equilibrio',require_authorized_override=True,
+                    max_concurrency=3,worker_stall_overflow_slots=0,planner_model=a.ASTRA,
+                    worker_model=a.ASTRA,planner_thinking='low',worker_thinking='low'))
+            return ''
         a.run=mock_run
         a.oc=fake_oc
         a.user_service=service
@@ -63,6 +70,14 @@ class Workspace(unittest.TestCase):
             self.assertTrue(all(r['state'] in ('done','present') for r in rows),rows)
             self.assertTrue(rows[-1]['needsLogin'])
             self.assertTrue(a.bridge_live())
+            agents=json.loads((a.HOME/'.openclaw/openclaw.json').read_text())['agents']
+            self.assertEqual(agents['defaults']['authInheritance']['agentId'],'main')
+            for key,effort in [('main','medium'),('executor','low')]:
+                entry=agents['entries'][key]
+                self.assertEqual(entry['thinkingDefault'],effort)
+                self.assertEqual(entry['model']['primary'],a.ASTRA)
+                self.assertFalse(entry['fastModeDefault'])
+                self.assertTrue((Path(entry['workspace'])/'AGENTS.md').is_file())
             self.assertEqual((a.BIN/'adaptive-orchestrator').read_text(), a.adaptive_launcher())
             self.assertTrue(a.gateway_live())
             self.assertTrue(a.own_unit(a.ROOM))
@@ -80,6 +95,38 @@ class Workspace(unittest.TestCase):
             self.assertEqual(first,token.read_text())
             self.assertTrue((a.HOME/'Projetos'/a.REPOS['skills']/'file').is_file())
         self.assertIn('pip',[e.get('task') for e in events])
+
+    def test_login_checks_both_agents_and_keeps_secrets_out(self):
+        a=self.a
+        a.stack_root().mkdir()
+        a.gateway_config()
+        a.user_service=lambda *args:args[0]!='cat'
+        a.configure_unit(a.GATE)
+        a.gateway_live=lambda:True
+        allowed=['main']
+        def command(*args,**kwargs):
+            if args[:2]==('models','status'):
+                return json.dumps({'auth':{'oauth':{'profiles':[dict(provider='openai',type='oauth',
+                    status='ok',profileId='openai:example',token='private-test-data')]}}})
+            return json.dumps({'models':[{'key':a.ASTRA,'available':args[3] in allowed}]})
+        a.oc=command
+        with self.assertRaisesRegex(a.Stop,'workspace_model'):a.finish_login()
+        self.assertFalse(a.oauth_env().exists())
+        allowed.append('executor')
+        self.assertTrue(a.finish_login())
+        self.assertTrue(a.connected())
+        self.assertEqual(a.oauth_env().read_text(),'ADAPTIVE_OPENAI_OAUTH_PROFILE=openai:example\n')
+        self.assertEqual(a.oauth_env().stat().st_mode&0o777,0o600)
+        self.assertNotIn('private-test-data',a.unit_contents(a.GATE))
+
+    def test_foreign_policy_is_preserved(self):
+        a=self.a
+        a.stack_root().mkdir()
+        f=a.HOME/'.openclaw/workspace/AGENTS.md'
+        f.parent.mkdir(parents=True)
+        f.write_text('existing instructions')
+        with self.assertRaisesRegex(a.Stop,'workspace_existing'):a.gateway_config()
+        self.assertEqual(f.read_text(),'existing instructions')
 
     def test_cli_does_not_replace_user_command(self):
         a=self.a

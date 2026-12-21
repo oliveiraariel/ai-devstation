@@ -1,5 +1,5 @@
 # Estado do Devstation
-**Beta 2.10 · Fontes experimentais** · [Integração do Adaptive 0.5.0 e migração](docs/engineering/beta-2-10.md) · Instalador pendente.
+**Beta 2.10 · revisão 2** · [Instalação limpa com Equilíbrio e validação](docs/engineering/beta-2-10.md) · Instalador amd64 compilado para testes. Homologação no Mint pendente.
 
 **Beta 2.9 — OpenClaw + Multiagentes e painel de serviços** · [Alterações e pendências atuais](docs/engineering/beta-2-9.md) · [Histórico de versões](CHANGELOG.md) · [Pendências dos testes Beta 1.8](docs/engineering/beta-1-8-pendencias.md) · [Auditoria e inventário](docs/engineering/auditoria-2-9.md)
 

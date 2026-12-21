@@ -798,7 +798,7 @@ def execute(item,work):
             return "present"
         if os.path.lexists(HOME/'.local/lib/node_modules'/pkg) or os.path.lexists(BIN/pkg):
             raise Stop('conflict')
-        run("npm","install","--global","--prefix",HOME/'.local',"--registry=https://registry.npmjs.org",pkg,seconds=900)
+        run("npm","install","--global","--prefix",HOME/'.local',"--registry=https://registry.npmjs.org","openclaw@2026.12.16" if item=="openclaw" else pkg,seconds=900)
         run(BIN/pkg,"--version",seconds=60)
     elif item=='uv':
         if (DATA/'uv/bin/uv').exists():

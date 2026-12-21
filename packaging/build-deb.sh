@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 umask 022
 [[ $(dpkg --print-architecture) == amd64 && $(uname -m) == x86_64 ]]
 version=$(node -p 'require("./desktop/package.json").version')
-[[ $version == 2.10.0-beta.1 ]]
+[[ $version == 2.10.0-beta.2 ]]
 export CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_STRIP=symbols
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1797120000}
 (cd desktop && npm run build)

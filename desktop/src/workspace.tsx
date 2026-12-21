@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Translate = (pt:string,en:string)=>string;
 type Service = "cli"|"gateway"|"adaptive"|"skills"|"bridge"|"room"|"account";
-type Snapshot = Record<Service,boolean>;
+type Snapshot = Record<Service,boolean> & {equilibrium?:boolean};
 const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object)=>Promise<unknown>}}}).__TAURI__?.core;
 
 export function workspaceErrors(tr:Translate):Record<string,string> {
@@ -13,6 +13,8 @@ export function workspaceErrors(tr:Translate):Record<string,string> {
     workspace_service: tr("Confira o serviço systemd da sua sessão Linux.","Check your Linux user systemd session."),
     workspace_cli: tr("Instale Node.js e OpenClaw pelo perfil completo.","Install Node.js and OpenClaw with the full profile."),
     workspace_gateway: tr("Gateway sem resposta. Confira a porta 18789 e tente reparar.","Gateway unavailable. Check port 18789 and try repair."),
+    workspace_codex: tr("O plugin oficial Codex não foi instalado. Confira a conexão e use Reparar.","Codex plugin installation failed. Check your connection and use Repair."),
+    workspace_model: tr("Login detectado. Aguardando GPT-6.3 Astra para main e executor. Use Verificar para conferir novamente.","Sign-in detected. Waiting for GPT-6.3 Astra for both agents. Use Check to retry."),
     workspace_config: tr("O OpenClaw recusou a configuração local.","OpenClaw rejected the local configuration."),
     workspace_bridge: tr("A skill do Bridge não está disponível para o agente main.","Bridge skill unavailable for the main agent."),
     workspace_room: tr("Control Room sem resposta. Confira a porta 8787.","Control Room unavailable. Check port 8787."),
@@ -56,6 +58,7 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
   const button=(action:string,text:string)=><button disabled={busy} className={action==="login"||action==="open"?"primary":"link"} onClick={()=>void act(action)}>{text}</button>;
   return <section className="ds-workspace" aria-label="OpenClaw Workspace">
     {!compact && <strong>OpenClaw Workspace</strong>}
+    {state?.equilibrium && <div>{tr("Perfil Equilíbrio · GPT-6.3 Astra · Orquestrador Médio · até 3 executores em Baixo","Equilíbrio · GPT-6.3 Astra · Medium coordinator · up to 3 Low workers")}</div>}
     {!compact && state && <div className="ds-services">{(Object.keys(labels) as Service[]).map(k=>
       <span key={k} data-ready={state[k]}>{state[k]?"✓ ":"○ "}{labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
     <div role="status">{error || (waiting ? tr("Conclua o login no assistente oficial. A conta será verificada automaticamente.","Finish signing in through the official assistant. The account will be checked automatically.") : busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Conecte sua conta para usar os modelos ou faça isso depois na Visão geral.","Connect your account to use models or do it later in Overview."):"")}</div>

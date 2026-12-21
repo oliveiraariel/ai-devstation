@@ -4,7 +4,7 @@ Versões experimentais. O GitHub preserva uma branch e um commit para cada entre
 
 | Versão | Data da entrega | Resumo | Referência |
 |---|---|---|---|
-| 2.10 | 21/12/2026 | Adaptive 0.5.0, comando local e migração opcional. Fontes experimentais. | [Registro](docs/engineering/beta-2-10.md) · release/beta-2-10 |
+| 2.10 | 21/12/2026 | Revisão 2 com instalador amd64, Adaptive 0.5.0, perfil Equilíbrio automático, login com ChatGPT e verificação de ambos os agentes. | [Registro](docs/engineering/beta-2-10.md) · release/beta-2-10 |
 | 2.9 | 21/12/2026 | Perfil OpenClaw + Multiagentes e painel de serviços. | [Registro](docs/engineering/beta-2-9.md) · release/beta-2-9 |
 | 2.8 | 20/12/2026 | Autorização APT por operação e assistentes sem barra nativa. | [Registro](docs/engineering/beta-2-8.md) · release/beta-2-8 |
 | 2.7 | 20/12/2026 | Progresso das atualizações APT. | [Registro](docs/engineering/beta-2-7.md) · release/beta-2-7 |

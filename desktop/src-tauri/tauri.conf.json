@@ -1,6 +1,6 @@
 {
   "productName": "Devstation (Beta 2.10)",
-  "version": "2.10.0-beta.1",
+  "version": "2.10.0-beta.2",
   "identifier": "io.github.oliveiraariel.aidevstation",
   "build": {
     "beforeBuildCommand": "npm run build",

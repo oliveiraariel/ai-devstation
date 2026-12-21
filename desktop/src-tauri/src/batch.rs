@@ -48,7 +48,7 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
                 answer = Err("changed")
             } else if let Some(reason) = msg["error"].as_str() {
                 for known in ["apt_clock","apt_dns","apt_network","apt_tls","apt_signature","apt_disk",
-                              "apt_apply","apt_index","apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout","workspace_config","workspace_existing","workspace_source","workspace_python","workspace_service","workspace_cli","workspace_gateway","workspace_bridge","workspace_room","workspace_terminal","workspace_missing"] {
+                              "apt_apply","apt_index","apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout","workspace_codex","workspace_model","workspace_config","workspace_existing","workspace_source","workspace_python","workspace_service","workspace_cli","workspace_gateway","workspace_bridge","workspace_room","workspace_terminal","workspace_missing"] {
                     if reason == known { answer = Err(known); }
                 }
             }

@@ -3,7 +3,7 @@
 import os, sys, subprocess, tempfile, fcntl, threading, re
 from pathlib import Path
 PACKAGE = "devstation-beta-2-10"
-VERSION = "2.10.0~beta.1"
+VERSION = "2.10.0~beta.2"
 NAME = "Devstation (Beta 2.10)"
 MENU = Path("/usr/share/applications/devstation-beta-2-10.desktop")
 EXE = Path("/usr/lib/devstation/beta-2-10/desktop")
