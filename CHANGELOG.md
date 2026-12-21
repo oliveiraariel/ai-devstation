@@ -4,6 +4,7 @@ Versões experimentais. O GitHub preserva uma branch e um commit para cada entre
 
 | Versão | Data da entrega | Resumo | Referência |
 |---|---|---|---|
+| 2.9 | 21/12/2026 | Perfil OpenClaw + Multiagentes e painel de serviços. | [Registro](docs/engineering/beta-2-9.md) · release/beta-2-9 |
 | 2.8 | 20/12/2026 | Autorização APT por operação e assistentes sem barra nativa. | [Registro](docs/engineering/beta-2-8.md) · release/beta-2-8 |
 | 2.7 | 20/12/2026 | Progresso das atualizações APT. | [Registro](docs/engineering/beta-2-7.md) · release/beta-2-7 |
 | 2.6 | 20/12/2026 | Preferências, perfis e remoção em lote. | [Registro](docs/engineering/beta-2-6.md) · release/beta-2-6 |

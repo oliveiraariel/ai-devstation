@@ -1,0 +1,74 @@
+import { useEffect, useRef, useState } from "react";
+
+type Translate = (pt:string,en:string)=>string;
+type Service = "cli"|"gateway"|"adaptive"|"skills"|"bridge"|"room"|"account";
+type Snapshot = Record<Service,boolean>;
+const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object)=>Promise<unknown>}}}).__TAURI__?.core;
+
+export function workspaceErrors(tr:Translate):Record<string,string> {
+  return {
+    workspace_existing: tr("Configuração ou serviço existente preservado. Confira o OpenClaw antes de reparar.","Existing setup preserved. Review OpenClaw before repair."),
+    workspace_source: tr("Os projetos diferem das versões verificadas. Seus arquivos foram preservados.","The projects differ from the verified versions. Your files were preserved."),
+    workspace_python: tr("Confira Python 3.12+, venv e o acesso ao PyPI.","Check Python 3.12+, venv and PyPI access."),
+    workspace_service: tr("Confira o serviço systemd da sua sessão Linux.","Check your Linux user systemd session."),
+    workspace_cli: tr("Instale Node.js e OpenClaw pelo perfil completo.","Install Node.js and OpenClaw with the full profile."),
+    workspace_gateway: tr("Gateway sem resposta. Confira a porta 18789 e tente reparar.","Gateway unavailable. Check port 18789 and try repair."),
+    workspace_config: tr("O OpenClaw recusou a configuração local.","OpenClaw rejected the local configuration."),
+    workspace_bridge: tr("A skill do Bridge não está disponível para o agente main.","Bridge skill unavailable for the main agent."),
+    workspace_room: tr("Control Room sem resposta. Confira a porta 8787.","Control Room unavailable. Check port 8787."),
+    workspace_terminal: tr("Não foi possível abrir o assistente de login.","Could not open the sign-in assistant."),
+    workspace_missing: tr("Instale o perfil completo para configurar os serviços.","Install the full profile to set up services."),
+  };
+}
+
+export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:boolean;onConnected?:()=>void}) {
+  const [state,setState]=useState<Snapshot>();
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [waiting,setWaiting]=useState(false);
+  const lock=useRef(false);
+  const labels:Record<Service,string>={cli:"OpenClaw",gateway:"Gateway",adaptive:"Orchestrator",skills:"Skills",bridge:"Bridge",room:"Control Room",account:tr("Conta de IA","AI account")};
+  async function act(action:string) {
+    if (!api || lock.current) return;
+    if(action==="repair" && !window.confirm(tr("Reparar a integração local e iniciar os dois serviços na sessão do Linux?","Repair local integration and start both user services?"))) return;
+    lock.current=true;
+    setBusy(true);
+    setError("");
+    try {
+      const result=await api.invoke("workspace",{action});
+      if(action==="login") setWaiting(true);
+      if(result && typeof result==="object" && "gateway" in result){
+        const next=result as Snapshot;
+        setState(next);
+        if(next.account) {setWaiting(false);onConnected?.();}
+      }
+    } catch(e) {
+      setError(workspaceErrors(tr)[String(e)]??tr("Verificação indisponível. Tente novamente.","Check unavailable. Retry."));
+    } finally {lock.current=false;setBusy(false);}
+  }
+  useEffect(()=>{if(!compact)void act("status")},[]);
+  useEffect(()=>{
+    if(!waiting)return;
+    const timer=setInterval(()=>void act("status"),12000);
+    const limit=setTimeout(()=>setWaiting(false),600000);
+    return ()=>{clearInterval(timer);clearTimeout(limit)};
+  },[waiting]);
+  const button=(action:string,text:string)=><button disabled={busy} className={action==="login"||action==="open"?"primary":"link"} onClick={()=>void act(action)}>{text}</button>;
+  return <section className="ds-workspace" aria-label="OpenClaw Workspace">
+    {!compact && <strong>OpenClaw Workspace</strong>}
+    {!compact && state && <div className="ds-services">{(Object.keys(labels) as Service[]).map(k=>
+      <span key={k} data-ready={state[k]}>{state[k]?"✓ ":"○ "}{labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
+    <div role="status">{error || (waiting ? tr("Conclua o login no assistente oficial. A conta será verificada automaticamente.","Finish signing in through the official assistant. The account will be checked automatically.") : busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Conecte sua conta para usar os modelos ou faça isso depois na Visão geral.","Connect your account to use models or do it later in Overview."):"")}</div>
+    <div className="ds-workspace-actions">
+      {!state?.account && !waiting && (compact||state?.gateway) && button("login",tr("Conectar com ChatGPT","Connect with ChatGPT"))}
+      {waiting && <button className="link" onClick={()=>setWaiting(false)}>{tr("Verificar depois","Check later")}</button>}
+      {(!compact||state?.account) && <>
+        {state?.room && state.gateway && button("open",tr("Abrir ambiente","Open workspace"))}
+        {state?.room && button("room",tr("Abrir Control Room","Open Control Room"))}
+        {button("status",tr("Verificar","Check"))}
+        {state && button("restart",tr("Reiniciar serviços","Restart services"))}
+        {state && button("repair",tr("Reparar","Repair"))}
+      </>}
+    </div>
+  </section>
+}

@@ -1,3 +1,4 @@
+import { Workspace, workspaceErrors } from "./workspace";
 import { useState, useEffect, useRef } from "react";
 import {
   CheckCircle2,
@@ -10,6 +11,7 @@ import { index } from "./plans";
 import "./batch.css";
 
 type Row = {
+  needsLogin?: boolean;
   check?: string;
   blockedBy?: string[];
   id: string;
@@ -90,6 +92,12 @@ function ToolProgress({
       ? Math.min(100, Math.floor((100 * row.received) / row.total))
       : row.percent;
   const tasks: Record<string, string> = {
+    snapshot: tr("Verificando os três projetos","Verifying three projects"),
+    venv: tr("Preparando Python isolado","Preparing isolated Python"),
+    pip: tr("Instalando o Orchestrator e dependências","Installing Orchestrator and dependencies"),
+    gateway: tr("Iniciando o Gateway local","Starting local Gateway"),
+    bridge: tr("Verificando o Bridge no agente main","Checking Bridge for main"),
+    room: tr("Iniciando e testando o Control Room","Starting and testing Control Room"),
     verify: row.route==="APT" ? tr("Verificando versão", "Checking version") : tr("Verificando arquivos", "Checking files"),
     authorize: tr("Iniciando o APT · confira se o Linux pediu sua senha", "Starting APT · check for a password prompt"),
     simulate: tr("Conferindo dependências", "Checking dependencies"),
@@ -216,6 +224,7 @@ export function Batch({
     guide: tr("Etapa manual", "Manual step"),
   };
   const reasons: Record<string, string> = {
+    ...workspaceErrors(tr),
     hr_locked: tr("A conta HR não está aberta. Não foi possível confirmar o desbloqueio do laboratório.", "HR is not open. Lab account unlock could not be verified."),
     hr_volume: tr("Volume local do Oracle não reconhecido. Dados preservados.","Unrecognized Oracle volume. Data preserved."),
     hr_start: tr("FREEPDB1 não confirmou leitura e escrita. Verifique a inicialização e o acesso administrativo.","FREEPDB1 did not confirm read-write access. Check startup and admin access."),
@@ -288,8 +297,8 @@ export function Batch({
       "No confirmed package on this channel. Use the official guide.",
     ),
     repo_access: tr(
-      "Repositório privado. Requer acesso Git já configurado.",
-      "Private repository. Existing Git access required.",
+      "Falha ao baixar do GitHub. Confira a conexão e o acesso ao repositório.",
+      "GitHub download failed. Check connectivity and repository access.",
     ),
     unsupported: tr(
       "Operação automática indisponível para esta origem. Os dados serão preservados.",
@@ -619,7 +628,7 @@ export function Batch({
           const names = ids.map(label).join(", ");
           const oracleNotice = ids.some(id => ["Oracle AI Database Free","Oracle HR"].includes(id))
             ? "\n\n" + tr("Oracle Free: banco local persistente (127.0.0.1:1521), espaço de até 15 GiB; laboratório HR com usuário/senha hr, credenciais privadas no diretório do Devstation.", "Oracle Free: persistent local database (127.0.0.1:1521), allow 15 GiB; HR lab username/password hr, credentials stored privately.") : "";
-          if (!window.confirm(tr("Instalar a seleção abaixo? O Linux poderá atualizar índices e dependências e solicitar autenticação. Nenhuma desinstalação será autorizada. Alguns canais podem adicionar Flathub, baixar repositórios, criar pastas de projetos ou executar scripts npm, conforme as ferramentas selecionadas.", "Install the selection below? Linux may refresh indexes, update dependencies and request authentication. No removals are authorized. Depending on the selection, channels may add Flathub, clone repositories, create project folders or run npm scripts.") + "\n\n" + names + (excluded.length ? "\n\n" + tr("Dependências omitidas: ", "Omitted dependencies: ") + excluded.map(label).join(", ") : "") + oracleNotice)) {
+          if (!window.confirm(tr("Instalar a seleção abaixo? O Linux poderá atualizar índices e dependências e solicitar autenticação. Nenhuma desinstalação será autorizada. Alguns canais podem adicionar Flathub, baixar repositórios, criar pastas de projetos ou executar scripts npm, conforme as ferramentas selecionadas.", "Install the selection below? Linux may refresh indexes, update dependencies and request authentication. No removals are authorized. Depending on the selection, channels may add Flathub, clone repositories, create project folders or run npm scripts.") + "\n\n" + names + (excluded.length ? "\n\n" + tr("Dependências omitidas: ", "Omitted dependencies: ") + excluded.map(label).join(", ") : "") + oracleNotice + (ids.includes("bridge") && ids.includes("gateway") ? "\n\n"+tr("OpenClaw pode executar ferramentas com suas permissões. Autorizar a configuração local, as skills e o início do Gateway e do Control Room a cada login do Linux?","OpenClaw can run tools with your permissions. Allow local setup, skills and starting Gateway and Control Room at Linux sign-in?"):""))) {
             setPhase(tr("Instalação cancelada","Installation canceled"));
             return;
           }
@@ -879,8 +888,9 @@ export function Batch({
           ? tr("Desinstalações encerradas com pendências. Clique em Fechar.", "Uninstall finished with issues. Click Close.")
           : tr("As desinstalações terminaram. Clique em Fechar.", "Uninstall finished. Click Close."));
       } else {
-        setPhase(complete ? title : tr("Operação finalizada. Confira as pendências e os itens preservados.", "Finished. Review pending or retained items"));
+        setPhase(result.rows.some(r=>r.needsLogin) ? tr("Serviços configurados. Falta conectar sua conta.","Services configured. Connect your account.") : complete ? title : tr("Operação finalizada. Confira as pendências e os itens preservados.", "Finished. Review pending or retained items"));
       }
+      if(result.rows.some(r=>r.needsLogin)) summary=tr("Componentes instalados · conta pendente","Components installed · account pending");
       setStatus(summary);
       if (!stop.current) {
         finish(summary);
@@ -1163,15 +1173,15 @@ export function Batch({
               )}
             </p>
           )}
-          {!remove && rows.some((r) => r.route === "GitHub") && (
+          {!done && !remove && rows.some((r) => r.route === "GitHub") && (
             <p>
               {tr(
-                "GitHub · copia os repositórios em ~/Projetos. Conclua a configuração dos serviços nos guias.",
-                "GitHub · clones repositories to ~/Projetos. Finish service configuration using the guides.",
+                "GitHub · copia os repositórios em ~/Projetos.",
+                "GitHub · clones repositories to ~/Projetos.",
               )}
             </p>
           )}
-          {!remove &&
+          {!done && !remove &&
             rows.some(
               (r) => r.route === "npm-user" || r.route === "Node.js",
             ) && (
@@ -1219,6 +1229,10 @@ export function Batch({
          remove && !plan ? tr("Conferindo quais itens podem ser removidos. Nada será removido antes da sua confirmação.", "Checking what can be removed. Nothing will be removed before confirmation.") :
         tr("O Linux pode levar alguns minutos para preparar dependências e configurar serviços entre ferramentas. Aguarde e confira se há um pedido de senha.", "Linux may need several minutes to prepare dependencies and configure services between tools. Please wait and check for authentication prompts.")}
       </p>}
+      {done && rows.some(r=>r.needsLogin) && <Workspace compact tr={tr} onConnected={()=>{
+        const msg=tr("Conta conectada. Ambiente OpenClaw configurado.","Account connected. OpenClaw is configured.");
+        setPhase(msg); setStatus(msg); finish(msg);
+      }}/>}
       <div className="batch-action">
         <span role="status">{status}</span>
         {!busy && <button className={done && remove ? "primary" : undefined} onClick={close}>{!done && remove ? tr("Cancelar","Cancel") : tr("Fechar","Close")}</button>}

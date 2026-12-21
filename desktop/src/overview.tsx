@@ -1,3 +1,4 @@
+import { Workspace } from "./workspace";
 import React, { useEffect, useState, useRef } from "react";
 import {
   RefreshCw,
@@ -816,6 +817,7 @@ export function Overview({
           </button>
         </div>
       )}
+      {canManage && entries.some(({t}) => ["openclaw","gateway","bridge","control-room"].includes(t.id) && t.presence==="Present") && <Workspace tr={tr}/>}
       {canManage &&
         (inventory.chosen.includes("Oracle HR") || entries.some(
           ({ t }) =>

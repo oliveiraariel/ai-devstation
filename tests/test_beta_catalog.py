@@ -67,12 +67,12 @@ class BetaCatalog(TestCase):
         self.assertEqual(a.parse_source('workbench','mysql-workbench-community-8.0.41-1.deb'), '8.0.41')
         self.assertIsNone(a.parse_source('workbench','mysql-server-8.4.3.deb'))
 
-    def test_missing_apt_and_private_repo(self):
+    def test_missing_apt_and_public_repo(self):
         a = self.a
         for key in ('Helm','kubectl','Valkey'):
             a.apt_selection.return_value = ([],a.AptChanges(),{a.APT[key]:'apt_resolution'})
             self.assertEqual(a.preview([key])['rows'][0]['url'],a.FALLBACK[key])
-        self.assertEqual(a.preview(['control-room'])['rows'][0]['reason'],'repo_access')
+        self.assertIsNone(a.preview(['control-room'])['rows'][0]['reason'])
 
     def test_failure_isolated(self):
         a = self.a

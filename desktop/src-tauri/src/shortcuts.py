@@ -25,6 +25,8 @@ def desktop_dir():
 
 
 def shortcut_spec(item,record):
+    if item=='bridge':
+        return ['/usr/bin/env','DO_NOT_TRACK=1','OPENCLAW_NO_AUTO_UPDATE=1','OPENCLAW_TELEMETRY=0','PATH='+ENV['PATH'],str(stack_root()/REPOS['control-room']/'scripts/openclaw-workspace')],'applications-development',False
     if item==DESKTOP:
         root,menu=paths(item)
         icon=next((line[5:] for line in menu.read_text().splitlines() if line.startswith('Icon=')),'applications-development')
@@ -88,7 +90,7 @@ def desktop_quote(value):
 
 
 def manage_link(desk,item,record,remove):
-    title={'code':'VS Code','python3':'Python 3','gh':'GitHub CLI','node':'Node.js','git':'Git'}.get(item,item)
+    title={'bridge':'OpenClaw Workspace','code':'VS Code','python3':'Python 3','gh':'GitHub CLI','node':'Node.js','git':'Git'}.get(item,item)
     link=desk/('AI DevStation - '+title+'.desktop')
     body_before=None
     if link.parent!=desk or link.is_symlink():
@@ -142,6 +144,8 @@ def desktop_results(req,result):
     if not req.get('revision') or not isinstance(result,dict):
         return
     graphical=set(FLAT)|{DESKTOP,'code'}
+    if any(r['id']=='bridge' and r['route']=='OpenClaw' for r in result.get('rows',[])):
+        graphical.add('bridge')
     terminal=req.get('terminalLinks') is True
     if not remove and not terminal:
         try:
@@ -158,7 +162,7 @@ def desktop_results(req,result):
         if row['state'] not in (('removed','archived') if remove else ('done','present')):
             continue
         if not remove and not terminal and item not in graphical: continue
-        if item not in CLI and item not in GLOBAL and item not in FLAT and item not in PROJECTS and item not in (DESKTOP,'code'):
+        if item not in CLI and item not in GLOBAL and item not in FLAT and item not in PROJECTS and item not in (DESKTOP,'code','bridge'):
             continue
         try:
             record=None

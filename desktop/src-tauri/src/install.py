@@ -60,7 +60,7 @@ for route, group in [('APT',APT),('Flatpak',FLAT),('npm',JS),('Python',PYTHON),(
         assert key not in ROUTES
         ROUTES[key]=route
 SYSTEM="/usr/bin:/bin"
-ENV=dict(os.environ,PATH=f"{NODE}/bin:{BIN}:{SYSTEM}:/usr/local/bin",LC_ALL="C.UTF-8",GIT_TERMINAL_PROMPT="0",
+ENV=dict(os.environ,DO_NOT_TRACK="1",OPENCLAW_NO_AUTO_UPDATE="1",OPENCLAW_TELEMETRY="0",PATH=f"{NODE}/bin:{BIN}:{SYSTEM}:/usr/local/bin",LC_ALL="C.UTF-8",GIT_TERMINAL_PROMPT="0",
          PIP_DISABLE_PIP_VERSION_CHECK="1",PIP_NO_INPUT="1",npm_config_audit="false",npm_config_fund="false")
 class Stop(Exception):
     pass
@@ -331,8 +331,7 @@ def preview(ids):
         if x in FALLBACK and x in APT and reason=='apt_resolution' and not policy_versions(
                 run('/usr/bin/apt-cache','policy',APT[x],optional=True)).get(APT[x]):
             state,reason='guide','manual_source'
-        if x in REPOS and not (HOME/'Projetos'/REPOS[x]).exists() and x=='control-room':
-            reason='repo_access'
+
         if x=='uv' and (DATA/'uv/bin/uv').is_file() and (BIN/'uv').resolve()==DATA/'uv/bin/uv':
             state='present'
         if x in GLOBAL and (BIN/GLOBAL[x]).is_file():
@@ -358,6 +357,10 @@ def preview(ids):
             elif not Path(FP).is_file():
                 state='blocked'
         rows.append(dict(id=x,route=ROUTES[x],state=state,reason=reason,url=(GUIDE.get(x) or FALLBACK.get(x)) if state=='guide' else None,target=('Oracle · '+SQLVER+' · Linux RPM') if x==DESKTOP else APT.get(x) or FLAT.get(x) or JS.get(x) or PYTHON.get(x) or REPOS.get(x)))
+    if 'STACK' in globals() and STACK.issubset(ids):
+        for row in rows:
+            if row['id'] in ('gateway','bridge'):
+                row.update(route='OpenClaw',state='pending',url=None,target=GATE if row['id']=='gateway' else SKILL)
     plan=dict(rows=rows,packages=missing,changes=changes,updates=changes.updates,prior=[p+'='+v for p,v in present.items()])
     plan['revision']=hashlib.sha256(json.dumps(plan,sort_keys=True).encode()).hexdigest()
     return plan
@@ -823,7 +826,8 @@ def execute(item,work):
                 raise Stop('changed')
             return 'present'
         dest.parent.mkdir(parents=True,exist_ok=True)
-        run('/usr/bin/git','clone','--depth=1',url,dest)
+        if run('/usr/bin/git','clone','--depth=1',url,dest,optional=True) is None:
+            raise Stop('repo_access')
         run('/usr/bin/git','-C',dest,'rev-parse','--verify','HEAD')
     elif item in ('Oracle HR','Oracle AI Database Free'):
         return oracle(item)
@@ -1003,6 +1007,12 @@ def removal_packages(names):
 
 def inspect_removal(item,rec,individual):
     row=dict(id=item,route=ROUTES[item],state='pending',external=not bool(rec),target='')
+    if item in ('gateway','bridge') and rec and rec.get('route')=='OpenClaw':
+        name=GATE if item=='gateway' else ROOM
+        if os.path.lexists(unit_path(name)) and not own_unit(name):
+            raise Stop('workspace_existing')
+        row.update(route='OpenClaw',target=name)
+        return row
     if item in PROTECTED or item in GUIDE or item=='npm':
         raise Stop('bundled' if item=='npm' else 'protected')
     if not rec and not individual:
@@ -1086,6 +1096,10 @@ def remove_batch(rows):
 
 def remove_one(row):
     item=row['id']
+    if row['route']=='OpenClaw':
+        remove_unit(GATE if item=='gateway' else ROOM)
+        (stack_root()/'integrated').unlink(missing_ok=True)
+        return 'removed'
     if row['route']=='APT':
         remove_batch([row])
         if row['state']=='remove_failed':
@@ -1200,6 +1214,9 @@ def locked_removal(req,emit,con):
         rec=read_receipt(con,key)
         try:
             consumers={k for k in keep if key in graph.get(k,[])}
+            # An archived or retained project checkout does not use the private runtime.
+            if key in ('bridge','gateway') and rec.get('route')=='OpenClaw':
+                consumers.difference_update(k for k in REPOS if k in selected and not uses.get(k,set())-{scope})
             if key=='node':
                 consumers.discard('npm')
                 consumers.update(k for k in keep if k in GLOBAL or 'npm' in graph.get(k,[]))
@@ -1226,6 +1243,8 @@ def locked_removal(req,emit,con):
         raise Stop('changed')
     failed=set()
     def depends(k,item):
+        if item in ('gateway','bridge') and k in REPOS:
+            return False
         return item in graph.get(k,[]) or (item=='node' and (k in GLOBAL or 'npm' in graph.get(k,[])))
 
     def finish(row,rid):
@@ -1310,7 +1329,8 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
         ordered.append(item)
     for row in rows:
         add(row['id'])
-    rows.sort(key=lambda r:ordered.index(r['id']))
+    stack=any(r['route']=='OpenClaw' for r in rows)
+    rows.sort(key=lambda r:(r['route']=='OpenClaw',ordered.index(r['id'])))
     pending=[r for r in rows if r['route']=='APT' and r['state']=='pending']
     apt_done=False
     apt_failure=None
@@ -1319,6 +1339,11 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
         item=row['id']
         if stop_requested() and item!="code" and not (apt_done and item in APT):
             row.update(state="stopped")
+            continue
+        if stack and item=='gateway' and failures.intersection(STACK):
+            failures.add(item)
+            row.update(state='blocked',reason='dependency',blockedBy=sorted(failures.intersection(STACK)-{item}))
+            emit(row)
             continue
         if any(dep in failures and (item not in REPOS or dep=='git') for dep in dependencies.get(item,[])):
             failures.add(item)
@@ -1346,7 +1371,15 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
         with con:
             rid=con.execute("INSERT INTO operations VALUES (?,?,?)",(int(time.time()),item,'running')).lastrowid
         try:
-            if item in APT:
+            if row['route']=='OpenClaw':
+                track(con,item,profile,dict(route='OpenClaw'))
+                if item=='gateway':
+                    prepare_gateway()
+                else:
+                    prepare_bridge()
+                    row['needsLogin']=not connected()
+                row['state']='done'
+            elif item in APT:
                 if apt_failure:
                     raise Stop(apt_failure)
                 if pending and not apt_done:
@@ -1537,8 +1570,10 @@ def flat_versions(raw):
 def guide_presence(key,roots):
     bins={'Dart':'dart','Flutter SDK':'flutter','SQLcl':'sql','MongoDB':'mongod',
           'Micronaut':'mn','Spring Boot':'spring','Quarkus':'quarkus','Phoenix':'phx.new'}
-    if key in ('gateway','bridge'):
-        service='openclaw-gateway.service' if key=='gateway' else 'adaptive-bridge.service'
+    if key=='bridge':
+        return (DATA/'workspace-2.9/integrated').is_file() and (HOME/'.config/systemd/user/openclaw-gateway.service').is_file(),None
+    if key=='gateway':
+        service='openclaw-gateway.service'
         return any((p/service).is_file() for p in [HOME/'.config/systemd/user',Path('/etc/systemd/system'),Path('/usr/lib/systemd/user')]),None
     if key in bins:
         dirs=[HOME/'.local/bin',HOME/'bin',Path('/usr/bin'),Path('/usr/local/bin'),Path('/snap/bin'),
@@ -2072,6 +2107,7 @@ def maintenance(req,emit):
 
 def postcheck(item):
     try:
+        if item in ('gateway','bridge') and (DATA/'workspace-2.9/integrated').is_file(): return 'configured'
         if item=='code': return 'verified' if (DATA/'vscode/bin/code').is_file() else 'installed'
         if item==HR:
             if not hr_ready(): return 'account'
@@ -2131,6 +2167,7 @@ def dispatch(req):
     global STOP_FILE
     job=req.get('jobId','')
     STOP_FILE=DATA/('stop-'+job) if re.fullmatch('[0-9a-f]{32}',job) else None
+    if 'workspace' in req: return workspace_action(req['workspace'])
     if req.get('clockCheck'): return clock_check()
     global ACTIVE
     if req.get('refreshApt') is True:

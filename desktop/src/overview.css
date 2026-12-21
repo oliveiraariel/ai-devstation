@@ -363,3 +363,11 @@
 .scan-panel progress { display: block; width: 100%; height: 18px; accent-color: var(--mint); margin: 20px 0; }
 .scan-panel ul { list-style: none; padding: 0; margin: 0; line-height: 1.9; }
 .scan-panel li { color: var(--muted); }
+
+.ds-workspace { display:grid; gap:8px; margin:8px 0; padding:12px; border:1px solid currentColor; font-size:13px; line-height:1.4; min-width:0 }
+.ds-workspace .ds-services {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(154px,100%),1fr));gap:6px}
+.ds-workspace .ds-services span {padding:4px 6px;background:color-mix(in srgb,currentColor 6%,transparent)}
+.ds-workspace [data-ready=true] {font-weight:600}
+.ds-workspace .ds-workspace-actions {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ds-workspace .ds-workspace-actions button {font-size:13px;padding:6px 10px;min-height:30px}
+.ds-workspace div:empty {display:none}
