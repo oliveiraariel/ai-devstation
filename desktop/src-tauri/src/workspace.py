@@ -7,7 +7,7 @@ SKILL = 'adaptive-orchestrator-bridge'
 GATE = 'openclaw-gateway.service'
 ROOM = 'adaptive-control-room.service'
 # Reproducible snapshots. User checkouts never run directly.
-SNAPSHOTS = {'control-room': '496d188e1657d67865142ff3e69163e1b1360e5bdb3d9ddb7891fa0df96cd57c', 'skills': '933f6b3a321cea2691074791f8f919c5dc277be28f455d34d546b562f17246e3', 'adaptive': '3f4a8062ad186169b600590d1edc03f72f04a510c170d72a971099607ceeaf9a'}
+SNAPSHOTS = {'control-room': '496d188e1657d67865142ff3e69163e1b1360e5bdb3d9ddb7891fa0df96cd57c', 'skills': '933f6b3a321cea2691074791f8f919c5dc277be28f455d34d546b562f17246e3', 'adaptive': '58a9355d68bb8d7ecd559ed909fb1c19560480f5c616ab8e3909ccb2ca717a8a'}
 
 
 def tree_digest(root):
@@ -209,11 +209,43 @@ def wait_service(probe,reason):
         time.sleep(2)
 
 
+# BEGIN ADAPTIVE CLI
+def adaptive_launcher():
+    return """#!/bin/sh
+set -eu
+base="$HOME/.local/share/ai-devstation/workspace-2.9"
+export ADAPTIVE_ORCHESTRATOR_ROOT="$base/adaptive-ai-orchestrator"
+export ADAPTIVE_ORCHESTRATOR_PYTHON="$ADAPTIVE_ORCHESTRATOR_ROOT/.venv/bin/python"
+export ARIEL_AGENT_SKILLS_ROOT="$base/ariel-agent-skills"
+profile="$HOME/.config/adaptive-ai-orchestrator/equilibrio-0.5.0.json"
+if [ -z "${ADAPTIVE_EXECUTION_PROFILE_SELECTION_FILE:-}" ] && [ -f "$profile" ]; then
+    export ADAPTIVE_EXECUTION_PROFILE_SELECTION_FILE="$profile"
+fi
+exec "$ADAPTIVE_ORCHESTRATOR_PYTHON" -I -m adaptive_orchestrator "$@"
+"""
+
+
+def ensure_adaptive_cli():
+    cli = BIN/'adaptive-orchestrator'
+    if BIN.resolve()!=BIN:
+        raise Stop('storage')
+    if os.path.lexists(cli):
+        if cli.is_symlink() or not cli.is_file() or cli.read_bytes()!=adaptive_launcher().encode() or not os.access(cli,os.X_OK):
+            raise Stop('conflict')
+        return
+    with tempfile.TemporaryDirectory(dir=BIN) as tmp:
+        f=Path(tmp)/'launcher'
+        f.write_text(adaptive_launcher())
+        f.chmod(0o700)
+        os.link(f,cli)
+# END ADAPTIVE CLI
+
+
 def engine_ready():
     root=stack_root()/REPOS['adaptive']
     return ((root/'.ready').is_file() and
             run(root/'.venv/bin/python','-I','-m','adaptive_orchestrator','--version',
-                optional=True,seconds=20) is not None)
+                optional=True,seconds=20) == '0.5.0')
 
 
 def prepare_gateway():
@@ -230,6 +262,8 @@ def prepare_gateway():
     root=stack_root()/REPOS['adaptive']
     py=root/'.venv/bin/python'
     if not engine_ready():
+        if (root/'.venv').is_symlink():
+            raise Stop('workspace_python')
         if run('/usr/bin/python3','-I','-c','import sys;sys.exit(sys.version_info<(3,12))',optional=True) is None:
             raise Stop('workspace_python')
         run('/usr/bin/python3','-I','-m','venv',root/'.venv')
@@ -242,6 +276,7 @@ def prepare_gateway():
         (root/'.ready').touch()
         if not engine_ready():
             raise Stop('workspace_python')
+    ensure_adaptive_cli()
     report(task='gateway')
     gateway_config()
     if oc('config','validate',optional=True) is None:

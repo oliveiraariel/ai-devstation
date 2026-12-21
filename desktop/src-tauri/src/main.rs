@@ -171,7 +171,7 @@ async fn clock_check() -> Result<serde_json::Value, &'static str> {
 fn native_remove(window: tauri::Window) -> Result<(), &'static str> {
     if window.label() != "main" || BUSY.load(Ordering::Acquire) { return Err("busy"); }
     std::process::Command::new("/usr/bin/python3")
-        .args(["/usr/lib/devstation/beta-2-9/native-gui.py", "remove"])
+        .args(["/usr/lib/devstation/beta-2-10/native-gui.py", "remove"])
         .spawn().map_err(|_| "unavailable")?;
     Ok(())
 }
@@ -180,7 +180,7 @@ async fn native_refresh(window: tauri::Window) -> Result<bool, &'static str> {
     if window.label() != "main" || BUSY.load(Ordering::Acquire) { return Err("busy"); }
     tauri::async_runtime::spawn_blocking(|| {
         std::process::Command::new("/usr/bin/python3")
-            .args(["/usr/lib/devstation/beta-2-9/native-gui.py", "refresh"])
+            .args(["/usr/lib/devstation/beta-2-10/native-gui.py", "refresh"])
             .status().map(|status|status.success()).map_err(|_|"unavailable")
     }).await.map_err(|_|"unavailable")?
 }
@@ -209,7 +209,7 @@ fn main() {
             editor
         ])
         .run(tauri::generate_context!())
-        .expect("Devstation (Beta 2.9)");
+        .expect("Devstation (Beta 2.10)");
 }
 
 fn live_session() -> bool {
