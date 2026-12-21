@@ -1,4 +1,6 @@
 # Devstation
+**Beta 2.10 · Fontes experimentais** · [Integração do Adaptive 0.5.0 e migração](docs/engineering/beta-2-10.md) · Instalador pendente.
+
 
 [Auditoria de engenharia](docs/engineering/auditoria-2-9.md) · [Bancos SQLite](docs/engineering/dados-2-9.md) · [Instalação experimental](docs/engineering/13.md) · [Operação e recuperação](docs/engineering/14.md)
 **Beta 2.9 — OpenClaw + Multiagentes e painel de serviços** · [Alterações e validação](docs/engineering/beta-2-9.md) · [Histórico de versões](CHANGELOG.md)

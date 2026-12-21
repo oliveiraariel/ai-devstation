@@ -47,7 +47,7 @@ class Workspace(unittest.TestCase):
             if args[0]=='health':return '{"ok":true}'
             return ''
         def service(*args):return args[0]!='cat'
-        def mock_run(*args,**kw):return ''
+        def mock_run(*args,**kw):return '0.5.0' if args[-1]=='--version' else ''
         a.run=mock_run
         a.oc=fake_oc
         a.user_service=service
@@ -63,6 +63,7 @@ class Workspace(unittest.TestCase):
             self.assertTrue(all(r['state'] in ('done','present') for r in rows),rows)
             self.assertTrue(rows[-1]['needsLogin'])
             self.assertTrue(a.bridge_live())
+            self.assertEqual((a.BIN/'adaptive-orchestrator').read_text(), a.adaptive_launcher())
             self.assertTrue(a.gateway_live())
             self.assertTrue(a.own_unit(a.ROOM))
             self.assertIn('DO_NOT_TRACK=1',a.unit_contents(a.GATE))
@@ -79,6 +80,14 @@ class Workspace(unittest.TestCase):
             self.assertEqual(first,token.read_text())
             self.assertTrue((a.HOME/'Projetos'/a.REPOS['skills']/'file').is_file())
         self.assertIn('pip',[e.get('task') for e in events])
+
+    def test_cli_does_not_replace_user_command(self):
+        a=self.a
+        cli=a.BIN/'adaptive-orchestrator'
+        cli.write_text('owned by user')
+        with self.assertRaises(a.Stop):
+            a.ensure_adaptive_cli()
+        self.assertEqual(cli.read_text(),'owned by user')
 
     def test_changed_source_or_symlink_refused(self):
         a=self.a
