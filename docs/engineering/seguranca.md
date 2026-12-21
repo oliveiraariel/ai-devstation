@@ -1,5 +1,7 @@
 # DOC-14 · Segurança e privacidade · ERS 0.1
 
+> [Auditoria da Beta 2.9](auditoria-2-9.md) · Na Beta 2.9, revisar também a sessão privilegiada por operação [APT](beta-2-8.md), o vínculo ao volume [HR](beta-2-5.md) e as unidades de usuário [OpenClaw](beta-2-9.md). O token local fica em arquivo privado. A remoção pode preservar credenciais. Não anexar arquivos de conta, recibos brutos ou cópias dos bancos a relatos públicos. Validar novamente o Gateway após a alteração de telemetria.
+
 [Especificação](03.md) · [Critérios](trace.json)
 
 O operador controla alterações locais. O titular da conta consente com acessos externos. A interface comum permanece sem elevação. A autorização administrativa se restringe à ação e ao alvo apresentados. Catálogo, rede, saída dos instaladores e histórico não concedem autoridade.

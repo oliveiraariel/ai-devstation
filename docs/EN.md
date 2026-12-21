@@ -1,5 +1,7 @@
 # Devstation · English project guide
 
+**Current baseline · Beta 2.9** · Use a disposable VM and the [release notes](engineering/beta-2-9.md) for recorded checksums. Extract Devstation-Beta-2.9.zip on Linux and launch the included installer. The native desktop runs batches and combines two SQLite histories. Browser preview remains read-only for package changes. Five presets cover 145 catalog choices. Account login, service health and task completion are separate checks. Qualification on Mint and Ubuntu is still open. Earlier milestones below are historical.
+
 [Home](../README.md) · [Current checkpoint](../STATUS.md) · [Product brief](PRODUTO.md) · [Stage plan](ETAPAS.md) · [Handoff protocol](CONTINUIDADE.md)
 
 Devstation is a planned Linux desktop and command-line tool for conventional and AI-assisted development. The repository includes isolated SQLite migrations and database tests. Check STATUS.md for the current stage and permission to proceed.
@@ -133,6 +135,6 @@ The Linux Overview can read the 50 most recent local executor summaries on reque
 
 On a disposable target desktop, select only VS Code, finish review and choose Check real installation. The CLI equivalent is `ai-devstation editor`. Verify the preview before confirming. The application can deploy the Microsoft editor in the current user's home without changing APT. Type OK on line three of the disposable file and save within three minutes. The isolated Debian test verified the package and version, but a socket error prevented the real file test. [Qualification notes](engineering/12-editor.md).
 
-## Alpha 1 desktop test
+## Historical desktop test · Alpha 1 and Beta 1.8
 
 The [Beta 1.8 native amd64 package](engineering/beta-1-8.md) bundles the CLI and desktop without an administrative service. Use a disposable Mint 22.x Cinnamon or Ubuntu 24.04 GNOME VM with a snapshot. Verify its checksum, then install with `sudo apt install ./Devstation-Beta-1.8.deb`. Open Devstation (Beta 1.8) from the menu as a regular user. Close it before removing the version-specific package through your package manager or `sudo apt remove devstation-beta-1-8`. User data and installed tools remain. Mint Software Manager rendering and real target qualification remain pending.

@@ -1,5 +1,7 @@
 # DOC-16 · Plano de verificação · ERS 0.1
 
+> [Auditoria da Beta 2.9](auditoria-2-9.md) · Aplicar o protocolo original à mesma compilação em todos os alvos. A [matriz atual](auditoria-2-9.md#verificação) distingue ensaios históricos, verificações desta auditoria e casos ainda sem execução. O teste do dicionário usa o esquema 2. Conferir também a migração 003 e operations.sqlite separadamente.
+
 [Especificação](03.md) · [Matriz de critérios](trace.json) · [Privacidade](seguranca.md)
 
 **Planejamento.** A matriz contém expectativas. Nenhum teste funcional foi executado nesta etapa.

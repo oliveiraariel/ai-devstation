@@ -1,5 +1,7 @@
 # Guia do produto
 
+[Estado documental da Beta 2.9](engineering/auditoria-2-9.md) · O roteiro e as decisões iniciais permanecem como referência. Há 12 fases aceitas. Os guias de entrega e operação são provisórios. A homologação continua aberta.
+
 [Início](../README.md) · [Estado](../STATUS.md) · [Etapas](ETAPAS.md)
 
 Este guia conserva as escolhas da conversa de origem. Serve de entrada para a engenharia. Requisitos formais, modelos e arquitetura serão elaborados apenas em suas etapas autorizadas.

@@ -1,5 +1,7 @@
 # 1 de 15 · V · Visão do AI DevStation
 
+> [Auditoria da Beta 2.9](auditoria-2-9.md) · A visão descreve o objetivo original. A Beta 2.9 separa preparo local, autenticação pessoal e prova de funcionamento. Concluir o lote não demonstra sucesso do cenário A.
+
 [Estado](../../STATUS.md) · [Guia do produto](../PRODUTO.md) · [Roteiro](../ETAPAS.md)
 
 **Ata de 13/12/2026** · Execução de V autorizada pelo responsável. Proposta para revisão. A primeira versão do aplicativo é chamada V1. A letra V identifica esta etapa documental.

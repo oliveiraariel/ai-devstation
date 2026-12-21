@@ -1,4 +1,6 @@
 # Devstation
+
+[Auditoria de engenharia](docs/engineering/auditoria-2-9.md) · [Bancos SQLite](docs/engineering/dados-2-9.md) · [Instalação experimental](docs/engineering/13.md) · [Operação e recuperação](docs/engineering/14.md)
 **Beta 2.9 — OpenClaw + Multiagentes e painel de serviços** · [Alterações e validação](docs/engineering/beta-2-9.md) · [Histórico de versões](CHANGELOG.md)
 
 **AI Development Environment Manager** · [English guide](docs/EN.md)

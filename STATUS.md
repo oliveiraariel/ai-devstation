@@ -1,14 +1,14 @@
 # Estado do Devstation
-**Beta 2.9 — OpenClaw + Multiagentes e painel de serviços** · [Alterações e pendências atuais](docs/engineering/beta-2-9.md) · [Histórico de versões](CHANGELOG.md) · [Pendências dos testes Beta 1.8](docs/engineering/beta-1-8-pendencias.md) · O registro abaixo é histórico.
+**Beta 2.9 — OpenClaw + Multiagentes e painel de serviços** · [Alterações e pendências atuais](docs/engineering/beta-2-9.md) · [Histórico de versões](CHANGELOG.md) · [Pendências dos testes Beta 1.8](docs/engineering/beta-1-8-pendencias.md) · [Auditoria e inventário](docs/engineering/auditoria-2-9.md)
 
-**15/12/2026 · Etapa 13 de 15 · Homologação bloqueada**
+**21/12/2026 · Revisão documental · Etapa 13 de 15 · Homologação bloqueada**
 
 | Campo | Registro |
 |---|---|
 | Última referência aceita | [13 · Cenário B](https://github.com/oliveiraariel/ai-devstation/commit/4ba7fd37cdc1d33727b262c9e2bbaad1027cdb2c) |
 | Fases aprovadas | 12 de 15 |
 | Fase atual | [12 · Homologação](docs/engineering/12.md) · 0 de 8 combinações nos alvos |
-| Últimos fontes | [Beta 2.9 · Instalador gráfico nativo em arquivo único](docs/engineering/beta-2-9.md) |
+| Últimos fontes | [Beta 2.9 · OpenClaw + Multiagentes e painel de serviços](docs/engineering/beta-2-9.md) |
 | Última entrega compilada | [Beta 2.9 · ZIP com assistente e pacote nativo](docs/engineering/beta-2-9.md) |
 | Próxima etapa | 14 de 15 · ID 13 · Entrega bloqueada |
 | Software | Pacote .deb nativo por versão. Lotes experimentais na janela Linux. Pacotes do sistema exigem autorização. HTML sem instalação |
@@ -17,6 +17,10 @@
 ## Próxima ação permitida
 
 Continuar a etapa 13. Executar o cenário B pela janela Linux em Mint e Ubuntu descartáveis. A versão respondeu em contêiner, mas o editor não conseguiu abrir o socket da sessão. Ver pendências na ata. Usar a Beta apenas em ensaio. Não emitir versão de produção nem declarar homologação.
+
+## Revisão documental de 21/12/2026
+
+Conferidos o catálogo de documentos, a matriz de critérios e os [dois bancos SQLite](docs/engineering/dados-2-9.md). [Instalação](docs/engineering/13.md) e [operação](docs/engineering/14.md) têm guias provisórios. Nenhuma fase ou versão de software foi aprovada nesta revisão. Revalidar também o Gateway após os ajustes de telemetria e registrar conta, serviços e tarefa de A separadamente.
 
 ## Histórico · DOC-20
 

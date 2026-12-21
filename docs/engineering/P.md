@@ -1,5 +1,7 @@
 # 2 de 15 · P · Plano de governança
 
+> [Auditoria da Beta 2.9](auditoria-2-9.md) · O quadro original registra o planejamento de 13/12. Consulte o [inventário DOC-01 a DOC-20](auditoria-2-9.md#documentos) para localizar as entregas posteriores e seus limites.
+
 [Estado e histórico](../../STATUS.md) · [Visão aceita](V.md) · [Etapas](../ETAPAS.md) · [Retomada](../CONTINUIDADE.md)
 
 **DOC-03 · Plano para revisão em 13/12/2026** · A etapa 2 tem ID P. O ID 02 corresponde à etapa 3. A autorização recebida abrange apenas P. O registro DOC-20 fica no histórico de STATUS.md.

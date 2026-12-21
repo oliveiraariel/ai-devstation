@@ -1,5 +1,7 @@
 # Plano de entregas controladas
 
+[Estado documental da Beta 2.9](engineering/auditoria-2-9.md) · O roteiro e as decisões iniciais permanecem como referência. Há 12 fases aceitas. Os guias de entrega e operação são provisórios. A homologação continua aberta.
+
 [Estado atual](../STATUS.md) · [Como retomar](CONTINUIDADE.md) · [Guia de produto](PRODUTO.md)
 
 A preparação documental F0 apenas registra a intenção e as regras de continuidade. Não concede pontos de engenharia. O roteiro abaixo organiza o trabalho futuro. A única fonte de andamento manual é STATUS.md. As 15 fases seguem o [perfil full-system/v1 de referência](https://github.com/oliveiraariel/ariel-agent-skills/blob/60936094530c91ebb8af9274a25578c008417d45/documentation-governance/references/full-system-v1.json). Os pesos são estimativas iniciais, sem equivalência garantida em horas.
