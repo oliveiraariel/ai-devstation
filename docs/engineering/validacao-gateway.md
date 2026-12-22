@@ -1,6 +1,6 @@
 # Autenticação do Adaptive no Gateway
 
-Correção em revisão de 22/12/2026 para instalações limpas. A Beta 2.10
+Correção integrada na Beta 2.11 em 22/12/2026 para instalações limpas. A Beta 2.10
 permanece inalterada. A nova pasta privada é `workspace`. O caminho
 `workspace-2.9` continua identificado para preservar o ambiente antigo.
 A Bridge antiga não recebe o novo argumento e fica com validação pendente.
@@ -42,4 +42,4 @@ OpenClaw, 758 do Adaptive, 56 da Bridge e 81 do Control Room.
 4. Em cenário controlado, verificar recuperação, fallback e revisão em sessão
    independente, incluindo rejeição de uma entrega inválida.
 
-Sem novo instalador, sem inferência com conta pessoal e sem homologação no Mint.
+A [entrega da Beta 2.11](beta-2-11.md) inclui o instalador. A inferência com conta pessoal e a homologação no Mint permanecem pendentes.
