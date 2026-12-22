@@ -10,6 +10,13 @@ ROOM = 'adaptive-control-room.service'
 SNAPSHOTS = {'control-room': '496d188e1657d67865142ff3e69163e1b1360e5bdb3d9ddb7891fa0df96cd57c', 'skills': '933f6b3a321cea2691074791f8f919c5dc277be28f455d34d546b562f17246e3', 'adaptive': '58a9355d68bb8d7ecd559ed909fb1c19560480f5c616ab8e3909ccb2ca717a8a'}
 
 
+PINNED = {
+    'adaptive': ('c399e6daea9d9c9452637953b5c0116146bf2b27','502290a3ff1772ebafbb17bdefa068e3af12c435515a7e5b083523c93623cd7e'),
+    'skills': ('ffd032bfb1ef4f7ee48c5fe48fb4663c5edabe55','b843fb2734eb0d6bb4d66d4c4a56c4ee3cc3674586fc0a2e39d75687e3ef92ef'),
+    'control-room': ('38991c34740c2c01fc24a339e107c26455052a98',SNAPSHOTS['control-room']),
+}
+
+
 def tree_digest(root):
     digest = hashlib.sha256()
     for path in sorted(root.rglob('*')):
@@ -24,18 +31,17 @@ def tree_digest(root):
     return digest.hexdigest()
 
 
-def stack_root():
-    return DATA/'workspace-2.9'
-
-
 def snapshot(key):
     root = stack_root()
     root.mkdir(mode=0o700, exist_ok=True, parents=True)
     if root.resolve()!=root:
         raise Stop('storage')
+    revision,digest=PINNED[key]
+    if root.name=='workspace-2.9':
+        digest=SNAPSHOTS[key]
     dest = root/REPOS[key]
     marker = root/(key+'.sha')
-    if dest.is_dir() and not dest.is_symlink() and marker.is_file() and marker.read_text()==SNAPSHOTS[key]:
+    if dest.is_dir() and not dest.is_symlink() and marker.is_file() and marker.read_text()==digest:
         return dest
     if os.path.lexists(dest):
         raise Stop('workspace_source')
@@ -45,10 +51,19 @@ def snapshot(key):
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         copy = Path(tmp)/'source'
         shutil.copytree(src,copy,symlinks=True,ignore=shutil.ignore_patterns('.git','.venv','__pycache__','.pytest_cache'))
-        if tree_digest(copy)!=SNAPSHOTS[key]:
+        if tree_digest(copy)!=digest and root.name=='workspace' and repo_revision(src):
+            # Keep the user's checkout untouched when main differs from the tested tree.
+            url='https://github.com/oliveiraariel/'+REPOS[key]+'.git'
+            checkout=Path(tmp)/'pinned'
+            run('/usr/bin/git','init','-q',checkout)
+            run('/usr/bin/git','-C',checkout,'fetch','--depth=1',url,revision)
+            run('/usr/bin/git','-C',checkout,'checkout','--detach',revision)
+            copy=Path(tmp)/'runtime'
+            shutil.copytree(checkout,copy,symlinks=True,ignore=shutil.ignore_patterns('.git'))
+        if tree_digest(copy)!=digest:
             raise Stop('workspace_source')
         copy.rename(dest)
-    marker.write_text(SNAPSHOTS[key])
+    marker.write_text(digest)
     return dest
 
 
@@ -84,7 +99,9 @@ def unit_contents(name):
                         ('ADAPTIVE_ORCHESTRATOR_PYTHON',root/'.venv/bin/python'),
                         ('ARIEL_AGENT_SKILLS_ROOT',stack_root()/REPOS['skills'])]:
             extra+='Environment='+quote(key+'='+str(val))+'\n'
-        extra+='EnvironmentFile=-%h/.local/share/ai-devstation/workspace-2.9/equilibrio.env\nEnvironment=ADAPTIVE_OPENCLAW_AGENTS_TIMEOUT=60\n'
+        if stack_root().name=='workspace':
+            extra+='Environment=ADAPTIVE_LOCAL_GATEWAY=1\n'
+        extra+=f'EnvironmentFile=-%h/.local/share/ai-devstation/{stack_root().name}/equilibrio.env\nEnvironment=ADAPTIVE_OPENCLAW_AGENTS_TIMEOUT=60\n'
     return ('# Devstation managed workspace\n[Unit]\nDescription='+name+
             '\nAfter=network.target\n[Service]\nType=simple\nEnvironment='+path+
             '\nEnvironment=DO_NOT_TRACK=1 OPENCLAW_NO_AUTO_UPDATE=1 OPENCLAW_TELEMETRY=0\n'+extra+'ExecStart=:'+cmd+
@@ -151,6 +168,10 @@ O usuário solicita o Adaptive AI Orchestrator para projetos de desenvolvimento
 autorizados. Use a skill adaptive-orchestrator-bridge, consultando seu SKILL.md.
 Para projetos com decomposição, use uma única orquestração com --multi-agent
 --agent executor --project-root seguido do caminho absoluto já existente.
+Para a admissão, obtenha a chave da sessão atual conforme a Bridge. Nunca
+invente a chave ou a exponha na conversa. Confirme a autenticação com
+scripts/invoke.py --check-gateway antes de admitir trabalho. Se falhar,
+informe o bloqueio sem iniciar o projeto ou revelar credenciais.
 Use o perfil persistente equilibrio e os papéis configurados. Omita
 --planner-agent e --execution-profile. Nunca replique o agendamento com
 subagentes nativos. Acompanhe a mesma execução pelo identificador e pelos
@@ -344,10 +365,25 @@ def room_live():
         conn.close()
 
 
+def authenticated_bridge():
+    if stack_root().name=='workspace-2.9':
+        # The historical Bridge lacks the read-only check. Never pass it unknown flags.
+        return False
+    root=stack_root()/REPOS['adaptive']
+    skills=stack_root()/REPOS['skills']
+    py=root/'.venv/bin/python'
+    flags=dict(ADAPTIVE_LOCAL_GATEWAY='1',ADAPTIVE_ORCHESTRATOR_ROOT=str(root),
+               ADAPTIVE_ORCHESTRATOR_PYTHON=str(py),ARIEL_AGENT_SKILLS_ROOT=str(skills),
+               OPENCLAW_GATEWAY_URL='ws://127.0.0.1:18789',PYTHONSAFEPATH='1')
+    result=run(py,'-I',skills/SKILL/'scripts/invoke.py','--check-gateway',
+               seconds=30,optional=True,extra_env=flags)
+    return json.loads(result or '{}').get('gateway_authenticated') is True
+
+
 def bridge_live():
     try:
         info=json.loads(oc('skills','info',SKILL,'--agent','main','--json',optional=True) or '{}')
-        return info.get('name')==SKILL and info.get('eligible') is True and not info.get('disabled') and not info.get('blockedByAgentFilter') and not info.get('blockedByAllowlist')
+        return info.get('name')==SKILL and info.get('eligible') is True and not info.get('disabled') and not info.get('blockedByAgentFilter') and not info.get('blockedByAllowlist') and authenticated_bridge()
     except (ValueError,AttributeError):
         return False
 
@@ -378,10 +414,20 @@ def wait_service(probe,reason):
 
 # BEGIN ADAPTIVE CLI
 def adaptive_launcher():
-    return """#!/bin/sh
+    workspace="workspace-2.9"
+    options=""
+    if (BIN.parent/'share/ai-devstation/workspace').is_dir():
+        workspace="workspace"
+        options="""export ADAPTIVE_LOCAL_GATEWAY=1
+if [ -z "${ADAPTIVE_OPENAI_OAUTH_PROFILE:-}" ] && [ -f "$base/equilibrio.env" ]; then
+    IFS= read -r line < "$base/equilibrio.env"
+    case "$line" in ADAPTIVE_OPENAI_OAUTH_PROFILE=*) export "$line" ;; esac
+fi
+"""
+    return f"""#!/bin/sh
 set -eu
-base="$HOME/.local/share/ai-devstation/workspace-2.9"
-export ADAPTIVE_ORCHESTRATOR_ROOT="$base/adaptive-ai-orchestrator"
+base="$HOME/.local/share/ai-devstation/{workspace}"
+{options}""" + """export ADAPTIVE_ORCHESTRATOR_ROOT="$base/adaptive-ai-orchestrator"
 export ADAPTIVE_ORCHESTRATOR_PYTHON="$ADAPTIVE_ORCHESTRATOR_ROOT/.venv/bin/python"
 export ARIEL_AGENT_SKILLS_ROOT="$base/ariel-agent-skills"
 profile="$HOME/.config/adaptive-ai-orchestrator/equilibrio-0.5.0.json"
