@@ -4,6 +4,7 @@ Versões experimentais. O GitHub preserva uma branch e um commit para cada entre
 
 | Versão | Data da entrega | Resumo | Referência |
 |---|---|---|---|
+| 2.11 | 22/12/2026 | Autenticação local do Adaptive, consulta RPC da Bridge, sincronização do login e pasta estável para instalações limpas. Pacote amd64 compilado e verificado. Testes com conta no Mint pendentes. | [Registro](docs/engineering/beta-2-11.md) · release/beta-2-11 |
 | 2.10 | 21/12/2026 | Revisão 2 com instalador amd64, Adaptive 0.5.0, perfil Equilíbrio automático, login com ChatGPT e verificação de ambos os agentes. | [Registro](docs/engineering/beta-2-10.md) · release/beta-2-10 |
 | 2.9 | 21/12/2026 | Perfil OpenClaw + Multiagentes e painel de serviços. | [Registro](docs/engineering/beta-2-9.md) · release/beta-2-9 |
 | 2.8 | 20/12/2026 | Autorização APT por operação e assistentes sem barra nativa. | [Registro](docs/engineering/beta-2-8.md) · release/beta-2-8 |

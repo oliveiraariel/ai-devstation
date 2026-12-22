@@ -1,6 +1,6 @@
 # Devstation · Prévia da interface
 
-**Beta 2.10** · O catálogo de planejamento contém 145 opções, cinco perfis e seis estilos visíveis. A prévia HTML só prepara seleções. A janela Linux instalada executa operações e exibe [dois históricos](../docs/engineering/dados-2-9.md). Consulte o [guia atual](../docs/engineering/13.md). As referências a lotes anteriores documentam sua evolução.
+**Beta 2.11** · O catálogo de planejamento contém 145 opções, cinco perfis e seis estilos visíveis. A prévia HTML só prepara seleções. A janela Linux instalada executa operações e exibe [dois históricos](../docs/engineering/dados-2-9.md). Consulte o [guia atual](../docs/engineering/13.md). As referências a lotes anteriores documentam sua evolução.
 
 Esta prévia permite preparar uma seleção sem modificar pacotes. Consulte [perfis e catálogo](../docs/engineering/11-1-perfis.md) para conhecer as 137 opções da revisão inicial, os seis estilos, a persistência local e os limites da integração.
 
