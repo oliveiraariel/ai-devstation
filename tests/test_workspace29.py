@@ -27,7 +27,7 @@ class Workspace(unittest.TestCase):
             root=a.HOME/'Projetos'/repo
             root.mkdir(parents=True)
             (root/'file').write_text(key)
-            a.SNAPSHOTS[key]=a.tree_digest(root)
+            a.PINNED[key]=("test",a.tree_digest(root))
 
     def test_full_profile_runs_after_repositories_and_can_be_removed(self):
         a=self.a
@@ -48,6 +48,9 @@ class Workspace(unittest.TestCase):
             return ''
         def service(*args):return args[0]!='cat'
         def mock_run(*args,**kw):
+            if args[-1]=='--check-gateway':
+                self.assertEqual(kw['extra_env']['ADAPTIVE_LOCAL_GATEWAY'],'1')
+                return '{"gateway_authenticated":true}'
             if args[-1]=='--version':return '0.5.0'
             if 'agent-roles' in args:return '{"planner":"main","worker":"executor"}'
             if 'execution-profile' in args:
@@ -168,3 +171,18 @@ class Workspace(unittest.TestCase):
         self.assertTrue(a.connected())
         status['auth']['oauth']['providers'][0]['status']='expired'
         self.assertFalse(a.connected())
+
+    def test_bridge_needs_authenticated_rpc(self):
+        a=self.a
+        a.oc=lambda *args,**kw:json.dumps(dict(name=a.SKILL,eligible=True))
+        for result in (None,'{}','{"ok":true}', '{"gateway_authenticated":false}', 'broken'):
+            a.run=lambda *args,**kw:result
+            self.assertFalse(a.bridge_live())
+
+    def test_workspace_location(self):
+        a=self.a
+        self.assertEqual(a.stack_root().name,'workspace')
+        legacy=a.DATA/'workspace-2.9'
+        legacy.mkdir()
+        (legacy/'equilibrio.enabled').touch()
+        self.assertEqual(a.stack_root(),legacy)

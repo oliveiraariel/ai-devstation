@@ -2423,3 +2423,23 @@ test("OpenClaw distinguishes local health from account login and only opens on r
   await panel.getByText("Abrir ambiente",{exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toEqual(["status","login","status","open"]);
 });
+
+test("OpenClaw keeps the overview in sync after the installation login",async ({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.10","seen");
+    (window as any).__TAURI__={core:{invoke:async(cmd:string)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+      if(cmd==="workspace")return {gateway:true,bridge:false,room:true,cli:true,adaptive:true,skills:true,account:false};
+      return {};
+    }}};
+  });
+  await open(page,true);
+  const panel=page.locator(".ds-workspace");
+  await expect(panel).toContainText("Conta de IA · Pendente");
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent("workspace-connected",{
+    detail:{gateway:true,bridge:false,room:true,cli:true,adaptive:true,skills:true,account:true},
+  })));
+  await expect(panel).toContainText("Conta de IA · OK");
+  await expect(panel).toContainText("Bridge · Pendente");
+  await expect(panel.getByText("Conectar com ChatGPT")).toHaveCount(0);
+});

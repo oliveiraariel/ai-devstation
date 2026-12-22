@@ -208,14 +208,20 @@ def apt_run(pins,changes,emit,row):
     apt_request(dict(pins=pins,changes=changes))
 
 
-def run(*args, cwd=None, seconds=300, data=None, optional=False):
+def stack_root():
+    legacy=DATA/'workspace-2.9'
+    current=DATA/'workspace'
+    return legacy if not current.exists() and (legacy/'equilibrio.enabled').is_file() else current
+
+
+def run(*args, cwd=None, seconds=300, data=None, optional=False, extra_env=None):
     try:
         if args[:2] in (('/usr/bin/pkexec','/usr/bin/apt-get'),('/usr/bin/podman','pull')) and ACTIVE:
             stream_operation(args,seconds)
             return ''
         # dpkg checks for ldconfig and start-stop-daemon even with --no-act.
         env = dict(ENV, PATH='/usr/sbin:/usr/bin:/sbin:/bin') if args[0]=='/usr/bin/dpkg' else ENV
-        out=subprocess.run(args,cwd=cwd or HOME,env=env,input=data or "",capture_output=True,text=True,
+        out=subprocess.run(args,cwd=cwd or HOME,env={**env, **(extra_env or {})},input=data or "",capture_output=True,text=True,
                            errors="replace",timeout=seconds)
         if optional and 'sqlplus' in args and re.search(r'ORA-(12514|12541|12528)',out.stdout): return 'ORA-12514'
         if out.returncode == 0:
@@ -1571,7 +1577,7 @@ def guide_presence(key,roots):
     bins={'Dart':'dart','Flutter SDK':'flutter','SQLcl':'sql','MongoDB':'mongod',
           'Micronaut':'mn','Spring Boot':'spring','Quarkus':'quarkus','Phoenix':'phx.new'}
     if key=='bridge':
-        return (DATA/'workspace-2.9/integrated').is_file() and (HOME/'.config/systemd/user/openclaw-gateway.service').is_file(),None
+        return (stack_root()/'integrated').is_file() and (HOME/'.config/systemd/user/openclaw-gateway.service').is_file(),None
     if key=='gateway':
         service='openclaw-gateway.service'
         return any((p/service).is_file() for p in [HOME/'.config/systemd/user',Path('/etc/systemd/system'),Path('/usr/lib/systemd/user')]),None
@@ -2107,7 +2113,7 @@ def maintenance(req,emit):
 
 def postcheck(item):
     try:
-        if item in ('gateway','bridge') and (DATA/'workspace-2.9/integrated').is_file(): return 'configured'
+        if item in ('gateway','bridge') and (stack_root()/'integrated').is_file(): return 'configured'
         if item=='code': return 'verified' if (DATA/'vscode/bin/code').is_file() else 'installed'
         if item==HR:
             if not hr_ready(): return 'account'

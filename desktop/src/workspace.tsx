@@ -16,7 +16,7 @@ export function workspaceErrors(tr:Translate):Record<string,string> {
     workspace_codex: tr("O plugin oficial Codex não foi instalado. Confira a conexão e use Reparar.","Codex plugin installation failed. Check your connection and use Repair."),
     workspace_model: tr("Login detectado. Aguardando GPT-6.3 Astra para main e executor. Use Verificar para conferir novamente.","Sign-in detected. Waiting for GPT-6.3 Astra for both agents. Use Check to retry."),
     workspace_config: tr("O OpenClaw recusou a configuração local.","OpenClaw rejected the local configuration."),
-    workspace_bridge: tr("A skill do Bridge não está disponível para o agente main.","Bridge skill unavailable for the main agent."),
+    workspace_bridge: tr("Bridge indisponível ou sem autenticação confirmada no Gateway.","Bridge unavailable or Gateway authentication not confirmed."),
     workspace_room: tr("Control Room sem resposta. Confira a porta 8787.","Control Room unavailable. Check port 8787."),
     workspace_terminal: tr("Não foi possível abrir o assistente de login.","Could not open the sign-in assistant."),
     workspace_missing: tr("Instale o perfil completo para configurar os serviços.","Install the full profile to set up services."),
@@ -29,26 +29,46 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
   const [busy,setBusy]=useState(false);
   const [waiting,setWaiting]=useState(false);
   const lock=useRef(false);
+  const revision=useRef(0);
   const labels:Record<Service,string>={cli:"OpenClaw",gateway:"Gateway",adaptive:"Orchestrator",skills:"Skills",bridge:"Bridge",room:"Control Room",account:tr("Conta de IA","AI account")};
   async function act(action:string) {
     if (!api || lock.current) return;
     if(action==="repair" && !window.confirm(tr("Reparar a integração local e iniciar os dois serviços na sessão do Linux?","Repair local integration and start both user services?"))) return;
+    const request=++revision.current;
     lock.current=true;
     setBusy(true);
     setError("");
     try {
       const result=await api.invoke("workspace",{action});
+      if(request!==revision.current)return;
       if(action==="login") setWaiting(true);
       if(result && typeof result==="object" && "gateway" in result){
         const next=result as Snapshot;
         setState(next);
-        if(next.account) {setWaiting(false);onConnected?.();}
+        if(next.account) {
+          setWaiting(false);
+          if(compact) window.dispatchEvent(new CustomEvent("workspace-connected",{detail:next}));
+          if(next.gateway && next.bridge && next.room && next.adaptive && next.skills) onConnected?.();
+          else setError(tr("Conta conectada. Verifique os serviços pendentes.","Account connected. Check pending services."));
+        }
       }
     } catch(e) {
+      if(request!==revision.current)return;
       setError(workspaceErrors(tr)[String(e)]??tr("Verificação indisponível. Tente novamente.","Check unavailable. Retry."));
     } finally {lock.current=false;setBusy(false);}
   }
-  useEffect(()=>{if(!compact)void act("status")},[]);
+  useEffect(()=>{
+    if(compact)return;
+    const sync=(event:Event)=>{
+      ++revision.current;
+      setState((event as CustomEvent<Snapshot>).detail);
+      setWaiting(false);
+      setError("");
+    };
+    window.addEventListener("workspace-connected",sync);
+    void act("status");
+    return ()=>window.removeEventListener("workspace-connected",sync);
+  },[compact]);
   useEffect(()=>{
     if(!waiting)return;
     const timer=setInterval(()=>void act("status"),12000);
