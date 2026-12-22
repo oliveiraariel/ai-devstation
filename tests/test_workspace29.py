@@ -116,6 +116,8 @@ class Workspace(unittest.TestCase):
         with self.assertRaisesRegex(a.Stop,'workspace_model'):a.finish_login()
         self.assertFalse(a.oauth_env().exists())
         allowed.append('executor')
+        with self.assertRaisesRegex(a.Stop,'workspace_model'):a.finish_login()
+        allowed.append('reviewer')
         self.assertTrue(a.finish_login())
         self.assertTrue(a.connected())
         self.assertEqual(a.oauth_env().read_text(),'ADAPTIVE_OPENAI_OAUTH_PROFILE=openai:example\n')
@@ -186,3 +188,36 @@ class Workspace(unittest.TestCase):
         legacy.mkdir()
         (legacy/'equilibrio.enabled').touch()
         self.assertEqual(a.stack_root(),legacy)
+
+    def test_clean_snapshot_does_not_clone_personal_projects(self):
+        a=self.a
+        a.shutil.rmtree(a.HOME/'Projetos')
+        calls=[]
+        def fetch(*args):
+            calls.append(args)
+            if 'init' in args:
+                args[-1].mkdir()
+            if 'checkout' in args:
+                (args[2]/'file').write_text('adaptive')
+        a.run=fetch
+        root=a.snapshot('adaptive')
+        self.assertEqual(root,a.stack_root()/a.REPOS['adaptive'])
+        self.assertEqual(a.snapshot('adaptive'),root)
+        self.assertFalse((a.HOME/'Projetos').exists())
+        self.assertEqual(len(calls),3)
+        self.assertIn('test',calls[1])
+
+    def test_review_policy_and_profile_source(self):
+        a=self.a
+        a.stack_root().mkdir()
+        a.gateway_config()
+        config=json.loads((a.HOME/'.openclaw/openclaw.json').read_text())
+        reviewer=config['agents']['entries']['reviewer']
+        self.assertEqual(reviewer['tools']['allow'],['read'])
+        self.assertEqual(reviewer['skills'],[])
+        self.assertFalse(reviewer['tools']['elevated']['enabled'])
+        self.assertIn('ADAPTIVE_REVIEW_AGENT=reviewer',a.unit_contents(a.GATE))
+        self.assertNotIn('equilibrio-0.5.0.json',a.adaptive_launcher())
+        reviewer['tools']['allow'].append('exec')
+        (a.HOME/'.openclaw/openclaw.json').write_text(json.dumps(config))
+        with self.assertRaisesRegex(a.Stop,'workspace_existing'):a.gateway_config()

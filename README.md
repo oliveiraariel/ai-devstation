@@ -1,5 +1,5 @@
 # Devstation
-**Beta 2.11** · [Instalação limpa e autenticação do Gateway](docs/engineering/beta-2-11.md) · Pacote amd64 compilado e verificado. Homologação no Mint pendente.
+**Beta 2.12** · [Perfil Equilíbrio e revisão independente](docs/engineering/beta-2-12.md) · Pacote amd64 compilado e verificado. Homologação no Mint pendente.
 
 
 [Auditoria de engenharia](docs/engineering/auditoria-2-9.md) · [Bancos SQLite](docs/engineering/dados-2-9.md) · [Instalação experimental](docs/engineering/13.md) · [Operação e recuperação](docs/engineering/14.md)

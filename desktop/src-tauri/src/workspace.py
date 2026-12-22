@@ -11,8 +11,8 @@ SNAPSHOTS = {'control-room': '496d188e1657d67865142ff3e69163e1b1360e5bdb3d9ddb78
 
 
 PINNED = {
-    'adaptive': ('c399e6daea9d9c9452637953b5c0116146bf2b27','502290a3ff1772ebafbb17bdefa068e3af12c435515a7e5b083523c93623cd7e'),
-    'skills': ('ffd032bfb1ef4f7ee48c5fe48fb4663c5edabe55','b843fb2734eb0d6bb4d66d4c4a56c4ee3cc3674586fc0a2e39d75687e3ef92ef'),
+    'adaptive': ('f4d5e90b41f745219ed0aaface69d955263176f6','54bf0baf3806985308cbbad32b52ec65377e5bf347e06c12929b8bd195b46a40'),
+    'skills': ('5e329382a8d92044c5f243f44cb07d35bfef91b3','da90de30315a9f9de47dcfaf944309db3337f84f67dca9124c439403d2e6dac1'),
     'control-room': ('38991c34740c2c01fc24a339e107c26455052a98',SNAPSHOTS['control-room']),
 }
 
@@ -46,12 +46,13 @@ def snapshot(key):
     if os.path.lexists(dest):
         raise Stop('workspace_source')
     src = HOME/'Projetos'/REPOS[key]
-    if src.resolve()!=src or not src.is_dir():
+    if src.resolve()!=src or (src.exists() and not src.is_dir()):
         raise Stop('workspace_source')
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         copy = Path(tmp)/'source'
-        shutil.copytree(src,copy,symlinks=True,ignore=shutil.ignore_patterns('.git','.venv','__pycache__','.pytest_cache'))
-        if tree_digest(copy)!=digest and root.name=='workspace' and repo_revision(src):
+        if src.is_dir() and (root.name!='workspace' or not repo_revision(src)):
+            shutil.copytree(src,copy,symlinks=True,ignore=shutil.ignore_patterns('.git','.venv','__pycache__','.pytest_cache'))
+        if root.name=='workspace' and not copy.exists():
             # Keep the user's checkout untouched when main differs from the tested tree.
             url='https://github.com/oliveiraariel/'+REPOS[key]+'.git'
             checkout=Path(tmp)/'pinned'
@@ -60,7 +61,7 @@ def snapshot(key):
             run('/usr/bin/git','-C',checkout,'checkout','--detach',revision)
             copy=Path(tmp)/'runtime'
             shutil.copytree(checkout,copy,symlinks=True,ignore=shutil.ignore_patterns('.git'))
-        if tree_digest(copy)!=digest:
+        if not copy.is_dir() or tree_digest(copy)!=digest:
             raise Stop('workspace_source')
         copy.rename(dest)
     marker.write_text(digest)
@@ -100,7 +101,7 @@ def unit_contents(name):
                         ('ARIEL_AGENT_SKILLS_ROOT',stack_root()/REPOS['skills'])]:
             extra+='Environment='+quote(key+'='+str(val))+'\n'
         if stack_root().name=='workspace':
-            extra+='Environment=ADAPTIVE_LOCAL_GATEWAY=1\n'
+            extra+='Environment=ADAPTIVE_LOCAL_GATEWAY=1\nEnvironment=ADAPTIVE_REVIEW_AGENT=reviewer\n'
         extra+=f'EnvironmentFile=-%h/.local/share/ai-devstation/{stack_root().name}/equilibrio.env\nEnvironment=ADAPTIVE_OPENCLAW_AGENTS_TIMEOUT=60\n'
     return ('# Devstation managed workspace\n[Unit]\nDescription='+name+
             '\nAfter=network.target\n[Service]\nType=simple\nEnvironment='+path+
@@ -153,10 +154,14 @@ def equilibrium_agents():
         return dict(identity={'name':name},workspace=str(HOME/'.openclaw'/folder),
                     model={'primary':ASTRA,'fallbacks':[]},thinkingDefault=effort,
                     fastModeDefault=False,subagents={'model':ASTRA,'thinking':'low'})
+    reviewer=entry('Revisor','workspace-reviewer','medium')
+    reviewer.update(tools={'allow':['read'],'deny':['group:runtime','write','edit','apply_patch',
+                           'sessions_spawn','sessions_send','subagents','gateway','cron','browser'],
+                           'elevated':{'enabled':False}},subagents={'allowAgents':[]},skills=[])
     return {'ownership':'explicit','defaults':{'systemAgent':{'agentId':'main'},'authInheritance':{'agentId':'main'},'skipBootstrap':True,'subagents':{'maxConcurrent':3,'maxChildrenPerAgent':3,
                          'model':ASTRA,'thinking':'low'},'model':{'primary':ASTRA,'fallbacks':[]}},
             'entries':{'main':entry('Orquestrador','workspace','medium'),
-                       'executor':entry('Executor','workspace-executor','low')}}
+                       'reviewer':reviewer,'executor':entry('Executor','workspace-executor','low')}}
 
 
 MAIN_POLICY="""# Política permanente de orquestração
@@ -205,7 +210,8 @@ def managed_equilibrium():
 
 
 def install_policies():
-    for folder,body in [('workspace',MAIN_POLICY),('workspace-executor',WORKER_POLICY)]:
+    for folder,body in [('workspace',MAIN_POLICY),('workspace-executor',WORKER_POLICY),
+                        ('workspace-reviewer','Revisão independente somente leitura. Use read para inspecionar as evidências. Responda no chat. Nunca edite, execute comandos ou delegue. Reprove se faltarem evidências.')]:
         f=HOME/'.openclaw'/folder/'AGENTS.md'
         if f.resolve()!=f or (f.exists() and (not f.is_file() or f.read_text()!=body)):
             raise Stop('workspace_existing')
@@ -224,7 +230,7 @@ def configure_equilibrium():
             return json.loads(run(cli,*args,optional=True,seconds=100) or 'null') or {}
         except ValueError:
             raise Stop('workspace_config')
-    consent=('--authorize','--actor','user','--reason','Devstation Beta 2.11 - Perfil Equilibrio')
+    consent=('--authorize','--actor','user','--reason','Devstation Beta 2.12 - Perfil Equilibrio')
     for name,command,options in [
         ('agent-role-selection.json','agent-roles',('--planner','main','--worker','executor')),
         ('execution-profile-selection.json','execution-profile',('equilibrio',))]:
@@ -276,7 +282,7 @@ def finish_login():
     ref=oauth_reference()
     if not ref:
         return False
-    if not all(model_available(k) for k in ('main','executor')):
+    if not all(model_available(k) for k in ('main','executor','reviewer')):
         raise Stop('workspace_model')
     dest=oauth_env()
     if dest.resolve()!=dest or not own_unit(GATE):
@@ -311,7 +317,8 @@ def gateway_config():
     if cfg.exists():
         try:
             existing=json.loads(cfg.read_text())
-            if (existing['gateway']['auth']['token']!=ref or
+            if (existing.get('agents',{}).get('entries',{}).get('reviewer')!=equilibrium_agents()['entries']['reviewer'] or
+                existing['gateway']['auth']['token']!=ref or
                 existing['gateway']['mode']!='local' or existing['gateway']['bind']!='loopback' or
                 existing['skills']['entries'][SKILL]['apiKey']!=ref or
                 existing['secrets']['providers'][provider]['path']!=str(token) or
@@ -393,7 +400,7 @@ def connected():
         ref=oauth_reference()
         f=oauth_env()
         return bool(ref and f.resolve()==f and f.is_file() and f.read_text()==oauth_line(ref)
-                    and all(model_available(k) for k in ('main','executor')))
+                    and all(model_available(k) for k in ('main','executor','reviewer')))
     try:
         status=json.loads(oc('models','status','--json',optional=True) or '{}')
         auth=status['auth']
@@ -419,6 +426,10 @@ def adaptive_launcher():
     if (BIN.parent/'share/ai-devstation/workspace').is_dir():
         workspace="workspace"
         options="""export ADAPTIVE_LOCAL_GATEWAY=1
+export ADAPTIVE_REVIEW_AGENT=reviewer
+unset ADAPTIVE_EXECUTION_PROFILE_SELECTION_FILE
+PATH=$(printf '%s' "$PATH" | /usr/bin/awk -v RS=: 'length && !seen[$0]++ {printf "%s%s", sep, $0; sep=":"}')
+export PATH
 if [ -z "${ADAPTIVE_OPENAI_OAUTH_PROFILE:-}" ] && [ -f "$base/equilibrio.env" ]; then
     IFS= read -r line < "$base/equilibrio.env"
     case "$line" in ADAPTIVE_OPENAI_OAUTH_PROFILE=*) export "$line" ;; esac
@@ -430,11 +441,11 @@ base="$HOME/.local/share/ai-devstation/{workspace}"
 {options}""" + """export ADAPTIVE_ORCHESTRATOR_ROOT="$base/adaptive-ai-orchestrator"
 export ADAPTIVE_ORCHESTRATOR_PYTHON="$ADAPTIVE_ORCHESTRATOR_ROOT/.venv/bin/python"
 export ARIEL_AGENT_SKILLS_ROOT="$base/ariel-agent-skills"
-profile="$HOME/.config/adaptive-ai-orchestrator/equilibrio-0.5.0.json"
+""" + ("""profile="$HOME/.config/adaptive-ai-orchestrator/equilibrio-0.5.0.json"
 if [ -z "${ADAPTIVE_EXECUTION_PROFILE_SELECTION_FILE:-}" ] && [ -f "$profile" ]; then
     export ADAPTIVE_EXECUTION_PROFILE_SELECTION_FILE="$profile"
 fi
-exec "$ADAPTIVE_ORCHESTRATOR_PYTHON" -I -m adaptive_orchestrator "$@"
+""" if workspace=="workspace-2.9" else "") + """exec "$ADAPTIVE_ORCHESTRATOR_PYTHON" -I -m adaptive_orchestrator "$@"
 """
 
 

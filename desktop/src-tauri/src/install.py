@@ -1377,7 +1377,11 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
         with con:
             rid=con.execute("INSERT INTO operations VALUES (?,?,?)",(int(time.time()),item,'running')).lastrowid
         try:
-            if row['route']=='OpenClaw':
+            if stack and item in REPOS and stack_root().name=='workspace':
+                snapshot(item)
+                track(con,item,profile)
+                row['state']='done'
+            elif row['route']=='OpenClaw':
                 track(con,item,profile,dict(route='OpenClaw'))
                 if item=='gateway':
                     prepare_gateway()
@@ -1716,6 +1720,10 @@ def scan_catalog():
                 root=HOME/'Projetos'/REPOS[k]
                 present=(root/'.git/HEAD').is_file()
                 local=repo_revision(root) if present else None
+                managed=stack_root()
+                if (managed.name=='workspace' and (managed/REPOS[k]).is_dir()
+                    and read_meta(managed/(k+'.sha')).strip()==PINNED[k][1]):
+                    present,local=True,PINNED[k][0][:12]
             elif k==EXT:
                 local=extension_metadata()
                 present=bool(local)
