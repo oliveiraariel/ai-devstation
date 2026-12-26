@@ -1,5 +1,13 @@
 # DevStation Beta 2.13 em desenvolvimento
 
+## Etapa 5 — trabalho parcial: política de destino
+
+Foi acrescentado um módulo interno para avaliar respostas já obtidas do GitHub: exige ID numérico do repositório selecionado, privacidade, estado não arquivado e não desabilitado, permissão de leitura e, para escrita, de envio. Também exige um marcador de formato vinculado ao mesmo ID. Uma resposta 404 é tratada como inexistente **ou** inacessível. Os campos ausentes bloqueiam a avaliação. Seis testes usam dados sintéticos.
+
+O módulo ainda não está integrado ao aplicativo ou a chamadas reais do GitHub. O marcador serve para identificar o formato e não autentica conteúdo nem substitui criptografia. Antes de cada operação de escrita, o futuro adaptador deverá consultar novamente e validar destino e permissões; a validação isolada não elimina mudanças concorrentes de privacidade. Não há criação de repositório, criptografia, envio, download, restauração em nuvem, agendamento ou retenção nesta entrega parcial. Permanecem necessárias a definição do formato criptográfico e da gestão de chave, integração completa e testes reais em ambiente descartável. A etapa 5 não está concluída.
+
+Na suíte Python executada neste ambiente, 161 testes passaram e três apresentaram erro por arquivos gerados ausentes: ícone do instalador e catálogo de perfis. A geração do catálogo depende de Cargo, indisponível neste ambiente. Não foram executados testes Rust ou de interface nesta retomada.
+
 26/12/2026 · [Plano de oito etapas](beta-2-13-plano.md) · Etapas 2 a 4
 
 ## Consultar sessões

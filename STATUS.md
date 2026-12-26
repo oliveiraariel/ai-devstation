@@ -1,4 +1,5 @@
 # Estado do Devstation
+**Beta 2.13 · Etapa 5 iniciada, incompleta** — política interna de validação do destino privado e testes sintéticos; ainda sem integração ou transferência em nuvem. Consulte [o registro](docs/engineering/beta-2-13.md#etapa-5--trabalho-parcial-política-de-destino).
 **Beta 2.13 em desenvolvimento** · [Etapa 4 — conexão com GitHub](docs/engineering/beta-2-13.md) · Sem instalador publicado.
 
 **Beta 2.12** · [Perfil Equilíbrio e revisão independente](docs/engineering/beta-2-12.md) · Pacote amd64 compilado e verificado. Homologação no Mint pendente.
