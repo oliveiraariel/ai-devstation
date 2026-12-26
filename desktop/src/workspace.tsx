@@ -1,3 +1,4 @@
+import {GitHubAccount} from "./github";
 import { useEffect, useRef, useState } from "react";
 
 type Translate = (pt:string,en:string)=>string;
@@ -98,6 +99,7 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
       <span key={k} data-ready={state[k]}>{state[k]?"✓ ":"○ "}{labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
     <div role="status">{error || (waiting ? tr("Conclua o login no assistente oficial. A conta será verificada automaticamente.","Finish signing in through the official assistant. The account will be checked automatically.") : busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Conecte sua conta para usar os modelos ou faça isso depois na Visão geral.","Connect your account to use models or do it later in Overview."):"")}</div>
     <div className="ds-workspace-actions">
+      <GitHubAccount tr={tr} disabled={busy||waiting}/>
       {!state?.account && !waiting && (compact||state?.gateway) && button("login",tr("Conectar com ChatGPT","Connect with ChatGPT"))}
       {waiting && <button className="link" onClick={()=>setWaiting(false)}>{tr("Verificar depois","Check later")}</button>}
       {(!compact||state?.account) && <>

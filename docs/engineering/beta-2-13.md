@@ -1,6 +1,6 @@
 # DevStation Beta 2.13 em desenvolvimento
 
-26/12/2026 · [Plano de oito etapas](beta-2-13-plano.md) · Etapas 2 e 3
+26/12/2026 · [Plano de oito etapas](beta-2-13-plano.md) · Etapas 2 a 4
 
 ## Consultar sessões
 
@@ -40,3 +40,25 @@ A ativação substitui o histórico inteiro, inclusive aprovações e credenciai
 - Passaram 158 testes Python, 119 Rust da CLI e 79 Playwright na prévia. A suíte cobre seleção, cancelamento, lista de cópias, corrupção, caminho inválido, diretório exposto, espaço insuficiente, incompatibilidade, concorrência, falha da cópia preventiva e reversão. O teste de inventário usou Git local com um commit à frente e uma alteração não rastreada.
 - Em diretório pessoal descartável, o OpenClaw 2026.12.16 criou, verificou e restaurou arquivos. Um banco de teste sem os metadados esperados foi recusado pelo utilitário nativo. O ensaio com o banco nativo de agente, copiado pela API SQLite com seu estado WAL, passou. A troca de diretórios, a validação da configuração e a consulta de integridade SQLite foram reais. Os serviços e a comunicação de ativação foram simulados.
 - O Gateway isolado respondeu ocupado durante a inicialização. A revisão automática bloqueou uma nova inicialização por telemetria externa de conteúdo não verificado. A suspensão em repouso e o reinício real via systemd ainda precisam de homologação. O desktop Tauri e o instalador não foram compilados nesta etapa. Sem acesso ao histórico pessoal do usuário.
+
+## Conexão com GitHub
+
+Etapa 4 · 26/12/2026 · Em revisão
+
+Na Visão geral, acesse **OpenClaw Workspace → Conectar com GitHub**. O botão também aparece na conclusão da instalação do perfil quando há uma conta de IA pendente. A conexão é opcional. O histórico local e o backup local continuam independentes do GitHub.
+
+1. Ao abrir o diálogo, o DevStation consulta as contas do GitHub CLI em github.com e confirma a identidade ativa pela API. Se já estiver conectado, confira o nome antes de prosseguir. A consulta só ocorre por solicitação do usuário.
+2. Escolha **Conectar pelo navegador** ou **Adicionar conta**. Confira a confirmação sobre o protocolo HTTPS e a conta ativa. Desbloqueie o cofre padrão do Linux se solicitado e tente novamente. Use o código temporário apenas em [github.com/login/device](https://github.com/login/device), pelo botão **Abrir GitHub no navegador**. Confira o aplicativo e as permissões no GitHub, autorize e volte ao DevStation. O painel acompanha o login por até 15 minutos. Se o navegador não abrir, visite manualmente esse endereço. Não envie o código pelo chat.
+3. Para trocar, selecione uma conta local, clique em **Ativar conta** e confirme. A mudança afeta ferramentas que usam o mesmo perfil do GitHub CLI. Tokens próprios do OpenClaw, dos agentes ou de outros processos não são sincronizados. As variáveis de token do ambiente são retiradas dos subprocessos desta integração.
+4. Em **Repositório**, informe dono/repositório e clique em **Verificar acesso**. Os campos de leitura, escrita, privacidade e arquivamento são os informados pela API. Um resultado 404 pode indicar ausência de permissão. A consulta é somente leitura e não comprova permissão para criar repositórios privados, modificar branches protegidas ou enviar backups. A etapa 5 deverá validar o destino e as permissões específicas antes de qualquer operação em nuvem.
+5. **Desconectar** encerra o login local selecionado. Versões recentes do CLI recebem a opção de desconexão sem revogação. Versões antigas só são aceitas quando o texto da ajuda confirma o comportamento local. Uma versão desconhecida bloqueia a ação. Confira se outra conta ficou ativa. Para revogar o aplicativo, use as configurações de aplicativos autorizados no próprio GitHub.
+
+### Segurança e compatibilidade
+
+O DevStation exige o executável /usr/bin/gh e verifica se a coleção padrão do Secret Service está desbloqueada antes de um novo login. A checagem não lê segredos e não garante que a gravação posterior terá sucesso. O GitHub CLI pode recorrer a texto simples nessa situação. O painel alerta quando detecta esse comportamento. Se ocorrer, desconecte a conta, verifique o cofre e conecte novamente. O aplicativo não solicita colagem de tokens nem inclui saídas brutas da CLI nos resultados da interface. A integração depende de formatos de saída reconhecidos do GitHub CLI. Consulte [login](https://cli.github.com/manual/gh_auth_login), [troca de conta](https://cli.github.com/manual/gh_auth_switch) e [desconexão](https://cli.github.com/manual/gh_auth_logout).
+
+### Validação da etapa 4
+
+- 128 testes Rust do núcleo e CLI, 158 Python e 85 Playwright aprovados. Incluem filtragem de saída, validação dos parâmetros, decisão de desconexão por versão, cancelamento do subprocesso, expiração, conta revogada, negação de acesso, cofre bloqueado e falta de permissão. A prévia do desktop usa respostas nativas simuladas.
+- Um teste isolado do núcleo com o GitHub CLI 2.46.0 instalado e diretório de configuração vazio confirmou o estado desconectado. O teste detectou que definir GH_HOST nesse cenário gerava um falso aviso de token inválido. A integração passou a remover a variável e a especificar o host nos comandos.
+- Sem login em conta real, troca de identidade real ou alteração de credenciais. A homologação no Linux Mint e Ubuntu deve conferir cofre, código de dispositivo, navegador, confirmação da identidade, permissões em um repositório de teste, cancelamento e conta remanescente após desconexão. O WebKitGTK 4.1 exigido para a compilação Tauri não está disponível neste ambiente. Nenhum instalador foi publicado.

@@ -1,6 +1,7 @@
 //! Optional checks. No transport is contacted by inventory or package planning.
 pub use crate::executor::demo;
 pub mod local;
+pub mod github;
 use crate::catalog::Catalog;
 use serde::Serialize;
 
@@ -25,9 +26,9 @@ impl State {
         match self{
             Self::Passed=>"Verificação concluída.",
             Self::Unavailable=>"Confira instalação, serviço e conectividade e teste novamente.",
-            Self::Deferred=>"Acesso adiado. Use gh auth login no terminal e solicite a consulta com --github DONO/REPO.",
+            Self::Deferred=>"Acesso adiado. Use Conectar com GitHub na Visão geral para verificar um repositório.",
             Self::ProviderLogin=>"Conecte a conta no fluxo oficial do provedor de IA e confira o acesso novamente.",
-            Self::CheckLogin=>"Confira conectividade e permissão de leitura. Use gh auth login no terminal e repita a consulta.",
+            Self::CheckLogin=>"Confira conectividade e permissão de leitura. Verifique a conta em Conectar com GitHub e repita a consulta.",
             Self::ProcessOnly=>"Processo ativo sem resposta pronta. Confira openclaw gateway status --deep.",
             Self::ReviewVersions=>"Confirme as versões efetivas de Node e OpenClaw no plano e no Gateway.",
             Self::NeedsBridge=>"Conecte o adaptador autorizado e confira skills e ponte.",
