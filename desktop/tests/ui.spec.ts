@@ -829,7 +829,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-12 roadmap --lang " +
+          "devstation-beta-2-13 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -875,7 +875,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-12 roadmap --lang " +
+              "devstation-beta-2-13 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -2247,7 +2247,7 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.12"))).toBe("seen");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.13"))).toBe("seen");
   await page.reload();
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.locator(".scan-panel")).toBeVisible();
@@ -2324,7 +2324,7 @@ test("first-run welcome failure returns to overview without recording success", 
   await page.evaluate(() => (window as any).failInventory());
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.12"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.13"))).toBeNull();
 });
 
 test("pending verification shows a result and closes without claiming success", async ({page}) => {
@@ -2371,7 +2371,7 @@ test("native preferences and profile geometry across six styles", async ({page})
   await page.setViewportSize({width:1280,height:800});
   await page.addInitScript(()=>{
     localStorage.setItem("devstation.style","1");
-    localStorage.setItem("devstation.welcome.2.12","seen");
+    localStorage.setItem("devstation.welcome.2.13","seen");
     (window as any).__TAURI__={core:{invoke:async (cmd:string)=>{
       if(cmd!=="inventory") throw Error("offline");
       return {time:1780000000,os:"linuxmint",release:"22.3",arch:"x86_64",
@@ -2401,7 +2401,7 @@ test("native preferences and profile geometry across six styles", async ({page})
 
 test("OpenClaw distinguishes local health from account login and only opens on request",async ({page})=>{
   await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.12","seen");
+    localStorage.setItem("devstation.welcome.2.13","seen");
     const calls:string[]=[];
     (window as any).workspaceCalls=calls;
     (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
@@ -2426,7 +2426,7 @@ test("OpenClaw distinguishes local health from account login and only opens on r
 
 test("OpenClaw keeps the overview in sync after the installation login",async ({page})=>{
   await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.12","seen");
+    localStorage.setItem("devstation.welcome.2.13","seen");
     (window as any).__TAURI__={core:{invoke:async(cmd:string)=>{
       if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
       if(cmd==="workspace")return {gateway:true,bridge:false,room:true,cli:true,adaptive:true,skills:true,account:false};
@@ -2442,4 +2442,22 @@ test("OpenClaw keeps the overview in sync after the installation login",async ({
   await expect(panel).toContainText("Conta de IA · OK");
   await expect(panel).toContainText("Bridge · Pendente");
   await expect(panel.getByText("Conectar com ChatGPT")).toHaveCount(0);
+});
+
+test("OpenClaw shows local counts on request and flags incomplete history",async ({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.13","seen");
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+      if(cmd==="workspace" && args.action==="history")return {stores:2,main:3,executor:1,reviewer:0,other:0,archived:1,linked:2,partial:true,alternate:true,legacy:false};
+      if(cmd==="workspace")return {gateway:false,bridge:false,room:false,cli:true,adaptive:true,skills:true,account:false};
+      return {};
+    }}};
+  });
+  await open(page,true);
+  const panel=page.locator(".ds-workspace");
+  await expect(panel).not.toContainText("Sessões locais");
+  await panel.getByText("Consultar sessões").click();
+  for(const text of ["Orquestrador 3","arquivadas 1","Vinculadas a projetos 2","Leitura incompleta","outra configuração"])
+    await expect(panel).toContainText(text);
 });

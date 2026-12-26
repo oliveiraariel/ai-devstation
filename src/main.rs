@@ -11,21 +11,21 @@ use ai_devstation::{
 use serde_json::json;
 use std::{env, process::ExitCode};
 
-const HELP:&str="Devstation (Beta 2.12) · consulta local
-  devstation-beta-2-12 history cleanup ID [--confirm REV] [--json]
-  devstation-beta-2-12 integrations --profile essential|openclaw|adaptive [--github DONO/REPO] [--json]
-  devstation-beta-2-12 history list|backup|restore REFERÊNCIA [--json]
-  devstation-beta-2-12 adjust add|undo --profile ID local-bin|nvm-dir [--confirm REV] [--json]
-  devstation-beta-2-12 maintenance update|clean (--profile ID | --item ID ...) [--json]
-  devstation-beta-2-12 editor [--confirm REV] [--json]
-  devstation-beta-2-12 verify --item git [--json]
-  devstation-beta-2-12 catalog [--json]
-  devstation-beta-2-12 roadmap (--profile essential|adaptive|back|front|education | --item ID ...) [--lang pt-BR|en] [--json]
-  devstation-beta-2-12 preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
-  devstation-beta-2-12 --help | --version
+const HELP:&str="Devstation (Beta 2.13) · consulta local
+  devstation-beta-2-13 history cleanup ID [--confirm REV] [--json]
+  devstation-beta-2-13 integrations --profile essential|openclaw|adaptive [--github DONO/REPO] [--json]
+  devstation-beta-2-13 history list|backup|restore REFERÊNCIA [--json]
+  devstation-beta-2-13 adjust add|undo --profile ID local-bin|nvm-dir [--confirm REV] [--json]
+  devstation-beta-2-13 maintenance update|clean (--profile ID | --item ID ...) [--json]
+  devstation-beta-2-13 editor [--confirm REV] [--json]
+  devstation-beta-2-13 verify --item git [--json]
+  devstation-beta-2-13 catalog [--json]
+  devstation-beta-2-13 roadmap (--profile essential|adaptive|back|front|education | --item ID ...) [--lang pt-BR|en] [--json]
+  devstation-beta-2-13 preview (--profile ID | --item ID [--item ID ...]) [--mode guided|automatic] [--json]
+  devstation-beta-2-13 --help | --version
 Os modos guided e automatic apenas simulam pacotes. Somente editor --confirm pode instalar o VS Code para o usuário.
 O comando adjust só altera arquivos do usuário com --confirm e a revisão exibida.
-Exemplo    devstation-beta-2-12 preview --item code";
+Exemplo    devstation-beta-2-13 preview --item code";
 
 fn parse(args: &[String]) -> Option<(Selection, Mode)> {
     let mut items = Vec::new();
@@ -185,7 +185,7 @@ fn main() -> ExitCode {
               if structured {println!("{value}")}
               else if let Some(revision)=value["revision"].as_str(){
                println!("VS Code {} · {} bytes · SHA-256 {} · {}",value["version"],value["size"],value["digest"],if value["existing"]==true{"preservar instalação e testar"}else{"instalar em ~/.local/share/ai-devstation/vscode, criar ~/.local/bin/code e entrada do menu"});
-               println!("Confirmar · devstation-beta-2-12 editor --confirm {revision}");
+               println!("Confirmar · devstation-beta-2-13 editor --confirm {revision}");
               }else {println!("VS Code · {value}")}
               if value["verified"]==false{return ExitCode::from(1)}
              }
@@ -197,7 +197,7 @@ fn main() -> ExitCode {
         "adjust" => return cli::adjust::run(&args[1..], structured),
         "--help" | "-h" if args.len() <= 1 && !structured => println!("{HELP}"),
         "--version" | "-V" if args.len() == 1 && !structured => {
-            println!("devstation-beta-2-12 {}", env!("CARGO_PKG_VERSION"))
+            println!("devstation-beta-2-13 {}", env!("CARGO_PKG_VERSION"))
         }
         "catalog" if args.len() == 1 => {
             let cards = c

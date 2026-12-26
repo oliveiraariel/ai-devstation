@@ -1,4 +1,6 @@
 # Estado do Devstation
+**Beta 2.13 em desenvolvimento** · [Etapa 2 — sessões e skills](docs/engineering/beta-2-13.md) · Sem instalador publicado.
+
 **Beta 2.12** · [Perfil Equilíbrio e revisão independente](docs/engineering/beta-2-12.md) · Pacote amd64 compilado e verificado. Homologação no Mint pendente.
 
 **Beta 2.9 — OpenClaw + Multiagentes e painel de serviços** · [Alterações e pendências atuais](docs/engineering/beta-2-9.md) · [Histórico de versões](CHANGELOG.md) · [Pendências dos testes Beta 1.8](docs/engineering/beta-1-8-pendencias.md) · [Auditoria e inventário](docs/engineering/auditoria-2-9.md)

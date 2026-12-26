@@ -221,3 +221,82 @@ class Workspace(unittest.TestCase):
         reviewer['tools']['allow'].append('exec')
         (a.HOME/'.openclaw/openclaw.json').write_text(json.dumps(config))
         with self.assertRaisesRegex(a.Stop,'workspace_existing'):a.gateway_config()
+
+    def prior_skills(self):
+        a=self.a
+        src=a.HOME/'Projetos'/a.REPOS['skills']
+        dest=a.snapshot('skills')
+        a.SKILLS_212=a.PINNED['skills'][1]
+        (src/'file').write_text('updated')
+        a.PINNED['skills']=('test',a.tree_digest(src))
+        return dest
+
+    def test_update_and_resume_marker(self):
+        a=self.a
+        dest=self.prior_skills()
+        project=a.HOME/'.openclaw/workspace/personal'
+        project.parent.mkdir(parents=True)
+        project.write_text('private')
+        a.snapshot('skills')
+        self.assertEqual((dest/'file').read_text(),'updated')
+        self.assertEqual((dest.parent/'skills-2.12.saved/file').read_text(),'skills')
+        marker=dest.parent/'skills.sha'
+        marker.write_text(a.SKILLS_212)
+        a.snapshot('skills')
+        self.assertEqual(marker.read_text(),a.PINNED['skills'][1])
+        self.assertEqual(project.read_text(),'private')
+
+    def test_update_refuses_local_edit_and_link(self):
+        a=self.a
+        dest=self.prior_skills()
+        (dest/'file').write_text('local')
+        with self.assertRaises(a.Stop):a.snapshot('skills')
+        self.assertEqual((dest/'file').read_text(),'local')
+        (dest/'file').write_text('skills')
+        (dest.parent/'skills-2.12.saved').symlink_to(a.HOME)
+        with self.assertRaises(a.Stop):a.snapshot('skills')
+
+    def test_update_rolls_back_and_retries(self):
+        a=self.a
+        dest=self.prior_skills()
+        with patch.object(a,'write_snapshot_marker',side_effect=OSError()):
+            with self.assertRaises(OSError):a.snapshot('skills')
+        self.assertEqual((dest/'file').read_text(),'skills')
+        a.snapshot('skills')
+        self.assertEqual((dest/'file').read_text(),'updated')
+
+    def test_history_counts_survive_reopening_without_messages(self):
+        a=self.a
+        self.assertEqual(a.history_summary()['stores'],0)
+        for name in ('main','executor','reviewer','custom'):
+            path=a.HOME/'.openclaw/agents'/name/'agent/openclaw-agent.sqlite'
+            path.parent.mkdir(parents=True)
+            db=a.sqlite3.connect(path)
+            db.execute('create table session_nodes(archived_at,project_id,entry_json)')
+            db.execute("insert into session_nodes values(NULL,'private','private')")
+            db.commit()
+            db.close()
+        with patch.object(a.os,'geteuid',return_value=1000):
+            result=a.workspace_action('history')
+        self.assertEqual(result['stores'],4)
+        self.assertEqual(result['linked'],4)
+        self.assertEqual(result['archived'],0)
+        self.assertNotIn('private',str(result))
+        db=a.sqlite3.connect(path)
+        db.execute('update session_nodes set archived_at=42')
+        db.commit()
+        db.close()
+        self.assertEqual(a.history_summary()['archived'],1)
+        self.assertEqual(a.history_summary()['other'],1)
+
+    def test_history_partial_legacy_and_different_root(self):
+        a=self.a
+        root=a.HOME/'.openclaw/agents/main'
+        (root/'agent').mkdir(parents=True)
+        (root/'sessions').mkdir()
+        (root/'sessions/sessions.json').write_text('{}')
+        (root/'agent/openclaw-agent.sqlite').write_text('broken')
+        a.ENV['OPENCLAW_STATE_DIR']='/alternate'
+        result=a.history_summary()
+        self.assertTrue(result['alternate'] and result['partial'] and result['legacy'])
+        self.assertEqual(result['stores'],0)

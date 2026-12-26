@@ -1,4 +1,6 @@
 # Devstation
+**Beta 2.13 em desenvolvimento** · [Etapa 2 — sessões e skills](docs/engineering/beta-2-13.md) · Sem instalador publicado.
+
 **Beta 2.12** · [Perfil Equilíbrio e revisão independente](docs/engineering/beta-2-12.md) · Pacote amd64 compilado e verificado. Homologação no Mint pendente.
 
 
