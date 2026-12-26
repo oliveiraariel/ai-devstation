@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+Em desenvolvimento em 26/12/2026 · [Beta 2.13 — etapa 2](docs/engineering/beta-2-13.md). Diagnóstico local de sessões, atualização protegida das skills e correção de referências da grill-with-docs.
+
 Versões experimentais. O GitHub preserva uma branch e um commit para cada entrega. As datas são as das entregas originais; as Betas 1.3–1.6 foram registradas no GitHub em 19/12/2026 a partir dos respectivos ZIPs de fontes originais, com as árvores verificadas. As referências Alpha anteriores permanecem no histórico do GitHub e nas atas de engenharia.
 
 | Versão | Data da entrega | Resumo | Referência |

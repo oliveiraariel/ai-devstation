@@ -12,7 +12,7 @@ SNAPSHOTS = {'control-room': '496d188e1657d67865142ff3e69163e1b1360e5bdb3d9ddb78
 
 PINNED = {
     'adaptive': ('f4d5e90b41f745219ed0aaface69d955263176f6','54bf0baf3806985308cbbad32b52ec65377e5bf347e06c12929b8bd195b46a40'),
-    'skills': ('5e329382a8d92044c5f243f44cb07d35bfef91b3','da90de30315a9f9de47dcfaf944309db3337f84f67dca9124c439403d2e6dac1'),
+    'skills': ('d7d8a589879baccbd4aecbfa266b6e2f6a0b6303','4b7427b1a54baa429d9aac44dae887d9784159c4fb7bfc2fae1bb9f88b6e851a'),
     'control-room': ('38991c34740c2c01fc24a339e107c26455052a98',SNAPSHOTS['control-room']),
 }
 
@@ -31,6 +31,24 @@ def tree_digest(root):
     return digest.hexdigest()
 
 
+SKILLS_212='da90de30315a9f9de47dcfaf944309db3337f84f67dca9124c439403d2e6dac1'
+
+
+def exchange_skills(dest, saved):
+    # Linux renameat2 keeps the live directory present even if interrupted.
+    import ctypes
+    exchange=getattr(ctypes.CDLL(None),'renameat2',None)
+    if not exchange or exchange(-100,os.fsencode(dest),-100,os.fsencode(saved),2):
+        raise Stop('workspace_source')
+
+
+def write_snapshot_marker(marker, digest):
+    with tempfile.TemporaryDirectory(dir=marker.parent) as tmp:
+        path=Path(tmp)/'digest'
+        path.write_text(digest)
+        path.replace(marker)
+
+
 def snapshot(key):
     root = stack_root()
     root.mkdir(mode=0o700, exist_ok=True, parents=True)
@@ -41,9 +59,27 @@ def snapshot(key):
         digest=SNAPSHOTS[key]
     dest = root/REPOS[key]
     marker = root/(key+'.sha')
-    if dest.is_dir() and not dest.is_symlink() and marker.is_file() and marker.read_text()==digest:
+    if marker.is_symlink() or dest.is_symlink():
+        raise Stop('workspace_source')
+    old=marker.read_text() if marker.is_file() else None
+    upgrade=key=='skills' and root.name=='workspace' and old==SKILLS_212
+    saved=root/'skills-2.12.saved'
+    if dest.is_dir() and old==digest:
         return dest
-    if os.path.lexists(dest):
+    if upgrade:
+        if not dest.is_dir() or saved.is_symlink():
+            raise Stop('workspace_source')
+        live=tree_digest(dest)
+        if live==digest and saved.is_dir() and tree_digest(saved)==SKILLS_212:
+            write_snapshot_marker(marker,digest)
+            return dest
+        if live!=SKILLS_212 or (saved.exists() and
+                (not saved.is_dir() or tree_digest(saved)!=digest)):
+            raise Stop('workspace_source')
+    elif os.path.lexists(dest):
+        if old is None and dest.is_dir() and tree_digest(dest)==digest:
+            write_snapshot_marker(marker,digest)
+            return dest
         raise Stop('workspace_source')
     src = HOME/'Projetos'/REPOS[key]
     if src.resolve()!=src or (src.exists() and not src.is_dir()):
@@ -63,8 +99,20 @@ def snapshot(key):
             shutil.copytree(checkout,copy,symlinks=True,ignore=shutil.ignore_patterns('.git'))
         if not copy.is_dir() or tree_digest(copy)!=digest:
             raise Stop('workspace_source')
-        copy.rename(dest)
-    marker.write_text(digest)
+        if upgrade:
+            if not saved.exists():
+                copy.rename(saved)
+            if tree_digest(dest)!=SKILLS_212 or tree_digest(saved)!=digest:
+                raise Stop('workspace_source')
+            exchange_skills(dest,saved)
+            try:
+                write_snapshot_marker(marker,digest)
+            except OSError:
+                exchange_skills(dest,saved)
+                raise
+        else:
+            copy.rename(dest)
+            write_snapshot_marker(marker,digest)
     return dest
 
 
@@ -230,7 +278,7 @@ def configure_equilibrium():
             return json.loads(run(cli,*args,optional=True,seconds=100) or 'null') or {}
         except ValueError:
             raise Stop('workspace_config')
-    consent=('--authorize','--actor','user','--reason','Devstation Beta 2.12 - Perfil Equilibrio')
+    consent=('--authorize','--actor','user','--reason','Devstation Beta 2.13 - Perfil Equilibrio')
     for name,command,options in [
         ('agent-role-selection.json','agent-roles',('--planner','main','--worker','executor')),
         ('execution-profile-selection.json','execution-profile',('equilibrio',))]:
@@ -536,13 +584,58 @@ def workspace_status(account=None):
     gateway=gateway_live()
     return dict(gateway=gateway,room=room_live(),bridge=gateway and bridge_live(),
                 adaptive=engine_ready(),
-                skills=(root/REPOS['skills']/SKILL/'SKILL.md').is_file(),
+                skills=(root/REPOS['skills']/SKILL/'SKILL.md').is_file() and (root.name!='workspace' or read_meta(root/'skills.sha').strip()==PINNED['skills'][1]),
                 account=gateway and (connected() if account is None else account),equilibrium=managed_equilibrium(),cli=(BIN/'openclaw').is_file())
 
 
+def history_summary():
+    # OpenClaw 2026.12.16 managed layout. Never return paths, keys or transcripts.
+    import contextlib
+    root=HOME/'.openclaw'
+    result=dict(main=0,executor=0,reviewer=0,other=0,archived=0,linked=0,stores=0,
+                partial=False,alternate=False,legacy=False)
+    for key,expected in [('OPENCLAW_STATE_DIR',root),('OPENCLAW_CONFIG_PATH',root/'openclaw.json')]:
+        if ENV.get(key) and Path(ENV[key])!=expected:
+            result['alternate']=True
+    agents=root/'agents'
+    try:
+        if agents.resolve()!=agents:
+            result['partial']=True
+            return result
+        if not agents.exists():
+            return result
+        for folder in agents.iterdir():
+            path=folder/'agent/openclaw-agent.sqlite'
+            try:
+                if path.resolve()!=path:
+                    result['partial']=True
+                    continue
+                if (folder/'sessions/sessions.json').is_file():
+                    result['legacy']=True
+                if not path.is_file():
+                    continue
+                with contextlib.closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=0.2)) as db:
+                    db.execute('PRAGMA trusted_schema=OFF')
+                    db.execute('PRAGMA query_only=ON')
+                    count,archived,linked=db.execute(
+                        "SELECT count(*),count(archived_at),count(nullif(project_id,'')) FROM session_nodes"
+                    ).fetchone()
+                result['stores']+=1
+                result[folder.name if folder.name in ('main','executor','reviewer') else 'other']+=count
+                result['archived']+=archived
+                result['linked']+=linked
+            except (sqlite3.Error,OSError,RuntimeError):
+                result['partial']=True
+    except (OSError,RuntimeError):
+        result['partial']=True
+    return result
+
+
 def workspace_action(action):
-    if os.geteuid()==0 or not stack_root().is_dir():
+    if os.geteuid()==0 or (action!='history' and not stack_root().is_dir()):
         raise Stop('workspace_missing')
+    if action=='history':
+        return history_summary()
     pending=stack_root()/'login.pending'
     if action=='status' and not (managed_equilibrium() and pending.is_file() and own_unit(GATE)):
         return workspace_status()
