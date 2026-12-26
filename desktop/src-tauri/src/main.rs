@@ -198,10 +198,22 @@ async fn workspace(window: tauri::Window, action: String) -> Result<serde_json::
         .await.map_err(|_| "workspace_service")?
 }
 
+#[tauri::command]
+async fn github_account(window: tauri::Window, op: String, arg: String) -> Result<serde_json::Value, &'static str> {
+    if window.label() != "main" { return Err("selection"); }
+    tauri::async_runtime::spawn_blocking(move || ai_devstation::integrations::github::action(&op, &arg))
+        .await.map_err(|_| "github_cli")?
+}
+
 fn main() {
     tauri::Builder::default()
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                ai_devstation::integrations::github::shutdown();
+            }
+        })
         .invoke_handler(tauri::generate_handler![
-            workspace, native_remove, native_refresh, clock_check, batch::batch,
+            github_account, workspace, native_remove, native_refresh, clock_check, batch::batch,
             batch::request_stop,
             batch::guide,
             oracle_hr,

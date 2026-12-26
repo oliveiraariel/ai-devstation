@@ -1,5 +1,5 @@
 # Estado do Devstation
-**Beta 2.13 em desenvolvimento** · [Etapa 3 — backup local do OpenClaw](docs/engineering/beta-2-13.md) · Sem instalador publicado.
+**Beta 2.13 em desenvolvimento** · [Etapa 4 — conexão com GitHub](docs/engineering/beta-2-13.md) · Sem instalador publicado.
 
 **Beta 2.12** · [Perfil Equilíbrio e revisão independente](docs/engineering/beta-2-12.md) · Pacote amd64 compilado e verificado. Homologação no Mint pendente.
 

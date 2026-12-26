@@ -2498,3 +2498,73 @@ test("Local backup verifies selected archive, respects cancellation and exposes 
   await dialog.getByText("Fechar").click();
   await expect(dialog).not.toBeVisible();
 });
+
+async function gitHubPanel(page:Page, outcome:string){
+  await page.addInitScript((event:string)=>{
+    localStorage.setItem("devstation.welcome.2.13","seen");
+    let active="",accounts:string[]=[];
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+      if(cmd==="workspace")return {gateway:false,bridge:false,room:false,cli:true,adaptive:true,skills:true,account:false};
+      if(cmd!=="github_account")return {};
+      const {op,arg}=args;
+      if(op==="login"){
+        if(event==="locked")throw "github_keyring";
+        return {event:"pending",code:"ABCD-1234"};
+      }
+      if(op==="browser")return {event:"opened"};
+      if(op==="cancel")return {event:"cancelled"};
+      if(op==="poll"){
+        if(event==="waiting")return {event:"pending",code:"ABCD-1234"};
+        if(event!=="success")return {event};
+        active="first";accounts=["first","second"];
+      }
+      if(op==="switch")active=arg;
+      if(op==="logout"){accounts=accounts.filter(n=>n!==arg);active=accounts[0]||"";}
+      if(op==="repository")return arg==="org/repo"?
+        {state:"found",repository:arg,read:true,write:false,private:true,archived:false}:
+        {state:"forbidden",repository:arg};
+      if(event==="revoked" && op==="status")return {state:"revoked",accounts:["first"]};
+      return {accounts,login:active,state:active?"connected":"disconnected"};
+    }}};
+  },outcome);
+  await open(page,true);
+  await page.getByRole("button",{name:"Conectar com GitHub"}).click();
+  const panel=page.getByRole("dialog",{name:"GitHub",exact:true});
+  await expect(panel).toBeVisible();
+  return panel;
+}
+test("GitHub via browser, repo permissions, account switch and local logout",async({page})=>{
+  const panel=await gitHubPanel(page,"success");
+  page.on("dialog",d=>d.accept());
+  await panel.getByText("Conectar pelo navegador").click();
+  await expect(panel).toContainText("ABCD-1234");
+  await panel.getByText("Abrir GitHub no navegador").click();
+  await expect(panel).toContainText("Conta verificada · @first");
+  await expect(panel).not.toContainText("ABCD-1234");
+  await panel.locator("input").fill("org/repo");
+  await panel.getByText("Verificar acesso").click();
+  await expect(panel).toContainText("Escrita · não");
+  await panel.locator("input").fill("org/other");
+  await panel.getByText("Verificar acesso").click();
+  await expect(panel).toContainText("Permissão insuficiente");
+  await panel.locator("select").selectOption("second");
+  await panel.getByText("Ativar conta").click();
+  await expect(panel).toContainText("Conta verificada · @second");
+  await panel.getByText("Desconectar",{exact:true}).click();
+  await expect(panel).toContainText("Conta verificada · @first");
+  await panel.getByText("Fechar").click();
+  await expect(page.getByRole("button",{name:"Backup local"})).toBeEnabled();
+});
+for (const [event,expected] of [["waiting","Conexão cancelada"],["expired","O código expirou"],["revoked","Credencial inválida"],["locked","Desbloqueie o cofre"],["denied","Autorização negada"]]){
+  test("GitHub handles "+event,async({page})=>{
+    const panel=await gitHubPanel(page,event);
+    if(event!=="revoked"){
+      page.once("dialog",d=>d.accept());
+      await panel.getByText("Conectar pelo navegador").click();
+      if(event==="waiting")await panel.getByText("Cancelar conexão").click();
+    }
+    await expect(panel).toContainText(expected);
+    await expect(panel).not.toContainText("ABCD-1234");
+  });
+}
