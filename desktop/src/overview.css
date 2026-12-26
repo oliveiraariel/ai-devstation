@@ -371,3 +371,9 @@
 .ds-workspace .ds-workspace-actions {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .ds-workspace .ds-workspace-actions button {font-size:13px;padding:6px 10px;min-height:30px}
 .ds-workspace div:empty {display:none}
+.ds-workspace .ds-backups { width:min(560px,92vw); max-height:85vh; overflow:auto; overflow-wrap:anywhere; padding:22px; background:Canvas; color:CanvasText; border:1px solid GrayText; border-radius:14px; font-size:14px; line-height:1.5 }
+.ds-backups::backdrop { background:rgb(0 0 0 / 42%) }
+.ds-backups h2 { margin:0; font-size:1.25rem }
+.ds-backups label,.ds-backups p,.ds-backups details { display:block; margin:12px 0 }
+.ds-backups select { width:100%; padding:7px; margin-top:6px }
+.ds-backups summary { cursor:pointer }

@@ -186,7 +186,12 @@ async fn native_refresh(window: tauri::Window) -> Result<bool, &'static str> {
 }
 #[tauri::command]
 async fn workspace(window: tauri::Window, action: String) -> Result<serde_json::Value, &'static str> {
-    if window.label() != "main" || !matches!(action.as_str(), "login"|"status"|"history"|"repair"|"restart"|"open"|"room") {
+    let backup = action.split_once(':').is_some_and(|(op, id)| {
+        matches!(op, "backup-verify" | "backup-restore")
+            && id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
+    });
+    if window.label() != "main" || !(backup || matches!(action.as_str(),
+        "login"|"status"|"history"|"repair"|"restart"|"open"|"room"|"backups"|"backup-create"|"backup-folder")) {
         return Err("selection");
     }
     tauri::async_runtime::spawn_blocking(move || batch::provider(serde_json::json!({"workspace":action}),None))

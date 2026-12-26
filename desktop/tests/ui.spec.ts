@@ -2461,3 +2461,40 @@ test("OpenClaw shows local counts on request and flags incomplete history",async
   for(const text of ["Orquestrador 3","arquivadas 1","Vinculadas a projetos 2","Leitura incompleta","outra configuração"])
     await expect(panel).toContainText(text);
 });
+
+test("Local backup verifies selected archive, respects cancellation and exposes safety copy",async ({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.13","seen");
+    const id="a".repeat(32),safety="b".repeat(32);
+    const row={id,created:"2026-12-26T12:00:00Z",version:"2026.12.16",size:1120,preventive:false};
+    const log:string[]=[];
+    (window as any).actions=log;
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+      if(cmd!=="workspace")return {};
+      log.push(args.action);
+      if(args.action==="backups")return {rows:[],invalid:0};
+      if(args.action==="backup-create" || args.action==="backup-verify:"+id)
+        return {rows:[row],invalid:0,verified:id,projects:[{path:"/sample",revision:"9af123",dirty:true,ahead:1}],external:[]};
+      if(args.action==="backup-restore:"+id)return {rows:[{...row,id:safety,preventive:true},row],invalid:0,safety};
+      return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:true};
+    }}};
+  });
+  await open(page,true);
+  await page.getByRole("button",{name:"Backup local"}).click();
+  const dialog=page.getByRole("dialog",{name:"Backup local do OpenClaw"});
+  await expect(dialog).toContainText("Nenhuma cópia encontrada");
+  page.once("dialog",d=>d.accept());
+  await dialog.getByText("Criar backup").click();
+  await dialog.getByText("Verificar backup").click();
+  await dialog.locator("summary").click();
+  await expect(dialog).toContainText("Alterações locais");
+  page.once("dialog",d=>d.dismiss());
+  await dialog.getByText("Restaurar backup").click();
+  expect(await page.evaluate(()=>(window as any).actions.some((a:string)=>a.startsWith("backup-restore")))).toBe(false);
+  page.once("dialog",d=>d.accept());
+  await dialog.getByText("Restaurar backup").click();
+  await expect(dialog).toContainText("Restauração concluída");
+  await dialog.getByText("Fechar").click();
+  await expect(dialog).not.toBeVisible();
+});

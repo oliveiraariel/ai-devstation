@@ -8,6 +8,13 @@ const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object
 
 export function workspaceErrors(tr:Translate):Record<string,string> {
   return {
+    backup_busy: tr("Há trabalho em andamento. Aguarde o término e tente novamente.","Work is active. Wait for it to finish and retry."),
+    backup_layout: tr("A cópia é incompatível com o usuário, diretório, versão ou armazenamento atual.","Incompatible user, directory, version or storage layout."),
+    backup_space: tr("Espaço insuficiente para concluir com segurança.","Insufficient disk space to continue safely."),
+    backup_private: tr("Use uma pasta DevStation-Backups privada, exclusiva do usuário.","Use a private, owner-only DevStation-Backups folder."),
+    backup_failed: tr("Operação interrompida. Confira o arquivo, as permissões e a instalação do OpenClaw.","Operation stopped. Check the archive, permissions and OpenClaw installation."),
+    backup_reverted: tr("A validação falhou. O estado anterior foi reativado.","Validation failed. Previous state reactivated."),
+    backup_recovery: tr("Recuperação incompleta. Preserve ~/.openclaw e DevStation-Backups. Confira os serviços antes de prosseguir.","Recovery incomplete. Preserve ~/.openclaw and DevStation-Backups. Check services before continuing."),
     workspace_existing: tr("Configuração ou serviço existente preservado. Confira o OpenClaw antes de reparar.","Existing setup preserved. Review OpenClaw before repair."),
     workspace_source: tr("Os projetos diferem das versões verificadas. Seus arquivos foram preservados.","The projects differ from the verified versions. Your files were preserved."),
     workspace_python: tr("Confira Python 3.12+, venv e o acesso ao PyPI.","Check Python 3.12+, venv and PyPI access."),
@@ -96,6 +103,7 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
       {(!compact||state?.account) && <>
         {state?.room && state.gateway && button("open",tr("Abrir ambiente","Open workspace"))}
         {state?.room && button("room",tr("Abrir Control Room","Open Control Room"))}
+        {!compact && state && <LocalBackups tr={tr} disabled={busy||waiting}/>}
         {!compact && state && button("history",tr("Consultar sessões","Check sessions"))}
         {button("status",tr("Verificar","Check"))}
         {state && button("restart",tr("Reiniciar serviços","Restart services"))}
@@ -115,4 +123,69 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
       <div>{tr("Confira se o Gateway usa este diretório. O histórico de outro computador requer migração.","Check that the Gateway uses this directory. History from another computer requires migration.")}</div>
     </div>}
   </section>
+}
+
+type CopyRow={id:string;created:string;size:number;version:string;preventive:boolean};
+type ProjectRow={path:string;revision:string|null;dirty:boolean|null;ahead:number|null};
+type Copies={rows:CopyRow[];invalid:number;verified?:string;safety?:string;projects?:ProjectRow[];external?:string[]};
+
+function LocalBackups({tr,disabled}:{tr:Translate;disabled:boolean}){
+  const modal=useRef<HTMLDialogElement>(null);
+  const [data,setData]=useState<Copies>({rows:[],invalid:0});
+  const [selected,select]=useState("");
+  const [pending,setPending]=useState("");
+  const [error,setError]=useState("");
+  const current=data.rows.find(row=>row.id===selected);
+  const verified=!!current && data.verified===selected;
+  const label=(r:CopyRow)=>[new Date(r.created).toLocaleString(),r.version,
+    Math.ceil(r.size/1024)+" KiB",r.preventive?tr("Preventivo","Safety copy"):tr("Manual","Manual"),r.id.slice(0,6)].join(" · ");
+  async function run(action:string){
+    if(!api || pending)return;
+    if(action==="backup-create" && !window.confirm(tr("Criar uma nova cópia local com credenciais e conversas? As anteriores serão mantidas.","Create a local copy including logins and chats? Existing copies will be kept.")))return;
+    if(action.startsWith("backup-restore:") && (!current || !verified || !window.confirm(
+      label(current)+"\n"+tr("Parar os serviços e substituir o estado do OpenClaw, inclusive conversas, contas e aprovações? Uma cópia preventiva será criada. Pode ser necessário entrar novamente.","Stop services and replace OpenClaw state, including chats, credentials and approvals? A safety copy will be made. You may need to sign in again."))))return;
+    setPending(action);
+    setError("");
+    try{
+      const result=await api.invoke("workspace",{action}) as Copies;
+      if(action==="backup-folder")return;
+      if(!Array.isArray(result?.rows))throw Error();
+      setData(result);
+      select(result.verified || result.rows[0]?.id || "");
+    }catch(e){
+      setData(prev=>({...prev,verified:undefined,safety:undefined}));
+      setError(workspaceErrors(tr)[String(e)]??tr("Não foi possível concluir. Verifique o arquivo e os serviços locais.","Unable to complete. Check the file and local services."));
+    }finally{setPending("");}
+  }
+  const btn=(op:string,title:string)=> <button type="button" className="link" disabled={!!pending} onClick={()=>void run(op)}>{title}</button>;
+  return <>
+    <button className="link" disabled={disabled} onClick={()=>{setData({rows:[],invalid:0});modal.current?.showModal();void run("backups");}}>{tr("Backup local","Local backup")}</button>
+    <dialog ref={modal} className="ds-backups" aria-label={tr("Backup local do OpenClaw","OpenClaw local backup")} onCancel={e=>{if(pending)e.preventDefault();}}>
+      <h2>{tr("Backup local do OpenClaw","OpenClaw local backup")}</h2>
+      <p>{tr("As cópias em ~/DevStation-Backups contêm conversas e podem incluir credenciais. Os arquivos locais não são criptografados. Mantenha a pasta privada.","Copies in ~/DevStation-Backups contain conversations and may include credentials. Local files are unencrypted. Keep the folder private.")}</p>
+      <p>{tr("Projetos externos em ~/Projetos são inventariados, sem garantia de inclusão. Salve alterações separadamente.","External projects in ~/Projetos are inventoried and may be excluded. Save changes separately.")}</p>
+      <div className="ds-workspace-actions">{btn("backup-create",tr("Criar backup","Create backup"))}{btn("backup-folder",tr("Abrir pasta","Open folder"))}{btn("backups",tr("Atualizar lista","Refresh list"))}</div>
+      {data.invalid>0 && <p>{tr("Cópias com inventário ilegível","Copies with unreadable inventory")} · {data.invalid}</p>}
+      {current ? <>
+        <label>{tr("Escolha a cópia","Choose a copy")}
+          <select disabled={!!pending} value={selected} onChange={e=>{select(e.target.value);setError("");setData({...data,verified:undefined,safety:undefined});}}>
+            {data.rows.map(row=><option key={row.id} value={row.id}>{label(row)}</option>)}
+          </select>
+        </label>
+        <div className="ds-workspace-actions">
+          {btn("backup-verify:"+selected,tr("Verificar backup","Verify backup"))}
+          {verified && !data.external?.length && btn("backup-restore:"+selected,tr("Restaurar backup","Restore backup"))}
+        </div>
+      </> : !pending && !error && <p>{tr("Nenhuma cópia encontrada.","No copies found.")}</p>}
+      {verified && !pending && <>
+        <p>{tr("Integridade verificada. A ativação exige o mesmo usuário, diretório e versão. Encerre as tarefas antes de restaurar.","Integrity verified. Activation requires the same user, home directory and version. Finish tasks before restoring.")}</p>
+        {!!data.external?.length && <p>{tr("Ativação bloqueada. Há dados fora de ~/.openclaw","Activation blocked. Data outside ~/.openclaw")} · {data.external.join(", ")}</p>}
+        {!!data.projects?.length && <details><summary>{tr("Inventário externo no momento da cópia","External inventory at backup time")} ({data.projects.length})</summary>
+          {data.projects.map(p=><p key={p.path}>{p.path} · {p.revision??"—"} · {p.dirty===null?tr("Estado desconhecido","Unknown status"):p.dirty?tr("Alterações locais","Local edits"):tr("Sem alterações","Clean")} · {tr("Commits à frente","Commits ahead")} {p.ahead??"?"}</p>)}
+        </details>}
+      </>}
+      <p role="status">{pending?tr("Operação em andamento. Mantenha a janela aberta.","Working. Keep the window open."):error || (data.safety?tr("Restauração concluída. Cópia preventiva","Restore complete. Safety copy")+" · "+data.safety.slice(0,6):"")}</p>
+      <button type="button" disabled={!!pending} onClick={()=>modal.current?.close()}>{tr("Fechar","Close")}</button>
+    </dialog>
+  </>;
 }

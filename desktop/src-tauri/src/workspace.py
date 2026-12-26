@@ -34,7 +34,7 @@ def tree_digest(root):
 SKILLS_212='da90de30315a9f9de47dcfaf944309db3337f84f67dca9124c439403d2e6dac1'
 
 
-def exchange_skills(dest, saved):
+def exchange_directories(dest, saved):
     # Linux renameat2 keeps the live directory present even if interrupted.
     import ctypes
     exchange=getattr(ctypes.CDLL(None),'renameat2',None)
@@ -104,11 +104,11 @@ def snapshot(key):
                 copy.rename(saved)
             if tree_digest(dest)!=SKILLS_212 or tree_digest(saved)!=digest:
                 raise Stop('workspace_source')
-            exchange_skills(dest,saved)
+            exchange_directories(dest,saved)
             try:
                 write_snapshot_marker(marker,digest)
             except OSError:
-                exchange_skills(dest,saved)
+                exchange_directories(dest,saved)
                 raise
         else:
             copy.rename(dest)
@@ -354,9 +354,10 @@ def finish_login():
     return True
 
 
-def gateway_config():
-    cfg=HOME/'.openclaw/openclaw.json'
-    token=HOME/'.openclaw/secrets/adaptive-gateway-token.txt'
+def gateway_config(staged=None):
+    base=staged or HOME/'.openclaw'
+    cfg=base/'openclaw.json'
+    token=base/'secrets/adaptive-gateway-token.txt'
     if cfg.resolve()!=cfg or token.resolve()!=token:
         raise Stop('workspace_existing')
     provider='adaptive_gateway_file'
@@ -369,14 +370,14 @@ def gateway_config():
                 existing['gateway']['auth']['token']!=ref or
                 existing['gateway']['mode']!='local' or existing['gateway']['bind']!='loopback' or
                 existing['skills']['entries'][SKILL]['apiKey']!=ref or
-                existing['secrets']['providers'][provider]['path']!=str(token) or
+                existing['secrets']['providers'][provider]['path']!=str(HOME/'.openclaw/secrets/adaptive-gateway-token.txt') or
                 skills not in existing['skills']['load']['extraDirs'] or
                 not token.is_file() or token.stat().st_mode & 0o077):
                 raise Stop('workspace_existing')
         except (ValueError,KeyError,TypeError):
             raise Stop('workspace_existing')
         return
-    if unit_path(GATE).exists() or os.path.lexists(oauth_env()):
+    if staged or unit_path(GATE).exists() or os.path.lexists(oauth_env()):
         raise Stop('workspace_existing')
     install_policies()
     (stack_root()/'equilibrio.enabled').touch(mode=0o600)
@@ -641,6 +642,8 @@ def workspace_action(action):
         return workspace_status()
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if action=='backups' or action.startswith('backup-'):
+            return local_backup(action)
         if action=='status':
             ready=finish_login()
             if ready:
