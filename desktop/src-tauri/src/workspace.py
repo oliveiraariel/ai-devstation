@@ -10,8 +10,9 @@ ROOM = 'adaptive-control-room.service'
 SNAPSHOTS = {'control-room': '496d188e1657d67865142ff3e69163e1b1360e5bdb3d9ddb7891fa0df96cd57c', 'skills': '933f6b3a321cea2691074791f8f919c5dc277be28f455d34d546b562f17246e3', 'adaptive': '58a9355d68bb8d7ecd559ed909fb1c19560480f5c616ab8e3909ccb2ca717a8a'}
 
 
+ADAPTIVE_212='54bf0baf3806985308cbbad32b52ec65377e5bf347e06c12929b8bd195b46a40'
 PINNED = {
-    'adaptive': ('f4d5e90b41f745219ed0aaface69d955263176f6','54bf0baf3806985308cbbad32b52ec65377e5bf347e06c12929b8bd195b46a40'),
+    'adaptive': ('2c1bf5b2d078ff06e6cedb155ca92b3372a2e477','95cb7b066b3ad35b2affac9404f65287f5f8320298719ffb609403e4059c5125'),
     'skills': ('d7d8a589879baccbd4aecbfa266b6e2f6a0b6303','4b7427b1a54baa429d9aac44dae887d9784159c4fb7bfc2fae1bb9f88b6e851a'),
     'control-room': ('38991c34740c2c01fc24a339e107c26455052a98',SNAPSHOTS['control-room']),
 }
@@ -62,22 +63,40 @@ def snapshot(key):
     if marker.is_symlink() or dest.is_symlink():
         raise Stop('workspace_source')
     old=marker.read_text() if marker.is_file() else None
-    upgrade=key=='skills' and root.name=='workspace' and old==SKILLS_212
-    saved=root/'skills-2.12.saved'
+    previous={'skills':SKILLS_212,'adaptive':ADAPTIVE_212}.get(key)
+    upgrade=previous and root.name=='workspace' and old==previous
+    saved=root/(key+'-2.12.saved')
+    def source_digest(folder):
+        if key!='adaptive':
+            return tree_digest(folder)
+        # Generated files stay with their runtime. Do not follow venv symlinks.
+        with tempfile.TemporaryDirectory(dir=root) as check:
+            def generated(parent, names):
+                skip={'__pycache__','.pytest_cache'}
+                if Path(parent)==folder:
+                    skip.update({'.venv','.ready','build'})
+                if Path(parent)==folder/'src':
+                    skip.add('adaptive_ai_orchestrator.egg-info')
+                return skip
+            clean=Path(check)/'src'
+            shutil.copytree(folder,clean,symlinks=True,ignore=generated)
+            return tree_digest(clean)
     if dest.is_dir() and old==digest:
         return dest
     if upgrade:
+        if key=="adaptive":
+            backup_idle()
         if not dest.is_dir() or saved.is_symlink():
             raise Stop('workspace_source')
-        live=tree_digest(dest)
-        if live==digest and saved.is_dir() and tree_digest(saved)==SKILLS_212:
+        live=source_digest(dest)
+        if live==digest and saved.is_dir() and source_digest(saved)==previous:
             write_snapshot_marker(marker,digest)
             return dest
-        if live!=SKILLS_212 or (saved.exists() and
-                (not saved.is_dir() or tree_digest(saved)!=digest)):
+        if live!=previous or (saved.exists() and
+                (not saved.is_dir() or source_digest(saved)!=digest)):
             raise Stop('workspace_source')
     elif os.path.lexists(dest):
-        if old is None and dest.is_dir() and tree_digest(dest)==digest:
+        if old is None and dest.is_dir() and source_digest(dest)==digest:
             write_snapshot_marker(marker,digest)
             return dest
         raise Stop('workspace_source')
@@ -102,8 +121,13 @@ def snapshot(key):
         if upgrade:
             if not saved.exists():
                 copy.rename(saved)
-            if tree_digest(dest)!=SKILLS_212 or tree_digest(saved)!=digest:
+            if source_digest(dest)!=previous or source_digest(saved)!=digest:
                 raise Stop('workspace_source')
+            if key=='adaptive':
+                prepare_engine(saved)
+                backup_idle()
+                if source_digest(saved)!=digest or source_digest(dest)!=previous:
+                    raise Stop('workspace_source')
             exchange_directories(dest,saved)
             try:
                 write_snapshot_marker(marker,digest)
@@ -446,6 +470,8 @@ def bridge_live():
 
 def connected():
     if managed_equilibrium():
+        if 'active_profile' in globals() and active_profile()!='equilibrio':
+            return profile_ready()
         ref=oauth_reference()
         f=oauth_env()
         return bool(ref and f.resolve()==f and f.is_file() and f.read_text()==oauth_line(ref)
@@ -514,11 +540,30 @@ def ensure_adaptive_cli():
 # END ADAPTIVE CLI
 
 
-def engine_ready():
-    root=stack_root()/REPOS['adaptive']
+def engine_ready(root=None):
+    root=root or stack_root()/REPOS['adaptive']
     return ((root/'.ready').is_file() and
             run(root/'.venv/bin/python','-I','-m','adaptive_orchestrator','--version',
                 optional=True,seconds=20) == '0.5.0')
+
+
+def prepare_engine(root):
+    py=root/'.venv/bin/python'
+    if not engine_ready(root):
+        if (root/'.venv').is_symlink():
+            raise Stop('workspace_python')
+        if run('/usr/bin/python3','-I','-c','import sys;sys.exit(sys.version_info<(3,12))',optional=True) is None:
+            raise Stop('workspace_python')
+        run('/usr/bin/python3','-I','-m','venv',root/'.venv')
+        report(task='pip')
+        if run(py,'-I','-m','pip','install','--no-input','--disable-pip-version-check',
+               str(root)+'[gateway]',seconds=900,optional=True) is None:
+            raise Stop('workspace_python')
+        if run(py,'-I','-c','import adaptive_orchestrator, websockets, cryptography',optional=True) is None:
+            raise Stop('workspace_python')
+        (root/'.ready').touch()
+        if not engine_ready(root):
+            raise Stop('workspace_python')
 
 
 def prepare_gateway():
@@ -533,22 +578,7 @@ def prepare_gateway():
         snapshot(key)
     report(task='venv')
     root=stack_root()/REPOS['adaptive']
-    py=root/'.venv/bin/python'
-    if not engine_ready():
-        if (root/'.venv').is_symlink():
-            raise Stop('workspace_python')
-        if run('/usr/bin/python3','-I','-c','import sys;sys.exit(sys.version_info<(3,12))',optional=True) is None:
-            raise Stop('workspace_python')
-        run('/usr/bin/python3','-I','-m','venv',root/'.venv')
-        report(task='pip')
-        if run(py,'-I','-m','pip','install','--no-input','--disable-pip-version-check',
-               str(root)+'[gateway]',seconds=900,optional=True) is None:
-            raise Stop('workspace_python')
-        if run(py,'-I','-c','import adaptive_orchestrator, websockets, cryptography',optional=True) is None:
-            raise Stop('workspace_python')
-        (root/'.ready').touch()
-        if not engine_ready():
-            raise Stop('workspace_python')
+    prepare_engine(root)
     ensure_adaptive_cli()
     report(task='gateway')
     gateway_config()
@@ -583,10 +613,11 @@ def prepare_bridge():
 def workspace_status(account=None):
     root=stack_root()
     gateway=gateway_live()
-    return dict(gateway=gateway,room=room_live(),bridge=gateway and bridge_live(),
+    profile=active_profile() if 'active_profile' in globals() else 'equilibrio'
+    return dict(profile=profile,gateway=gateway,room=room_live(),bridge=gateway and bridge_live(),
                 adaptive=engine_ready(),
                 skills=(root/REPOS['skills']/SKILL/'SKILL.md').is_file() and (root.name!='workspace' or read_meta(root/'skills.sha').strip()==PINNED['skills'][1]),
-                account=gateway and (connected() if account is None else account),equilibrium=managed_equilibrium(),cli=(BIN/'openclaw').is_file())
+                account=gateway and (connected() if account is None else account),equilibrium=managed_equilibrium() and profile=='equilibrio',cli=(BIN/'openclaw').is_file())
 
 
 def history_summary():

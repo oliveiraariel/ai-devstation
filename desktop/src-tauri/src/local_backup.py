@@ -300,6 +300,8 @@ def backup_restore(meta,archive,portable=False):
     original=backup_layout().stat()
     try:
         restored=backup_stage(meta,archive,folder/'stage',portable)
+        if 'profile_restore' in globals():
+            profile_restore(restored)
         gateway_config(staged=restored)
         return backup_activate(restored)
     finally:

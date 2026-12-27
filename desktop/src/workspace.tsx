@@ -1,3 +1,4 @@
+import {RoleProfiles} from "./role-profiles";
 import {ModelProviders} from "./model-providers";
 import {GitHubAccount} from "./github";
 import {CloudBackup} from "./cloud-backup";
@@ -6,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 type Translate = (pt:string,en:string)=>string;
 type Service = "cli"|"gateway"|"adaptive"|"skills"|"bridge"|"room"|"account";
 type HistorySummary = Record<"main"|"executor"|"reviewer"|"other"|"linked"|"archived"|"stores",number> & {partial:boolean;alternate:boolean;legacy:boolean};
-type Snapshot = Record<Service,boolean> & {equilibrium?:boolean};
+type Snapshot = Record<Service,boolean> & {profile?:string;equilibrium?:boolean};
 const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object)=>Promise<unknown>}}}).__TAURI__?.core;
 
 export function workspaceErrors(tr:Translate):Record<string,string> {
@@ -44,7 +45,7 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
   const labels:Record<Service,string>={cli:"OpenClaw",gateway:"Gateway",adaptive:"Orchestrator",skills:"Skills",bridge:"Bridge",room:"Control Room",account:state?.equilibrium?tr("Conta do Equilíbrio","Equilíbrio account"):tr("Conta de IA","AI account")};
   async function act(action:string) {
     if (!api || lock.current) return;
-    if(action==="repair" && !window.confirm(tr("Atualizar as skills gerenciadas, reparar a integração local e iniciar os dois serviços na sessão do Linux?","Update managed skills, repair local integration and start both user services?"))) return;
+    if(action==="repair" && !window.confirm(tr("Atualizar o Adaptive e as skills gerenciadas, reparar a integração local e iniciar os dois serviços na sessão do Linux?","Update Adaptive and managed skills, repair local integration and start both user services?"))) return;
     setHistory(undefined);
     const request=++revision.current;
     lock.current=true;
@@ -86,12 +87,14 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
   const button=(action:string,text:string)=><button disabled={busy} className={action==="open"?"primary":"link"} onClick={()=>void act(action)}>{text}</button>;
   return <section className="ds-workspace" aria-label="OpenClaw Workspace">
     {!compact && <strong>OpenClaw Workspace</strong>}
+    {state?.profile && state.profile!=="equilibrio" && <div>{tr("Perfil personalizado ativo","Custom profile active")}</div>}
     {state?.equilibrium && <div>{tr("Perfil Equilíbrio · GPT-6.3 Astra · Orquestrador Médio · até 3 executores em Baixo","Equilíbrio · GPT-6.3 Astra · Medium coordinator · up to 3 Low workers")}</div>}
     {!compact && state && <div className="ds-services">{(Object.keys(labels) as Service[]).map(k=>
       <span key={k} data-ready={state[k]}>{state[k]?"✓ ":"○ "}{labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
     <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Conecte sua conta para usar os modelos ou faça isso depois na Visão geral.","Connect your account to use models or do it later in Overview."):"")}</div>
     <div className="ds-workspace-actions">
       <GitHubAccount tr={tr} disabled={busy}/>
+      <RoleProfiles tr={tr} disabled={busy} onCheck={()=>act("status")}/>
       <ModelProviders tr={tr} disabled={busy} onCheck={()=>act("status")} onSync={()=>act("provider-sync")} />
       {(!compact||state?.account) && <>
         {state?.room && state.gateway && button("open",tr("Abrir ambiente","Open workspace"))}

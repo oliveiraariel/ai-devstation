@@ -1,5 +1,43 @@
 # DevStation Beta 2.13 em desenvolvimento
 
+## Perfis de execução
+
+Etapa 7 · 27/12/2026 · [DevStation #64](https://github.com/oliveiraariel/ai-devstation/pull/64) sobre a [etapa 6](https://github.com/oliveiraariel/ai-devstation/pull/63) · [Adaptive #99](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/99) em revisão.
+
+### Configuração
+
+1. Em **Visão geral → OpenClaw Workspace**, use **Reparar** se o Adaptive gerenciado ainda for o da Beta 2.12. A atualização compara a árvore de fontes com a revisão conhecida, prepara o novo ambiente Python e conserva o anterior em `adaptive-2.12.saved`. Se houver edições locais nas fontes, a troca é bloqueada. O ambiente legado 2.9 fica fora da migração.
+2. Conecte as contas em **Provedores e modelos**. Abra **Perfis de execução** ao final da instalação ou na Visão geral. Crie um perfil ou duplique **Equilíbrio**. Informe nome e finalidade. O perfil original e o ativo ficam protegidos contra edição e exclusão. Os demais podem ser editados ou excluídos.
+3. Cada linha combina provedor, modelo e nível de raciocínio. O seletor consulta `models.list` no Gateway local e filtra opções indisponíveis ou sem nível confirmado. Substitua manualmente as opções marcadas com alerta. Atualizar o catálogo não executa inferência.
+4. Salve, confira as oito escolhas e ative. Para perfis personalizados, a autorização abrange possíveis cobranças de API e uso de franquia pelas contas configuradas para esses modelos. Não há seleção de uma conta individual dentro do mesmo provedor. Para voltar ao Equilíbrio, selecione-o e ative com uma única conta OAuth OpenAI válida.
+5. Abra uma nova conversa ou projeto. Sessões existentes podem ter uma escolha própria. Em **Últimas execuções verificadas**, confira até 12 registros recentes do Adaptive, com hora, função e modelo. A lista não inclui mensagens ou credenciais. O chat comum usa o padrão do Gateway e não entra nesse histórico de execuções do Adaptive.
+6. **Exportar** exibe JSON para copiar. **Importar** recebe o JSON de um perfil com nome exclusivo. Os campos aceitos são versão, nome, finalidade e as oito rotas com modelo e nível. O arquivo não inclui autorização, credenciais ou histórico. Não coloque segredos nos nomes. Uma escolha ausente no destino precisa ser substituída antes de ativar.
+
+### Execução e recuperação
+
+| Função | Agente e regra |
+|---|---|
+| Conversa | Padrão de novas sessões do agente principal |
+| Planejamento | Sessão própria do planejador |
+| Executores 1, 2 e 3 | Sessões isoladas do executor. A próxima tarefa ocupa uma vaga livre |
+| Especialista | Recuperação dentro do limite de três vagas por orquestração |
+| Execução direta | O responsável assume a unidade de trabalho conforme as regras do Equilíbrio |
+| Revisão independente | Agente revisor com acesso de leitura e sem delegação |
+
+A [revisão 2c1bf5b do Adaptive](https://github.com/oliveiraariel/adaptive-ai-orchestrator/commit/2c1bf5b2d078ff06e6cedb155ca92b3372a2e477) implementa o [contrato v1](https://github.com/oliveiraariel/adaptive-ai-orchestrator/blob/2c1bf5b2d078ff06e6cedb155ca92b3372a2e477/docs/devstation-routes.md). A Bridge conserva o perfil de agendamento Equilíbrio e os agentes originais. A configuração personalizada sobrepõe as escolhas de modelo e nível. Cada tarefa verifica a sessão antes do envio e o comprovante do Gateway no retorno. Se o comprovante faltar na recuperação, o Adaptive exige metadados da resposta na mesma sessão. Uma divergência interrompe o fluxo. As rotas personalizadas não permitem fallback automático para outro modelo.
+
+O diretório local `~/.config/adaptive-ai-orchestrator/routes-v1` mantém os perfis, a seleção ativa e as revisões já autorizadas. O checkpoint guarda a referência SHA-256. Trocar o perfil ativo ou excluir uma definição antiga conserva as revisões necessárias à retomada. Uma referência ausente ou alterada impede a retomada. A restauração do OpenClaw conserva o perfil autorizado na máquina de destino. Exportar o JSON de um perfil não migra a autorização de um projeto antigo.
+
+A ativação aguarda o catálogo e a manutenção inicial do Gateway por tempo limitado. Se houver tarefas em andamento, a operação é recusada. O serviço gerenciado reinicia, a Bridge é verificada e o catálogo é conferido por agente. Em caso de falha durante a aplicação, o adaptador tenta restaurar os arquivos anteriores e o serviço. Uma falha de recuperação é informada separadamente.
+
+### Evidências e limites da etapa 7
+
+- Passaram 218 testes Python, 128 Rust do núcleo, 2 Rust do desktop e 88 Playwright do DevStation. Os 770 testes do Adaptive e os 56 da Bridge também passaram. Total de 1.262 testes. O desktop compilou em desenvolvimento com o protocolo nativo. A interface automatizada usa uma simulação do IPC.
+- Para repetir o ensaio em Linux descartável, use o OpenClaw 2026.12.16 no PATH, o Adaptive da revisão indicada com dependências Gateway no Python e a porta 18789 livre. Na raiz do DevStation, execute `python3 tools/check_role_profiles.py`. O teste usa dados temporários e três provedores HTTP locais. Ativou o perfil, reiniciou o Gateway, verificou os catálogos dos agentes e comparou as rotas persistidas com as lidas pelo Adaptive. Cada uma das três vagas recebeu o modelo esperado e enviou uma requisição ao destino previsto. O ensaio controla o processo do Gateway diretamente e simula as verificações de instalação, systemd e Bridge.
+- O primeiro ensaio revelou que a saúde do Gateway pode ficar disponível antes do catálogo e do fim da manutenção. A implementação agora aguarda essas fases. A verificação da revisão independente também passou a manter o identificador da tarefa separado da chave de sessão. Um teste de regressão cobre sua retomada.
+- A atualização das árvores reais de fontes foi ensaiada em diretório temporário com preparação do ambiente Python simulada. Testes isolados cobrem edição local, bloqueio por trabalho ativo, recusa de cobrança não autorizada, dados de importação inválidos, níveis incompatíveis, revisão ausente ou adulterada, falha de ativação e preservação da configuração do destino na restauração.
+- A validação com contas comerciais, a execução completa de um projeto pela interface, a recuperação entre máquinas e a instalação em Mint e Ubuntu continuam na etapa 8. Sem publicação de instalador.
+
 ## Provedores e modelos
 
 Etapa 6 · 27/12/2026 · Implementação em revisão na [PR #63](https://github.com/oliveiraariel/ai-devstation/pull/63)
@@ -9,7 +47,7 @@ Etapa 6 · 27/12/2026 · Implementação em revisão na [PR #63](https://github.
 1. Na conclusão da instalação ou em **Visão geral → OpenClaw Workspace**, abra **Provedores e modelos**. Depois de restaurar um backup, consulte as contas nesse mesmo painel. A data exibida indica quando o DevStation consultou o OpenClaw. O catálogo pode vir do cache.
 2. Selecione um provedor. O painel reúne os perfis do agente `main`, os métodos declarados pelo Gateway local e os modelos da instalação. Mostra a situação de cada credencial sem exibir e-mail, identificador de perfil, token ou chave. A numeração das contas vale para a consulta atual. Uma credencial configurada pode ter expirado ou ter sido revogada. Confira as indicações de expiração, recusa ou espera antes de refazer o login.
 3. Use **Conectar pelo navegador**, **Reautenticar no navegador** ou **Gerenciar contas no navegador**. Confira o agente `main` na página oficial do OpenClaw. Escolha o método nessa página. Só informe segredos ao fluxo oficial. O DevStation não solicita colagem de tokens. Para adicionar outras contas, volte e selecione outro provedor. O painel tenta atualizar a lista ao recuperar o foco. Use **Atualizar contas e modelos** se necessário.
-4. Para o perfil gerenciado anterior, **Vincular ao Equilíbrio** confirma o vínculo com uma única conta OAuth OpenAI válida, verifica o modelo dos três agentes e pode reiniciar o Gateway. As demais contas ficam disponíveis para configuração no OpenClaw. O mapeamento de vários provedores por função pertence à etapa 7.
+4. Para o perfil gerenciado anterior, **Vincular ao Equilíbrio** confirma o vínculo com uma única conta OAuth OpenAI válida, verifica o modelo dos três agentes e pode reiniciar o Gateway. As demais contas ficam disponíveis para configuração no OpenClaw. Para escolher os modelos por função, abra **Perfis de execução**.
 5. Se o Gateway estiver parado ou não anunciar métodos gráficos, o catálogo local ainda pode ser consultado. Nenhum terminal é aberto. Confira o serviço em **Verificar** e tente novamente. O gerenciador depende do Gateway gerenciado em loopback na porta 18789, do navegador padrão e da Control UI local.
 
 ### Credenciais, cobrança e inferência
