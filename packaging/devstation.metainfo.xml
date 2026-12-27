@@ -19,6 +19,6 @@
   <provides><binary>devstation-beta-2-13-desktop</binary></provides>
   <categories><category>Development</category></categories>
   <url type="homepage">https://github.com/oliveiraariel/ai-devstation</url>
-  <releases><release version="2.13.0-beta.1" date="2026-12-26" type="development"/></releases>
+  <releases><release version="2.13.0-beta.1" date="2026-12-27" type="development"/></releases>
   <content_rating type="oars-1.1"/>
 </component>

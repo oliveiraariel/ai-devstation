@@ -51,5 +51,27 @@ class NativeGui(unittest.TestCase):
             with self.assertRaises(ValueError): gui.legacy_remove_command(['ai-devstation'])
 
     def test_legacy_detection_checks_alpha_version(self):
-        with patch.object(gui.subprocess,'run',side_effect=[MagicMock(returncode=0,stdout='install ok installed|9.0'),MagicMock(returncode=0,stdout='install ok installed|1.8.0~beta.1'),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout=''),MagicMock(returncode=1,stdout='')]):
-            self.assertEqual(gui.legacy_installed(),['devstation-beta-1-8'])
+        def query(command, **kwargs):
+            installed={"ai-devstation":"9.0", "devstation-beta-1-8":"1.8.0~beta.1",
+                       "devstation-beta-2-12":"2.12.0~beta.1"}
+            return MagicMock(returncode=int(command[-1] not in installed),
+                             stdout="install ok installed|"+installed.get(command[-1],""))
+        with patch.object(gui.subprocess,'run',side_effect=query):
+            self.assertEqual(gui.legacy_installed(),['devstation-beta-1-8','devstation-beta-2-12'])
+        self.assertNotIn(gui.PACKAGE,gui.LEGACY)
+
+    def test_previous_shortcuts_only_for_selected_managed_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            for n in range(9,13):
+                package=f'devstation-beta-2-{n}'
+                path=folder/f'Devstation (Beta 2.{n}).desktop'
+                path.write_text('X-Devstation-Shortcut=personal')
+                gui.remove_legacy_shortcut(folder,package)
+                self.assertTrue(path.is_file())
+                path.write_text('X-Devstation-Shortcut='+package+'\n')
+                gui.remove_legacy_shortcut(folder,package)
+                self.assertFalse(path.exists())
+                path.symlink_to('/usr/share/applications/'+package+'.desktop')
+                gui.remove_legacy_shortcut(folder,package)
+                self.assertFalse(path.is_symlink())

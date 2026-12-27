@@ -1,5 +1,8 @@
 """Opt-in smoke test. Requires OpenClaw on PATH and /usr/bin/gpg, no GitHub login."""
+from contextlib import closing
+import json
 import os
+import sqlite3
 from pathlib import Path
 import shutil
 import sys
@@ -13,7 +16,7 @@ from cloud_backup_archive import export_copy, import_copy
 
 def adapter(home, cli):
     module = types.ModuleType('adapter')
-    for name in ('workspace', 'local_backup', 'cloud_backup_bridge', 'shortcuts', 'install'):
+    for name in ('workspace', 'model_providers', 'role_profiles', 'local_backup', 'cloud_backup_bridge', 'shortcuts', 'install'):
         exec((SRC / (name + '.py')).read_text(), module.__dict__)
     module.HOME = home
     module.DATA = home / '.local/share/ai-devstation'
@@ -40,6 +43,21 @@ def main():
         original.parent.mkdir(exist_ok=True)
         original.write_text('synthetic')
         print(source.oc('--version'))
+        # A source with custom routes must not authorize paid accounts on another machine.
+        cfg = source.HOME / '.openclaw/openclaw.json'
+        data = json.loads(cfg.read_text())
+        custom = source.profile_default()
+        custom['routes']['chat'] = dict(model='fixture/source', thinking='low')
+        source.profile_agents(data['agents'], custom)
+        cfg.write_text(json.dumps(data))
+        (original.parent / 'AGENTS.md').write_text(source.profile_policy())
+        db_path = Path('workspace/project-fixture/history.sqlite')
+        db_file = source.HOME / '.openclaw' / db_path
+        db_file.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(db_file)) as db:
+            db.execute('CREATE TABLE project_history (project_id TEXT, archived_at INTEGER)')
+            db.execute("INSERT INTO project_history VALUES ('project-fixture', 1)")
+            db.commit()
         ident = source.backup_create()
         package = root / 'backup.gpg'
         password = 'synthetic-example'
@@ -50,7 +68,17 @@ def main():
             raise RuntimeError('Unexpected backup id')
         meta, archive = dest.backup_verify(ident)
         restored = dest.backup_stage(meta, archive, dest.backup_root() / 'stage', portable=True)
+        if 'fixture/source' not in (restored / 'openclaw.json').read_text():
+            raise RuntimeError('Missing custom profile fixture')
+        with closing(sqlite3.connect((restored / db_path).as_uri() + '?mode=ro', uri=True)) as db:
+            if db.execute('SELECT * FROM project_history').fetchall() != [('project-fixture', 1)]:
+                raise RuntimeError('Missing or changed project history')
+        dest.profile_restore(restored)
         dest.gateway_config(staged=restored)
+        if (json.loads((restored / 'openclaw.json').read_text())['agents'] != dest.equilibrium_agents()
+                or dest.active_profile() != 'equilibrio'
+                or (restored / 'workspace/AGENTS.md').read_text() != dest.MAIN_POLICY):
+            raise RuntimeError('A source route replaced the destination profile')
         if ((restored / sample).read_text() != 'synthetic'
                 or str(source.HOME) in (restored / 'openclaw.json').read_text()
                 or (dest.HOME / '.openclaw' / sample).exists()):
