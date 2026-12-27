@@ -37,6 +37,7 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
   const [state,setState]=useState<Snapshot>();
   const [error,setError]=useState("");
   const [history,setHistory]=useState<HistorySummary>();
+  const [providers,setProviders]=useState<{provider:string;status:string}[]>();
   const [busy,setBusy]=useState(false);
   const [waiting,setWaiting]=useState(false);
   const lock=useRef(false);
@@ -53,6 +54,11 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
     try {
       const result=await api.invoke("workspace",{action});
       if(request!==revision.current)return;
+      if(action==="providers"){
+        if(!result || typeof result!=="object" || !("providers" in result) || !Array.isArray(result.providers)) throw Error();
+        setProviders(result.providers as {provider:string;status:string}[]);
+        return;
+      }
       if(action==="history"){
         if(!result || typeof result!=="object" || !("stores" in result)) throw Error();
         setHistory(result as HistorySummary);
@@ -109,11 +115,16 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
         {!compact && state && <LocalBackups tr={tr} disabled={busy||waiting}/>}
         {!compact && state && <CloudBackup tr={tr} disabled={busy||waiting}/>}
         {!compact && state && button("history",tr("Consultar sessões","Check sessions"))}
+        {!compact && state && button("providers",tr("Consultar provedores","Check providers"))}
         {button("status",tr("Verificar","Check"))}
         {state && button("restart",tr("Reiniciar serviços","Restart services"))}
         {state && button("repair",tr("Reparar","Repair"))}
       </>}
     </div>
+    {providers && <div role="status"><strong>{tr("Provedores informados pelo OpenClaw","Providers reported by OpenClaw")}</strong>
+      {providers.length ? providers.map((p,i)=><div key={i}>{p.provider} · {p.status}</div>) : <div>{tr("Nenhum status OAuth informado.","No OAuth status reported.")}</div>}
+      <p>{tr("Esta consulta não testa inferência nem confirma custos ou acesso aos modelos.","This check does not test inference or confirm costs or model access.")}</p>
+    </div>}
     {history && <div role="status">
       <strong>{tr("Sessões locais em ~/.openclaw","Local sessions in ~/.openclaw")}</strong>
       {history.stores>0 ? <>

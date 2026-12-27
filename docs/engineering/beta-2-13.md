@@ -1,5 +1,9 @@
 # DevStation Beta 2.13 em desenvolvimento
 
+## Etapa 6 — diagnóstico inicial em andamento
+
+O comando **Consultar provedores** lê os estados OAuth reconhecidos em `openclaw models status --json`, sem encaminhar dados de credenciais. Um estado desconhecido é apresentado como desconhecido. A lista vazia não comprova ausência de chaves API ou de outros métodos. A consulta não realiza inferência e não confirma custos. O catálogo de modelos, métodos de autenticação, login, reautenticação, tratamento completo de erros e validação real com dois provedores permanecem pendentes. Não há homologação da interface nativa nesta etapa parcial. Referência consultada em 27/12/2026: [OpenClaw models](https://docs.openclaw.ai/cli/models).
+
 ## Backup criptografado em nuvem
 
 Etapa 5 · 26/12/2026 · Implementação em revisão na [PR #62](https://github.com/oliveiraariel/ai-devstation/pull/62) · [Plano de oito etapas](beta-2-13-plano.md)

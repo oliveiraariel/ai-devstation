@@ -1,4 +1,5 @@
 # Estado do Devstation
+**Beta 2.13 · Etapa 6 em andamento** · Diagnóstico inicial de estados OAuth. Catálogo, autenticação multiprovedor e homologação ainda pendentes.
 
 **Beta 2.13 · Etapa 5 implementada, em revisão** · [Backup criptografado em nuvem](docs/engineering/beta-2-13.md#backup-criptografado-em-nuvem) · [PR #62](https://github.com/oliveiraariel/ai-devstation/pull/62). Desktop compilado em desenvolvimento. Homologação no Mint e Ubuntu pendente. Sem instalador da 2.13.
 

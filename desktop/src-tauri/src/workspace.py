@@ -632,11 +632,36 @@ def history_summary():
     return result
 
 
+def provider_summary():
+    """Return only recognized status fields, never raw credential data."""
+    try:
+        raw = oc('models','status','--json',optional=True)
+        data = json.loads(raw or 'null')
+        rows = data['auth']['oauth']['providers']
+        if not isinstance(rows, list):
+            raise ValueError('invalid status')
+        result = []
+        for item in rows:
+            if not isinstance(item, dict):
+                continue
+            name, status = item.get('provider'), item.get('status')
+            if not isinstance(name, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_.-]{0,79}', name):
+                continue
+            if not isinstance(status, str) or status not in ('ok', 'static', 'expired', 'expiring', 'missing'):
+                status = 'unknown'
+            result.append(dict(provider=name, status=status))
+        return dict(providers=result[:100])
+    except (ValueError, TypeError, KeyError):
+        raise Stop('workspace_model')
+
+
 def workspace_action(action):
     if os.geteuid()==0 or (action!='history' and not stack_root().is_dir()):
         raise Stop('workspace_missing')
     if action=='history':
         return history_summary()
+    if action=='providers':
+        return provider_summary()
     pending=stack_root()/'login.pending'
     if action=='status' and not (managed_equilibrium() and pending.is_file() and own_unit(GATE)):
         return workspace_status()

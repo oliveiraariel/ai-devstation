@@ -191,7 +191,7 @@ async fn workspace(window: tauri::Window, action: String) -> Result<serde_json::
             && id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
     });
     if window.label() != "main" || !(backup || matches!(action.as_str(),
-        "login"|"status"|"history"|"repair"|"restart"|"open"|"room"|"backups"|"backup-create"|"backup-folder")) {
+        "login"|"status"|"history"|"providers"|"repair"|"restart"|"open"|"room"|"backups"|"backup-create"|"backup-folder")) {
         return Err("selection");
     }
     tauri::async_runtime::spawn_blocking(move || batch::provider(serde_json::json!({"workspace":action}),None))
