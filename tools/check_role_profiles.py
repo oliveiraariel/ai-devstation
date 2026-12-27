@@ -109,6 +109,27 @@ def exercise(server, home, cli):
                 {path.split('/')[1] for path, model, valid in server.calls
                  if model == 'example' and valid} != set(providers)):
             raise RuntimeError('Unexpected endpoint, model or credential')
+        project = config.parent / 'workspace' / 'project-fixture'
+        project.mkdir()
+        marker = project / 'README.md'
+        marker.write_text('synthetic')
+        stop(False)
+        before = adapter.history_summary()
+        start(False)
+        adapter.profile_check(item, adapter.profile_catalog())
+        snapshot = adapter.provider_action('providers')
+        configured = {row['provider'] for row in snapshot['providers'] if row['configured']}
+        keys = {row['key'] for row in snapshot['models']}
+        if (not set(providers).issubset(configured) or 'dummy-' in json.dumps(snapshot)
+                or not all(name + '/example' in keys for name in providers)
+                or adapter.active_profile() != key or load_routes(active_revision()) != item['routes']
+                or marker.read_text() != 'synthetic' or len(server.calls) != 3):
+            raise RuntimeError('Unexpected provider, model, project, profile or traffic after restart')
+        after = adapter.history_summary()
+        if (before['partial'] or after['partial'] or before['executor'] < 3
+                or any(after[k] < before[k] for k in ('stores','main','executor','reviewer','other','linked'))):
+            raise RuntimeError('Session history unavailable after restart')
+        print('Gateway restart verified', before, after, flush=True)
     finally:
         stop(False)
 

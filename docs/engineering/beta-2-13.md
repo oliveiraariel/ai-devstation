@@ -1,5 +1,48 @@
 # DevStation Beta 2.13 em desenvolvimento
 
+## Integração e instalador candidato
+
+Etapa 8 · 27/12/2026 · Versão interna `2.13.0-beta.1` · Pacote amd64 `devstation-beta-2-13` versão `2.13.0~beta.1`. O candidato foi compilado e entregue em caráter privado. A homologação final continua aberta. Os registros abaixo desta seção descrevem os resultados de cada etapa na época dos testes.
+
+### O que mudou
+
+O assistente agora identifica também as Betas 2.9 a 2.12. A lista de versões anteriores ganha rolagem quando necessário. Todas começam desmarcadas. Para remover uma versão antiga, o assistente exige seleção, confere se há executáveis em uso e espera a instalação da nova versão terminar com sucesso. Só limpa o atalho antigo se identificar o destino do link ou a marca da versão no arquivo do usuário. As versões compartilham dados. Feche uma antes de abrir outra.
+
+### Validação do candidato
+
+| Verificação | Resultado e limites |
+| --- | --- |
+| DevStation | 219 testes Python, 128 Rust do núcleo e CLI, 2 Rust do desktop e 88 Playwright na prévia com integração nativa simulada. Total de 437. |
+| Componentes integrados | 770 testes Adaptive, 56 Bridge e 81 Control Room. Total geral de 1.344 testes aprovados. |
+| Instalador | AppStream, lançadores, manifesto, versão e ciclo dpkg em raiz temporária aprovados. A janela GTK real fechou pelo botão OK no sucesso e ofereceu nova tentativa ou fechamento na falha. As operações privilegiadas desse ensaio gráfico foram simuladas. |
+| Pacotes | APT real com repositório local em duas raízes descartáveis. Instalação limpa, reinstalação, remoção, nova instalação e purge. A 2.13 também funcionou ao lado da 2.12 recompilada de `22593d6` e após a remoção desta. As somas dos arquivos sintéticos de configuração, projeto e histórico permaneceram iguais. CLI, `dpkg -V`, `ldd -r`, `apt-get check` e `dpkg --audit` passaram. |
+| Atualização do workspace | Com cópias locais das revisões fixadas nas duas versões, a função de atualização preservou os diretórios anteriores do Adaptive e das Skills. Os três resumos de conteúdo coincidiram com as revisões esperadas (Adaptive `2c1bf5b2`, Skills `d7d8a589` e Control Room `38991c34`). A preparação do ambiente Python e a consulta de tarefas ativas foram simuladas. |
+| Desktop instalado | O binário Tauri de cada raiz abriu a Visão geral em Xvfb a 1280 × 800 como usuário comum. O inventário identificou a distribuição e a arquitetura. A compatibilidade ficou indeterminada pela ausência da sessão de desktop. |
+| Recuperação | OpenClaw 2026.12.16 e GnuPG reais em dois diretórios pessoais temporários. Um arquivo e um banco SQLite de projeto foram recuperados na área de preparação. O teste verificou a configuração e as instruções do perfil Equilíbrio no destino, sem ativar as rotas personalizadas da origem. Sem envio ao GitHub ou substituição do ambiente ativo. |
+| Provedores | Dois provedores simulados localmente, sem custo. Inventário sem inferência e respostas 200, 401, 429 e 503. Em outro ensaio, o Gateway real distribuiu três tarefas simultâneas entre três provedores simulados. Após reiniciar o Gateway, permaneceram disponíveis o perfil, o catálogo com as rotas, os três provedores configurados, o arquivo do projeto e as três sessões do executor. O ensaio simulou a supervisão de serviços e a disponibilidade da Bridge. |
+
+A primeira raiz usa Ubuntu Base 24.04.3. A segunda usa a mesma base com os pacotes oficiais `base-files` e `mint-info-cinnamon` do Linux Mint 22.3. O ambiente tem apenas um UID e um GID mapeados. Na preparação das dependências, foram necessários usuários de serviço locais, ajustes de propriedade simulados e inclusão da documentação do pacote no dpkg. O APT foi limitado aos arquivos locais. As raízes não executam um sistema completo com systemd, Polkit, cofre, GNOME ou Cinnamon. Os testes de pacotes não substituem a homologação nas VMs.
+
+### Conferência dos arquivos privados
+
+O ZIP contém somente **Instalar Devstation Beta 2.13**, idêntico ao `.run`. O pacote incorporado é idêntico ao DEB avulso. O verificador rejeitou uma cópia truncada antes de instalar. Extraia e execute esse arquivo para usar o assistente. Em caso de bloqueio, abra as propriedades do arquivo extraído e permita a execução. O `.deb` é a alternativa para instalação direta pelo gerenciador de pacotes. Escolha um único método.
+
+```text
+54c52d52eba5622272f2921ac868dd09ba303ad38f71ef837a547aa85db19d28  Devstation-Beta-2.13.deb
+f297f092ca6d1078222a272e2d432c61eb7a417b8a6b4e871960f9a775afeaea  Devstation-Beta-2.13.run
+7562a649dabbc31314f63d4718536a07e431b939a16f6dbaf2c11c33623d678a  Devstation-Beta-2.13.zip
+```
+
+Essas somas se aplicam somente a esta compilação. Para conferir um arquivo individual, execute `sha256sum Devstation-Beta-2.13.zip` com o nome correspondente. Com os quatro arquivos juntos, use `sha256sum -c Devstation-Beta-2.13.sha256`. O comando `bash Devstation-Beta-2.13.run --verify` verifica a identidade e o conteúdo incorporado sem instalar. Não há assinatura de distribuição.
+
+### Roteiro para encerrar a homologação
+
+1. Em VMs descartáveis do Mint 22.3 Cinnamon e Ubuntu 24.04 GNOME, testar primeiro em instalação limpa e depois com a Beta 2.12 anterior e dados de teste. Conferir o pedido de senha, fechamento da janela, atalho, menu, versão, reinstalação e remoção seletiva. No Mint, fechar e reabrir o Gerenciador de Aplicativos para atualizar a lista. Procurar também por `devstation-beta-2-13`.
+2. Instalar o perfil OpenClaw + Subagentes ou reparar o ambiente gerenciado da 2.12. Conferir serviços de usuário, Bridge e Control Room após sair da sessão e reiniciar a VM. Verificar a preservação de alterações locais e a reversão em caso de falha.
+3. Com contas de teste autorizadas, conferir cofre, login pelo navegador, troca e revogação do GitHub. Validar backup privado criptografado, agendamento e restauração em uma segunda VM. Conferir projetos, sessões, histórico, arquivos externos e cópia preventiva.
+4. Reautenticar os provedores permitidos. Conferir as oito funções, restrições de cobrança, retomada de um projeto e registros de modelos após reinício. Só testar inferência comercial com autorização. Registrar evidências sem credenciais.
+5. Revisar a cadeia de PRs [#58](https://github.com/oliveiraariel/ai-devstation/pull/58) a [#64](https://github.com/oliveiraariel/ai-devstation/pull/64), esta etapa e a [Adaptive #99](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/99). Na conferência inicial das oito PRs anteriores, as bases estavam alinhadas e o GitHub indicava ausência de conflitos. Revalidar as revisões fixadas no momento da integração. A publicação depende da aprovação do responsável.
+
 ## Perfis de execução
 
 Etapa 7 · 27/12/2026 · [DevStation #64](https://github.com/oliveiraariel/ai-devstation/pull/64) sobre a [etapa 6](https://github.com/oliveiraariel/ai-devstation/pull/63) · [Adaptive #99](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/99) em revisão.

@@ -9,7 +9,9 @@ MENU = Path("/usr/share/applications/devstation-beta-2-13.desktop")
 EXE = Path("/usr/lib/devstation/beta-2-13/desktop")
 APT = "/usr/bin/apt-get"
 PKEXEC = "/usr/bin/pkexec"
-LEGACY = {"ai-devstation": "Alpha", "devstation-beta-1-8": "Beta 1.8", "devstation-beta-1-9": "Beta 1.9", "devstation-beta-1-10": "Beta 1.10", "devstation-beta-2-0": "Beta 2.0", "devstation-beta-2-1": "Beta 2.1", "devstation-beta-2-2": "Beta 2.2", "devstation-beta-2-3": "Beta 2.3", "devstation-beta-2-4": "Beta 2.4", "devstation-beta-2-5": "Beta 2.5", "devstation-beta-2-6": "Beta 2.6", "devstation-beta-2-7": "Beta 2.7", "devstation-beta-2-8": "Beta 2.8"}
+LEGACY = {"ai-devstation": "Alpha",
+          **{f"devstation-beta-1-{n}": f"Beta 1.{n}" for n in (8, 9, 10)},
+          **{f"devstation-beta-2-{n}": f"Beta 2.{n}" for n in range(13)}}
 MINT_REFRESH = Path("/usr/bin/mintinstall-update-pkgcache")
 
 def legacy_installed():
@@ -27,7 +29,7 @@ def legacy_remove_command(packages):
         raise ValueError("Versões antigas não reconhecidas.")
     paths = {Path("/usr/bin/ai-devstation"), Path("/usr/bin/ai-devstation-desktop"), Path("/usr/lib/ai-devstation/desktop")}
     paths.update(Path("/usr/lib/devstation/beta-1-"+str(n)+"/desktop") for n in (8,9,10))
-    paths.update(Path("/usr/lib/devstation/beta-2-"+str(n)+"/desktop") for n in (0,1,2,3,4,5,6,7,8))
+    paths.update(Path("/usr/lib/devstation/beta-2-"+str(n)+"/desktop") for n in range(13))
     for proc in Path("/proc").glob("[0-9]*/exe"):
         try:
             if proc.readlink() in paths: raise ValueError("Feche as versões anteriores antes de removê-las.")
@@ -90,6 +92,21 @@ def shortcut(folder, create):
     except (OSError, subprocess.TimeoutExpired):
         pass
     return True
+
+def remove_legacy_shortcut(folder, package):
+    if package == "ai-devstation" or package not in LEGACY:
+        return
+    link = folder / ("Devstation (" + LEGACY[package] + ").desktop")
+    filename = package + ".desktop"
+    if package in ("devstation-beta-1-8", "devstation-beta-1-9"):
+        filename = "io.github.oliveiraariel.devstation.beta1" + package[-1] + ".desktop"
+    if link.is_symlink():
+        if link.readlink() == Path("/usr/share/applications") / filename:
+            link.unlink()
+    elif (link.is_file() and link.stat().st_uid == os.getuid() and link.stat().st_size < 65536
+          and ("X-Devstation-Shortcut=" + package).encode() in link.read_bytes().splitlines()):
+        link.unlink()
+
 
 def installed():
     p=subprocess.run(["/usr/bin/dpkg-query","-W","-f=${Status}|${Version}",PACKAGE],capture_output=True,text=True)
@@ -198,9 +215,18 @@ def gui(mode):
     options.add(option_box);option_box.pack_start(choice,False,False,0);panel.pack_start(options,False,False,0)
     old_choices = {}
     if mode=="install":
-        for package in legacy_installed():
+        previous=legacy_installed()
+        versions=option_box
+        if len(previous)>3:
+            area=Gtk.ScrolledWindow()
+            area.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            area.set_min_content_height(108)
+            versions=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=4)
+            area.add(versions)
+            option_box.pack_start(area,False,False,0)
+        for package in previous:
             old=Gtk.CheckButton(label="Remover "+LEGACY[package]+" após instalar")
-            old.set_active(False);option_box.pack_start(old,False,False,0);old_choices[package]=old
+            old.set_active(False);versions.pack_start(old,False,False,0);old_choices[package]=old
     buttons=Gtk.Box(spacing=10);box.pack_start(buttons,False,False,0)
     close=Gtk.Button(label="Cancelar");go=Gtk.Button(label="Autorizar e instalar" if mode=="install" else "Desinstalar")
     go.get_style_context().add_class("primary")
@@ -270,15 +296,11 @@ def gui(mode):
                         for line in p.stdout: GLib.idle_add(append,line)
                         if p.wait() or set(old_packages)&set(legacy_installed()): raise ValueError("Remoção não confirmada.")
                         msg+=" Versões antigas selecionadas removidas."
-                        # Remove only the exact symlinks previously created by our graphical installers.
                         for package in old_packages:
-                            if package=="ai-devstation": continue
-                            n=package.rsplit("-",1)[1]
                             try:
-                                link=desktop()/("Devstation ("+LEGACY[package]+").desktop")
-                                target=Path("/usr/share/applications")/(package+".desktop" if package in ("devstation-beta-1-10","devstation-beta-2-0","devstation-beta-2-1","devstation-beta-2-2","devstation-beta-2-3","devstation-beta-2-4","devstation-beta-2-5","devstation-beta-2-6","devstation-beta-2-7","devstation-beta-2-8") else "io.github.oliveiraariel.devstation.beta1"+n+".desktop")
-                                if link.is_symlink() and link.readlink()==target: link.unlink()
-                            except (OSError,ValueError): pass
+                                remove_legacy_shortcut(desktop(), package)
+                            except (OSError,ValueError):
+                                msg+=" Confira o atalho de "+LEGACY[package]+"."
                     except (OSError,ValueError) as e: msg+=" Versões antigas: "+str(e)
                 msg+=refresh_manager()
                 GLib.idle_add(finish,True,msg)
