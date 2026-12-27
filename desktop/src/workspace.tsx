@@ -1,3 +1,4 @@
+import {ModelProviders} from "./model-providers";
 import {GitHubAccount} from "./github";
 import {CloudBackup} from "./cloud-backup";
 import { useEffect, useRef, useState } from "react";
@@ -24,7 +25,7 @@ export function workspaceErrors(tr:Translate):Record<string,string> {
     workspace_cli: tr("Instale Node.js e OpenClaw pelo perfil completo.","Install Node.js and OpenClaw with the full profile."),
     workspace_gateway: tr("Gateway sem resposta. Confira a porta 18789 e tente reparar.","Gateway unavailable. Check port 18789 and try repair."),
     workspace_codex: tr("O plugin oficial Codex não foi instalado. Confira a conexão e use Reparar.","Codex plugin installation failed. Check your connection and use Repair."),
-    workspace_model: tr("Login detectado. Aguardando GPT-6.3 Astra para main e executor. Use Verificar para conferir novamente.","Sign-in detected. Waiting for GPT-6.3 Astra for both agents. Use Check to retry."),
+    workspace_model: tr("Confira se há uma única conta OAuth da OpenAI válida e se o modelo do perfil Equilíbrio está disponível para os três agentes.","Check for a single valid OpenAI OAuth account and Equilíbrio model availability for all three agents."),
     workspace_config: tr("O OpenClaw recusou a configuração local.","OpenClaw rejected the local configuration."),
     workspace_bridge: tr("Bridge indisponível ou sem autenticação confirmada no Gateway.","Bridge unavailable or Gateway authentication not confirmed."),
     workspace_room: tr("Control Room sem resposta. Confira a porta 8787.","Control Room unavailable. Check port 8787."),
@@ -38,10 +39,9 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
   const [error,setError]=useState("");
   const [history,setHistory]=useState<HistorySummary>();
   const [busy,setBusy]=useState(false);
-  const [waiting,setWaiting]=useState(false);
   const lock=useRef(false);
   const revision=useRef(0);
-  const labels:Record<Service,string>={cli:"OpenClaw",gateway:"Gateway",adaptive:"Orchestrator",skills:"Skills",bridge:"Bridge",room:"Control Room",account:tr("Conta de IA","AI account")};
+  const labels:Record<Service,string>={cli:"OpenClaw",gateway:"Gateway",adaptive:"Orchestrator",skills:"Skills",bridge:"Bridge",room:"Control Room",account:state?.equilibrium?tr("Conta do Equilíbrio","Equilíbrio account"):tr("Conta de IA","AI account")};
   async function act(action:string) {
     if (!api || lock.current) return;
     if(action==="repair" && !window.confirm(tr("Atualizar as skills gerenciadas, reparar a integração local e iniciar os dois serviços na sessão do Linux?","Update managed skills, repair local integration and start both user services?"))) return;
@@ -58,12 +58,10 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
         setHistory(result as HistorySummary);
         return;
       }
-      if(action==="login") setWaiting(true);
       if(result && typeof result==="object" && "gateway" in result){
         const next=result as Snapshot;
         setState(next);
         if(next.account) {
-          setWaiting(false);
           if(compact) window.dispatchEvent(new CustomEvent("workspace-connected",{detail:next}));
           if(next.gateway && next.bridge && next.room && next.adaptive && next.skills) onConnected?.();
           else setError(tr("Conta conectada. Verifique os serviços pendentes.","Account connected. Check pending services."));
@@ -79,35 +77,27 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
     const sync=(event:Event)=>{
       ++revision.current;
       setState((event as CustomEvent<Snapshot>).detail);
-      setWaiting(false);
       setError("");
     };
     window.addEventListener("workspace-connected",sync);
     void act("status");
     return ()=>window.removeEventListener("workspace-connected",sync);
   },[compact]);
-  useEffect(()=>{
-    if(!waiting)return;
-    const timer=setInterval(()=>void act("status"),12000);
-    const limit=setTimeout(()=>setWaiting(false),600000);
-    return ()=>{clearInterval(timer);clearTimeout(limit)};
-  },[waiting]);
-  const button=(action:string,text:string)=><button disabled={busy} className={action==="login"||action==="open"?"primary":"link"} onClick={()=>void act(action)}>{text}</button>;
+  const button=(action:string,text:string)=><button disabled={busy} className={action==="open"?"primary":"link"} onClick={()=>void act(action)}>{text}</button>;
   return <section className="ds-workspace" aria-label="OpenClaw Workspace">
     {!compact && <strong>OpenClaw Workspace</strong>}
     {state?.equilibrium && <div>{tr("Perfil Equilíbrio · GPT-6.3 Astra · Orquestrador Médio · até 3 executores em Baixo","Equilíbrio · GPT-6.3 Astra · Medium coordinator · up to 3 Low workers")}</div>}
     {!compact && state && <div className="ds-services">{(Object.keys(labels) as Service[]).map(k=>
       <span key={k} data-ready={state[k]}>{state[k]?"✓ ":"○ "}{labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
-    <div role="status">{error || (waiting ? tr("Conclua o login no assistente oficial. A conta será verificada automaticamente.","Finish signing in through the official assistant. The account will be checked automatically.") : busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Conecte sua conta para usar os modelos ou faça isso depois na Visão geral.","Connect your account to use models or do it later in Overview."):"")}</div>
+    <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Conecte sua conta para usar os modelos ou faça isso depois na Visão geral.","Connect your account to use models or do it later in Overview."):"")}</div>
     <div className="ds-workspace-actions">
-      <GitHubAccount tr={tr} disabled={busy||waiting}/>
-      {!state?.account && !waiting && (compact||state?.gateway) && button("login",tr("Conectar com ChatGPT","Connect with ChatGPT"))}
-      {waiting && <button className="link" onClick={()=>setWaiting(false)}>{tr("Verificar depois","Check later")}</button>}
+      <GitHubAccount tr={tr} disabled={busy}/>
+      <ModelProviders tr={tr} disabled={busy} onCheck={()=>act("status")} onSync={()=>act("provider-sync")} />
       {(!compact||state?.account) && <>
         {state?.room && state.gateway && button("open",tr("Abrir ambiente","Open workspace"))}
         {state?.room && button("room",tr("Abrir Control Room","Open Control Room"))}
-        {!compact && state && <LocalBackups tr={tr} disabled={busy||waiting}/>}
-        {!compact && state && <CloudBackup tr={tr} disabled={busy||waiting}/>}
+        {!compact && state && <LocalBackups tr={tr} disabled={busy}/>}
+        {!compact && state && <CloudBackup tr={tr} disabled={busy}/>}
         {!compact && state && button("history",tr("Consultar sessões","Check sessions"))}
         {button("status",tr("Verificar","Check"))}
         {state && button("restart",tr("Reiniciar serviços","Restart services"))}

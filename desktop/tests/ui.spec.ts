@@ -2408,20 +2408,21 @@ test("OpenClaw distinguishes local health from account login and only opens on r
       if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
       if(cmd!=="workspace")return {};
       calls.push(args.action);
-      if(args.action==="login"||args.action==="open")return true;
-      return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:calls.includes("login")};
+      if(args.action==="providers")return {checked:new Date().toISOString(),providers:[{provider:"openai",configured:true,status:"ok",methods:["oauth"],accounts:[{kind:"oauth",status:"ok",billing:"unknown"}]}],models:[],catalogReady:true,gatewayReady:true};
+      if(args.action==="open")return true;
+      return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:calls.includes("provider-sync")};
     }}};
   });
   await open(page,true);
   const panel=page.locator(".ds-workspace");
   await expect(panel).toContainText("Conta de IA · Pendente");
   await expect(panel).toContainText("Control Room · OK");
-  await panel.getByText("Conectar com ChatGPT").click();
-  await expect(panel).toContainText("Conclua o login");
-  await panel.getByText("Verificar",{exact:true}).click();
+  await panel.getByRole("button",{name:"Provedores e modelos"}).click();
+  page.once("dialog",d=>d.accept());
+  await panel.getByText("Vincular ao Equilíbrio").click();
   await expect(panel).toContainText("Conta de IA · OK");
   await panel.getByText("Abrir ambiente",{exact:true}).click();
-  await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toEqual(["status","login","status","open"]);
+  await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toEqual(["status","providers","provider-sync","open"]);
 });
 
 test("OpenClaw keeps the overview in sync after the installation login",async ({page})=>{
@@ -2441,7 +2442,7 @@ test("OpenClaw keeps the overview in sync after the installation login",async ({
   })));
   await expect(panel).toContainText("Conta de IA · OK");
   await expect(panel).toContainText("Bridge · Pendente");
-  await expect(panel.getByText("Conectar com ChatGPT")).toHaveCount(0);
+  await expect(panel.getByRole("button",{name:"Provedores e modelos"})).toBeEnabled();
 });
 
 test("OpenClaw shows local counts on request and flags incomplete history",async ({page})=>{
@@ -2643,4 +2644,54 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
   page.once("dialog",d=>d.accept());
   await panel.getByRole("button",{name:"Criar repositório privado"}).click();
   await expect(panel).toContainText("Destino verificado: person/devstation-backups");
+});
+
+test("provider status and official login require explicit action",async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.13","seen");
+    (window as any).providerOps=[];
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+      if(cmd==="workspace"){
+        (window as any).providerOps.push(args.action);
+        if(args.action==="providers")return {checked:new Date().toISOString(),gatewayReady:true,catalogReady:true,
+          providers:[
+            {provider:"openai",status:"expired",configured:true,accounts:[{kind:"oauth",billing:"unknown",status:"expired"}],methods:["oauth"]},
+            {provider:"anthropic",status:"configured",configured:true,accounts:[{kind:"api_key",billing:"api",status:"static"}],methods:["api-key"]},
+            {provider:"moonshot",status:"missing",configured:false,accounts:[],methods:[]}],
+          models:[{key:"openai/test",available:true},{key:"anthropic/example",available:true}]};
+        if(args.action==="provider-probe:anthropic")return {checked:new Date().toISOString(),results:[{model:"anthropic/example",status:"ok"}]};
+        return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:true};
+      }
+      return {};
+    }}};
+  });
+  await open(page,true);
+  await page.getByRole("button",{name:"Provedores e modelos"}).click();
+  const panel=page.getByRole("dialog",{name:"Provedores e modelos"});
+  await expect(panel.locator("strong").filter({hasText:"OpenAI · Expirada"})).toBeVisible();
+  await expect(panel.getByText(/openai\/test/)).toBeVisible();
+  await expect(panel.getByText("Reautenticar no navegador")).toBeVisible();
+  await panel.getByRole("combobox").selectOption("moonshot");
+  await expect(panel).toContainText("Nenhum login gráfico");
+  await expect(panel.getByText(/Testar inferência/)).toHaveCount(0);
+  await panel.getByRole("combobox").selectOption("anthropic");
+  await expect(panel).toContainText("cobrança por uso possível");
+  const connect=panel.getByText("Gerenciar contas no navegador");
+  const probe=panel.getByRole("button",{name:/Testar inferência/});
+  page.once("dialog",d=>d.dismiss());
+  await connect.click();
+  page.once("dialog",d=>d.dismiss());
+  await probe.click();
+  expect(await page.evaluate(()=>(window as any).providerOps)).toEqual(["status","providers"]);
+  page.once("dialog",d=>d.accept());
+  await probe.click();
+  await expect(panel).toContainText("Inferência comprovada neste teste");
+  page.once("dialog",d=>d.accept());
+  await connect.click();
+  await expect(panel).toContainText("No navegador, confirme o agente main");
+  expect(await page.evaluate(()=>(window as any).providerOps)).toContain("provider-login:anthropic");
+  await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
+  await expect.poll(()=>page.evaluate(()=>(window as any).providerOps.at(-1))).toBe("providers");
+  await expect(panel.getByText(/Inferência comprovada/)).toHaveCount(0);
 });

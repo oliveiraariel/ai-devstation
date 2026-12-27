@@ -20,7 +20,7 @@ class CloudProviderBootstrap(unittest.TestCase):
         editor = Path('src/editor/provider.py').read_text()
         script = ("EDITOR={'__name__':'signed_editor'}\nexec(" + json.dumps(editor)
                   + ",EDITOR)\n" + read('shortcuts.py') + '\n' + read('install.py'))
-        workspace = '\n'.join(read(name) for name in ('workspace.py', 'local_backup.py', 'cloud_backup_bridge.py'))
+        workspace = '\n'.join(read(name) for name in ('workspace.py', 'model_providers.py', 'local_backup.py', 'cloud_backup_bridge.py'))
         modules = [read(name+'.py') for name in ('cloud_backup_policy', 'cloud_backup_crypto',
                    'cloud_backup_archive', 'cloud_backup_github', 'cloud_backup_service')]
         args = ['/usr/bin/python3','-I','-B','-S','-c',bootstrap,read('oracle_upgrade.py'),

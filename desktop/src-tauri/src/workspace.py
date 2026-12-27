@@ -642,6 +642,15 @@ def workspace_action(action):
         return workspace_status()
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if action=='providers' or action.startswith(('provider-login:', 'provider-probe:')):
+            return provider_action(action)
+        if action=='provider-sync':
+            if not managed_equilibrium() or not own_unit(GATE):
+                raise Stop('workspace_gateway')
+            if not finish_login():
+                raise Stop('workspace_model')
+            pending.unlink(missing_ok=True)
+            return workspace_status(True)
         if action=='backups' or action.startswith('backup-'):
             return local_backup(action)
         if action=='status':
@@ -662,19 +671,6 @@ def workspace_action(action):
                     raise Stop('workspace_service')
             wait_service(gateway_live,'workspace_gateway')
             wait_service(room_live,'workspace_room')
-        elif action=='login':
-            if not own_unit(GATE):
-                raise Stop('workspace_gateway')
-            term=next((p for p in ('/usr/bin/x-terminal-emulator','/usr/bin/gnome-terminal') if Path(p).is_file()),None)
-            if not term:
-                raise Stop('workspace_terminal')
-            if managed_equilibrium():
-                pending.touch(mode=0o600)
-            launch([term,'--' if term.endswith('gnome-terminal') else '-e','/usr/bin/env',
-                    'PATH='+ENV['PATH'],'DO_NOT_TRACK=1','OPENCLAW_NO_AUTO_UPDATE=1','OPENCLAW_TELEMETRY=0',
-                    str(BIN/'openclaw'),
-                    'models','auth','login','--agent','main','--provider','openai','--device-code'])
-            return True
         elif action in ('open','room'):
             if not room_live():
                 raise Stop('workspace_room')
