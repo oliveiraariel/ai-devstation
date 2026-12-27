@@ -12,7 +12,9 @@ Foram criados módulos internos para empacotar a cópia local e seu inventário,
 
 Os componentes **não estão conectados ao DevStation**, não fazem parte do instalador e não foram testados com uma conta ou repositório reais. O serviço de criptografia e empacotamento usou GnuPG real com arquivos sintéticos; GitHub e verificação OpenClaw foram simulados. Não foi feita revisão independente de segurança. A restauração existente ainda exige compatibilidade de usuário, diretório e versão, e não atende automaticamente à recuperação entre computadores diferentes. Também faltam integração gráfica e nativa, instalação/diagnóstico de dependências, gestão e recuperação da senha, agendamento, retenção segura, importação seletiva de projetos externos e homologação. A etapa 5 continua incompleta.
 
-Os 27 testes específicos passaram. A suíte geral executou 185 testes: 182 passaram e os mesmos três falharam por arquivos gerados ausentes (ícone e catálogo de perfis); o Cargo segue indisponível. A checagem sintática Python e `git diff --check` passaram. Não foram executados testes Rust ou da interface nesta continuação.
+Uma ponte interna conecta o serviço ao verificador nativo e exige a mesma versão informada no inventário, mas ainda não está registrada como comando do aplicativo. Seus testes simulam o verificador do OpenClaw.
+
+Os 28 testes específicos passaram. A suíte geral executou 186 testes: 183 passaram e os mesmos três falharam por arquivos gerados ausentes (ícone e catálogo de perfis); o Cargo segue indisponível. A checagem sintática Python e `git diff --check` passaram. Não foram executados testes Rust ou da interface nesta continuação.
 
 Na suíte Python executada neste ambiente, 161 testes passaram e três apresentaram erro por arquivos gerados ausentes: ícone do instalador e catálogo de perfis. A geração do catálogo depende de Cargo, indisponível neste ambiente. Não foram executados testes Rust ou de interface nesta retomada.
 
