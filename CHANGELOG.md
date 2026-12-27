@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+26/12/2026 · [Beta 2.13 — etapa 5](docs/engineering/beta-2-13.md#backup-criptografado-em-nuvem) · [PR #62 em revisão](https://github.com/oliveiraariel/ai-devstation/pull/62). Backup GnuPG em repositório privado, agendamento com cofre, retenção opcional, recuperação entre usuários e seleção de projetos. Corrigidas a importação concorrente e a execução do GnuPG em caminhos longos. Desktop Tauri compilado em desenvolvimento. Passaram 199 testes Python, 129 Rust e 86 Playwright. GitHub simulado e migração em área temporária com OpenClaw real. Homologação pendente, sem instalador.
+
 Em desenvolvimento em 26/12/2026 · [Beta 2.13 — etapa 4](docs/engineering/beta-2-13.md#conexão-com-github). Autorização no navegador, troca e desconexão local de contas e consulta de acesso a repositórios.
 
 Em desenvolvimento em 26/12/2026 · [Beta 2.13 — etapa 3](docs/engineering/beta-2-13.md#backup-local-do-openclaw). Criação e verificação locais, inventário externo, ativação com cópia preventiva e reversão por falha.

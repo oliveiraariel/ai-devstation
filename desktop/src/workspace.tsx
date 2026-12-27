@@ -1,4 +1,5 @@
 import {GitHubAccount} from "./github";
+import {CloudBackup} from "./cloud-backup";
 import { useEffect, useRef, useState } from "react";
 
 type Translate = (pt:string,en:string)=>string;
@@ -106,6 +107,7 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
         {state?.room && state.gateway && button("open",tr("Abrir ambiente","Open workspace"))}
         {state?.room && button("room",tr("Abrir Control Room","Open Control Room"))}
         {!compact && state && <LocalBackups tr={tr} disabled={busy||waiting}/>}
+        {!compact && state && <CloudBackup tr={tr} disabled={busy||waiting}/>}
         {!compact && state && button("history",tr("Consultar sessões","Check sessions"))}
         {button("status",tr("Verificar","Check"))}
         {state && button("restart",tr("Reiniciar serviços","Restart services"))}

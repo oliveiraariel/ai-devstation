@@ -2568,3 +2568,79 @@ for (const [event,expected] of [["waiting","Conexão cancelada"],["expired","O c
     await expect(panel).not.toContainText("ABCD-1234");
   });
 }
+
+test("cloud backup discovers a destination and confirms an encrypted upload",async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.13","seen");
+    (window as any).cloudOps=[];
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+      if(cmd==="workspace")return args.action==="backups"?{rows:[{id:"a".repeat(32),created:"2026-12-26",version:"1.2.3"}],invalid:0}:{gateway:false,bridge:false,room:false,cli:true,adaptive:true,skills:true,account:false};
+      if(cmd==="cloud_backup"){
+        if(args.op==="status")return {gh:true,gpg:true,vault:true,login:"person",openclaw:true,schedule:{}};
+        if(args.op==="discover"&&args.repository==="person/devstation-backups")throw "cloud_missing";
+        (window as any).cloudOps.push(args.op);
+        if(args.op==="create"&&args.repository==="devstation-backups"&&args.options.login==="person")return {repository:"person/devstation-backups",id:50};
+        if(args.op==="discover")return {repository:"person/backup",id:42};
+        if(args.op==="upload")return {tag:"devstation-backup-"+"b".repeat(32)};
+        if(args.op==="list")return {rows:[{tag:"devstation-backup-"+"b".repeat(32),created:"2026-12-26"}]};
+        if(args.op==="download")return {id:"a".repeat(32)};
+        if(args.op==="schedule")return {repository:args.repository,...args.options};
+        if(args.op==="off")return {};
+      }
+      return {};
+    }}};
+  });
+  await open(page,true);
+  await page.getByRole("button",{name:"Backup em nuvem"}).click();
+  const panel=page.getByRole("dialog",{name:"Backup em nuvem"});
+  await panel.getByLabel("Repositório existente (dono/nome) ou nome para criar").fill("person/backup");
+  await panel.getByRole("button",{name:"Localizar destino"}).click();
+  await expect(panel).toContainText("Destino verificado: person/backup");
+  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("short");
+  await panel.getByLabel("Confirme a senha para enviar").fill("short");
+  await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
+  await expect(panel).toContainText("pelo menos 12 caracteres");
+  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover"]);
+  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
+  await panel.getByLabel("Confirme a senha para enviar").fill("example-password");
+  page.once("dialog",d=>d.dismiss());
+  await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
+  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover"]);
+  page.once("dialog",d=>d.accept());
+  await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
+  await expect(panel).toContainText("Cópia enviada e conferida na nuvem");
+  await expect(panel.getByLabel("Senha de recuperação",{exact:true})).toHaveValue("");
+  await panel.getByRole("button",{name:"Listar cópias na nuvem"}).click();
+  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
+  page.once("dialog",d=>d.accept());
+  await panel.getByRole("button",{name:"Baixar para backup local"}).click();
+  await expect(panel).toContainText("Cópia importada");
+  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover","upload","list","download"]);
+  await panel.getByText("Agendar backups").click();
+  await panel.getByLabel("Frequência").selectOption("7");
+  await panel.getByLabel("Cópias automáticas na nuvem").selectOption("3");
+  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
+  await panel.getByLabel("Confirme a senha para enviar").fill("example-password");
+  page.once("dialog",d=>d.accept());
+  await panel.getByText("Ativar agenda").click();
+  await expect(panel).toContainText("Semanal · Manter 3");
+  page.once("dialog",d=>d.accept());
+  await panel.getByText("Desativar agenda").click();
+  await expect(panel).toContainText("Agenda desativada");
+  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
+  page.once("dialog",async first=>{
+    page.once("dialog",second=>second.dismiss());
+    await first.accept();
+  });
+  await panel.getByText("Baixar e restaurar").click();
+  await expect(panel).toContainText("Cópia importada");
+  expect(await page.evaluate(()=>(window as any).cloudOps)).not.toContain("restore");
+  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"Backup em nuvem"}).click();
+  await expect(panel.getByLabel("Repositório existente (dono/nome) ou nome para criar")).toHaveValue("person/devstation-backups");
+  page.once("dialog",d=>d.accept());
+  await panel.getByRole("button",{name:"Criar repositório privado"}).click();
+  await expect(panel).toContainText("Destino verificado: person/devstation-backups");
+});

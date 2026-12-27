@@ -382,3 +382,7 @@
 .ds-github form { margin:16px 0; border-top:1px solid GrayText }
 .ds-github [role="status"] { margin-bottom:10px }
 .ds-workspace-actions > button svg { vertical-align:middle }
+.ds-cloud fieldset { padding:0; margin:0; min-width:0; border:none }
+.ds-cloud details, .ds-cloud section { border-top:1px solid GrayText; padding:12px 0 }
+.ds-cloud input, .ds-cloud select { min-width:0; max-width:100%; box-sizing:border-box }
+.ds-cloud button { overflow-wrap:anywhere; white-space:normal }

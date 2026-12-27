@@ -1,6 +1,8 @@
 # Devstation · English project guide
 
-**Current baseline · Beta 2.9** · Use a disposable VM and the [release notes](engineering/beta-2-9.md) for recorded checksums. Extract Devstation-Beta-2.9.zip on Linux and launch the included installer. The native desktop runs batches and combines two SQLite histories. Browser preview remains read-only for package changes. Five presets cover 145 catalog choices. Account login, service health and task completion are separate checks. Qualification on Mint and Ubuntu is still open. Earlier milestones below are historical.
+**Beta 2.13 · Stage 5 under review** · Open Overview → OpenClaw Workspace → Cloud backup. Confirm the GitHub account and the private destination. Keep a separate copy of your recovery password. Local backups remain readable and may contain credentials. Enabling a daily or weekly schedule stores the password in the Linux keyring. Retention defaults to keeping all copies. Recover into a managed profile running the same OpenClaw version. Only published GitHub revisions can be recovered for external projects. See the [validation notes](engineering/beta-2-13.md#backup-criptografado-em-nuvem). No 2.13 installer has been published.
+
+**Historical baseline · Beta 2.9** · Use a disposable VM and the [release notes](engineering/beta-2-9.md) for recorded checksums. Extract Devstation-Beta-2.9.zip on Linux and launch the included installer. The native desktop runs batches and combines two SQLite histories. Browser preview remains read-only for package changes. Five presets cover 145 catalog choices. Account login, service health and task completion are separate checks. Qualification on Mint and Ubuntu is still open. Earlier milestones below are historical.
 
 [Home](../README.md) · [Current checkpoint](../STATUS.md) · [Product brief](PRODUTO.md) · [Stage plan](ETAPAS.md) · [Handoff protocol](CONTINUIDADE.md)
 

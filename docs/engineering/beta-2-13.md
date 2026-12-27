@@ -1,6 +1,52 @@
 # DevStation Beta 2.13 em desenvolvimento
 
-26/12/2026 · [Plano de oito etapas](beta-2-13-plano.md) · Etapas 2 a 4
+## Backup criptografado em nuvem
+
+Etapa 5 · 26/12/2026 · Implementação em revisão na [PR #62](https://github.com/oliveiraariel/ai-devstation/pull/62) · [Plano de oito etapas](beta-2-13-plano.md)
+
+### Criar e conferir uma cópia
+
+1. Instale o perfil gerenciado do OpenClaw e conecte o GitHub. Em **Visão geral → OpenClaw Workspace → Backup em nuvem**, confira a conta. O painel procura o destino da agenda ou `<conta>/devstation-backups`. Para outro destino, informe `dono/nome` e use **Localizar destino**. A lista mostra até 100 versões publicadas.
+2. Para iniciar um destino pessoal, use **Criar repositório privado** e confirme. O DevStation confere o nome antes de criar e grava um marcador vinculado ao ID numérico do repositório. Um erro 401 exige autenticação, 403 ou 429 indica restrição ou limite e 404 pode significar ausência ou falta de acesso. O programa não converte um repositório existente. Uma interrupção na criação pode deixar um repositório privado sem marcador.
+3. Use **Criar e enviar** ou escolha uma cópia local já existente. Defina e confirme uma senha forte de no mínimo 12 caracteres. Guarde-a separadamente, inclusive fora deste computador. **Sem a senha não há recuperação.** O arquivo local em `~/DevStation-Backups` continua legível e pode conter mensagens, aprovações e credenciais. Mantenha a pasta privada.
+4. A cópia e o inventário são empacotados e criptografados localmente pelo GnuPG com AES-256. A senha passa pela entrada padrão. O envio exige um arquivo menor que 2 GiB. O adaptador confere identidade do destino, marcador, visibilidade privada, disponibilidade e permissões. Cria um rascunho de release no destino, baixa o anexo e compara o SHA-256 antes de publicar a versão do backup. O nome aleatório e a data da release ficam visíveis a quem tem acesso. Uma falha pode deixar um rascunho. O marcador identifica o formato. Mudanças simultâneas de permissão e visibilidade ainda são possíveis.
+
+### Recuperar em outro computador
+
+1. Prepare um perfil Equilíbrio gerenciado com a mesma versão do OpenClaw. Conecte a conta autorizada e selecione a versão remota. **Baixar para backup local** descriptografa em uma pasta privada, verifica integridade, inventário e formato nativo e importa sem sobrescrever uma cópia com o mesmo ID. Interrupção abrupta pode deixar dados temporários no disco.
+2. **Baixar e restaurar** pede uma segunda confirmação antes da ativação. Cancelar nessa pergunta preserva a cópia baixada. Para retomá-la, escolha a cópia local e abra **Recuperação → Restaurar no usuário atual**. A migração aceita outro usuário e diretório pessoal. Adapta caminhos gerenciados no arquivo de configuração em área separada. Versão incompatível, ativos externos ao estado padrão ou caminhos de origem não reconhecidos podem impedir a ativação. O fluxo de backup local original mantém as restrições de usuário e caminho.
+3. A ativação segue a verificação de tarefas, cópia preventiva e tentativa de reversão da etapa 3. Substitui o estado inteiro. Confira conexões, aprovações e caminhos externos depois da troca. Use apenas arquivos próprios e confiáveis.
+4. Em **Consultar projetos externos**, selecione um projeto por vez. O inventário reconhece origens GitHub em HTTPS ou SSH e registra a revisão completa. A recuperação usa Git por HTTPS e exige o commit disponível no remoto. A cópia aparece em `~/Projetos/<nome>` com HEAD destacado. Um destino ocupado bloqueia a operação. Alterações sem commit, commits indisponíveis, submódulos e arquivos externos não são recuperados por esse fluxo.
+
+### Agendamento e retenção
+
+A agenda é opcional. Exige o desktop instalado, o systemd do usuário, `libsecret-tools` e cofre desbloqueado. O painel permite frequência diária ou semanal, mostra o último resultado e pede confirmação para guardar a senha no cofre. O timer persistente aciona o desktop com `--cloud-due`. O estado da agenda guarda um identificador do cofre, a conta, o destino, o histórico de envios e resultados. Troca de conta, cofre indisponível ou falta de acesso impedem o envio. Desative a agenda para remover a entrada do cofre e reconfigurar. Conserve a senha anterior para cópias antigas.
+
+Por padrão todas as versões são mantidas. Pode-se manter 3, 7 ou 30 cópias automáticas da agenda atual. Antes da remoção, o aplicativo confere novamente a versão mais recente e a candidata à remoção, inclusive o conteúdo baixado. Remove somente a release identificada. Tags Git, cópias manuais, locais e de outras agendas são preservadas. Revise o espaço local periodicamente.
+
+### Verificação e homologação
+
+- 199 testes Python, 128 testes Rust do núcleo e CLI, 1 teste Rust do desktop e 86 testes Playwright em Chromium. Cobertura de senha errada, truncamento, envio interrompido, divergência remota, cancelamento, retenção, conta alterada, falha de ativação da agenda e recuperação Git sem sobrescrita.
+- O desktop Tauri foi compilado em desenvolvimento com `custom-protocol`, GLib, GTK e WebKitGTK 4.1. O binário executou sem interface gráfica com agenda ausente e recusou destino inválido. As duas unidades de calendário passaram pelo systemd-analyze em ambiente de teste com o caminho do binário local.
+- Com OpenClaw 2026.12.16 no PATH e GnuPG instalado, execute `python3 tools/check_cloud_migration.py` na raiz. O ensaio cria dois diretórios pessoais temporários, gera uma cópia sintética, criptografa, importa no segundo perfil e verifica arquivo e configuração na área de restauração. O estado ativo permanece intacto.
+- A prévia usa respostas Tauri simuladas. O transporte GitHub, o cofre e o controle de serviços foram simulados. O ambiente de teste restringe sockets Unix de sessão gráfica e não possui sessão systemd de usuário. Na etapa 8, validar em Mint e Ubuntu o desktop nativo, autenticação e envio a um destino privado de teste, recuperação em máquina limpa, cofre, disparo e desativação reais da agenda, ativação com Gateway em repouso e reversão. Revisão independente de segurança pendente. Sem geração ou publicação de instalador.
+
+### Reproduzir a validação em Linux
+
+Use Rust estável, Node.js 24, Git, Python 3.11 ou superior, GnuPG e OpenClaw. A compilação nativa precisa de pkg-config e bibliotecas de desenvolvimento GLib, GTK 3, WebKitGTK 4.1, Ayatana AppIndicator e librsvg. Confira o Chromium do Playwright ou informe o executável em `CHROMIUM_PATH`. Execute sem privilégios na raiz. A prévia gera o ícone, o catálogo e o HTML usados nos testes. Se a partição temporária tiver menos de 3 GiB livres, aponte `TMPDIR` para uma pasta privada em um volume com espaço para os testes de instalação.
+
+```sh
+npm ci --prefix desktop
+npm run preview --prefix desktop
+cargo build --locked --bin ai-devstation
+cargo test --locked
+python3 -m unittest discover -s tests -p 'test_*.py'
+cargo build --locked --manifest-path desktop/src-tauri/Cargo.toml --features custom-protocol
+cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml --features custom-protocol
+python3 tools/check_cloud_migration.py
+cd desktop
+npx playwright test
+```
 
 ## Consultar sessões
 

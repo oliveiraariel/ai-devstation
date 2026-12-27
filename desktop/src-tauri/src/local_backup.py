@@ -60,6 +60,10 @@ def backup_projects():
             rev=git('rev-parse','--verify','HEAD')
             if rev and re.fullmatch('[a-f0-9]{40,64}',rev):
                 item['revision']=rev[:12]
+                origin=git('config','--local','--get','remote.origin.url') or ''
+                match=re.fullmatch(r'(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100})',origin)
+                if match:
+                    item.update(github=match[1].removesuffix('.git'),commit=rev)
                 changes=git('status','--porcelain','--untracked-files=normal','--ignore-submodules=all')
                 ahead=git('rev-list','--count','@{upstream}..HEAD')
                 item.update(dirty=bool(changes) if changes is not None else None,
@@ -161,8 +165,11 @@ def backup_compatible(meta):
         raise Stop('backup_layout')
 
 
-def backup_stage(meta,archive,stage):
-    backup_compatible(meta)
+def backup_stage(meta,archive,stage,portable=False):
+    source=Path(meta['home'])
+    if not source.is_absolute() or source==Path('/') or '..' in source.parts:
+        raise Stop('backup_layout')
+    backup_compatible(dict(meta,home=str(HOME),uid=os.getuid()) if portable else meta)
     state=backup_layout()
     if state.stat().st_dev!=stage.parent.stat().st_dev:
         raise Stop('backup_layout')
@@ -173,13 +180,32 @@ def backup_stage(meta,archive,stage):
     if (report.get('ok') is not True or report.get('assetCount')!=1
             or report.get('runtimeVersion')!=meta['version'] or report.get('sqliteInventoryVerified') is not True):
         raise Stop('backup_layout')
-    restored=stage/report['archiveRoot']/'payload/posix'/state.relative_to('/')
+    restored=stage/report['archiveRoot']/'payload/posix'/(source/'.openclaw').relative_to('/')
     if (not restored.is_relative_to(stage) or restored.resolve()!=restored or not restored.is_dir()
             or not (restored/'openclaw.json').is_file() or (restored/'openclaw.json').is_symlink()):
         raise Stop('backup_layout')
     for item in restored.rglob('*'):
         if item.is_symlink() and not item.resolve().is_relative_to(restored):
             raise Stop('backup_layout')
+    if portable and source != HOME:
+        # Rewrite only the paths of the managed profile in staging. Keep session data intact.
+        cfg=restored/'openclaw.json'
+        data=json.loads(cfg.read_text())
+        def relocate(value):
+            if isinstance(value,dict):
+                return {k:relocate(v) for k,v in value.items()}
+            if isinstance(value,list):
+                return [relocate(v) for v in value]
+            if isinstance(value,str) and value.startswith(str(source)+'/'):
+                relative=Path(value).relative_to(source)
+                if '..' in relative.parts or not (relative.is_relative_to('.openclaw')
+                        or relative.is_relative_to('.local/share/ai-devstation')):
+                    raise Stop('backup_layout')
+                return str(HOME/relative)
+            return value
+        with tempfile.NamedTemporaryFile(mode='w',dir=restored,delete=False) as out:
+            json.dump(relocate(data),out)
+        Path(out.name).replace(cfg)
     restored.chmod(0o700)
     return restored
 
@@ -268,12 +294,12 @@ def backup_activate(restored):
             backup_rpc('resume',dict(suspensionId=sid))
 
 
-def backup_restore(meta,archive):
+def backup_restore(meta,archive,portable=False):
     # Never auto-delete a directory that might hold the previous live state.
     folder=Path(tempfile.mkdtemp(prefix='recovery-',dir=backup_root()))
     original=backup_layout().stat()
     try:
-        restored=backup_stage(meta,archive,folder/'stage')
+        restored=backup_stage(meta,archive,folder/'stage',portable)
         gateway_config(staged=restored)
         return backup_activate(restored)
     finally:
