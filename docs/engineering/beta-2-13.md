@@ -18,7 +18,7 @@ Uma ponte interna conecta o serviço ao verificador nativo e exige a mesma vers�
 
 Após instalar ferramentas em diretórios temporários e gerar o ícone e o catálogo, passaram 190 testes Python, 128 testes Rust do núcleo e CLI, e a compilação da interface. Na suíte gráfica, 85 testes passaram; um falhou por falta da prévia HTML, gerada depois. Esse teste passou em execução separada. O teste específico de nuvem usa um GitHub simulado e também passou. O processo Python isolado carregou os novos módulos e recusou uma ação inválida. A sintaxe dos arquivos Rust alterados passou pelo rustfmt; isso não substitui a compilação. A tentativa de `cargo check` do desktop parou por falta das bibliotecas de desenvolvimento GLib/GTK/WebKit no ambiente.
 
-Na suíte Python executada neste ambiente, 161 testes passaram e três apresentaram erro por arquivos gerados ausentes: ícone do instalador e catálogo de perfis. A geração do catálogo depende de Cargo, indisponível neste ambiente. Não foram executados testes Rust ou de interface nesta retomada.
+Em uma execução anterior, 161 testes Python passaram e três apresentaram erro por ícone e catálogo de perfis ausentes. Os arquivos foram gerados e a suíte foi repetida com sucesso, conforme os resultados acima.
 
 26/12/2026 · [Plano de oito etapas](beta-2-13-plano.md) · Etapas 2 a 4
 
