@@ -632,76 +632,25 @@ def history_summary():
     return result
 
 
-def provider_summary():
-    """Return only recognized status fields, never raw credential data."""
-    try:
-        raw = oc('models','status','--agent','main','--json',optional=True,seconds=60)
-        data = json.loads(raw or 'null')
-        rows = data['auth']['oauth']['providers']
-        if not isinstance(rows, list):
-            raise ValueError('invalid status')
-        result = []
-        for item in rows:
-            if not isinstance(item, dict):
-                continue
-            name, status = item.get('provider'), item.get('status')
-            if not isinstance(name, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_.-]{0,79}', name):
-                continue
-            if not isinstance(status, str) or status not in ('ok', 'static', 'expired', 'expiring', 'missing'):
-                status = 'unknown'
-            result.append(dict(provider=name, status=status))
-        configured = data['auth'].get('providers', [])
-        if not isinstance(configured, list):
-            raise ValueError('invalid providers')
-        for item in configured:
-            if not isinstance(item, dict):
-                continue
-            name = item.get('provider')
-            effective = item.get('effective')
-            kind = effective.get('kind') if isinstance(effective, dict) else None
-            if (isinstance(name, str) and re.fullmatch(r'[a-z0-9][a-z0-9_.-]{0,79}', name)
-                    and kind in ('env', 'profile', 'config')):
-                if not any(r['provider'] == name for r in result):
-                    result.append(dict(provider=name, status='configured'))
-        raw_models = oc('models','list','--all','--agent','main','--json',optional=True,seconds=60)
-        catalog = json.loads(raw_models or 'null')
-        if not isinstance(catalog, dict) or not isinstance(catalog.get('models'), list):
-            raise ValueError('invalid catalog')
-        models=[]
-        for model in catalog['models']:
-            if not isinstance(model,dict):
-                continue
-            key=model.get('key')
-            if isinstance(key,str) and re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.:/-]{1,160}',key):
-                models.append(dict(key=key,available=model.get('available') is True))
-        return dict(providers=result[:100], models=models[:1000])
-    except (ValueError, TypeError, KeyError):
-        raise Stop('workspace_model')
-
-
 def workspace_action(action):
     if os.geteuid()==0 or (action!='history' and not stack_root().is_dir()):
         raise Stop('workspace_missing')
     if action=='history':
         return history_summary()
-    if action=='providers':
-        return provider_summary()
-    if action.startswith('provider-login:'):
-        provider=action.split(':',1)[1]
-        if provider not in ('openai','anthropic','google','moonshot','minimax'):
-            raise Stop('selection')
-        term=next((p for p in ('/usr/bin/x-terminal-emulator','/usr/bin/gnome-terminal') if Path(p).is_file()),None)
-        if not term:
-            raise Stop('workspace_terminal')
-        launch([term,'--' if term.endswith('gnome-terminal') else '-e','/usr/bin/env',
-                'PATH='+ENV['PATH'],'DO_NOT_TRACK=1','OPENCLAW_NO_AUTO_UPDATE=1','OPENCLAW_TELEMETRY=0',
-                str(BIN/'openclaw'),'models','auth','login','--agent','main','--provider',provider])
-        return True
     pending=stack_root()/'login.pending'
     if action=='status' and not (managed_equilibrium() and pending.is_file() and own_unit(GATE)):
         return workspace_status()
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if action=='providers' or action.startswith(('provider-login:', 'provider-probe:')):
+            return provider_action(action)
+        if action=='provider-sync':
+            if not managed_equilibrium() or not own_unit(GATE):
+                raise Stop('workspace_gateway')
+            if not finish_login():
+                raise Stop('workspace_model')
+            pending.unlink(missing_ok=True)
+            return workspace_status(True)
         if action=='backups' or action.startswith('backup-'):
             return local_backup(action)
         if action=='status':
@@ -722,19 +671,6 @@ def workspace_action(action):
                     raise Stop('workspace_service')
             wait_service(gateway_live,'workspace_gateway')
             wait_service(room_live,'workspace_room')
-        elif action=='login':
-            if not own_unit(GATE):
-                raise Stop('workspace_gateway')
-            term=next((p for p in ('/usr/bin/x-terminal-emulator','/usr/bin/gnome-terminal') if Path(p).is_file()),None)
-            if not term:
-                raise Stop('workspace_terminal')
-            if managed_equilibrium():
-                pending.touch(mode=0o600)
-            launch([term,'--' if term.endswith('gnome-terminal') else '-e','/usr/bin/env',
-                    'PATH='+ENV['PATH'],'DO_NOT_TRACK=1','OPENCLAW_NO_AUTO_UPDATE=1','OPENCLAW_TELEMETRY=0',
-                    str(BIN/'openclaw'),
-                    'models','auth','login','--agent','main','--provider','openai','--device-code'])
-            return True
         elif action in ('open','room'):
             if not room_live():
                 raise Stop('workspace_room')

@@ -8,23 +8,6 @@ from unittest.mock import patch
 
 
 class Workspace(unittest.TestCase):
-    def test_provider_summary_filters_private_data_and_unknown_status(self):
-        a=types.ModuleType('adapter')
-        for name in ('workspace','shortcuts','install'):
-            exec(Path('desktop/src-tauri/src',name+'.py').read_text(),a.__dict__)
-        a.oc=lambda *args, **kw: json.dumps({'models':[{'key':'openai/example','available':True}, {'key':'bad secret','available':True}]}) if args[1]=='list' else json.dumps({'auth':{'providers':[{'provider':'google','effective':{'kind':'env','detail':'secret'}}], 'oauth':{'providers':[
-            {'provider':'openai', 'status':'ok', 'token':'secret'},
-            {'provider':'anthropic', 'status':'expired'},
-            {'provider':'x', 'status':{'unexpected':'secret'}},
-            {'provider':'bad/name', 'status':'ok'}]}}})
-        self.assertEqual(a.provider_summary(), {'providers':[
-            {'provider':'openai','status':'ok'}, {'provider':'anthropic','status':'expired'},
-            {'provider':'x','status':'unknown'}, {'provider':'google','status':'configured'}],
-            'models':[{'key':'openai/example','available':True}]})
-        a.oc=lambda *args, **kw: '{}'
-        with self.assertRaises(a.Stop):
-            a.provider_summary()
-
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

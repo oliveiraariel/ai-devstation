@@ -1,10 +1,31 @@
 # DevStation Beta 2.13 em desenvolvimento
 
-## Etapa 6 — diagnóstico inicial em andamento
+## Provedores e modelos
 
-O comando **Consultar provedores** lê o estado do agente main em `openclaw models status --json` e o catálogo local de `openclaw models list --all --json`. Apenas nomes e estados reconhecidos são enviados à interface, sem dados de credenciais. O catálogo pode estar desatualizado. Um estado desconhecido é apresentado como desconhecido e a consulta não comprova inferência ou custos. O painel permite abrir o assistente oficial no terminal para OpenAI, Anthropic, Google, Moonshot ou MiniMax, sem alterar o modelo padrão. A disponibilidade de cada método depende da instalação. Login gráfico integrado, classificação confiável de cobrança, testes de limite e expiração reais, checagem autorizada de inferência e validação de autenticação com dois provedores permanecem pendentes. A homologação nativa também permanece pendente. Referência consultada em 27/12/2026: [OpenClaw models](https://docs.openclaw.ai/cli/models).
+Etapa 6 · 27/12/2026 · Implementação em revisão na [PR #63](https://github.com/oliveiraariel/ai-devstation/pull/63)
 
-Foram reinstalados Rust e dependências Node em ambiente isolado. A prévia compilou. Testes Python e Rust do núcleo e um teste do painel usam dados sintéticos. O OpenClaw 2026.12.16 foi consultado em diretório descartável com credenciais fictícias para verificar o formato. Não se testou autenticação em contas reais.
+### Conectar ou recuperar contas
+
+1. Na conclusão da instalação ou em **Visão geral → OpenClaw Workspace**, abra **Provedores e modelos**. Depois de restaurar um backup, consulte as contas nesse mesmo painel. A data exibida indica quando o DevStation consultou o OpenClaw. O catálogo pode vir do cache.
+2. Selecione um provedor. O painel reúne os perfis do agente `main`, os métodos declarados pelo Gateway local e os modelos da instalação. Mostra a situação de cada credencial sem exibir e-mail, identificador de perfil, token ou chave. A numeração das contas vale para a consulta atual. Uma credencial configurada pode ter expirado ou ter sido revogada. Confira as indicações de expiração, recusa ou espera antes de refazer o login.
+3. Use **Conectar pelo navegador**, **Reautenticar no navegador** ou **Gerenciar contas no navegador**. Confira o agente `main` na página oficial do OpenClaw. Escolha o método nessa página. Só informe segredos ao fluxo oficial. O DevStation não solicita colagem de tokens. Para adicionar outras contas, volte e selecione outro provedor. O painel tenta atualizar a lista ao recuperar o foco. Use **Atualizar contas e modelos** se necessário.
+4. Para o perfil gerenciado anterior, **Vincular ao Equilíbrio** confirma o vínculo com uma única conta OAuth OpenAI válida, verifica o modelo dos três agentes e pode reiniciar o Gateway. As demais contas ficam disponíveis para configuração no OpenClaw. O mapeamento de vários provedores por função pertence à etapa 7.
+5. Se o Gateway estiver parado ou não anunciar métodos gráficos, o catálogo local ainda pode ser consultado. Nenhum terminal é aberto. Confira o serviço em **Verificar** e tente novamente. O gerenciador depende do Gateway gerenciado em loopback na porta 18789, do navegador padrão e da Control UI local.
+
+### Credenciais, cobrança e inferência
+
+- A consulta normal lê `models status` e `models list --all` do agente principal e as capacidades de `models.authStatus`. Não solicita inferência. Uma chave de API pode ser cobrada por uso. OAuth sozinho não identifica uma assinatura. A interface só indica assinatura quando recebe evidência de plano reconhecida. Na ausência de dados suficientes, a cobrança fica desconhecida.
+- Um modelo listado pode não estar disponível. A indicação de disponibilidade vem do OpenClaw e não comprova uso. O botão **Testar inferência** pede confirmação antes de chamar `models status --probe --probe-provider`. O OpenClaw escolhe os modelos, podendo testar várias credenciais do provedor. O limite solicitado é de 16 tokens por resposta, sem garantia de custo. O resultado identifica o modelo efetivamente testado e a hora. Trocar de provedor ou atualizar o painel limpa a verificação anterior.
+- Na Control UI oficial, a opção de testar e usar também pode consumir franquia e selecionar um modelo. Para apenas autenticar, use o fluxo de conexão. A seleção no painel do DevStation não altera os modelos.
+- A abertura no navegador usa o acesso temporário emitido por `dashboard --json --browser-only`. O adaptador valida o destino local e passa o endereço ao lançador do sistema pela entrada padrão. O endereço de acesso temporário não retorna à interface Tauri.
+
+### Evidências e limites da etapa 6
+
+- Ambiente isolado com OpenClaw 2026.12.16 e Gateway real. O Chromium de teste abriu as páginas de conexão da OpenAI e Anthropic. O Gateway também anunciou OAuth e chave de API para Google e código de dispositivo para MiniMax Portal. Não anunciou login gráfico para Moonshot/Kimi. As opções podem variar por instalação. O teste usou o Chromium automatizado no lugar do navegador padrão do desktop.
+- Com o OpenClaw no PATH, rode `python3 tools/check_model_providers.py` na raiz. O ensaio usa duas rotas locais compatíveis com a API de chat, respostas sintéticas e chaves descartáveis. Confere o inventário sem pedidos de inferência, o destino e a credencial selecionados, sucesso e respostas HTTP 401, 429 e 503. O OpenClaw pode classificar 503 como limite. Quando há código HTTP explícito, o painel indica indisponibilidade. A suíte cobre expiração e reautenticação com dados simulados.
+- Passaram 206 testes Python, 128 testes Rust do núcleo e CLI, 1 teste nativo do desktop e 87 testes Playwright na prévia com integração simulada. O desktop Tauri foi compilado em desenvolvimento com GTK e WebKitGTK. A homologação na etapa 8 inclui sessão gráfica do Mint e Ubuntu, navegador padrão, login e renovação com contas autorizadas, validação de planos, franquias e teste opcional com serviços comerciais. Nenhum segredo pessoal ou saldo de API foi usado. Sem instalador nesta etapa.
+
+Referências consultadas em 27/12/2026 · [Modelos e comandos](https://docs.openclaw.ai/cli/models) · [Autenticação](https://docs.openclaw.ai/concepts/oauth) · [Painel local](https://docs.openclaw.ai/cli/dashboard).
 
 ## Backup criptografado em nuvem
 

@@ -386,3 +386,10 @@
 .ds-cloud details, .ds-cloud section { border-top:1px solid GrayText; padding:12px 0 }
 .ds-cloud input, .ds-cloud select { min-width:0; max-width:100%; box-sizing:border-box }
 .ds-cloud button { overflow-wrap:anywhere; white-space:normal }
+
+.ds-workspace .ds-providers {width:min(610px,94vw);text-align:left;box-sizing:border-box}
+.ds-providers select,.ds-providers input {display:block;width:100%;padding:9px;margin-top:5px;border:1px solid GrayText;border-radius:7px;background:Canvas;color:CanvasText}
+.ds-providers section {padding:10px 0}
+.ds-providers .ds-model-list {max-height:160px;overflow:auto;line-height:1.8;margin:8px 0}
+.ds-providers .ds-model-list div {border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent)}
+.ds-providers .ds-workspace-actions {justify-content:flex-end}

@@ -1,6 +1,6 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
-27/12/2026 · Beta 2.13, etapa 6 parcial. Consulta de credenciais e catálogo local do OpenClaw, sem exibir segredos, e abertura do assistente oficial no terminal para provedores selecionados. Inferência, custos e autenticação real continuam sem homologação. Sem instalador.
+27/12/2026 · [Beta 2.13 — etapa 6](docs/engineering/beta-2-13.md#provedores-e-modelos) · [PR #63 em revisão](https://github.com/oliveiraariel/ai-devstation/pull/63). Conexão pelo navegador sem terminal, métodos informados pelo Gateway, diagnóstico de credenciais, cobrança e catálogo. Teste de inferência com confirmação e tratamento de indisponibilidade. Desktop compilado em desenvolvimento. Serviços comerciais e instalação no Mint e Ubuntu aguardam homologação. Sem instalador.
 
 26/12/2026 · [Beta 2.13 — etapa 5](docs/engineering/beta-2-13.md#backup-criptografado-em-nuvem) · [PR #62 em revisão](https://github.com/oliveiraariel/ai-devstation/pull/62). Backup GnuPG em repositório privado, agendamento com cofre, retenção opcional, recuperação entre usuários e seleção de projetos. Corrigidas a importação concorrente e a execução do GnuPG em caminhos longos. Desktop Tauri compilado em desenvolvimento. Passaram 199 testes Python, 129 Rust e 86 Playwright. GitHub simulado e migração em área temporária com OpenClaw real. Homologação pendente, sem instalador.
 
