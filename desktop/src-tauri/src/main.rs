@@ -205,6 +205,21 @@ async fn github_account(window: tauri::Window, op: String, arg: String) -> Resul
         .await.map_err(|_| "github_cli")?
 }
 
+#[tauri::command]
+async fn cloud_backup(window: tauri::Window, op: String, repository: String, repo_id: Option<u64>, backup_id: String, tag: String, password: String) -> Result<serde_json::Value, &'static str> {
+    if window.label() != "main" || !matches!(op.as_str(), "discover"|"create"|"list"|"upload"|"download")
+        || repository.len() > 140 || backup_id.len() > 32 || tag.len() > 80 || password.len() > 4096 {
+        return Err("selection");
+    }
+    if BUSY.swap(true, Ordering::AcqRel) { return Err("busy"); }
+    let result = tauri::async_runtime::spawn_blocking(move || batch::provider(serde_json::json!({"cloudBackup": {
+        "op":op, "repository":repository, "repoId":repo_id, "backupId":backup_id,
+        "tag":tag, "password":password
+    }}),None)).await;
+    BUSY.store(false, Ordering::Release);
+    result.map_err(|_| "cloud_failed")?
+}
+
 fn main() {
     tauri::Builder::default()
         .on_window_event(|window, event| {
@@ -213,7 +228,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            github_account, workspace, native_remove, native_refresh, clock_check, batch::batch,
+            cloud_backup, github_account, workspace, native_remove, native_refresh, clock_check, batch::batch,
             batch::request_stop,
             batch::guide,
             oracle_hr,
