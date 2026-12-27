@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+Em desenvolvimento em 26/12/2026 · Beta 2.13, etapa 5 parcial: componentes internos de criptografia com GnuPG, empacotamento e transporte testado com GitHub simulado. Ainda sem integração ao aplicativo.
+
 Em desenvolvimento em 26/12/2026 · Beta 2.13, etapa 5 parcial: política interna para verificar destino privado; sem integração ao aplicativo nem backup em nuvem.
 
 Em desenvolvimento em 26/12/2026 · [Beta 2.13 — etapa 4](docs/engineering/beta-2-13.md#conexão-com-github). Autorização no navegador, troca e desconexão local de contas e consulta de acesso a repositórios.
