@@ -48,7 +48,8 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
                 answer = Err("changed")
             } else if let Some(reason) = msg["error"].as_str() {
                 for known in ["apt_clock","apt_dns","apt_network","apt_tls","apt_signature","apt_disk",
-                              "apt_apply","apt_index","apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout","workspace_codex","workspace_model","workspace_config","workspace_existing","workspace_source","workspace_python","workspace_service","workspace_cli","workspace_gateway","workspace_bridge","workspace_room","workspace_terminal","workspace_missing","backup_busy","backup_layout","backup_failed","backup_private","backup_space","backup_reverted","backup_recovery","cloud_failed","cloud_copy_exists","cloud_destination","selection"] {
+                              "apt_apply","apt_index","apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout","workspace_codex","workspace_model","workspace_config","workspace_existing","workspace_source","workspace_python","workspace_service","workspace_cli","workspace_gateway","workspace_bridge","workspace_room","workspace_terminal","workspace_missing","backup_busy","backup_layout","backup_failed","backup_private","backup_space","backup_reverted","backup_recovery","cloud_failed","cloud_copy_exists","cloud_destination","selection","cloud_auth","cloud_access","cloud_missing","cloud_exists",
+                              "cloud_decrypt_failed","cloud_remote_mismatch","cloud_oversize","cloud_project","cloud_schedule","cloud_vault"] {
                     if reason == known { answer = Err(known); }
                 }
             }
@@ -164,4 +165,13 @@ pub async fn batch(
     .await;
     super::BUSY.store(false, Ordering::Release);
     result.map_err(|_| "unavailable")?
+}
+
+#[cfg(test)]
+mod cloud_tests {
+    #[test]
+    fn embedded_provider_rejects_unknown_operation() {
+        let result = super::provider(serde_json::json!({"cloudBackup":{"op":"invalid"}}), None);
+        assert!(matches!(result, Err("selection" | "cloud_failed")));
+    }
 }

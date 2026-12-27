@@ -1,7 +1,6 @@
 """Coordinates local verification and the GitHub transport.
 
-Not yet registered as a desktop command. Callers must collect explicit consent
-for creation, uploads and imports and must keep the recovery password secret.
+Callers must collect explicit consent for creation, uploads and imports and must keep the recovery password secret.
 """
 from cloud_backup_github import Repository
 

@@ -1,8 +1,4 @@
-"""GitHub Releases transport for encrypted backup bundles.
-
-This is an internal adapter; user confirmation, scheduling, UI and initial
-repository provisioning must be supplied by a caller before it can be used.
-"""
+"""GitHub Releases transport and private destination provisioning."""
 import base64
 import json
 import os
@@ -24,6 +20,13 @@ class GitHubCLI:
     def __init__(self, executable='/usr/bin/gh'):
         self.executable = executable
 
+    def account(self):
+        user = json.loads(self.run('api', '--hostname', 'github.com', 'user'))
+        login = user.get('login')
+        if not isinstance(login, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}', login):
+            raise GitHubBackupError('auth')
+        return login
+
     def run(self, *args):
         env = {k: v for k, v in os.environ.items() if k not in {
             'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN',
@@ -33,8 +36,12 @@ class GitHubCLI:
                    GH_PAGER='cat', NO_COLOR='1', LC_ALL='C.UTF-8')
         try:
             res = subprocess.run([self.executable, *args], stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                  env=env, timeout=1800, check=False)
+            if res.returncode:
+                for code, message in ((401, 'auth'), (403, 'access'), (404, 'missing'), (429, 'access')):
+                    if f'HTTP {code}'.encode() in res.stderr:
+                        raise GitHubBackupError(message)
             if res.returncode or len(res.stdout) > 2 * 1024 * 1024:
                 raise GitHubBackupError('github_operation_failed')
             return res.stdout
@@ -152,6 +159,8 @@ class Repository:
             tmp = Path(tmp)
             encrypted = tmp / 'backup.gpg'
             export_copy(local_folder, encrypted, passphrase)
+            if encrypted.stat().st_size >= 2**31:
+                raise GitHubBackupError('oversize')
             expected = _hash(encrypted)
             self.check(write=True)
             self.cli.run('release', 'create', tag, str(encrypted), '--repo', self.name,
@@ -164,7 +173,40 @@ class Repository:
                 raise GitHubBackupError('remote_mismatch')
             self.check(write=True)
             self.cli.run('release', 'edit', tag, '--repo', self.name, '--draft=false')
+            self.last_digest = expected
         return tag
+
+    def prune(self, history, keep, root):
+        # Only versions acknowledged by this local schedule are eligible.
+        if keep not in (3, 7, 30) or len(history) <= keep:
+            return
+        path = f'repos/{self.name}/releases'
+
+        def verified_release(entry):
+            tag = entry['tag']
+            if not re.fullmatch(r'devstation-backup-[a-f0-9]{32}', tag):
+                raise GitHubBackupError('invalid_backup')
+            self.check(write=True)
+            info = json.loads(self.cli.run('api', '--hostname', 'github.com', path+'/tags/'+tag))
+            if (info.get('tag_name') != tag or info.get('draft') is not False
+                    or type(info.get('id')) is not int or info['id'] <= 0 or info.get('name') != tag
+                    or [a['name'] for a in info['assets']] != ['backup.gpg']):
+                raise GitHubBackupError('invalid_backup')
+            with tempfile.TemporaryDirectory(dir=root) as tmp:
+                if _hash(self._download(tag, tmp)) != entry['digest']:
+                    raise GitHubBackupError('remote_mismatch')
+            return info['id']
+
+        if len({row['tag'] for row in history}) != len(history):
+            raise GitHubBackupError('invalid_backup')
+        newest = verified_release(history[-1])
+        for old in history[:-keep]:
+            release = verified_release(old)
+            if release == newest:
+                raise GitHubBackupError('invalid_backup')
+            self.check(write=True)
+            self.cli.run('api', '--hostname', 'github.com', '--method', 'DELETE', path+'/'+str(release))
+            history.remove(old)
 
     def download(self, tag, local_root, passphrase, *, verify_archive):
         if not isinstance(tag, str) or not re.fullmatch(r'devstation-backup-[0-9a-f]{32}', tag):

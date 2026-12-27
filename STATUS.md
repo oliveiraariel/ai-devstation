@@ -1,6 +1,6 @@
 # Estado do Devstation
-**Beta 2.13 · Etapa 5 em andamento, incompleta** — interface de nuvem compilada e testada em prévia; desktop nativo ainda sem compilação ou homologação. Consulte [o registro](docs/engineering/beta-2-13.md#etapa-5--trabalho-parcial-política-de-destino).
-**Beta 2.13 em desenvolvimento** · [Etapa 4 — conexão com GitHub](docs/engineering/beta-2-13.md) · Sem instalador publicado.
+
+**Beta 2.13 · Etapa 5 implementada, em revisão** · [Backup criptografado em nuvem](docs/engineering/beta-2-13.md#backup-criptografado-em-nuvem) · [PR #62](https://github.com/oliveiraariel/ai-devstation/pull/62). Desktop compilado em desenvolvimento. Homologação no Mint e Ubuntu pendente. Sem instalador da 2.13.
 
 **Beta 2.12** · [Perfil Equilíbrio e revisão independente](docs/engineering/beta-2-12.md) · Pacote amd64 compilado e verificado. Homologação no Mint pendente.
 

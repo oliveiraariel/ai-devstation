@@ -24,6 +24,12 @@ class FakeCLI:
     def run(self, *args):
         self.calls.append(args)
         if args[0] == 'api':
+            if '/releases/tags/' in args[-1]:
+                tag = args[-1].split('/')[-1]
+                return json.dumps(dict(id=int(tag[-1]), name=tag, tag_name=tag,
+                    draft=tag not in self.published, assets=[dict(name='backup.gpg')])).encode()
+            if 'DELETE' in args:
+                return b''
             if 'user/repos' in args:
                 return json.dumps({'id': 42, 'private': True,
                                    'full_name': 'person/backup'}).encode()
@@ -85,6 +91,53 @@ class GitHubTransport(unittest.TestCase):
                                    verify_archive=lambda path, meta: True)
         self.assertEqual((self.dst / ident / 'openclaw.tar.gz').read_bytes(),
                          b'private synthetic payload')
+
+    def history(self):
+        history = []
+        for i in range(1, 6):
+            tag = 'devstation-backup-' + str(i)*32
+            data = tag.encode()
+            self.cli.assets[tag] = data
+            self.cli.published.append(tag)
+            if i != 1:  # Manual release, never owned by the schedule.
+                history.append(dict(tag=tag, digest=hashlib.sha256(data).hexdigest()))
+        return history
+
+    def test_retention_checks_newest_and_excludes_manual_backups(self):
+        history = self.history()
+        self.repo.prune(history, 0, self.src)
+        self.assertEqual(self.cli.calls, [])
+        self.repo.prune(history, 3, self.src)
+        self.assertEqual(len(history), 3)
+        self.assertEqual([args[-1] for args in self.cli.calls if 'DELETE' in args],
+                         ['repos/person/backup/releases/2'])
+
+    def test_no_removal_on_corruption_or_unpublished_backup(self):
+        history = self.history()
+        for index in (-1, 0):
+            tag = history[index]['tag']
+            self.cli.assets[tag] += b'changed'
+            with self.assertRaisesRegex(cloud.GitHubBackupError, 'remote_mismatch'):
+                self.repo.prune(history, 3, self.src)
+            self.cli.assets[tag] = tag.encode()
+        self.cli.published.pop()
+        with self.assertRaisesRegex(cloud.GitHubBackupError, 'invalid_backup'):
+            self.repo.prune(history, 3, self.src)
+        self.assertEqual(len(history), 4)
+        self.assertFalse(any('DELETE' in args for args in self.cli.calls))
+
+    def test_interrupted_upload_never_publishes_and_removes_staging(self):
+        run = self.cli.run
+        def interrupted(*args):
+            if args[:2] == ('release', 'download'):
+                raise cloud.GitHubBackupError('github_operation_failed')
+            return run(*args)
+        self.cli.run = interrupted
+        with self.assertRaisesRegex(cloud.GitHubBackupError, 'github_operation_failed'):
+            self.repo.upload(self.folder, self.src, 'synthetic-example')
+        self.assertEqual(self.cli.published, [])
+        self.assertEqual(list(self.src.iterdir()), [self.folder])
+        self.assertEqual(len(self.cli.assets), 1)
 
     def test_public_repo_blocks_any_write(self):
         self.cli.repo['private'] = False

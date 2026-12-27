@@ -32,25 +32,28 @@ def transform(source, destination, passphrase, *, decrypt=False, gpg='/usr/bin/g
             raise CryptoError('invalid_destination')
         if os.path.lexists(destination):
             raise CryptoError('destination_exists')
-        with tempfile.TemporaryDirectory(prefix='.devstation-crypto-', dir=destination.parent) as tmp:
+        with tempfile.TemporaryDirectory(prefix='.devstation-crypto-', dir=destination.parent) as tmp, \
+                tempfile.TemporaryDirectory(prefix='ds-gpg-', dir='/tmp') as keydir:
             os.chmod(tmp, 0o700)
-            home = Path(tmp) / 'gnupg'
+            home = Path(keydir) / 'gnupg'
             home.mkdir(mode=0o700)
             output = Path(tmp) / 'result'
             args = [gpg, '--no-options', '--homedir', str(home), '--batch', '--yes',
                     '--no-tty', '--pinentry-mode', 'loopback', '--passphrase-fd', '0',
                     '--no-symkey-cache', '--output', str(output)]
             if decrypt:
-                args += ['--decrypt', '--', str(source)]
+                args += ['--status-fd', '1', '--max-output', '2147483648', '--decrypt', '--', str(source)]
             else:
                 args += ['--symmetric', '--cipher-algo', 'AES256', '--s2k-mode', '3',
                          '--s2k-digest-algo', 'SHA256', '--s2k-count', '65011712',
                          '--compress-algo', 'none', '--force-mdc', '--', str(source)]
             result = subprocess.run(args, input=(passphrase+'\n').encode('utf-8'),
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                     timeout=1800, check=False,
                                     env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
             if result.returncode or not output.is_file() or output.is_symlink():
+                raise CryptoError('crypto_failed')
+            if decrypt and not {b'[GNUPG:] GOODMDC', b'[GNUPG:] DECRYPTION_OKAY'}.issubset(result.stdout.splitlines()):
                 raise CryptoError('crypto_failed')
             output.chmod(0o600)
             # Hard-link publication is atomic and cannot overwrite an existing file.

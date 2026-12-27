@@ -74,16 +74,18 @@ def export_copy(folder, output, passphrase):
 def import_copy(encrypted, root, passphrase, *, verify_archive):
     """Import into a new local backup directory; existing IDs are never replaced."""
     root = _private_root(root)
-    reserved = None
     try:
         with tempfile.TemporaryDirectory(prefix='.cloud-import-', dir=root) as tmp:
             tmp = Path(tmp)
             package = tmp / 'payload.tar'
             transform(encrypted, package, passphrase, decrypt=True)
             with tarfile.open(package, 'r:') as tar:
-                members = tar.getmembers()
+                members = [tar.next() for _ in range(3)]
+                if members[2] or not all(members[:2]):
+                    raise ArchiveError('invalid_package')
+                members = members[:2]
                 if (len(members) != 2 or {m.name for m in members} != {'inventory.json', 'openclaw.tar.gz'}
-                        or any(not m.isfile() for m in members)):
+                        or any(not m.isfile() or m.issparse() for m in members)):
                     raise ArchiveError('invalid_package')
                 inv = tar.getmember('inventory.json')
                 if inv.size > 1024 * 1024:
@@ -110,20 +112,22 @@ def import_copy(encrypted, root, passphrase, *, verify_archive):
                 # Native validation must succeed before making the copy visible.
                 if verify_archive(archive, meta) is not True:
                     raise ArchiveError('native_verification_failed')
-            # Reserve the destination atomically before publishing either file.
-            destination = root / ident
-            destination.mkdir(mode=0o700)
-            reserved = destination
-            os.link(archive, reserved / 'openclaw.tar.gz')
-            with (reserved / 'inventory.json').open('xb') as f:
-                os.chmod(reserved / 'inventory.json', 0o600)
-                f.write(raw)
-            reserved = None
+            # Make both files visible together. RENAME_NOREPLACE even protects empty directories.
+            import ctypes
+            import errno
+            ready = tmp / 'verified'
+            ready.mkdir(mode=0o700)
+            archive.rename(ready / 'openclaw.tar.gz')
+            index = ready / 'inventory.json'
+            index.write_bytes(raw)
+            index.chmod(0o600)
+            libc = ctypes.CDLL(None, use_errno=True)
+            if libc.renameat2(-100, os.fsencode(ready), -100, os.fsencode(root / ident), 1):
+                if ctypes.get_errno() == errno.EEXIST:
+                    raise ArchiveError('copy_exists')
+                raise ArchiveError('import_failed')
             return ident
-    except FileExistsError as exc:
-        raise ArchiveError('copy_exists') from exc
-    except (OSError, ValueError, tarfile.TarError, CryptoError) as exc:
+    except CryptoError as exc:
+        raise ArchiveError('decrypt_failed') from exc
+    except (OSError, ValueError, tarfile.TarError) as exc:
         raise ArchiveError('import_failed') from exc
-    finally:
-        if reserved is not None:
-            shutil.rmtree(reserved, ignore_errors=True)

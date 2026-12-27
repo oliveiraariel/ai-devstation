@@ -206,21 +206,28 @@ async fn github_account(window: tauri::Window, op: String, arg: String) -> Resul
 }
 
 #[tauri::command]
-async fn cloud_backup(window: tauri::Window, op: String, repository: String, repo_id: Option<u64>, backup_id: String, tag: String, password: String) -> Result<serde_json::Value, &'static str> {
-    if window.label() != "main" || !matches!(op.as_str(), "discover"|"create"|"list"|"upload"|"download")
+async fn cloud_backup(window: tauri::Window, op: String, repository: String, repo_id: Option<u64>, backup_id: String, tag: String, password: String, options: serde_json::Value) -> Result<serde_json::Value, &'static str> {
+    if window.label() != "main" || !matches!(op.as_str(), "discover"|"create"|"list"|"upload"|"download"|"status"|"schedule"|"off"|"fresh"|"restore"|"project"|"projects")
+        || (matches!(op.as_str(), "discover"|"create"|"list"|"upload"|"download"|"schedule"|"fresh")
+            && options["login"].as_str().is_none_or(|login| login.is_empty() || login.len() > 39))
         || repository.len() > 140 || backup_id.len() > 32 || tag.len() > 80 || password.len() > 4096 {
         return Err("selection");
     }
     if BUSY.swap(true, Ordering::AcqRel) { return Err("busy"); }
     let result = tauri::async_runtime::spawn_blocking(move || batch::provider(serde_json::json!({"cloudBackup": {
         "op":op, "repository":repository, "repoId":repo_id, "backupId":backup_id,
-        "tag":tag, "password":password
+        "tag":tag, "password":password, "days":options["days"], "keep":options["keep"],
+        "index":options["index"], "login":options["login"]
     }}),None)).await;
     BUSY.store(false, Ordering::Release);
     result.map_err(|_| "cloud_failed")?
 }
 
 fn main() {
+    if std::env::args_os().nth(1).is_some_and(|arg| arg == "--cloud-due") {
+        let result = batch::provider(serde_json::json!({"cloudBackup":{"op":"due"}}), None);
+        std::process::exit(if result.is_ok() { 0 } else { 1 });
+    }
     tauri::Builder::default()
         .on_window_event(|window, event| {
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
