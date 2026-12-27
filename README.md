@@ -1,4 +1,6 @@
 # Devstation
+**Beta 2.13 · Etapa 7 em revisão** · [Perfis de execução](docs/engineering/beta-2-13.md#perfis-de-execução) · [PR #64](https://github.com/oliveiraariel/ai-devstation/pull/64) · [Adaptive #99](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/99). Seleção por função, três vagas por orquestração e retomada com a configuração anterior. Homologação comercial e no Mint e Ubuntu pendente. Sem instalador.
+
 **Beta 2.13 · Etapa 6 implementada, em revisão** · [Provedores e modelos](docs/engineering/beta-2-13.md#provedores-e-modelos) · [PR #63](https://github.com/oliveiraariel/ai-devstation/pull/63). Conexão pelo navegador, diagnóstico de contas e teste opcional de inferência. Homologação com contas reais pendente.
 
 **Beta 2.13 · Etapa 5 implementada, em revisão** · [Backup criptografado em nuvem](docs/engineering/beta-2-13.md#backup-criptografado-em-nuvem) · [PR #62](https://github.com/oliveiraariel/ai-devstation/pull/62). Desktop compilado em desenvolvimento. Homologação no Mint e Ubuntu pendente. Sem instalador da 2.13.

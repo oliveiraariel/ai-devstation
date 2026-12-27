@@ -2695,3 +2695,46 @@ test("provider status and official login require explicit action",async({page})=
   await expect.poll(()=>page.evaluate(()=>(window as any).providerOps.at(-1))).toBe("providers");
   await expect(panel.getByText(/Inferência comprovada/)).toHaveCount(0);
 });
+
+test("role profiles preserve explicit activation and credential-free export",async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.13","seen");
+    const routes=Object.fromEntries(["chat","planner","worker1","worker2","worker3","specialist","direct","reviewer"].map(k=>[k,{model:"local/test",thinking:"low"}]));
+    const profiles:any={equilibrio:{version:1,name:"Equilíbrio",purpose:"general",routes}};
+    let active="equilibrio";
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+      if(cmd==="workspace")return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:true};
+      if(cmd==="role_profiles"){
+        if(args.op==="save")profiles.second=args.data.profile;
+        if(args.op==="activate"&&args.data.authorized===true)active=args.data.id;
+        return {profiles,active,selected:args.op==="save"?"second":active,models:{"local/test":["low","medium"],"other/code":["high"]}};
+      }
+      return {};
+    }}};
+  });
+  await open(page,true);
+  await page.getByRole("button",{name:"Perfis de execução"}).click();
+  const panel=page.getByRole("dialog",{name:"Perfis de execução"});
+  const button=(name:string)=>panel.getByRole("button",{name,exact:true});
+  await button("Duplicar").click();
+  await panel.getByLabel("Nome do perfil").fill("Estudos");
+  await panel.getByLabel("Executor 2 · Modelo").selectOption("other/code");
+  await expect(panel.getByLabel("Executor 2 · Nível")).toHaveValue("high");
+  await expect(panel.getByLabel("Executor 1 · Nível")).toHaveValue("low");
+  await button("Salvar perfil").click();
+  await expect(button("Ativar perfil")).toBeDisabled();
+  await panel.getByRole("checkbox").check();
+  await button("Ativar perfil").click();
+  await expect(panel.getByText("Ativo · Estudos")).toBeVisible();
+  await expect(button("Excluir")).toHaveCount(0);
+  await button("Exportar").click();
+  const portable=JSON.parse(await panel.locator("textarea").inputValue());
+  expect(Object.keys(portable).sort()).toEqual(["name","purpose","routes","version"]);
+  expect(portable.routes.worker2.model).toBe("other/code");
+  await button("Voltar").click();
+  await button("Importar").click();
+  await panel.locator("textarea").fill("invalid json");
+  await button("Validar e importar").click();
+  await expect(panel.getByRole("status")).toContainText("Revise o nome");
+});

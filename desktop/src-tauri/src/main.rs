@@ -212,6 +212,19 @@ async fn github_account(window: tauri::Window, op: String, arg: String) -> Resul
 }
 
 #[tauri::command]
+async fn role_profiles(window: tauri::Window, op: String, data: serde_json::Value) -> Result<serde_json::Value, &'static str> {
+    if window.label() != "main" || !matches!(op.as_str(), "list"|"save"|"delete"|"activate")
+        || !data.is_object() || data.to_string().len() > 8192 {
+        return Err("selection");
+    }
+    if BUSY.swap(true, Ordering::AcqRel) { return Err("busy"); }
+    let result = tauri::async_runtime::spawn_blocking(move ||
+        batch::provider(serde_json::json!({"roleProfiles":{"op":op,"data":data}}),None)).await;
+    BUSY.store(false, Ordering::Release);
+    result.map_err(|_| "workspace_service")?
+}
+
+#[tauri::command]
 async fn cloud_backup(window: tauri::Window, op: String, repository: String, repo_id: Option<u64>, backup_id: String, tag: String, password: String, options: serde_json::Value) -> Result<serde_json::Value, &'static str> {
     if window.label() != "main" || !matches!(op.as_str(), "discover"|"create"|"list"|"upload"|"download"|"status"|"schedule"|"off"|"fresh"|"restore"|"project"|"projects")
         || (matches!(op.as_str(), "discover"|"create"|"list"|"upload"|"download"|"schedule"|"fresh")
@@ -241,7 +254,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            cloud_backup, github_account, workspace, native_remove, native_refresh, clock_check, batch::batch,
+            cloud_backup, role_profiles, github_account, workspace, native_remove, native_refresh, clock_check, batch::batch,
             batch::request_stop,
             batch::guide,
             oracle_hr,

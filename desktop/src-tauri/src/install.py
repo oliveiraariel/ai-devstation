@@ -2181,6 +2181,7 @@ def dispatch(req):
     global STOP_FILE
     job=req.get('jobId','')
     STOP_FILE=DATA/('stop-'+job) if re.fullmatch('[0-9a-f]{32}',job) else None
+    if 'roleProfiles' in req: return profile_action(req['roleProfiles'])
     if 'cloudBackup' in req: return cloud_action(req['cloudBackup'])
     if 'workspace' in req: return workspace_action(req['workspace'])
     if req.get('clockCheck'): return clock_check()
