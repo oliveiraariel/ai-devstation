@@ -1,6 +1,6 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
-Em desenvolvimento em 27/12/2026 · Beta 2.13, etapa 5 parcial: interface e comando nativo de backup em nuvem; compilação e homologação pendentes.
+Em desenvolvimento em 27/12/2026 · Beta 2.13, etapa 5 parcial: interface e comando nativo de backup em nuvem. Prévia gráfica testada; compilação do desktop nativo e homologação pendentes.
 
 Em desenvolvimento em 26/12/2026 · Beta 2.13, etapa 5 parcial: componentes internos de criptografia com GnuPG, empacotamento e transporte testado com GitHub simulado. Ainda sem integração ao aplicativo.
 

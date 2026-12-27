@@ -2580,7 +2580,8 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
         (window as any).cloudOps.push(args.op);
         if(args.op==="discover")return {repository:"person/backup",id:42};
         if(args.op==="upload")return {tag:"devstation-backup-"+"b".repeat(32)};
-        if(args.op==="list")return {rows:[]};
+        if(args.op==="list")return {rows:[{tag:"devstation-backup-"+"b".repeat(32),created:"2026-12-26"}]};
+        if(args.op==="download")return {id:"c".repeat(32)};
       }
       return {};
     }}};
@@ -2591,6 +2592,11 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
   await panel.getByLabel("Repositório existente (dono/nome) ou nome para criar").fill("person/backup");
   await panel.getByRole("button",{name:"Localizar destino"}).click();
   await expect(panel).toContainText("Destino verificado: person/backup");
+  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("short");
+  await panel.getByLabel("Confirme a senha para enviar").fill("short");
+  await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
+  await expect(panel).toContainText("pelo menos 12 caracteres");
+  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover"]);
   await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
   await panel.getByLabel("Confirme a senha para enviar").fill("example-password");
   page.once("dialog",d=>d.dismiss());
@@ -2600,4 +2606,10 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
   await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
   await expect(panel).toContainText("Cópia enviada e conferida na nuvem");
   await expect(panel.getByLabel("Senha de recuperação",{exact:true})).toHaveValue("");
+  await panel.getByRole("button",{name:"Listar cópias na nuvem"}).click();
+  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
+  page.once("dialog",d=>d.accept());
+  await panel.getByRole("button",{name:"Baixar para backup local"}).click();
+  await expect(panel).toContainText("Cópia importada");
+  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover","upload","list","download"]);
 });
