@@ -190,7 +190,8 @@ async fn workspace(window: tauri::Window, action: String) -> Result<serde_json::
         matches!(op, "backup-verify" | "backup-restore")
             && id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
     });
-    if window.label() != "main" || !(backup || matches!(action.as_str(),
+    let provider = action.strip_prefix("provider-login:").is_some_and(|p| matches!(p, "openai"|"anthropic"|"google"|"moonshot"|"minimax"));
+    if window.label() != "main" || !(backup || provider || matches!(action.as_str(),
         "login"|"status"|"history"|"providers"|"repair"|"restart"|"open"|"room"|"backups"|"backup-create"|"backup-folder")) {
         return Err("selection");
     }

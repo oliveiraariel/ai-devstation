@@ -2644,3 +2644,32 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
   await panel.getByRole("button",{name:"Criar repositório privado"}).click();
   await expect(panel).toContainText("Destino verificado: person/devstation-backups");
 });
+
+test("provider status and official login require explicit action",async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.13","seen");
+    (window as any).providerOps=[];
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+      if(cmd==="workspace"){
+        (window as any).providerOps.push(args.action);
+        if(args.action==="providers")return {providers:[{provider:"openai",status:"expired"},{provider:"anthropic",status:"configured"}],models:[{key:"openai/test",available:true}]};
+        return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:true};
+      }
+      return {};
+    }}};
+  });
+  await open(page,true);
+  await page.getByRole("button",{name:"Consultar provedores"}).click();
+  await expect(page.getByText("openai · Expirada")).toBeVisible();
+  await expect(page.getByText("anthropic · Credencial configurada")).toBeVisible();
+  await page.getByText("Modelos listados").click();
+  await expect(page.getByText(/openai\/test/)).toBeVisible();
+  page.once("dialog",d=>d.dismiss());
+  await page.getByRole("button",{name:"Anthropic",exact:true}).click();
+  expect(await page.evaluate(()=>(window as any).providerOps)).not.toContain("provider-login:anthropic");
+  page.once("dialog",d=>d.accept());
+  await page.getByRole("button",{name:"Anthropic",exact:true}).click();
+  await expect(page.getByText(/Assistente aberto/)).toBeVisible();
+  expect(await page.evaluate(()=>(window as any).providerOps)).toContain("provider-login:anthropic");
+});

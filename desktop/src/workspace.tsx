@@ -38,6 +38,7 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
   const [error,setError]=useState("");
   const [history,setHistory]=useState<HistorySummary>();
   const [providers,setProviders]=useState<{provider:string;status:string}[]>();
+  const [models,setModels]=useState<{key:string;available:boolean}[]>([]);
   const [busy,setBusy]=useState(false);
   const [waiting,setWaiting]=useState(false);
   const lock=useRef(false);
@@ -57,6 +58,11 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
       if(action==="providers"){
         if(!result || typeof result!=="object" || !("providers" in result) || !Array.isArray(result.providers)) throw Error();
         setProviders(result.providers as {provider:string;status:string}[]);
+        setModels("models" in result && Array.isArray(result.models)?result.models as {key:string;available:boolean}[]:[]);
+        return;
+      }
+      if(action.startsWith("provider-login:")){
+        setError(tr("Assistente aberto. Conclua a autenticação e consulte os provedores novamente.","Assistant opened. Complete sign-in and check providers again."));
         return;
       }
       if(action==="history"){
@@ -122,8 +128,12 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
       </>}
     </div>
     {providers && <div role="status"><strong>{tr("Provedores informados pelo OpenClaw","Providers reported by OpenClaw")}</strong>
-      {providers.length ? providers.map((p,i)=><div key={i}>{p.provider} · {p.status}</div>) : <div>{tr("Nenhum status OAuth informado.","No OAuth status reported.")}</div>}
-      <p>{tr("Esta consulta não testa inferência nem confirma custos ou acesso aos modelos.","This check does not test inference or confirm costs or model access.")}</p>
+      {providers.length ? providers.map((p,i)=><div key={i}>{p.provider} · {({ok:tr("OAuth válido segundo OpenClaw","OAuth valid according to OpenClaw"),static:tr("Credencial informada","Credential reported"),configured:tr("Credencial configurada","Credential configured"),expired:tr("Expirada","Expired"),expiring:tr("Próxima do vencimento","Expiring"),missing:tr("Ausente","Missing"),unknown:tr("Estado desconhecido","Unknown state")} as Record<string,string>)[p.status]||tr("Estado desconhecido","Unknown state")}</div>) : <div>{tr("Nenhum provedor informado.","No provider reported.")}</div>}
+      <p>{tr("Credencial configurada não confirma validade. Assinatura, uso de API e cobrança devem ser conferidos no provedor.","Configured credentials do not confirm validity. Check subscription, API use and billing with the provider.")}</p>
+      <p>{tr("O catálogo é informado pela instalação e pode estar desatualizado. A listagem não comprova inferência.","The catalog is reported by the installation and may be stale. Listing does not prove inference.")}</p>
+      <details><summary>{tr("Modelos listados","Listed models")} ({models.length})</summary>{models.map((m,i)=><div key={i}>{m.key} · {m.available?tr("indicado como disponível","reported available"):tr("disponibilidade não confirmada","availability unconfirmed")}</div>)}</details>
+      <p>{tr("Conecte ou reautentique no assistente oficial. O método disponível depende do provedor e da instalação.","Connect or reauthenticate using the official assistant. Available methods depend on the provider and installation.")}</p>
+      {[["openai","OpenAI"],["anthropic","Anthropic"],["google","Google"],["moonshot","Moonshot"],["minimax","MiniMax"]].map(([id,name])=><button key={id} disabled={busy} onClick={()=>{if(window.confirm(tr("Abrir o assistente de autenticação para ","Open the authentication assistant for ")+name+"?"))void act("provider-login:"+id)}}>{name}</button>)}
     </div>}
     {history && <div role="status">
       <strong>{tr("Sessões locais em ~/.openclaw","Local sessions in ~/.openclaw")}</strong>

@@ -635,7 +635,7 @@ def history_summary():
 def provider_summary():
     """Return only recognized status fields, never raw credential data."""
     try:
-        raw = oc('models','status','--json',optional=True)
+        raw = oc('models','status','--agent','main','--json',optional=True,seconds=60)
         data = json.loads(raw or 'null')
         rows = data['auth']['oauth']['providers']
         if not isinstance(rows, list):
@@ -650,7 +650,31 @@ def provider_summary():
             if not isinstance(status, str) or status not in ('ok', 'static', 'expired', 'expiring', 'missing'):
                 status = 'unknown'
             result.append(dict(provider=name, status=status))
-        return dict(providers=result[:100])
+        configured = data['auth'].get('providers', [])
+        if not isinstance(configured, list):
+            raise ValueError('invalid providers')
+        for item in configured:
+            if not isinstance(item, dict):
+                continue
+            name = item.get('provider')
+            effective = item.get('effective')
+            kind = effective.get('kind') if isinstance(effective, dict) else None
+            if (isinstance(name, str) and re.fullmatch(r'[a-z0-9][a-z0-9_.-]{0,79}', name)
+                    and kind in ('env', 'profile', 'config')):
+                if not any(r['provider'] == name for r in result):
+                    result.append(dict(provider=name, status='configured'))
+        raw_models = oc('models','list','--all','--agent','main','--json',optional=True,seconds=60)
+        catalog = json.loads(raw_models or 'null')
+        if not isinstance(catalog, dict) or not isinstance(catalog.get('models'), list):
+            raise ValueError('invalid catalog')
+        models=[]
+        for model in catalog['models']:
+            if not isinstance(model,dict):
+                continue
+            key=model.get('key')
+            if isinstance(key,str) and re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.:/-]{1,160}',key):
+                models.append(dict(key=key,available=model.get('available') is True))
+        return dict(providers=result[:100], models=models[:1000])
     except (ValueError, TypeError, KeyError):
         raise Stop('workspace_model')
 
@@ -662,6 +686,17 @@ def workspace_action(action):
         return history_summary()
     if action=='providers':
         return provider_summary()
+    if action.startswith('provider-login:'):
+        provider=action.split(':',1)[1]
+        if provider not in ('openai','anthropic','google','moonshot','minimax'):
+            raise Stop('selection')
+        term=next((p for p in ('/usr/bin/x-terminal-emulator','/usr/bin/gnome-terminal') if Path(p).is_file()),None)
+        if not term:
+            raise Stop('workspace_terminal')
+        launch([term,'--' if term.endswith('gnome-terminal') else '-e','/usr/bin/env',
+                'PATH='+ENV['PATH'],'DO_NOT_TRACK=1','OPENCLAW_NO_AUTO_UPDATE=1','OPENCLAW_TELEMETRY=0',
+                str(BIN/'openclaw'),'models','auth','login','--agent','main','--provider',provider])
+        return True
     pending=stack_root()/'login.pending'
     if action=='status' and not (managed_equilibrium() and pending.is_file() and own_unit(GATE)):
         return workspace_status()

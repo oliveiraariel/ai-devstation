@@ -1,5 +1,4 @@
 # Devstation
-
 **Beta 2.13 · Etapa 5 implementada, em revisão** · [Backup criptografado em nuvem](docs/engineering/beta-2-13.md#backup-criptografado-em-nuvem) · [PR #62](https://github.com/oliveiraariel/ai-devstation/pull/62). Desktop compilado em desenvolvimento. Homologação no Mint e Ubuntu pendente. Sem instalador da 2.13.
 
 **Beta 2.12** · [Perfil Equilíbrio e revisão independente](docs/engineering/beta-2-12.md) · Pacote amd64 compilado e verificado. Homologação no Mint pendente.

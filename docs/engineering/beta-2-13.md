@@ -2,7 +2,9 @@
 
 ## Etapa 6 — diagnóstico inicial em andamento
 
-O comando **Consultar provedores** lê os estados OAuth reconhecidos em `openclaw models status --json`, sem encaminhar dados de credenciais. Um estado desconhecido é apresentado como desconhecido. A lista vazia não comprova ausência de chaves API ou de outros métodos. A consulta não realiza inferência e não confirma custos. O catálogo de modelos, métodos de autenticação, login, reautenticação, tratamento completo de erros e validação real com dois provedores permanecem pendentes. Não há homologação da interface nativa nesta etapa parcial. Referência consultada em 27/12/2026: [OpenClaw models](https://docs.openclaw.ai/cli/models).
+O comando **Consultar provedores** lê o estado do agente main em `openclaw models status --json` e o catálogo local de `openclaw models list --all --json`. Apenas nomes e estados reconhecidos são enviados à interface, sem dados de credenciais. O catálogo pode estar desatualizado. Um estado desconhecido é apresentado como desconhecido e a consulta não comprova inferência ou custos. O painel permite abrir o assistente oficial no terminal para OpenAI, Anthropic, Google, Moonshot ou MiniMax, sem alterar o modelo padrão. A disponibilidade de cada método depende da instalação. Login gráfico integrado, classificação confiável de cobrança, testes de limite e expiração reais, checagem autorizada de inferência e validação de autenticação com dois provedores permanecem pendentes. A homologação nativa também permanece pendente. Referência consultada em 27/12/2026: [OpenClaw models](https://docs.openclaw.ai/cli/models).
+
+Foram reinstalados Rust e dependências Node em ambiente isolado. A prévia compilou. Testes Python e Rust do núcleo e um teste do painel usam dados sintéticos. O OpenClaw 2026.12.16 foi consultado em diretório descartável com credenciais fictícias para verificar o formato. Não se testou autenticação em contas reais.
 
 ## Backup criptografado em nuvem
 
