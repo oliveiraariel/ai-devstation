@@ -126,3 +126,32 @@ class CloudRecovery(unittest.TestCase):
             with self.assertRaisesRegex(a.Stop, 'cloud_project'):
                 a.recover_project('id', 0)
             self.assertEqual(target.read_text(), 'local edit')
+
+    def test_portable_catalog_only_accepts_original_direct_children(self):
+        a = self.a
+        row = dict(github='person/example', commit='a'*40, branch='main', dirty=False, ahead=0)
+        data = dict(home='/home/old', projects=[
+            dict(row, path='/home/old/Projetos/Minha Pasta'),
+            dict(row, path='/home/old/Projetos/../outside'),
+            dict(row, path='/home/old/Projetos/.hidden'),
+            dict(path='/home/old/Projetos/manual')])
+        a.backup_verify.return_value = (data, None)
+        result = a.project_inventory('id')
+        self.assertEqual(result['unavailable'], ['manual'])
+        self.assertEqual([x['folder'] for x in result['projects']], ['Minha Pasta','example','example'])
+        self.assertEqual(result['projects'][0]['branch'], 'main')
+        self.assertNotIn('/home/old', str(result))
+        target = a.HOME/'Projetos'/'Minha Pasta'
+        target.mkdir(parents=True)
+        self.assertTrue(a.project_inventory('id')['projects'][0]['occupied'])
+
+    def test_changed_inventory_is_rejected_before_any_download(self):
+        a = self.a
+        row = dict(github='person/example', commit='a'*40)
+        a.backup_verify.return_value = (dict(projects=[row]), None)
+        expected = a.project_details('id')[0]
+        with patch('subprocess.run') as command:
+            for key, value in [('commit','b'*40), ('github','other/example'), ('folder','another')]:
+                with self.assertRaisesRegex(a.Stop, 'selection'):
+                    a.recover_project('id', 0, {**expected,key:value})
+            command.assert_not_called()

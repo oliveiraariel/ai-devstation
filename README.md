@@ -1,6 +1,8 @@
 # Devstation
 **Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.14.
 
+**Beta 2.14 · Etapa 6 em revisão** · [Recuperação do ambiente](docs/engineering/beta-2-14.md#etapa-6--recuperação-do-ambiente). Use **Recuperar ambiente** após preparar o OpenClaw ou na Visão geral. Confira as sessões e escolha quais projetos externos baixar. Homologação nativa pendente. Sem novo instalador.
+
 **Beta 2.14 · Etapa 5 em revisão** · [Backup em nuvem](docs/engineering/beta-2-14.md#etapa-5--backup-em-nuvem). Quatro abas, comprovante de envio em Releases, chave gerada como alternativa à senha e recuperação de cópias da agenda ativa pelo cofre local.
 
 **Beta 2.14 · Etapa 4 em revisão** · [Perfis de execução e Adaptive](docs/engineering/beta-2-14.md#etapa-4--perfis-de-execução-e-adaptive). Edição com preservação do perfil ativo. Em Perfis de execução, use **Configurar Equilíbrio 2.14** para preparar a distribuição entre conversa, planejamento e executores. Salve e ative para aplicar.

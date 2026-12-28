@@ -62,9 +62,12 @@ def cloud_action(request):
             if op=='due':
                 return scheduled_backup()
             if op=='projects':
-                return dict(projects=project_details(backup))
+                return project_inventory(backup)
             if op=='project':
-                return recover_project(backup,request.get('index'))
+                expected = request.get('expected')
+                if not isinstance(expected, dict):
+                    raise Stop('selection')
+                return recover_project(backup,request.get('index'),expected)
             if op=='restore':
                 meta,archive=backup_verify(backup)
                 return dict(safety=backup_restore(meta,archive,portable=True))
@@ -257,30 +260,53 @@ def scheduled_backup():
 
 
 
-def project_details(ident):
+def project_inventory(ident):
     meta, _ = backup_verify(ident)
-    rows = []
+    base = HOME/'Projetos'
+    rows, unavailable = [], []
     for i, item in enumerate(meta['projects']):
-        slug = item.get('github','')
-        commit = item.get('commit','')
-        if (not re.fullmatch(r'[a-zA-Z0-9-]{1,39}/[a-zA-Z0-9_.-]{1,100}',slug)
-                or slug.split('/')[1] in ('.','..') or not re.fullmatch('[a-f0-9]{40}',commit)):
+        if not isinstance(item, dict):
+            raise Stop('backup_failed')
+        slug, commit = item.get('github'), item.get('commit')
+        # Never use an absolute path from the source machine as a destination.
+        folder = None
+        old_home, path = meta.get('home'), item.get('path')
+        if isinstance(old_home, str) and isinstance(path, str):
+            source = Path(path)
+            if (source.parent == Path(old_home)/'Projetos'
+                    and re.fullmatch(r'[\w][\w .()\-]{0,119}', source.name)
+                    and source.name == source.name.strip()):
+                folder = source.name
+        if (not isinstance(slug,str) or not isinstance(commit,str)
+                or not re.fullmatch(r'[a-zA-Z0-9-]{1,39}/[a-zA-Z0-9_.-]{1,100}',slug)
+                or slug.split('/')[1] in ('.','..','.git') or not re.fullmatch('[a-f0-9]{40}',commit)):
+            unavailable.append(folder)
             continue
-        rows.append(dict(index=i, github=slug, commit=commit,
+        folder = folder or slug.split('/')[1]
+        branch = item.get('branch')
+        if not isinstance(branch,str) or not re.fullmatch(r'[\w./-]{1,160}',branch):
+            branch = None
+        rows.append(dict(index=i, github=slug, commit=commit, folder=folder, branch=branch,
+                         occupied=base.resolve()!=base or os.path.lexists(base/folder),
                          partial=item.get('dirty') is not False or item.get('ahead')!=0))
-    return rows
+    return dict(projects=rows, unavailable=unavailable)
 
 
-def recover_project(ident, index):
+def project_details(ident):
+    return project_inventory(ident)['projects']
+
+
+def recover_project(ident, index, expected=None):
     import ctypes
     if type(index) is not int:
         raise Stop('selection')
     item = next((r for r in project_details(ident) if r['index']==index), None)
-    if not item:
+    if not item or (expected is not None and any(expected.get(k)!=item[k]
+            for k in ('github','commit','folder'))):
         raise Stop('selection')
     base=HOME/'Projetos'
     base.mkdir(mode=0o700, exist_ok=True)
-    target=base/item['github'].split('/')[1]
+    target=base/item['folder']
     if base.resolve()!=base or os.path.lexists(target):
         raise Stop('cloud_project')
     env={k:v for k,v in os.environ.items() if k in ('HOME','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS','GH_CONFIG_DIR','XDG_CONFIG_HOME')}

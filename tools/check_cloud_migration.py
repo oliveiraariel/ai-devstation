@@ -3,6 +3,8 @@ from contextlib import closing
 import json
 import os
 import sqlite3
+import subprocess
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -58,6 +60,29 @@ def main():
             db.execute('CREATE TABLE project_history (project_id TEXT, archived_at INTEGER)')
             db.execute("INSERT INTO project_history VALUES ('project-fixture', 1)")
             db.commit()
+        session_path = Path('agents/main/agent/openclaw-agent.sqlite')
+        sessions = source.HOME / '.openclaw' / session_path
+        sessions.parent.mkdir(parents=True, exist_ok=True)
+        # Use the installed runtime's schema creator, including ownership metadata.
+        dist = Path(cli).resolve().parent / 'dist'
+        schema, = [f for f in dist.glob('openclaw-agent-db-schema-*.mjs')
+                   if re.search(r'ensureOpenClawAgentDatabaseSchema as (\w+)', f.read_text())]
+        symbol = re.search(r'ensureOpenClawAgentDatabaseSchema as (\w+)',schema.read_text())[1]
+        subprocess.run(['node', '--input-type=module', '-e', """
+            import {DatabaseSync} from 'node:sqlite';
+            const [url, symbol, file] = process.argv.slice(1);
+            const schema = await import(url);
+            const db = new DatabaseSync(file);
+            try { schema[symbol](db, {agentId: 'main'}); } finally { db.close(); }
+        """, schema.as_uri(), symbol, str(sessions)], env=source.ENV, check=True)
+        with closing(sqlite3.connect(sessions)) as db:
+            db.execute("INSERT INTO session_nodes(session_key,current_session_id,entry_json,updated_at,project_id) "
+                       "VALUES ('agent:main:fixture','example','{}',1,'project-fixture')")
+            db.commit()
+        for name in ('workspace-executor', 'workspace-reviewer'):
+            extra = source.HOME / '.openclaw' / name
+            extra.mkdir(exist_ok=True)
+            (extra / 'fixture.txt').write_text(name)
         ident = source.backup_create()
         package = root / 'backup.gpg'
         password = 'synthetic-example'
@@ -73,6 +98,12 @@ def main():
         with closing(sqlite3.connect((restored / db_path).as_uri() + '?mode=ro', uri=True)) as db:
             if db.execute('SELECT * FROM project_history').fetchall() != [('project-fixture', 1)]:
                 raise RuntimeError('Missing or changed project history')
+        with closing(sqlite3.connect((restored / session_path).as_uri() + '?mode=ro', uri=True)) as db:
+            if db.execute('SELECT project_id FROM session_nodes').fetchall() != [('project-fixture',)]:
+                raise RuntimeError('Session link was not preserved')
+        for name in ('workspace-executor', 'workspace-reviewer'):
+            if (restored / name / 'fixture.txt').read_text() != name:
+                raise RuntimeError('Missing managed workspace')
         dest.profile_restore(restored)
         dest.gateway_config(staged=restored)
         if (json.loads((restored / 'openclaw.json').read_text())['agents'] != dest.equilibrium_agents()

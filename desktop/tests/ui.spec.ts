@@ -3217,3 +3217,166 @@ test("cloud recovery sends no password from the UI for a scheduled copy", async 
   expect(await page.evaluate(() => (window as any).usedVault)).toBe(true);
   await expect(panel.getByRole("button", { name: /Fechar janela/ })).toBeInViewport();
 });
+
+test("recovery preserves local access offline and defers external downloads", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.addInitScript(() => {
+    localStorage.setItem("devstation.welcome.2.13", "seen");
+    const actions: string[] = [];
+    (window as any).recoveryOps = actions;
+    const projects = ["alpha", "beta", "occupied"].map((folder, index) => ({
+      folder,
+      index,
+      github: "owner/" + folder,
+      commit: "a".repeat(40),
+      branch: "main",
+      partial: index === 1,
+      occupied: index === 2,
+    }));
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string, args: any) => {
+          if (cmd === "inventory")
+            return {
+              time: 1797233400,
+              os: "linuxmint",
+              release: "22.3",
+              arch: "x86_64",
+              desktop: "Cinnamon",
+              target: "Planned",
+              services: [],
+              tools: [
+                {
+                  id: "openclaw",
+                  presence: "Present",
+                  version: "2026.12.16",
+                  source: "npm-user",
+                },
+              ],
+            };
+          if (cmd === "workspace") {
+            if (args.action === "backups")
+              return {
+                rows: ["a", "b"].map((id) => ({
+                  id: id.repeat(32),
+                  version: "2026.12.16",
+                  created: "2026-12-26",
+                })),
+              };
+            if (args.action === "history") return { main: 4, linked: 2 };
+            return {
+              gateway: true,
+              bridge: true,
+              room: true,
+              cli: true,
+              adaptive: true,
+              skills: true,
+              account: false,
+            };
+          }
+          if (cmd !== "cloud_backup") return {};
+          actions.push(args.op);
+          if (args.op === "status")
+            return { gh: true, login: "user", gpg: true, openclaw: true };
+          if (args.op === "discover") throw "cloud_access";
+          if (args.op === "restore") return { safety: "c".repeat(32) };
+          if (args.op === "projects")
+            return { projects, unavailable: ["manual"] };
+          if (args.op === "project") {
+            if (args.options.expected.folder !== "beta") throw "cloud_project";
+            return { project: "owner/beta" };
+          }
+          throw "selection";
+        },
+      },
+    };
+  });
+  await open(page, true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
+  const trigger = page.getByRole("button", {
+    name: "Recuperar ambiente",
+    exact: true,
+  });
+  await trigger.click();
+  const panel = page.getByRole("dialog", { name: "Recuperar ambiente" });
+  await expect(panel).toContainText("Sem permissão");
+  const select = panel.getByLabel("Cópia local para enviar ou recuperar");
+  await select.selectOption({ index: 1 });
+  const restore = panel.getByRole("button", {
+    name: "Restaurar no usuário atual",
+  });
+  page.once("dialog", (d) => d.dismiss());
+  await restore.click();
+  const ops = () => page.evaluate(() => (window as any).recoveryOps);
+  expect(await ops()).toEqual(["status", "discover"]);
+  page.once("dialog", (d) => d.accept());
+  await restore.click();
+  await expect(panel).toContainText("Cópia preventiva · cccccccc");
+  await expect(panel).toContainText("Sessões do Orquestrador · 4");
+  await expect(panel).toContainText("manual · Sem repositório");
+  await expect(panel.getByLabel(/owner\/occupied/)).toBeDisabled();
+  expect(await ops()).toEqual(["status", "discover", "restore", "projects"]);
+  await panel.getByLabel(/owner\/alpha/).check();
+  await panel.getByLabel(/owner\/beta/).check();
+  page.once("dialog", (d) => d.accept());
+  await panel.getByRole("button", { name: /Restaurar selecionados/ }).click();
+  await expect(panel).toContainText("Projetos baixados · 1 / 2");
+  await expect(panel).toContainText("~/Projetos/beta · Baixado");
+  await expect(panel).toContainText("~/Projetos/alpha · Destino ocupado");
+  await panel.getByRole("button", { name: "Fechar", exact: true }).click();
+  await trigger.click();
+  await expect(select).toHaveValue("b".repeat(32));
+});
+
+test("installation offers recovery before login without restoring automatically", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (snapshot) => {
+      (window as any).__TAURI__ = {
+        core: {
+          Channel: class {
+            onmessage = () => {};
+          },
+          invoke: async (cmd: string, args: any) => {
+            if (cmd === "inventory") return snapshot;
+            if (cmd === "workspace" && args.action === "backups")
+              return {
+                rows: [
+                  { id: "a".repeat(32), version: "1", created: "2026-12-26" },
+                ],
+              };
+            if (cmd === "cloud_backup" && args.op === "status") return {};
+            if (cmd === "batch") {
+              const row = { id: "bridge", route: "OpenClaw", state: "pending" };
+              if (!args.revision)
+                return {
+                  revision: "test",
+                  packages: [],
+                  changes: [],
+                  rows: [row],
+                };
+              return { rows: [{ ...row, state: "done", needsLogin: true }] };
+            }
+            return {};
+          },
+        },
+      };
+    },
+    JSON.parse(readFileSync("src/sample.json", "utf8")),
+  );
+  await previewRun(page, "Adaptive Bridge");
+  const panel = page.locator(".batch");
+  await expect(panel).toContainText("Cópias locais encontradas · 1");
+  await panel.getByRole("button", { name: "Recuperar ambiente" }).click();
+  const dialog = page.getByRole("dialog", { name: "Recuperar ambiente" });
+  await expect(dialog.getByRole("tab", { name: "Recuperar" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    dialog.getByRole("button", { name: "Restaurar no usuário atual" }),
+  ).toBeEnabled();
+});

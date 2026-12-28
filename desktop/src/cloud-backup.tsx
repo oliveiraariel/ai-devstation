@@ -1,16 +1,11 @@
+import { RecoveryProjects, type Project } from "./recovery-projects";
 import { WorkspaceDialog } from "./workspace-dialog";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { workspaceErrors } from "./workspace";
 
 type Translate = (pt: string, en: string) => string;
 type Local = { id: string; created: string; version: string };
 type Remote = { vault?: boolean; tag: string; created: string };
-type Project = {
-  github: string;
-  commit: string;
-  partial: boolean;
-  index: number;
-};
 type Schedule = {
   repository?: string;
   days?: number;
@@ -32,6 +27,8 @@ type Reply = {
   rows?: Remote[];
   tag?: string;
   projects?: Project[];
+  unavailable?: (string | null)[];
+  project?: string;
   safety?: string;
 };
 const api = (
@@ -45,7 +42,11 @@ const api = (
 export function CloudBackup({
   tr,
   disabled,
+  setup = false,
+  onRestored,
 }: {
+  setup?: boolean;
+  onRestored?: () => void;
   tr: Translate;
   disabled: boolean;
 }) {
@@ -63,6 +64,30 @@ export function CloudBackup({
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<Status>({});
   const [projects, setProjects] = useState<Project[]>();
+  const [unavailable, setUnavailable] = useState<(string | null)[]>([]);
+  const [outcomes, setOutcomes] = useState<Record<number, string>>({});
+  const [localIssue, setLocalIssue] = useState("");
+  const [restored, setRestored] = useState("");
+  const [progress, setProgress] = useState("");
+  const [openingRecovery, setOpeningRecovery] = useState(false);
+  const [initialCount, setInitialCount] = useState<number>();
+  const [history, setHistory] = useState("");
+  useEffect(() => {
+    if (!setup || !api) return;
+    let here = true;
+    void api
+      .invoke("workspace", { action: "backups" })
+      .then((result) => {
+        const rows = (result as { rows?: Local[] })?.rows;
+        if (here && Array.isArray(rows)) setInitialCount(rows.length);
+      })
+      .catch(() => {
+        if (here) setInitialCount(-1);
+      });
+    return () => {
+      here = false;
+    };
+  }, [setup]);
   const [days, setDays] = useState(1);
   const [keep, setKeep] = useState(0);
   const schedule = status.schedule;
@@ -175,7 +200,11 @@ export function CloudBackup({
     clearSecret();
     setMessage("");
   }
-  async function run(op: string, project?: Project) {
+  async function run(
+    op: string,
+    group: Project[] = [],
+    recovery = openingRecovery,
+  ) {
     if (!api || lock.current) return;
     const saving = ["upload", "fresh", "schedule"].includes(op);
     const downloading = ["download", "migrate"].includes(op);
@@ -252,22 +281,33 @@ export function CloudBackup({
       ),
       project:
         tr(
-          "Clonar a revisão publicada em ~/Projetos?",
-          "Clone published revision into ~/Projetos?",
+          "Baixar os commits publicados abaixo? Pastas existentes serão preservadas.",
+          "Download these published commits? Existing folders are preserved.",
         ) +
-        " " +
-        project?.github,
+        "\n" +
+        group
+          .map(
+            (p) =>
+              p.github +
+              " @ " +
+              p.commit.slice(0, 12) +
+              " → ~/Projetos/" +
+              p.folder,
+          )
+          .join("\n"),
     };
     if (
       prompts[op] &&
       !window.confirm(
         prompts[op] +
           "\n" +
-          (op === "off"
-            ? schedule?.repository
-            : op === "create"
-              ? "@" + status.login + "/" + newName
-              : label),
+          (op === "project"
+            ? ""
+            : op === "off"
+              ? schedule?.repository
+              : op === "create"
+                ? "@" + status.login + "/" + newName
+                : label),
       )
     )
       return;
@@ -280,6 +320,7 @@ export function CloudBackup({
       name = label,
       id = connected?.id,
       login = status.login,
+      project?: Project,
     ) =>
       (await api.invoke("cloud_backup", {
         op: verb,
@@ -292,6 +333,11 @@ export function CloudBackup({
           days,
           keep,
           index: project?.index,
+          expected: project && {
+            github: project.github,
+            commit: project.commit,
+            folder: project.folder,
+          },
           useVault: verb === "download" && useVault && vaultEligible,
         },
         password: ["fresh", "upload", "schedule", "download"].includes(verb)
@@ -301,9 +347,32 @@ export function CloudBackup({
     const refresh = async (selected?: string) => {
       const result = (await api.invoke("workspace", { action: "backups" })) as {
         rows: Local[];
+        invalid?: number;
       };
+      if (!Array.isArray(result.rows)) throw Error();
+      setLocalIssue(
+        result.invalid
+          ? tr(
+              "Cópias locais inválidas ignoradas",
+              "Invalid local backups skipped",
+            ) +
+              " · " +
+              result.invalid
+          : "",
+      );
       setLocal(result.rows);
-      setCopy(selected || result.rows[0]?.id || "");
+      if (setup) setInitialCount(result.rows.length);
+      let previous = "";
+      try {
+        previous = localStorage.getItem("devstation.lastRestore") || "";
+      } catch {}
+      setCopy(
+        selected ||
+          (recovery && result.rows.some((r) => r.id === previous)
+            ? previous
+            : result.rows[0]?.id) ||
+          "",
+      );
       setProjects(undefined);
     };
     const listCopies = async (
@@ -322,6 +391,13 @@ export function CloudBackup({
       setListed(true);
       setTag(rows.find((r) => r.tag === preferred)?.tag || rows[0]?.tag || "");
     };
+    const inventory = async (id: string) => {
+      const result = await call("projects", id);
+      if (!Array.isArray(result.projects)) throw Error();
+      setProjects(result.projects);
+      setUnavailable(result.unavailable ?? []);
+      setOutcomes({});
+    };
     const activate = async (id: string) => {
       if (
         !window.confirm(
@@ -335,10 +411,59 @@ export function CloudBackup({
       )
         return;
       const result = await call("restore", id);
+      if (!result.safety) throw Error();
+      setRestored(id);
+      try {
+        localStorage.setItem("devstation.lastRestore", id);
+      } catch {}
+      setHistory(
+        tr(
+          "Confira as sessões em Consultar sessões.",
+          "Check sessions in Check sessions.",
+        ),
+      );
+      try {
+        const summary = (await api.invoke("workspace", {
+          action: "history",
+        })) as { main: number; linked: number; partial: boolean };
+        if (
+          Number.isInteger(summary.main) &&
+          Number.isInteger(summary.linked)
+        ) {
+          setHistory(
+            tr("Sessões do Orquestrador", "Orchestrator sessions") +
+              " · " +
+              summary.main +
+              " · " +
+              tr(
+                "Sessões vinculadas a projetos nos agentes",
+                "Agent sessions linked to projects",
+              ) +
+              " · " +
+              summary.linked +
+              (summary.partial
+                ? tr(" · leitura parcial", " · partial scan")
+                : ""),
+          );
+        }
+      } catch {
+        /* History is optional. The restore already succeeded. */
+      }
+      setProjects(undefined);
+      let warning = "";
+      try {
+        await inventory(id);
+      } catch {
+        warning = tr(
+          " Não foi possível consultar os projetos. Tente novamente.",
+          " Project list unavailable. Retry.",
+        );
+      }
       setMessage(
         tr("Restauração concluída. Cópia preventiva", "Restored. Safety copy") +
           " · " +
-          result.safety?.slice(0, 8),
+          result.safety.slice(0, 8) +
+          warning,
       );
     };
 
@@ -350,13 +475,24 @@ export function CloudBackup({
         setLocal([]);
         setProjects(undefined);
         setStatus({});
+        setLocalIssue("");
+        try {
+          await refresh();
+        } catch (e) {
+          setLocalIssue(
+            errors[String(e)] ||
+              tr(
+                "Não foi possível consultar os backups locais.",
+                "Cannot list local backups.",
+              ),
+          );
+        }
         const info = (await call("status")) as Status;
         setStatus(info);
         const target =
           info.schedule?.repository ||
           (info.login ? info.login + "/devstation-backups" : "");
         setDestination(target);
-        await refresh();
         if (info.login && target) {
           try {
             const found = await call(
@@ -450,14 +586,41 @@ export function CloudBackup({
         );
         if (op === "migrate") await activate(id);
       } else if (op === "restore") await activate(copy);
-      else if (op === "projects") setProjects((await call(op)).projects || []);
+      else if (op === "projects") await inventory(copy);
       else if (op === "project") {
-        await call(op);
+        let count = 0;
+        for (const [i, project] of group.entries()) {
+          setProgress(i + 1 + " / " + group.length + " · " + project.github);
+          try {
+            const result = await call(
+              "project",
+              copy,
+              label,
+              connected?.id,
+              status.login,
+              project,
+            );
+            if (result.project !== project.github) throw Error();
+            setOutcomes((old) => ({ ...old, [project.index]: "ok" }));
+            count++;
+          } catch (e) {
+            setOutcomes((old) => ({
+              ...old,
+              [project.index]:
+                errors[String(e)] ||
+                tr(
+                  "Falha no download. Confira rede e permissões.",
+                  "Download failed. Check network and permissions.",
+                ),
+            }));
+          }
+        }
         setMessage(
-          tr(
-            "Projeto recuperado em ~/Projetos.",
-            "Project recovered under ~/Projetos.",
-          ),
+          tr("Projetos baixados", "Projects downloaded") +
+            " · " +
+            count +
+            " / " +
+            group.length,
         );
       }
     } catch (e) {
@@ -470,6 +633,7 @@ export function CloudBackup({
       );
     } finally {
       clearSecret();
+      setProgress("");
       lock.current = false;
       setBusy(false);
     }
@@ -489,33 +653,65 @@ export function CloudBackup({
     ),
     retention: tr("Enviado, confira a retenção", "Uploaded, check retention"),
   };
+  function open(recovery: boolean) {
+    setOpeningRecovery(recovery);
+    setTab(recovery ? 3 : 0);
+    modal.current?.showModal();
+    void run("status", [], recovery);
+  }
   return (
     <>
+      {setup && initialCount !== undefined && (
+        <span>
+          {initialCount < 0
+            ? tr(
+                "Leitura local indisponível. Tente Recuperar ambiente.",
+                "Local scan unavailable. Try Recover environment.",
+              )
+            : tr("Cópias locais encontradas", "Local copies found") +
+              " · " +
+              initialCount}
+        </span>
+      )}
+      {!setup && (
+        <button
+          className="link"
+          disabled={disabled}
+          onClick={() => open(false)}
+        >
+          {tr("Backup em nuvem", "Cloud backup")}
+        </button>
+      )}
       <button
-        className="link"
+        className={setup ? "primary" : "link"}
         disabled={disabled}
-        onClick={() => {
-          setTab(0);
-          modal.current?.showModal();
-          void run("status");
-        }}
+        onClick={() => open(true)}
       >
-        {tr("Backup em nuvem", "Cloud backup")}
+        {tr("Recuperar ambiente", "Recover environment")}
       </button>
       <WorkspaceDialog
         dialog={modal}
-        title={tr("Backup em nuvem", "Cloud backup")}
+        title={
+          openingRecovery
+            ? tr("Recuperar ambiente", "Recover environment")
+            : tr("Backup em nuvem", "Cloud backup")
+        }
         tr={tr}
         locked={busy}
         className="ds-github ds-cloud"
         onClose={() => {
           reset();
           setProjects(undefined);
+          if (restored) {
+            setRestored("");
+            onRestored?.();
+          }
         }}
         status={
           <p role="status">
             {busy
-              ? tr(
+              ? progress ||
+                tr(
                   "Aguarde e mantenha a janela aberta.",
                   "Please wait and keep this window open.",
                 )
@@ -527,8 +723,8 @@ export function CloudBackup({
           {status.login
             ? "GitHub · @" + status.login
             : tr(
-                "Conecte sua conta em Conectar com GitHub.",
-                "Use Connect to GitHub first.",
+                "Para consultar a nuvem, conecte o GitHub. A recuperação local funciona sem essa conexão.",
+                "Connect GitHub to check cloud copies. Local recovery works without this connection.",
               )}
         </p>
         {status.gh === false && (
@@ -708,6 +904,36 @@ export function CloudBackup({
                             tr("Desativar agenda", "Disable schedule"),
                           )}
                         </section>
+                      )}
+                    </>
+                  )}
+                  {tab === 3 && (
+                    <>
+                      <p>
+                        {tr(
+                          "A restauração inclui configurações, sessões e áreas de trabalho do OpenClaw. Os projetos externos são opcionais. Confira as contas após restaurar.",
+                          "Restore includes OpenClaw configuration, sessions and workspaces. External projects are optional. Check accounts after restore.",
+                        )}
+                      </p>
+                      {localIssue && <p role="alert">{localIssue}</p>}
+                      {!busy && !localIssue && !local.length && (
+                        <p>
+                          {tr(
+                            "Nenhuma cópia local encontrada.",
+                            "No local backups found.",
+                          )}
+                        </p>
+                      )}
+                      {restored && (
+                        <>
+                          <p>{history}</p>
+                          <p>
+                            {tr(
+                              "Ambiente restaurado. Confira Provedores e modelos e o perfil de execução desta máquina.",
+                              "Environment restored. Check providers, models and this machine’s execution profile.",
+                            )}
+                          </p>
+                        </>
                       )}
                     </>
                   )}
@@ -984,8 +1210,16 @@ export function CloudBackup({
                   {tab === 3 && (
                     <>
                       {copy && (
-                        <details>
-                          <summary>{tr("Recuperação", "Recovery")}</summary>
+                        <details
+                          key={copy + restored}
+                          open={openingRecovery || !!restored}
+                        >
+                          <summary>
+                            {tr(
+                              "Restaurar cópia local e consultar projetos",
+                              "Restore local copy and browse projects",
+                            )}
+                          </summary>
                           <p>
                             {tr(
                               "Use um perfil Equilíbrio instalado com a mesma versão do OpenClaw. A migração adapta os caminhos gerenciados. Faça login novamente se necessário.",
@@ -1012,30 +1246,16 @@ export function CloudBackup({
                               "List external projects",
                             ),
                           )}
-                          {projects?.length === 0 && (
-                            <p>
-                              {tr(
-                                "Nenhum projeto GitHub elegível.",
-                                "No eligible GitHub projects.",
-                              )}
-                            </p>
+                          {projects && (
+                            <RecoveryProjects
+                              key={copy}
+                              tr={tr}
+                              projects={projects}
+                              unavailable={unavailable}
+                              results={outcomes}
+                              recover={(items) => void run("project", items)}
+                            />
                           )}
-                          {projects?.map((item) => (
-                            <p key={item.index}>
-                              <button
-                                type="button"
-                                onClick={() => void run("project", item)}
-                              >
-                                {tr("Recuperar", "Recover")} {item.github} ·{" "}
-                                {item.commit.slice(0, 8)}
-                              </button>{" "}
-                              {item.partial &&
-                                tr(
-                                  "Confira alterações não publicadas.",
-                                  "Check for unpublished changes.",
-                                )}
-                            </p>
-                          ))}
                         </details>
                       )}
 
