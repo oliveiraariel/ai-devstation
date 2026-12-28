@@ -723,6 +723,17 @@ def launch(argv):
                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
 
+def agent_folders():
+    # Only the managed layout. Never enumerate arbitrary user paths or transcripts.
+    rows=[]
+    base=HOME/'.openclaw'
+    for role,entry in equilibrium_agents()['entries'].items():
+        folder=Path(entry['workspace'])
+        present=not base.is_symlink() and not folder.is_symlink() and folder.is_dir()
+        rows.append(dict(role=role,folder=folder.name,present=present))
+    return rows
+
+
 def project_folder(name):
     if (not re.fullmatch(r'[\w][\w .()-]{0,119}',name) or name.endswith(' ')
             or name.casefold() in {n.casefold() for n in REPOS.values()}):
@@ -749,7 +760,7 @@ def project_action(action):
                 continue
             if not folder.is_symlink() and folder.is_dir():
                 rows.append(folder.name)
-        return dict(names=sorted(rows,key=str.casefold))
+        return dict(names=sorted(rows,key=str.casefold),agents=agent_folders())
     op,_,name=action.partition(':')
     folder=project_folder(name)
     if op=='project-create':

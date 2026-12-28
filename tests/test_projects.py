@@ -26,7 +26,7 @@ class Projects(unittest.TestCase):
         base=a.HOME/'Projetos'
         (base/'adaptive-ai-orchestrator').mkdir()
         (base/'link').symlink_to(a.HOME)
-        self.assertEqual(a.project_action('projects'),{'names':['Demo (A)']})
+        self.assertEqual(a.project_action('projects')['names'],['Demo (A)'])
         for name in ['../a','/tmp','Demo (A)','.git','link','ariel-agent-skills','a\n']:
             with self.assertRaises(a.Stop):
                 a.project_action('project-create:'+name)
@@ -62,3 +62,17 @@ class Projects(unittest.TestCase):
         a.project_action('project-resume:Demo (A)')
         self.assertTrue(a.launch.call_args.args[0][1].endswith('abc'))
         self.assertTrue(all(c.args[2]=='sessions.list' for c in a.oc.call_args_list))
+
+    def test_agent_layout_is_read_only_and_distinct_from_personal_folders(self):
+        a=self.a
+        base=a.HOME/'.openclaw'
+        (base/'workspace').mkdir(parents=True)
+        (base/'workspace-executor').symlink_to(a.HOME)
+        data=a.project_action('project-create:workspace')
+        self.assertEqual(data['names'],['Demo (A)','workspace'])
+        self.assertEqual({row['role']:row['present'] for row in data['agents']},
+                         {'main':True,'reviewer':False,'executor':False})
+        self.assertFalse((base/'workspace-reviewer').exists())
+        self.assertNotIn(str(a.HOME),json.dumps(data))
+        self.assertEqual(a.project_action('projects'),data)
+        a.oc.assert_not_called()

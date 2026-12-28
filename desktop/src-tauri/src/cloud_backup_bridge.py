@@ -289,7 +289,7 @@ def project_inventory(ident):
         rows.append(dict(index=i, github=slug, commit=commit, folder=folder, branch=branch,
                          occupied=base.resolve()!=base or os.path.lexists(base/folder),
                          partial=item.get('dirty') is not False or item.get('ahead')!=0))
-    return dict(projects=rows, unavailable=unavailable)
+    return dict(technicalNames=list(REPOS.values()),projects=rows, unavailable=unavailable)
 
 
 def project_details(ident):

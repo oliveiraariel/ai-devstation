@@ -21,3 +21,30 @@ A política instalada continua responsável por encaminhar trabalho autorizado �
 ### Validação
 
 Passaram 228 testes Python, 128 Rust e 99 Playwright. Prévia compilada e cargo check do aplicativo nativo concluído. Em ambiente temporário com OpenClaw 2026.12.16, a criação e a retomada apontaram para a mesma sessão e o Chromium exibiu a pasta do projeto. O teste usou autenticação temporária, com verificação do serviço e abertura do navegador substituídas no adaptador. Ficam pendentes o teste no Mint instalado e a delegação com modelo real.
+
+## Fase 8 · Separação dos projetos e das pastas técnicas
+
+28/12/2026 · Continuação da [fase 7](https://github.com/oliveiraariel/ai-devstation/pull/73).
+
+### Como iniciar um projeto
+
+Em **Visão geral → OpenClaw → Projetos**, selecione uma pasta de `~/Projetos`. Use **Nova sessão** ou **Retomar última sessão**. A seção recolhida **Pastas técnicas dos agentes** serve para consulta. A detecção confere a existência das pastas padrão sem seguir links simbólicos. Ela não atesta o funcionamento de cada agente.
+
+| Pasta em ~/.openclaw | Papel |
+|---|---|
+| workspace | Orquestrador principal |
+| workspace-executor | Execução delegada |
+| workspace-reviewer | Revisão independente |
+
+Uma pasta pessoal chamada `~/Projetos/workspace` continua disponível. O DevStation preserva o conteúdo, os nomes, os vínculos de sessão e as políticas dos agentes.
+
+### Recuperação e compatibilidade
+
+- O inventário de backup local separa as pastas reservadas ao Adaptive Orchestrator, ao Control Room e às skills. A identificação usa os nomes de instalação definidos em REPOS, sem distinguir maiúsculas.
+- Na recuperação, a seleção em lote contempla projetos pessoais. Para recuperar uma revisão técnica, abra **Repositórios técnicos** e solicite o download individual. Destinos ocupados continuam protegidos.
+- A separação ocorre na leitura e mantém os índices originais. Nenhuma conversão de backups é necessária. Os workspaces internos permanecem no backup do OpenClaw.
+- No OpenClaw 2026.12.16, listProjectRegistry inclui um registro de origem workspace por agente. O seletor nativo continua mostrando essas pastas. O DevStation oferece a seleção pessoal sem alterar a distribuição do OpenClaw.
+
+### Verificação da fase 8
+
+Passaram 229 testes Python, 128 Rust e 99 Playwright. Repetidos os três cenários de interface de projetos e backup com as novas verificações. Prévia compilada e cargo check nativo aprovado. O ensaio isolado com Gateway e Chromium repetiu a abertura e a retomada da mesma sessão, com as substituições descritas na fase 7. Homologação no Mint e operação com contas reais continuam pendentes.

@@ -332,7 +332,7 @@ def local_backup(action):
             if verb=='backup-restore':
                 safety=backup_restore(meta,archive)
                 return dict(**backup_list(),safety=safety)
-        return dict(**backup_list(),verified=ident,projects=meta['projects'],external=meta['external'])
+        return dict(**backup_list(),technicalNames=list(REPOS.values()),verified=ident,projects=meta['projects'],external=meta['external'])
     except Stop:
         raise
     except (OSError,ValueError,TypeError,KeyError,tarfile.TarError,RuntimeError) as exc:

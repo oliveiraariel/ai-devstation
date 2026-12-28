@@ -1,6 +1,16 @@
 import { useRef, useState } from "react";
 import { WorkspaceDialog } from "./workspace-dialog";
 
+type AgentFolder = {
+  role: "main" | "executor" | "reviewer";
+  folder: string;
+  present: boolean;
+};
+
+export function isTechnical(name: string | null, reserved: string[] = []) {
+  return !!name && reserved.some((n) => n.toLowerCase() === name.toLowerCase());
+}
+
 type Props = {
   tr: (pt: string, en: string) => string;
   disabled: boolean;
@@ -9,6 +19,7 @@ type Props = {
 };
 export function Projects({ tr, disabled, ready, invoke }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [agents, setAgents] = useState<AgentFolder[]>([]);
   const [names, setNames] = useState<string[]>([]);
   const [selected, select] = useState("");
   const [draft, setDraft] = useState("");
@@ -22,11 +33,13 @@ export function Projects({ tr, disabled, ready, invoke }: Props) {
     const name = op === "project-create" ? draft.trim() : selected;
     try {
       const data = (await invoke(op === "projects" ? op : op + ":" + name)) as {
+        agents?: AgentFolder[];
         names?: string[];
         missing?: boolean;
         opened?: boolean;
       };
       if (data.names) {
+        setAgents(data.agents ?? []);
         setNames(data.names);
         select(data.names.includes(name) ? name : (data.names[0] ?? ""));
         if (op === "project-create") {
@@ -75,6 +88,7 @@ export function Projects({ tr, disabled, ready, invoke }: Props) {
         className="link"
         disabled={disabled}
         onClick={() => {
+          setAgents([]);
           setNames([]);
           setDraft("");
           dialog.current?.showModal();
@@ -165,6 +179,37 @@ export function Projects({ tr, disabled, ready, invoke }: Props) {
         >
           {tr("Criar pasta", "Create folder")}
         </button>
+        {!!agents.length && (
+          <details>
+            <summary>
+              {tr("Pastas técnicas dos agentes", "Agent workspaces")} ·{" "}
+              {agents.length}
+            </summary>
+            <p>
+              {tr(
+                "O seletor do OpenClaw também mostra estas pastas internas. Para trabalhar em um projeto, escolha a pasta em ~/Projetos acima.",
+                "OpenClaw also lists these internal folders. To work on a project, choose its folder under ~/Projetos above.",
+              )}
+            </p>
+            {agents.map((a) => (
+              <p key={a.role}>
+                <strong>
+                  {
+                    {
+                      main: tr("Orquestrador", "Orchestrator"),
+                      executor: tr("Executor", "Executor"),
+                      reviewer: tr("Revisor", "Reviewer"),
+                    }[a.role]
+                  }
+                </strong>{" "}
+                · ~/.openclaw/{a.folder} ·{" "}
+                {a.present
+                  ? tr("Detectada", "Detected")
+                  : tr("Não confirmada", "Unconfirmed")}
+              </p>
+            ))}
+          </details>
+        )}
       </WorkspaceDialog>
     </>
   );
