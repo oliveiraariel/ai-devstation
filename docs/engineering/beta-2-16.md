@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Etapas 1 a 3 concluídas. Etapas 4 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapas 1 a 4 concluídas. Etapas 5 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -45,8 +45,15 @@ O DevStation prepara, configura, atualiza, diagnostica e repara o ambiente. O us
 
 ### 4. GitHub
 
-- [ ] Instalar Git e GitHub CLI no perfil Estudos. Reutilizar a conexão gráfica do OpenClaw nos dois perfis, reconhecer contas existentes e permitir autenticação pelo navegador.
-- [ ] Adicionar **Copiar código** e confirmar **Copiado!** após sucesso. Orientar sobre autorização independente do VS Code.
+- [x] Instalar Git e GitHub CLI no perfil Estudos. Reutilizar a conexão gráfica do OpenClaw nos dois perfis, reconhecer contas existentes e permitir autenticação pelo navegador.
+- [x] Adicionar **Copiar código** e confirmar **Copiado!** após sucesso. Orientar sobre autorização independente do VS Code.
+
+#### Entrega da etapa 4 · 28/12/2026
+
+- O perfil Estudos passou de 10 para 11 ferramentas com a inclusão de GitHub CLI ao lado do Git. A conexão é opcional ao concluir a instalação e fica disponível em Visão geral → Resumo com o CLI instalado, mesmo sem OpenClaw.
+- Estudos e OpenClaw usam a mesma janela de contas. O botão confirma a cópia somente após sucesso e oferece seleção manual com Ctrl+C se a cópia automática falhar. O VS Code pode solicitar autorização própria.
+- Passaram 167 testes Python, 128 Rust e 97 de interface. GitHub CLI testado sem conta em ambiente isolado. Autenticação e área de transferência simuladas na interface. Falta validar com conta real no Linux Mint.
+- Branch de trabalho `feat/beta-2-16-etapa-4` baseada na PR 80. Sem novo pacote.
 
 ### 5. Estudos e Oracle
 
@@ -106,4 +113,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo após autorização — iniciar a etapa 4. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo após autorização — iniciar a etapa 5. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.

@@ -18,7 +18,7 @@ async function open(page: Page, overview = false) {
   });
   await page.goto(origin + "/index.html");
   if (overview) return;
-  await page.locator(".overview .primary").click();
+  await page.locator(".overview .primary:visible").click();
   await expect(page.getByRole("radio")).toHaveCount(5);
   await page.evaluate(() => document.fonts.ready);
 }
@@ -94,7 +94,7 @@ test("keyboard, dialogs, language and persistence", async ({ page }) => {
     await expect(page.locator(".metrics button").nth(i)).toBeFocused();
   }
   await page.keyboard.press("Tab");
-  await expect(page.locator(".overview .primary")).toBeFocused();
+  await expect(page.locator(".overview .primary:visible")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("h1")).toBeFocused();
   await page.keyboard.press("Tab");
@@ -186,7 +186,7 @@ test("offline HTML opens from disk without network", async ({ page }) => {
     if (/^https?:/.test(request.url())) remote.push(request.url());
   });
   await page.goto(new URL("../AI-DevStation.html", import.meta.url).href);
-  await page.locator(".overview .primary").click();
+  await page.locator(".overview .primary:visible").click();
   await page.locator(".profile").nth(1).click();
   await expect(page.locator(".chips span")).toHaveCount(15);
   expect(
@@ -205,14 +205,14 @@ test("manual selection, custom profiles and dependencies", async ({ page }) => {
   await page.getByLabel("Descrição").fill("Só o editor");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.reload();
-  await page.locator(".overview .primary").click();
+  await page.locator(".overview .primary:visible").click();
   await page.locator(".profile").last().click();
   await expect(page.locator(".chips span")).toHaveCount(1);
   await page.locator(".edit-profile").last().click();
   await page.getByLabel("Nome", { exact: true }).fill("Edição");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.reload();
-  await page.locator(".overview .primary").click();
+  await page.locator(".overview .primary:visible").click();
   await expect(page.locator(".profile").last()).toContainText("Edição");
   await page.locator(".profile").nth(1).click();
   page.once("dialog", (d) => d.accept());
@@ -236,7 +236,7 @@ test("six persisted designs across common widths", async ({ page }) => {
     await page.reload();
     await expect(page.locator("html")).toHaveClass("s" + i);
     for (const view of [3, 0]) {
-      if (view === 0) await page.locator(".overview .primary").click();
+      if (view === 0) await page.locator(".overview .primary:visible").click();
       for (const width of [390, 768, 1024, 1440, 2560, 3840]) {
         await page.setViewportSize({ width, height: 900 });
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -276,7 +276,7 @@ test("create and edit in isolation, cancel, save and reopen built-in profile", a
   await dialog.getByLabel("curl", { exact: true }).uncheck();
   await dialog.getByText("Salvar", { exact: true }).click();
   await page.reload();
-  await page.locator(".overview .primary").click();
+  await page.locator(".overview .primary:visible").click();
   await expect(page.locator(".profile")).toHaveCount(5);
   await expect(page.locator(".chips").getByLabel("VS Code")).toBeChecked();
   await expect(page.locator(".chips").getByLabel("curl")).toHaveCount(0);
@@ -303,7 +303,7 @@ test("factory reset restores names and tools only after saving", async ({
   await reset.click();
   await save.click();
   await page.reload();
-  await page.locator(".overview .primary").click();
+  await page.locator(".overview .primary:visible").click();
   await page.locator(".profile").nth(2).click();
   await expect(page.locator(".prep strong")).toContainText("Back-end");
   await expect(page.locator(".chips").getByLabel("Bruno")).toBeChecked();
@@ -411,7 +411,7 @@ test("sample is explicit and changes scope without losing selection", async ({
     "1",
     "1",
   ]);
-  await page.locator(".overview .primary").click();
+  await page.locator(".overview .primary:visible").click();
   await page.locator(".profile").nth(1).click();
   await page.locator("aside").getByText("Visão geral").click();
   await expect(page.locator(".scope")).toContainText("OpenClaw");
@@ -435,7 +435,7 @@ test("overview never falls back to sample when native read fails", async ({
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.locator(".metrics")).toHaveCount(0);
   await expect(page.locator(".overview")).not.toContainText("Debian");
-  await page.locator(".overview .primary").click();
+  await page.locator(".overview .primary:visible").click();
   await expect(page.getByRole("radio")).toHaveCount(5);
 });
 test("overview accessibility, both themes", async ({ page }) => {
@@ -797,7 +797,7 @@ test("history restore requires confirmation and keeps current events separate", 
   await page.reload();
   await openAfterReload();
   async function openAfterReload() {
-    await page.locator(".overview .primary").click();
+    await page.locator(".overview .primary:visible").click();
     await page.locator("footer .primary").click();
     await page.locator("footer .primary").click();
     await page.locator("footer .primary").click();
@@ -1229,6 +1229,7 @@ test("Studies uses Oracle Desktop for SQL and VS Code for programming", async ({
   for (const name of [
     "VS Code",
     "Git",
+    "GitHub CLI",
     "Python 3",
     "Python venv",
     "Oracle HR",
@@ -1239,7 +1240,7 @@ test("Studies uses Oracle Desktop for SQL and VS Code for programming", async ({
     "Oracle AI Database Free",
   ])
     await expect(chips.getByLabel(name, { exact: true })).toBeChecked();
-  await expect(chips.locator("input:checked")).toHaveCount(10);
+  await expect(chips.locator("input:checked")).toHaveCount(11);
   page.once("dialog", (d) => d.accept());
   await chips.getByLabel("Oracle HR", { exact: true }).uncheck();
   await expect(chips.getByLabel("Podman", { exact: true })).not.toBeChecked();
@@ -1577,7 +1578,7 @@ test("Studies reuses an existing VS Code without repeating the editor apply", as
   await page.locator("footer .primary").click();
   const row = page.locator(".batch-row").filter({ hasText: "1.150.0" });
 
-  await expect(page.locator(".result-notice")).toContainText("10/10");
+  await expect(page.locator(".result-notice")).toContainText("11/11");
   expect(await page.evaluate(() => (window as any).editorRuns)).toBe(0);
 });
 
@@ -2071,7 +2072,7 @@ test("background installation survives navigation and stops after current task",
   await expect(page.locator(".activity-strip")).toContainText("encerrada");
 });
 
-test("Studies lists all 10 tools while automatic APT refresh is pending", async ({
+test("Studies lists all 11 tools while automatic APT refresh is pending", async ({
   page,
 }) => {
   await page.addInitScript(
@@ -2144,7 +2145,7 @@ test("Studies lists all 10 tools while automatic APT refresh is pending", async 
   await page.locator("footer .primary").click();
   await page.locator("footer .primary").click();
   await expect(page.locator(".batch-head")).toContainText("automaticamente");
-  await expect(page.locator(".batch-row")).toHaveCount(10);
+  await expect(page.locator(".batch-row")).toHaveCount(11);
   await expect(page.locator(".batch-rows")).toContainText("Oracle HR");
   await expect(page.locator(".batch-action button.primary")).toHaveCount(0);
   await expect(page.locator(".apt-live")).toContainText("36%");
@@ -2158,6 +2159,7 @@ test("Studies lists all 10 tools while automatic APT refresh is pending", async 
   await page.evaluate(() => (window as any).resumeConfig(true));
   await expect(page.locator(".apt-live")).toHaveCount(0);
   await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
+  await expect(page.locator(".batch .github-access")).toContainText("VS Code");
   expect(await page.evaluate(() => (window as any).refreshes)).toBe(1);
 });
 
@@ -2237,7 +2239,7 @@ test("profile blocks a partial refresh until a successful refresh and reviewed i
   await page.locator(".batch-action button.primary").click();
   await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
   await page.locator(".batch-action").getByText("Fechar",{exact:true}).click();
-  await expect(page.locator(".result-notice")).toContainText("10/10");
+  await expect(page.locator(".result-notice")).toContainText("11/11");
   expect(await page.evaluate(() => (window as any).calls)).toEqual([
     "check",
     "refresh",
@@ -2509,10 +2511,10 @@ test("GitHub via browser, repo permissions, account switch and local logout",asy
   const panel=await gitHubPanel(page,"success");
   page.on("dialog",d=>d.accept());
   await panel.getByText("Conectar pelo navegador").click();
-  await expect(panel).toContainText("ABCD-1234");
+  await expect(panel.getByLabel("Código de autorização")).toHaveValue("ABCD-1234");
   await panel.getByText("Abrir GitHub no navegador").click();
   await expect(panel).toContainText("Conta verificada · @first");
-  await expect(panel).not.toContainText("ABCD-1234");
+  await expect(panel.getByLabel("Código de autorização")).toHaveCount(0);
   await expect(panel.getByText(/A conta já está conectada/)).toBeVisible();
   await expect(panel.locator("input")).toBeHidden();
   await panel.getByText(/Verificar acesso a um repositório/).click();
@@ -2540,7 +2542,7 @@ for (const [event,expected] of [["waiting","Conexão cancelada"],["expired","O c
       if(event==="waiting")await panel.getByText("Cancelar conexão").click();
     }
     await expect(panel).toContainText(expected);
-    await expect(panel).not.toContainText("ABCD-1234");
+    await expect(panel.getByLabel("Código de autorização")).toHaveCount(0);
   });
 }
 
@@ -2777,7 +2779,7 @@ test("catalog categories and search preserve selections saved as a profile", asy
   await dialog.getByLabel("Descrição").fill("Laravel com editor");
   await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.reload();
-  await page.locator(".overview .primary").click();
+  await page.locator(".overview .primary:visible").click();
   await page
     .locator(".profile")
     .filter({ hasText: "Minha aplicação PHP" })
@@ -2970,3 +2972,52 @@ test("OpenClaw groups fit Mint and explain each shortcut on hover and focus",asy
   await expect(page.locator("#tab-diagnostics")).toBeFocused();
   await expect(page.locator("#panel-diagnostics")).toBeVisible();
 });
+
+test("Studies connects an existing GitHub CLI account without OpenClaw",async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.15","seen");
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:["git","gh"].map(id=>({id,presence:"Present",version:"2",source:"dpkg"}))};
+      if(cmd==="github_account" && args.op==="status")return {state:"connected",accounts:["student"],login:"student"};
+      return {};
+    }}};
+  });
+  await open(page,true);
+  const summary=page.locator("#panel-summary");
+  await expect(summary).toContainText("VS Code pode pedir outra autorização");
+  await summary.getByRole("button",{name:"Conectar com GitHub"}).click();
+  await expect(page.getByRole("dialog",{name:"GitHub",exact:true})).toContainText("Conta verificada · @student");
+});
+
+for(const mode of ["clipboard","selection","denied"]){
+  test("device code copy via "+mode, async({page})=>{
+    await page.addInitScript(method=>{
+      Object.defineProperty(navigator,"clipboard",{value:{writeText:async(value:string)=>{
+        if(method!=="clipboard")throw Error("denied");
+        (window as any).copied=value;
+      }}});
+      document.execCommand=(name:string)=>{
+        if(method!=="selection" || name!=="copy")return false;
+        const field=document.querySelector<HTMLInputElement>(".ds-github-code")!;
+        (window as any).copied=field.value.slice(field.selectionStart!,field.selectionEnd!);
+        return true;
+      };
+    },mode);
+    const panel=await gitHubPanel(page,"waiting");
+    page.once("dialog",d=>d.accept());
+    await panel.getByText("Conectar pelo navegador").click();
+    const copy=panel.getByRole("button",{name:"Copiar código"});
+    await copy.click();
+    if(mode==="denied"){
+      await expect(panel.getByRole("alert")).toContainText("Ctrl+C");
+      await expect(panel.getByLabel("Código de autorização")).toBeFocused();
+      await expect(panel.getByText("Copiado!")).toHaveCount(0);
+    }else{
+      await expect(panel.getByText("Copiado!")).toBeVisible();
+      expect(await page.evaluate(()=>(window as any).copied)).toBe("ABCD-1234");
+      await expect(copy).toBeVisible();
+    }
+    await panel.getByText("Cancelar conexão").click();
+    await expect(panel.getByLabel("Código de autorização")).toHaveCount(0);
+  });
+}

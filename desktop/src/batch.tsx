@@ -1,3 +1,4 @@
+import { GitHubAccess } from "./github";
 import { Workspace, workspaceErrors } from "./workspace";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -1230,6 +1231,10 @@ export function Batch({
          remove && !plan ? tr("Conferindo quais itens podem ser removidos. Nada será removido antes da sua confirmação.", "Checking what can be removed. Nothing will be removed before confirmation.") :
         tr("O Linux pode levar alguns minutos para preparar dependências e configurar serviços entre ferramentas. Aguarde e confira se há um pedido de senha.", "Linux may need several minutes to prepare dependencies and configure services between tools. Please wait and check for authentication prompts.")}
       </p>}
+      {done && !remove && profile==="education" &&
+        rows.some(r=>r.id==="gh" && (r.state==="done" || r.state==="present")) &&
+        !rows.some(r=>typeof r.needsLogin==="boolean" && r.state==="done") &&
+        <GitHubAccess tr={tr} disabled={busy}/>}
       {done && !remove && rows.some(r=>typeof r.needsLogin==="boolean" && r.state==="done") && <Workspace compact tr={tr} onConnected={()=>{
         const msg=tr("Conta conectada. Ambiente OpenClaw configurado.","Account connected. OpenClaw is configured.");
         setPhase(msg); setStatus(msg); finish(msg);

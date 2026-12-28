@@ -1,3 +1,4 @@
+import { GitHubAccess } from "./github";
 import { OverviewTabs, panelProps, type OverviewTab } from "./overview-tabs";
 import { Workspace, LegacyScheduleNotice } from "./workspace";
 import React, { useEffect, useState, useRef } from "react";
@@ -1013,6 +1014,8 @@ export function Overview({
             <ArrowRight size={17} />
           </button>
         </div>
+        {canManage && entries.some(({t})=>t.id==="gh" && t.presence==="Present") &&
+          <GitHubAccess tr={tr} disabled={busy}/>}
         {canManage &&
           (inventory.chosen.includes("Oracle HR") ||
             entries.some(
