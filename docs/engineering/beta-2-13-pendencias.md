@@ -1,6 +1,27 @@
 # Beta 2.13 · Pendências para a próxima versão
 
-27/12/2026 · Proposta de melhoria em discussão para a Beta 2.14. A [Beta 2.13](beta-2-13.md) permanece em homologação. Este registro documenta requisitos e decisões a avaliar, sem iniciar implementação, migração ou publicação.
+27/12/2026 · Diretriz para o planejamento da Beta 2.14. A [Beta 2.13](beta-2-13.md) permanece em homologação. Este registro documenta requisitos e decisões a avaliar, sem iniciar implementação, migração ou publicação.
+
+## Adaptive e executores na nuvem
+
+**Decisão do responsável.** O Orquestrador principal, o Adaptive e os executores devem continuar operando com o computador pessoal e a VM Linux Mint desligados. O DevStation deve configurar o acesso e apresentar o andamento. A escolha de hospedagem, orçamento e autorização para implantar permanecem em aberto.
+
+### Arquitetura para o primeiro piloto
+
+- Hospedar OpenClaw Gateway, Bridge, Adaptive, skills e Control Room em um ambiente Linux persistente na nuvem. O computador pessoal é cliente opcional. A execução parte do servidor e a fila deve sobreviver ao encerramento do navegador ou do terminal.
+- Disponibilizar as ferramentas de projeto, o Executor e o Revisor na nuvem. Começar com o adaptador OpenClaw no mesmo servidor, sem dependência de dispositivos do usuário. Validar também o despacho a ambientes gerenciados dos provedores conforme a seção 6. Diferenciar na tela a máquina de execução, o provedor do modelo e a modalidade de cobrança.
+- Manter a comunicação interna do Gateway e do painel em loopback. O [Adaptive gerenciado](https://github.com/oliveiraariel/adaptive-ai-orchestrator/blob/2c1bf5b2d078ff06e6cedb155ca92b3372a2e477/src/adaptive_orchestrator/local_gateway.py) recusa um endereço diferente do Gateway local. Com os serviços juntos no servidor, essa proteção continua válida. Para o acesso do cliente, seguir o [guia de acesso remoto do OpenClaw](https://docs.openclaw.ai/pt-BR/gateway/remote) com canal privado autenticado, sem expor diretamente as portas do Gateway ou do Control Room.
+- Manter projetos, fila, bloqueios, configurações, histórico e checkpoints em armazenamento persistente. Fazer cópias criptografadas em destino independente. Nenhum arquivo essencial deve existir apenas na VM pessoal ou no ambiente temporário de um provedor.
+- Preparar instalação sem desktop no servidor, inicialização após reinício sem login interativo, supervisão das execuções, reconciliação de tarefas pendentes e limites configuráveis de concorrência e gasto. Preservar autorização por projeto, escopos de escrita, revisão independente e pontos de aprovação. Se houver bloqueio, registrar a causa e aguardar sem repetir ações nem trocar automaticamente para uma API paga.
+
+### Teste decisivo antes da homologação
+
+1. Em repositório descartável, autorizar uma execução com duas tarefas em sequência, uma dependente da outra, e revisão independente. Confirmar que o servidor registrou o pedido e iniciou a primeira tarefa.
+2. Desligar o PC cliente e sua VM antes do fim da primeira tarefa. Comprovar por eventos do servidor que a segunda tarefa começou depois da desconexão, que a revisão ocorreu e que os resultados foram registrados sem participação do cliente.
+3. Reconectar de outro dispositivo e conferir histórico, revisão do código, evidências e estado final no Control Room. Nenhum merge ou cobrança adicional sem autorização.
+4. Em ensaio separado, reiniciar o servidor durante uma execução. Verificar a retomada pelo mesmo identificador ou a interrupção segura em caso de ambiguidade, sem duplicar trabalho. Restaurar em outro servidor a partir do backup e repetir a conferência.
+
+**Situação.** Planejamento documental. A instalação da Beta 2.13 continua local. Os testes de Gateway gerenciado, CLI multiagente, pausa, retomada e checkpoints passaram em ambiente isolado (19 testes). Os ensaios de desligamento, implantação e recuperação na nuvem permanecem pendentes.
 
 ## Projetos sob demanda, recuperação e sincronização individual
 
@@ -25,11 +46,11 @@
 | --- | --- |
 | Perguntas gerais ou consulta de histórico | Abrir a sessão sem exigir cópia do código. |
 | Consulta ao GitHub | Ler os dados autorizados pela API quando bastarem para a pergunta. |
-| Agentes na VM Linux Mint | Ao iniciar trabalho, preparar somente o projeto escolhido na VM, reaproveitando uma pasta válida. Nenhuma segunda cópia obrigatória no Windows. |
-| Agentes em servidor remoto | Opção futura. Manter Gateway, Bridge, Adaptive, executores, ferramentas e dados persistentes no servidor, com acesso autenticado. O computador pessoal pode funcionar apenas como cliente. |
+| Agentes na VM Linux Mint | Modo local da Beta 2.13. Preservar para compatibilidade e testes, sem exigir a VM no fluxo em nuvem. |
+| Agentes em servidor remoto | Alvo prioritário. Preparar o projeto no ambiente de execução remoto, mantendo o PC como cliente opcional. |
 | Edição manual ou uso offline | Oferecer **Baixar para este computador**. Quando já existir uma cópia compatível, oferecer **Abrir pasta**. Alertar se houver trabalho concorrente em outra máquina. |
 
-- [ ] Priorizar o modo sob demanda na VM atual. Avaliar servidor remoto como etapa opcional, considerando custos, armazenamento, credenciais, disponibilidade e proteção dos dados. Não presumir que uma sessão de chat fornece essa infraestrutura.
+- [ ] Priorizar o modo sob demanda na nuvem. Validar custos, armazenamento, credenciais, disponibilidade e proteção dos dados antes de contratar ou provisionar recursos. Não presumir que uma sessão de chat fornece essa infraestrutura.
 - [ ] Antes de delegar, confirmar a identidade do projeto, preparar a revisão escolhida e passar o caminho absoluto existente no ambiente de execução como `--project-root`. Confirmar que cada executor e revisor recebeu o projeto correto. Bloquear ambiguidades. Não usar silenciosamente um diretório técnico.
 - [ ] Manter alterações na branch de trabalho. Diferenciar commit e envio ao remoto. Sugerir branch de desenvolvimento e PR em rascunho para marcos autorizados. Nenhum envio de código ou integração na branch principal como efeito de um backup.
 
@@ -75,7 +96,7 @@ Em um ensaio descartável com Git local, histórico empacotado, diferenças do �
 
 | Opção | Capacidade a validar |
 | --- | --- |
-| [Codex Cloud](https://learn.chatgpt.com/docs/changelog) | Prioridade do piloto. Conferir disponibilidade de `codex exec --cloud`, saída JSON, retomada, ambiente autorizado, acesso à revisão, entrega da alteração e limites da conta. A CLI 0.172.0-alpha.2 do ensaio não anunciou a opção em `codex exec --help`. |
+| [Codex Cloud](https://learn.chatgpt.com/docs/changelog) | Primeiro candidato externo após validar o controlador remoto. Conferir disponibilidade de `codex exec --cloud`, saída JSON, retomada, ambiente autorizado, acesso à revisão, entrega da alteração e limites da conta. A CLI 0.172.0-alpha.2 do ensaio não anunciou a opção em `codex exec --help`. |
 | [OpenAI Agents API](https://developers.openai.com/api/docs/guides/agents-api/environments/openai-hosted) | Ambiente hospedado com arquivos e skills por API. Cobrança separada. O [plugin agentsapi do OpenClaw](https://docs.openclaw.ai/plugins/agentsapi) tem restrições de autenticação, cópia de arquivos, skills e delegação. Não assumir que mantém as funcionalidades do perfil existente. |
 | [Claude Code em nuvem](https://code.claude.com/docs/en/claude-code-on-the-web) | A opção de terminal usa o repositório atual. Avaliar [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/github) para iniciar sessões com repositório e skills sem checkout no PC. Validar acesso e cobrança antes de usar. |
 | [Google Antigravity](https://antigravity.google/docs/remote-agents/) | Projetos remotos, GitHub e skills do repositório. Modo remoto sem suporte a `--print` na documentação consultada. Manter como opção assistida até comprovar uma interface automatizável para o ciclo completo. |

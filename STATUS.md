@@ -1,7 +1,7 @@
 # Estado do Devstation
 **Beta 2.13 · Etapa 8 em validação** · [Integração e instalador candidato](docs/engineering/beta-2-13.md#integração-e-instalador-candidato). Pacote amd64 compilado e verificado em ambiente isolado. Entrega privada para teste. Faltam as sessões completas no Mint e Ubuntu e a validação com contas reais.
 
-[Melhorias propostas após a Beta 2.13](docs/engineering/beta-2-13-pendencias.md) · Projetos sob demanda, recuperação do Adaptive e sincronização individual. Aguardando planejamento.
+[Melhorias propostas após a Beta 2.13](docs/engineering/beta-2-13-pendencias.md) · A próxima versão deve executar o Adaptive e os executores na nuvem, com projetos sob demanda e recuperação individual. Implantação pendente.
 
 **Beta 2.13 · Etapa 7 em revisão** · [Perfis de execução](docs/engineering/beta-2-13.md#perfis-de-execução) · [PR #64](https://github.com/oliveiraariel/ai-devstation/pull/64) · [Adaptive #99](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/99). Seleção por função, três vagas por orquestração e retomada com a configuração anterior. Homologação comercial e no Mint e Ubuntu pendente. Sem instalador.
 
