@@ -3499,6 +3499,22 @@ test("remote execution requires consent, uses a pinned revision and polls by ID"
           if (!args.action.startsWith("remote:"))
             return { cli: true, gateway: false };
           const req = JSON.parse(args.action.slice(7));
+          if (req.vps === "read") return { mode: "alias", target: "initial" };
+          if (req.vps === "test")
+            return {
+              checks: {
+                tools: true,
+                service: true,
+                linger: true,
+                gateway: true,
+                repositories: true,
+              },
+            };
+          if (req.vps === "activate")
+            return { mode: "vps", config: req.config, target: "changed" };
+          if (req.vps === "off") return { mode: "off", target: "disabled" };
+          if (req.target !== "initial") throw Error("unexpected destination");
+          delete req.target;
           calls.push(req);
           if (req.check) return { state: "chatgpt" };
           return { job: "a".repeat(32), state: req.job ? "BLOCKED" : "queued" };
@@ -3553,4 +3569,25 @@ test("remote execution requires consent, uses a pinned revision and polls by ID"
       sha: "b".repeat(40),
     },
   ]);
+  await dialog.getByText("Configurar VPS").click();
+  await dialog.getByLabel(/DNS ou IPv4/).fill("server.example");
+  await dialog.getByLabel("Usuário Linux").fill("dev");
+  await dialog
+    .getByLabel(/Chave pública do servidor/)
+    .fill("ssh-ed25519 " + "A".repeat(68));
+  const activate = dialog.getByText("Ativar VPS", { exact: true });
+  await expect(activate).toBeDisabled();
+  await dialog.getByText("Testar VPS").click();
+  await expect(activate).toBeEnabled();
+  await dialog.getByLabel("Porta SSH").fill("2200");
+  await expect(activate).toBeDisabled();
+  await dialog.getByText("Testar VPS").click();
+  page.once("dialog", (d) => d.accept());
+  await activate.click();
+  await expect(dialog).toContainText("dev@server.example:2200");
+  await expect(dialog.getByLabel("Identificador da execução")).toHaveValue("");
+  await dialog.getByText("Configurar VPS").click();
+  page.once("dialog", (d) => d.accept());
+  await dialog.getByText("Desativar execução remota").click();
+  await expect(dialog.getByText("Tarefas", { exact: true })).toBeDisabled();
 });

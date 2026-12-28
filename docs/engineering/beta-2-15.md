@@ -85,3 +85,14 @@ Referências consultadas em 28/12/2026 · [OpenAI](https://openai.com/index/devd
 ### Verificação da fase 10
 
 [Adaptive PR #101](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/101) com 791 testes aprovados. No DevStation passaram 233 testes Python, 128 Rust e 100 Playwright. Prévia compilada e cargo check nativo aprovado. Em ambiente isolado, o Gateway e a CLI do OpenClaw sem contas responderam às consultas de autenticação e o receptor recusou a confirmação de plano. O ensaio não executou inferência. Planos ativos e transporte SSH foram simulados. A validação com contas reais em servidor externo permanece pendente.
+
+## Fase 11 · VPS opcional
+
+Em **Visão geral → OpenClaw → Execução remota → Configurar VPS**, use um [servidor previamente preparado](https://github.com/oliveiraariel/adaptive-ai-orchestrator/blob/feat/vps-11/docs/cloud-runner.md). O uso local permanece disponível.
+
+1. Informe DNS ou IPv4, porta, usuário Linux sem acesso direto como root e o nome do arquivo de identidade em ~/.ssh. A chave deve pertencer ao usuário e ter permissões privadas.
+2. Cole somente a chave pública ED25519 do servidor, conferida no console do provedor. Clique em **Testar VPS**. Verifique ferramentas, repositórios, serviços, Gateway e continuidade após desconexão.
+3. **Ativar VPS** repete os testes e grava o destino em ~/.config/devstation/vps.json com permissão 0600. O arquivo contém o nome da identidade e a chave pública do servidor. Nenhuma chave privada é copiada.
+4. Para remover a configuração local, desative a execução remota ou volte ao alias devstation-cloud. Tarefas existentes continuam no servidor.
+
+A verificação isolada cobriu troca de destino, desativação, permissões, respostas incompletas e caminhos inválidos. O ensaio SSH local usou chaves temporárias e resposta simulada do receptor. A VPS externa permanece sem homologação.
