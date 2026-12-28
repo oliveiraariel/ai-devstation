@@ -1,3 +1,4 @@
+import {AgentDiagnostics,type Diagnostic} from "./agent-diagnostics";
 import { WorkspaceAction } from "./workspace-action";
 import { Activity, CircleAlert, CircleCheck, ExternalLink, History, Link2, Monitor, RefreshCw, Settings, Wrench, type LucideIcon } from "lucide-react";
 import {RoleProfiles} from "./role-profiles";
@@ -6,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Translate = (pt:string,en:string)=>string;
 type Service = "cli"|"gateway"|"adaptive"|"skills"|"bridge"|"room"|"account";
-type Snapshot = Record<Service,boolean> & {teamIssues?:string[];profile?:string;equilibrium?:boolean};
+type Snapshot = Record<Service,boolean> & {diagnostic?:Diagnostic;teamIssues?:string[];profile?:string;equilibrium?:boolean};
 const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object)=>Promise<unknown>}}}).__TAURI__?.core;
 
 export function workspaceErrors(tr:Translate):Record<string,string> {
@@ -50,6 +51,13 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
       if(request!==revision.current)return;
       if(result && typeof result==="object" && "gateway" in result){
         const next=result as Snapshot;
+        if(action==="verify" && next.diagnostic){
+          try{
+            const user=await api.invoke("github_account",{op:"status",arg:""}) as {state?:string};
+            next.diagnostic.github=user?.state==="connected";
+          }catch{next.diagnostic.github=false;}
+          if(request!==revision.current)return;
+        }
         setState(next);
         if(next.account) {
           if(compact) window.dispatchEvent(new CustomEvent("workspace-connected",{detail:next}));
@@ -89,6 +97,9 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
     {!compact && !busy && state?.teamIssues && <p role="status">{state.teamIssues.length
       ? tr("Verifique agentes e skills","Check agents and skills")+" · "+state.teamIssues.join(", ")
       : tr("Orquestrador, Executor e Revisor verificados. Skills conferidas sem inferência.","Orchestrator, Worker and Reviewer checked. Skills checked without inference.")}</p>}
+    {!compact&&!busy&&state?.diagnostic&&api&&<AgentDiagnostics state={state} report={state.diagnostic} tr={tr}
+      close={()=>setState(old=>old?{...old,diagnostic:undefined}:old)}
+      probe={data=>api.invoke("role_profiles",{op:"probe",data})}/>}
     <div className="oc-groups">
       <section aria-label={tr("Ambiente","Environment")}>
         <h3>{tr("Ambiente","Environment")}</h3>

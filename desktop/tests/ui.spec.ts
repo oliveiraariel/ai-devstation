@@ -3045,3 +3045,45 @@ for(const mode of ["clipboard","selection","denied"]){
     await expect(panel.getByLabel("Código de autorização")).toHaveCount(0);
   });
 }
+
+test("agent diagnostics never probe automatically and distinguish missing effort",async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem("devstation.welcome.2.15","seen");
+  const w=window as any;
+  w.probes=[];
+  w.__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+    if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+    if(cmd==="github_account")return {state:"connected"};
+    if(cmd==="role_profiles"){
+     w.probes.push(args);
+     return {completed:true,requested:"demo/mock",effective:"demo/other",rerouted:true};
+    }
+    if(cmd!=="workspace"||args.action==="legacy-status")return "none";
+    const service={configured:true,running:true};
+    const route={role:"planner",agent:"main",model:"demo/mock",native:"demo/mock",thinking:"low",available:true,testable:true};
+    return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:true,teamIssues:[],
+     diagnostic:args.action==="verify"?{versions:{OpenClaw:"2026.12.16"},services:{gateway:service,room:service},
+     profile:{name:"Estudos",stamp:"snapshot",routes:[route,{...route,role:"worker1",agent:"executor",native:"demo/other"}]}}:undefined};
+  }}};
+ });
+ await open(page,true);
+ await page.getByRole("tab",{name:"OpenClaw"}).click();
+ await page.getByRole("button",{name:"Verificar",exact:true}).click();
+ const dialog=page.getByRole("dialog",{name:"Diagnóstico do OpenClaw"});
+ await expect(dialog.getByText(/GitHub · Conta verificada/)).toBeVisible();
+ await dialog.getByText("Teste opcional com consumo").click();
+ const run=dialog.getByRole("button",{name:"Testar agente"});
+ await expect(run).toBeDisabled();
+ await dialog.getByRole("checkbox").check();
+ await dialog.getByRole("combobox").selectOption("1");
+ await expect(run).toBeDisabled();
+ await expect(dialog.getByText(/O padrão do agente difere/)).toBeVisible();
+ await dialog.getByRole("combobox").selectOption("0");
+ expect(await page.evaluate(()=>(window as any).probes)).toEqual([]);
+ await dialog.getByRole("checkbox").check();
+ await run.click();
+ await expect(dialog.getByText(/Esforço efetivo · Sem evidência/)).toBeVisible();
+ await expect(dialog.getByText(/Resultado divergente/)).toBeVisible();
+ await expect(run).toBeDisabled();
+ expect(await page.evaluate(()=>(window as any).probes)).toEqual([{op:"probe",data:{authorized:true,role:"planner",stamp:"snapshot",native:"demo/mock",thinking:"low"}}]);
+});

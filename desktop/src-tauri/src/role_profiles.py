@@ -100,18 +100,18 @@ def profile_default():
                                else 'medium') for k in PROFILE_ROLES})
 
 
-def profile_catalog(agent='main'):
+def profile_catalog(agent='main', attempts=8):
     params=json.dumps(dict(agentId=agent,view='all',includeDetails=True))
     # A healthy Gateway may still be preparing chat metadata and rebuilding its catalog.
     deadline=time.monotonic()+90
-    for attempt in range(8):
+    for attempt in range(attempts):
         data=provider_json('gateway','call','models.list','--expect-url','ws://127.0.0.1:18789',
                            '--params',params,'--timeout','45000',timeout=55)
         if isinstance(data.get('models'),list):
             break
         if time.monotonic()>=deadline:
             raise Stop("workspace_gateway")
-        if attempt<7:
+        if attempt+1<attempts:
             time.sleep(min(2**attempt,6))
     else:
         raise Stop('workspace_gateway')
@@ -198,6 +198,8 @@ def profile_action(request):
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         try:
             op,data=request['op'],request['data']
+            if op=='probe' and isinstance(data,dict):
+                return diagnostic_probe(data)
             if op not in ('list','save','delete','activate') or not isinstance(data,dict):
                 raise Stop('profile_invalid')
             args={k:data[k] for k in ('stamp','id','profile','authorized') if k in data}
@@ -226,3 +228,91 @@ def profile_action(request):
             return result
         except (ValueError,TypeError,KeyError,AttributeError,RecursionError) as exc:
             raise Stop('profile_invalid') from exc
+
+
+PROBE_AGENTS = {'planner':'main','worker1':'executor','worker2':'executor',
+                'worker3':'executor','specialist':'executor','direct':'main','reviewer':'reviewer'}
+
+
+def diagnostic_agents():
+    raw=oc('gateway','call','agents.list','--expect-url','ws://127.0.0.1:18789',
+           '--json',optional=True,seconds=45)
+    agents={}
+    for entry in json.loads(raw or '{}')['agents']:
+        agent=entry['id']
+        if agent not in PROBE_AGENTS.values():
+            continue
+        model=entry.get('model',{})
+        if isinstance(model,dict):
+            model=model.get('primary')
+        if agent in agents or not isinstance(model,str) or not re.fullmatch(MODEL_PATTERN,model):
+            raise ValueError()
+        agents[agent]=model
+    return agents
+
+
+def diagnostic_routes():
+    catalog=adaptive_contract('list')
+    profile=profile_validate(catalog['profiles'][catalog['active']])
+    defaults=diagnostic_agents()
+    choices={}
+    for agent in sorted(set(PROBE_AGENTS.values())):
+        try:
+            choices[agent]=profile_catalog(agent,attempts=1)
+        except Stop:
+            choices[agent]=None
+    rows=[]
+    for role,agent in PROBE_AGENTS.items():
+        route=profile['routes'][role]
+        models=choices[agent]
+        available=None if models is None else route['thinking'] in models.get(route['model'],())
+        rows.append(dict(role=role,agent=agent,model=route['model'],thinking=route['thinking'],
+                         native=defaults.get(agent),available=available,
+                         testable=models is not None and route['thinking'] in models.get(defaults.get(agent),())))
+    return dict(name=profile['name'],stamp=catalog['stamp'],routes=rows)
+
+
+def diagnostic_probe(data):
+    if data.get('authorized') is not True:
+        raise Stop('profile_consent')
+    role=data.get('role')
+    if role not in PROBE_AGENTS or not gateway_live():
+        raise Stop('workspace_gateway')
+    agent=PROBE_AGENTS[role]
+    catalog=adaptive_contract('list')
+    route=catalog['profiles'][catalog['active']]['routes'][role]
+    model=diagnostic_agents().get(agent)
+    if (not model or data.get('stamp')!=catalog['stamp'] or data.get('native')!=model
+            or data.get('thinking')!=route['thinking']):
+        raise Stop('profile_locked')
+    if route['thinking'] not in profile_catalog(agent,attempts=1).get(model,()):
+        raise Stop('profile_model')
+    run_id='ds-check-'+secrets.token_hex(16)
+    params=dict(agentId=agent,message='Reply only OK.',idempotencyKey=run_id,
+                modelRun=True,promptMode='none',deliver=False,thinking=route['thinking'],timeout=45)
+    raw=oc('gateway','call','agent','--expect-url','ws://127.0.0.1:18789','--expect-final',
+           '--timeout','60000','--params',json.dumps(params),'--json',optional=True,seconds=80)
+    result=dict(completed=False)
+    try:
+        reply=json.loads(raw or '{}')
+        if reply.get('runId')!=run_id or reply.get('status')!='ok':
+            return result
+        meta=reply['result']['meta']
+        result['completed']=True
+        receipt=meta['agentMeta']['terminalReceipt']
+        if receipt.get('runId')!=run_id:
+            return result
+        for key in ('requested','effective'):
+            entry=receipt.get(key) or {}
+            if isinstance(entry.get('provider'),str) and isinstance(entry.get('model'),str):
+                ref=entry['provider']+'/'+entry['model']
+                if re.fullmatch(MODEL_PATTERN,ref):
+                    result[key]=ref
+        effort=receipt.get('effective',{}).get('thinkingLevel')
+        if effort in PROFILE_LEVELS:
+            result['effort']=effort
+        if receipt.get('rerouted') is True:
+            result['rerouted']=True
+    except (KeyError,ValueError,TypeError,AttributeError):
+        pass
+    return result
