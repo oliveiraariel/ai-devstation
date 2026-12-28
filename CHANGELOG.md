@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+28/12/2026 · **Beta 2.15 · Fase 9 em revisão** · [Execução remota experimental](docs/engineering/beta-2-15.md#fase-9--adaptive-e-executores-remotos). O Adaptive prepara a revisão Git e executa no servidor previamente configurado. Sem cópia local obrigatória ou publicação automática.
+
 28/12/2026 · **Beta 2.15 · Fase 8 em revisão** · [Projetos e pastas técnicas](docs/engineering/beta-2-15.md#fase-8--separação-dos-projetos-e-das-pastas-técnicas). Consulte as pastas dos agentes em **Projetos**. A recuperação em lote exclui os repositórios técnicos, disponíveis individualmente.
 
 28/12/2026 · **Beta 2.15 · Fase 7 em revisão** · [Orquestrador central e projetos](docs/engineering/beta-2-15.md). Em **Visão geral → OpenClaw → Projetos**, escolha uma pasta e abra ou retome uma sessão do agente principal. Sem novo instalador.

@@ -3468,3 +3468,62 @@ test("project catalog keeps new and resumed sessions separate", async ({
     "project-new:B",
   ]);
 });
+
+test("remote execution requires consent, uses a pinned revision and polls by ID", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const calls: any[] = ((window as any).cloudCalls = []);
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string, args: any) => {
+          if (cmd === "inventory")
+            return {
+              time: 1797233400,
+              os: "linuxmint",
+              release: "22.3",
+              arch: "x86_64",
+              desktop: "Cinnamon",
+              target: "Planned",
+              services: [],
+              tools: [
+                {
+                  id: "openclaw",
+                  presence: "Present",
+                  version: "2026.12.16",
+                  source: "npm-user",
+                },
+              ],
+            };
+          if (cmd !== "workspace") return {};
+          if (!args.action.startsWith("remote:"))
+            return { cli: true, gateway: false };
+          const req = JSON.parse(args.action.slice(7));
+          calls.push(req);
+          return { job: "a".repeat(32), state: req.job ? "BLOCKED" : "queued" };
+        },
+      },
+    };
+  });
+  await open(page, true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
+  await page.getByRole("button", { name: "Execução remota" }).click();
+  const dialog = page.getByRole("dialog", { name: "Execução remota" });
+  await dialog.getByLabel("GitHub").fill("owner/demo");
+  await dialog.getByLabel("Objetivo").fill("Testar");
+  const submit = dialog.getByText("Enviar ao Adaptive");
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel(/Commit de partida/).fill("b".repeat(40));
+  page.once("dialog", (d) => d.dismiss());
+  await submit.click();
+  expect(await page.evaluate(() => (window as any).cloudCalls)).toEqual([]);
+  page.once("dialog", (d) => d.accept());
+  await submit.click();
+  await expect(dialog).toContainText("Na fila");
+  await dialog.getByText("Consultar estado").click();
+  await expect(dialog).toContainText("Bloqueado");
+  expect(await page.evaluate(() => (window as any).cloudCalls)).toEqual([
+    { repo: "owner/demo", objective: "Testar", sha: "b".repeat(40) },
+    { job: "a".repeat(32) },
+  ]);
+});

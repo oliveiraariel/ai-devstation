@@ -664,6 +664,8 @@ def history_summary():
 
 
 def workspace_action(action):
+    if action.startswith("remote:") and os.geteuid()!=0:
+        return remote_project(action[7:])
     if os.geteuid()==0 or (action!='history' and not stack_root().is_dir()):
         raise Stop('workspace_missing')
     if action=='history':
@@ -799,3 +801,33 @@ def project_action(action):
         raise Stop('workspace_gateway')
     launch(['/usr/bin/xdg-open','http://127.0.0.1:18789/chat/main/dashboard/'+match[1]])
     return dict(opened=True)
+
+
+def remote_project(payload):
+    req=json.loads(payload)
+    if not isinstance(req,dict) or not all(isinstance(v,str) for v in req.values()):
+        raise Stop('selection')
+    if set(req)=={'job'}:
+        if not re.fullmatch('[0-9a-f]{32}',req['job']):
+            raise Stop('selection')
+    elif (set(req)!={'repo','sha','objective'}
+          or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}',req['repo'])
+          or not re.fullmatch('[a-f0-9]{40}',req['sha'])
+          or not 0<len(req['objective'].strip())<=3000 or '\0' in req['objective']):
+        raise Stop('selection')
+    reply=run('/usr/bin/ssh','-T','-oBatchMode=yes','-oStrictHostKeyChecking=yes',
+              '-oConnectTimeout=10','-oForwardAgent=no','-oClearAllForwardings=yes',
+              '-oForwardX11=no','devstation-cloud','python3 -I ~/.local/bin/adaptive-cloud.py',
+              seconds=40,data=json.dumps(req),optional=True)
+    try:
+        result=json.loads(reply or '{}')
+        job=result['job']
+        state=result['state']
+        if (not re.fullmatch('[a-f0-9]{32}',job) or job!=req.get('job',job)
+                or state not in ('queued','preflight','checkout','session','dispatch','admitted',
+                                 'failed','unknown','RUNNING','PAUSED','BLOCKED','PARTIAL',
+                                 'RECOVERY_REQUIRED','COMPLETED')):
+            raise ValueError()
+        return dict(job=job,state=state)
+    except (TypeError,ValueError,KeyError):
+        raise Stop('workspace_service')

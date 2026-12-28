@@ -48,3 +48,22 @@ Uma pasta pessoal chamada `~/Projetos/workspace` continua disponível. O DevStat
 ### Verificação da fase 8
 
 Passaram 229 testes Python, 128 Rust e 99 Playwright. Repetidos os três cenários de interface de projetos e backup com as novas verificações. Prévia compilada e cargo check nativo aprovado. O ensaio isolado com Gateway e Chromium repetiu a abertura e a retomada da mesma sessão, com as substituições descritas na fase 7. Homologação no Mint e operação com contas reais continuam pendentes.
+
+## Fase 9 · Adaptive e executores remotos
+
+28/12/2026 · Continuação da [fase 8](https://github.com/oliveiraariel/ai-devstation/pull/74).
+
+**Visão geral → OpenClaw → Execução remota** envia uma solicitação a um servidor Linux previamente preparado com o [receptor do Adaptive](https://github.com/oliveiraariel/adaptive-ai-orchestrator/blob/feat/cloud-projects-9/docs/cloud-runner.md). A opção é experimental. Não provisiona infraestrutura nem transfere contas, tokens ou perfis do cliente.
+
+1. No host configurado como `devstation-cloud`, autorize o repositório e configure o Gateway, o GitHub CLI quando necessário e o perfil de execução. Confirme a identidade SSH antes do primeiro envio.
+2. Informe dono/repositório, os 40 caracteres do commit e o objetivo sem segredos. Confira o destino e a possível cobrança antes de confirmar. O trabalho começa na revisão publicada. Arquivos locais não enviados ao GitHub ficam de fora.
+3. Guarde o identificador para conferir o estado. O painel lembra o último identificador. Após uma interrupção, reenviar os mesmos dados recupera a reserva. Alterar o objetivo ou a revisão cria outra solicitação.
+4. Consulte o Control Room e a pasta da execução no servidor para revisar os resultados. A entrega não automatiza a publicação de alterações. Um estado incerto requer inspeção no servidor.
+
+A conexão usa um comando SSH fixo, sem terminal interativo, agente encaminhado ou aceitação automática de chaves. O JSON segue pela entrada padrão. O cliente valida a resposta e exibe somente o identificador e um estado reconhecido. O servidor conserva os arquivos e checkpoints por execução. A continuidade após fechar o PC requer que o serviço do usuário permaneça ativo no servidor.
+
+O perfil remoto controla as escolhas de modelos. Integrações com assinaturas e a preparação assistida de VPS continuam pendentes nas fases 10 e 11. Nenhuma alteração no instalador.
+
+### Verificação da fase 9
+
+[Adaptive PR #100](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/100) com 780 testes aprovados. No DevStation passaram 231 testes Python, 128 Rust e 100 Playwright, além da compilação da prévia e do cargo check nativo. A autenticação da Bridge, a presença do catálogo de skills e a criação de sessão main foram confirmadas em Gateway real isolado. Os testes usaram Git temporário, transporte controlado e simulação da fila, do SSH e dos executores. Ainda é necessária homologação ponta a ponta com um servidor externo e contas reais.
