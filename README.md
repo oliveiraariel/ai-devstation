@@ -1,6 +1,8 @@
 # Devstation
 **Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.14.
 
+**Beta 2.14 · Etapa 3 em revisão** · [GitHub e provedores](docs/engineering/beta-2-14.md#etapa-3--github-e-provedores). A consulta de permissões do repositório é opcional. Provedores e modelos ganhou abas para contas, catálogo e teste de inferência.
+
 **Beta 2.14 · Etapa 2 em revisão** · [Ferramentas](docs/engineering/beta-2-14.md#etapa-2--ferramentas). Expanda uma seção, combine a busca com um filtro rápido e use a estrela para guardar suas favoritas neste computador. Para reutilizar um conjunto, marque as ferramentas e escolha **Salvar como perfil**.
 
 **Beta 2.14 · Etapa 1 em revisão** · [Visão geral em quatro abas](docs/engineering/beta-2-14.md). Para gerenciar o OpenClaw, acesse **Visão geral → OpenClaw**. Escolha um indicador em **Resumo** para ver a lista filtrada no **Inventário**. O histórico local fica em **Diagnóstico**. Mudança de interface em desenvolvimento, sem novo instalador.

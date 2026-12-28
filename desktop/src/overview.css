@@ -617,3 +617,10 @@
     padding: 8px;
   }
 }
+
+.ds-github summary {cursor:pointer;font-weight:600;padding:8px 0}
+.ds-providers .provider-tabs {display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.ds-providers .provider-tabs button {flex:1 1 auto;border-bottom:3px solid transparent}
+.ds-providers .provider-tabs button[aria-selected=true] {border-bottom-color:currentColor;font-weight:700}
+.ds-providers [role=tabpanel][hidden] {display:none}
+.ds-providers .ds-model-list {max-height:min(25dvh,220px);overflow-wrap:anywhere}

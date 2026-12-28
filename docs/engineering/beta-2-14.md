@@ -75,3 +75,27 @@ A prévia em Chromium cobre preferências inválidas, persistência de favoritos
 ### Resultado da retomada
 
 28/12/2026 · Prévia compilada e 442 testes aprovados em ambiente isolado (219 Python, 128 Rust e 95 de interface). A suíte completa foi repetida a partir do commit bcdab9a. Sem novo instalador. A próxima etapa aguarda autorização.
+
+## Etapa 3 · GitHub e provedores
+
+28/12/2026 · Continuação da [etapa 2](https://github.com/oliveiraariel/ai-devstation/pull/68). Abra **Visão geral → OpenClaw**.
+
+### GitHub
+
+Quando aparecer **Conta verificada**, você pode fechar a janela. Para conferir permissões de um projeto, expanda **Verificar acesso a um repositório (opcional)**, informe um nome como `octocat/Hello-World` e clique em **Verificar acesso**. Use o formato dono/repositório. A consulta utiliza a conta ativa e não cria repositórios nem envia backups.
+
+### Provedores e modelos
+
+O seletor de provedor permanece comum às três abas. Use as setas esquerda e direita, Home ou End com foco numa aba. O botão × fica no cabeçalho e o botão Fechar permanece no rodapé. O fechamento fica bloqueado durante operações protegidas.
+
+| Aba | Uso |
+| --- | --- |
+| Contas | Confira o estado das credenciais, o método de login e os avisos de cobrança. Abra o navegador para conectar ou renovar o acesso. O vínculo com Equilíbrio continua disponível quando aplicável. |
+| Modelos | Pesquise no catálogo local do OpenClaw. A presença na lista não garante que o modelo consiga responder. |
+| Teste de inferência | Teste opcional com confirmação. O OpenClaw escolhe o modelo e pode enviar uma solicitação por credencial. Pode haver consumo de franquia ou cobrança. |
+
+Mudar de aba preserva a pesquisa. Trocar de provedor limpa a busca e o resultado do teste anterior. A pesquisa não seleciona o modelo para o teste ou para o Adaptive.
+
+### Verificação da etapa 3
+
+Prévia compilada. Passaram 219 testes Python, 128 Rust e 95 de interface. Com respostas simuladas, foram verificados o acesso opcional ao repositório, a troca de contas, a navegação por teclado, os controles de fechamento em 1024 × 600 e o cancelamento da inferência. Homologação nativa no Mint e Ubuntu e testes com contas reais pendentes. Sem novo instalador.
