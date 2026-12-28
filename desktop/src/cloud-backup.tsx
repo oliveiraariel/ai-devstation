@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "./workspace-dialog";
 import { useRef, useState } from "react";
 import { workspaceErrors } from "./workspace";
 
@@ -419,19 +420,27 @@ export function CloudBackup({
       >
         {tr("Backup em nuvem", "Cloud backup")}
       </button>
-      <dialog
-        className="ds-backups ds-github ds-cloud"
-        ref={modal}
-        aria-label={tr("Backup em nuvem", "Cloud backup")}
-        onCancel={(e) => {
-          if (busy) e.preventDefault();
-        }}
+      <WorkspaceDialog
+        dialog={modal}
+        title={tr("Backup em nuvem", "Cloud backup")}
+        tr={tr}
+        locked={busy}
+        className="ds-github ds-cloud"
         onClose={() => {
           reset();
           setProjects(undefined);
         }}
+        status={
+          <p role="status">
+            {busy
+              ? tr(
+                  "Aguarde e mantenha a janela aberta.",
+                  "Please wait and keep this window open.",
+                )
+              : message}
+          </p>
+        }
       >
-        <h2>{tr("Backup em nuvem", "Cloud backup")}</h2>
         <p>
           {status.login
             ? "GitHub · @" + status.login
@@ -697,18 +706,7 @@ export function CloudBackup({
             </details>
           )}
         </fieldset>
-        <p role="status">
-          {busy
-            ? tr(
-                "Aguarde e mantenha a janela aberta.",
-                "Please wait and keep this window open.",
-              )
-            : message}
-        </p>
-        <button disabled={busy} onClick={() => modal.current?.close()}>
-          {tr("Fechar", "Close")}
-        </button>
-      </dialog>
+      </WorkspaceDialog>
     </>
   );
 }

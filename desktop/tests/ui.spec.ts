@@ -86,6 +86,8 @@ test("keyboard, dialogs, language and persistence", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("tab", { name: "Resumo" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByText("Ver leitura gravada")).toBeFocused();
   for (let i = 0; i < 5; i++) {
     await page.keyboard.press("Tab");
@@ -443,17 +445,20 @@ test("overview accessibility, both themes", async ({ page }) => {
   await open(page, true);
   for (const light of [false, true]) {
     if (light) await page.getByRole("button", { name: "Claro" }).click();
-    const errors = await page.evaluate(async () =>
-      (
-        await (window as any).axe.run(document, {
-          runOnly: {
-            type: "tag",
-            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
-          },
-        })
-      ).violations.map((v: any) => v.id),
-    );
-    expect(errors).toEqual([]);
+    for (const tab of await page.getByRole("tab").all()) {
+      await tab.click();
+      const errors = await page.evaluate(async () =>
+        (
+          await (window as any).axe.run(document, {
+            runOnly: {
+              type: "tag",
+              values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+            },
+          })
+        ).violations.map((v: any) => v.id),
+      );
+      expect(errors).toEqual([]);
+    }
   }
 });
 test("five filters, clear and recorded sample", async ({ page }) => {
@@ -464,6 +469,8 @@ test("five filters, clear and recorded sample", async ({ page }) => {
     await tiles.nth(i).click();
     await expect(page.locator(".ov-row")).toHaveCount(count);
     await expect(page.locator(".ov-row.state" + i)).toHaveCount(count);
+    await expect(page.getByRole("tab", { name: "Inventário" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "Resumo" }).click();
   }
   await tiles.nth(0).click();
   await page.locator(".ov-row").first().click();
@@ -528,6 +535,7 @@ test("remote references respect APT and NVM channel and show multiple installati
     };
   });
   await open(page, true);
+  await page.getByRole("tab", { name: "Inventário" }).click();
   await expect(page.locator(".metrics b")).toHaveText([
     "1",
     "1",
@@ -979,6 +987,7 @@ test("native history is separate from inventory and rejects invalid data", async
     };
   });
   await open(page, true);
+  await page.getByRole("tab", { name: "Diagnóstico" }).click();
   const section = page.locator(".local-history");
   const button = section.getByRole("button");
   await expect(section.locator("time")).toHaveCount(0);
@@ -1185,6 +1194,7 @@ test("history is one line per execution at Mint size", async ({ page }) => {
     };
   });
   await open(page, true);
+  await page.getByRole("tab", { name: "Diagnóstico" }).click();
   await page.locator(".local-history button").click();
   await expect(page.locator(".past-line")).toHaveCount(3);
   await expect(page.locator(".past-line").first()).toContainText(
@@ -1273,6 +1283,7 @@ test("real batch continues after initial approval and returns only after verific
           },
           invoke: async (cmd: string, args: any) => {
             if (cmd === "inventory") return snapshot;
+            if (cmd === "local_history") return [];
             if (cmd !== "batch") throw Error();
             const row = {
               id: "git",
@@ -1304,6 +1315,13 @@ test("real batch continues after initial approval and returns only after verific
   await panel.getByText("Fechar",{exact:true}).click();
   await expect(page.locator(".result-notice")).toContainText("1/1");
   await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: "Ver histórico", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Diagnóstico" })).toHaveAttribute(
+    "aria-selected", "true",
+  );
+  await expect(page.locator(".local-history")).toContainText(
+    "Nenhuma execução registrada.",
+  );
 });
 for (const profile of [true, false]) {
   test("removal requires confirmation, scope " + profile, async ({ page }) => {
@@ -1364,6 +1382,7 @@ test("installed first, toggle the absent group without mixing uncertain entries"
   page,
 }) => {
   await open(page, true);
+  await page.getByRole("tab", { name: "Inventário" }).click();
   const btn = page.locator(".inventory-toggle");
   await expect(btn).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".ov-row.state2")).toHaveCount(0);
@@ -1602,6 +1621,7 @@ test("Python.org is informational, only APT revisions trigger updates", async ({
     };
   });
   await open(page, true);
+  await page.getByRole("tab", { name: "Inventário" }).click();
   const row = page
     .locator(".overview summary")
     .filter({ hasText: "Python 3" })
@@ -1755,6 +1775,7 @@ test("21 installed, 19 current and two others with no duplicate rows", async ({
   await tiles.nth(0).click();
   await expect(rows).toHaveCount(19);
   await expect(page.locator(".ov-row.state0")).toHaveCount(19);
+  await page.getByRole("tab", { name: "Resumo" }).click();
   await tiles.nth(4).click();
   await expect(rows).toHaveCount(2);
   await expect(rows).toContainText([/Oracle AI Database Free/, /Oracle HR/]);
@@ -1813,6 +1834,7 @@ test("Oracle HR migration requires a live version and explicit approval", async 
     };
   });
   await open(page, true);
+  await page.getByRole("tab", { name: "Inventário" }).click();
   await expect(page.locator(".ov-row")).toContainText("Atualização disponível");
   await page.getByLabel("Selecionar lista").check();
   await expect(page.locator('[data-action="reinstall"]')).toBeDisabled();
@@ -2414,6 +2436,7 @@ test("OpenClaw distinguishes local health from account login and only opens on r
     }}};
   });
   await open(page,true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
   const panel=page.locator(".ds-workspace");
   await expect(panel).toContainText("Conta de IA · Pendente");
   await expect(panel).toContainText("Control Room · OK");
@@ -2435,6 +2458,7 @@ test("OpenClaw keeps the overview in sync after the installation login",async ({
     }}};
   });
   await open(page,true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
   const panel=page.locator(".ds-workspace");
   await expect(panel).toContainText("Conta de IA · Pendente");
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent("workspace-connected",{
@@ -2456,6 +2480,7 @@ test("OpenClaw shows local counts on request and flags incomplete history",async
     }}};
   });
   await open(page,true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
   const panel=page.locator(".ds-workspace");
   await expect(panel).not.toContainText("Sessões locais");
   await panel.getByText("Consultar sessões").click();
@@ -2482,6 +2507,7 @@ test("Local backup verifies selected archive, respects cancellation and exposes 
     }}};
   });
   await open(page,true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
   await page.getByRole("button",{name:"Backup local"}).click();
   const dialog=page.getByRole("dialog",{name:"Backup local do OpenClaw"});
   await expect(dialog).toContainText("Nenhuma cópia encontrada");
@@ -2530,6 +2556,7 @@ async function gitHubPanel(page:Page, outcome:string){
     }}};
   },outcome);
   await open(page,true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
   await page.getByRole("button",{name:"Conectar com GitHub"}).click();
   const panel=page.getByRole("dialog",{name:"GitHub",exact:true});
   await expect(panel).toBeVisible();
@@ -2593,6 +2620,7 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
     }}};
   });
   await open(page,true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
   await page.getByRole("button",{name:"Backup em nuvem"}).click();
   const panel=page.getByRole("dialog",{name:"Backup em nuvem"});
   await panel.getByLabel("Repositório existente (dono/nome) ou nome para criar").fill("person/backup");
@@ -2667,6 +2695,7 @@ test("provider status and official login require explicit action",async({page})=
     }}};
   });
   await open(page,true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
   await page.getByRole("button",{name:"Provedores e modelos"}).click();
   const panel=page.getByRole("dialog",{name:"Provedores e modelos"});
   await expect(panel.locator("strong").filter({hasText:"OpenAI · Expirada"})).toBeVisible();
@@ -2714,6 +2743,7 @@ test("role profiles preserve explicit activation and credential-free export",asy
     }}};
   });
   await open(page,true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
   await page.getByRole("button",{name:"Perfis de execução"}).click();
   const panel=page.getByRole("dialog",{name:"Perfis de execução"});
   const button=(name:string)=>panel.getByRole("button",{name,exact:true});
@@ -2737,4 +2767,196 @@ test("role profiles preserve explicit activation and credential-free export",asy
   await panel.locator("textarea").fill("invalid json");
   await button("Validar e importar").click();
   await expect(panel.getByRole("status")).toContainText("Revise o nome");
+});
+
+test("overview tabs support keyboard, preserve inventory state and isolate panels", async ({
+  page,
+}) => {
+  await open(page, true);
+  const tabs = page.getByRole("tab");
+  await expect(tabs).toHaveText([
+    "Resumo",
+    "OpenClaw",
+    "Inventário",
+    "Diagnóstico",
+  ]);
+  await tabs.first().focus();
+  for (const [key, index] of [
+    ["ArrowLeft", 3],
+    ["Home", 0],
+    ["ArrowRight", 1],
+    ["End", 3],
+    ["ArrowLeft", 2],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(tabs.nth(index)).toBeFocused();
+    await expect(tabs.nth(index)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel")).toHaveCount(1);
+    await expect(page.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      (await tabs.nth(index).getAttribute("id"))!,
+    );
+  }
+  const filter = page.getByLabel("Filtrar por situação");
+  await filter.selectOption("2");
+  await tabs.first().click();
+  await expect(page.locator(".ov-list")).toBeHidden();
+  await tabs.nth(2).click();
+  await expect(filter).toHaveValue("2");
+  await expect(page.locator(".ov-row.state2")).toHaveCount(2);
+  await page.locator(".language").click();
+  await expect(tabs).toHaveText([
+    "Summary",
+    "OpenClaw",
+    "Inventory",
+    "Diagnostics",
+  ]);
+  await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
+});
+
+test("inventory scrolls inside the panel and keeps actions reachable across six styles", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("devstation.welcome.2.13", "seen");
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string) =>
+          cmd === "inventory"
+            ? {
+                time: 1797233400,
+                os: "linuxmint",
+                release: "22.3",
+                arch: "x86_64",
+                desktop: "Cinnamon",
+                target: "Planned",
+                services: [],
+                tools: Array.from({ length: 40 }, (_, i) => ({
+                  id: "app-" + i,
+                  presence: "Present",
+                  source: "dpkg",
+                  version: "1.0.0",
+                  freshness: "Same",
+                })),
+              }
+            : {},
+      },
+    };
+  });
+  await open(page, true);
+  for (let style = 1; style <= 6; style++) {
+    await page.evaluate(
+      (s) => localStorage.setItem("devstation.style", String(s)),
+      style,
+    );
+    await page.reload();
+    await page.getByRole("tab", { name: "Inventário" }).click();
+    const list = page.locator(".ov-list");
+    await expect(list.locator(".ov-row")).toHaveCount(40);
+    await page.getByLabel("Selecionar lista").check();
+    for (const [width, height] of [
+      [1280, 800],
+      [1024, 600],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await list.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      await expect(page.locator(".ov-row").last()).toBeInViewport();
+      await expect(page.locator(".ov-actions")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("tablist")).toBeInViewport({ ratio: 1 });
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <= innerWidth &&
+            document.documentElement.scrollHeight <= innerHeight + 1,
+        ),
+        "style " + style + " at " + width,
+      ).toBe(true);
+    }
+    await page.getByRole("tab", { name: "Diagnóstico" }).click();
+    await expect(page.locator(".ov-actions")).toBeHidden();
+    await page.getByRole("tab", { name: "Inventário" }).click();
+    await expect(page.getByLabel("Selecionar lista")).toBeChecked();
+  }
+});
+
+test("workspace windows keep controls visible and block X and Escape while busy", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.addInitScript(() => {
+    localStorage.setItem("devstation.welcome.2.13", "seen");
+    localStorage.setItem("devstation.style", "6");
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string, args: any) => {
+          if (cmd === "inventory")
+            return {
+              time: 1797233400,
+              services: [],
+              tools: [
+                { id: "openclaw", presence: "Present", source: "npm-user" },
+              ],
+            };
+          if (cmd === "workspace" && args.action === "backups")
+            return { rows: [], invalid: 0 };
+          if (cmd === "workspace" && args.action === "status")
+            return { gateway: true, account: true };
+          if (cmd === "cloud_backup" && args.op === "status")
+            return new Promise((resolve) => {
+              (window as any).finishStatus = () =>
+                resolve({
+                  gh: true,
+                  gpg: true,
+                  vault: true,
+                  login: "person",
+                  openclaw: true,
+                  schedule: {},
+                });
+            });
+          if (cmd === "cloud_backup" && args.op === "discover")
+            return { id: 1, repository: "person/devstation-backups" };
+          return {};
+        },
+      },
+    };
+  });
+  await open(page, true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
+  for (const name of [
+    "Backup em nuvem",
+    "Backup local",
+    "Conectar com GitHub",
+    "Provedores e modelos",
+    "Perfis de execução",
+  ]) {
+    const trigger = page.getByRole("button", { name, exact: true });
+    await trigger.click();
+    const dialog = page.getByRole("dialog");
+    const close = dialog.getByRole("button", { name: /^Fechar janela/ });
+    if (name === "Backup em nuvem") {
+      await expect(close).toBeDisabled();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeVisible();
+      await page.evaluate(() => (window as any).finishStatus());
+      await dialog.getByText("Agendar backups").click();
+      await dialog.locator(".ds-window-scroll").evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      expect(
+        await dialog
+          .locator(".ds-window-scroll")
+          .evaluate((el) => el.scrollTop),
+      ).toBeGreaterThan(0);
+    }
+    await expect(close).toBeEnabled();
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByText("Fechar", { exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+    if (name === "Backup local") await page.keyboard.press("Escape");
+    else await close.click();
+    await expect(dialog).toHaveCount(0);
+  }
 });

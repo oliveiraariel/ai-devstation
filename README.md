@@ -1,4 +1,7 @@
 # Devstation
+
+**Beta 2.14 · Etapa 1 em revisão** · [Visão geral em quatro abas](docs/engineering/beta-2-14.md). Para gerenciar o OpenClaw, acesse **Visão geral → OpenClaw**. Escolha um indicador em **Resumo** para ver a lista filtrada no **Inventário**. O histórico local fica em **Diagnóstico**. Mudança de interface em desenvolvimento, sem novo instalador.
+
 **Beta 2.13 · Etapa 8 em validação** · [Integração e instalador candidato](docs/engineering/beta-2-13.md#integração-e-instalador-candidato). Pacote amd64 compilado e verificado em ambiente isolado. Entrega privada para teste. Faltam as sessões completas no Mint e Ubuntu e a validação com contas reais.
 
 **Beta 2.13 · Etapa 7 em revisão** · [Perfis de execução](docs/engineering/beta-2-13.md#perfis-de-execução) · [PR #64](https://github.com/oliveiraariel/ai-devstation/pull/64) · [Adaptive #99](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/99). Seleção por função, três vagas por orquestração e retomada com a configuração anterior. Homologação comercial e no Mint e Ubuntu pendente. Sem instalador.

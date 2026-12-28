@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "./workspace-dialog";
 import { useRef, useState } from "react";
 import { workspaceErrors } from "./workspace";
 
@@ -184,15 +185,25 @@ export function RoleProfiles({
       >
         {title}
       </button>
-      <dialog
-        ref={dialog}
-        className="ds-backups ds-providers ds-roles"
-        aria-label={title}
-        onCancel={(e) => {
-          if (busy) e.preventDefault();
-        }}
+      <WorkspaceDialog
+        dialog={dialog}
+        title={title}
+        tr={tr}
+        locked={busy}
+        className="ds-providers ds-roles"
+        status={
+          <div role="status">
+            {busy
+              ? operation === "activate"
+                ? tr(
+                    "Aguardando o Gateway e validando os agentes. Mantenha a janela aberta…",
+                    "Waiting for the Gateway and checking agents. Keep this window open…",
+                  )
+                : tr("Verificando o ambiente…", "Checking environment…")
+              : note}
+          </div>
+        }
       >
-        <h2>{title}</h2>
         <p>
           {tr(
             "Cada orquestração pode usar até três executores simultâneos, incluindo o especialista. A revisão é independente e somente leitura.",
@@ -504,20 +515,7 @@ export function RoleProfiles({
             </>
           )}
         </fieldset>
-        <div role="status">
-          {busy
-            ? operation === "activate"
-              ? tr(
-                  "Aguardando o Gateway e validando os agentes. Mantenha a janela aberta…",
-                  "Waiting for the Gateway and checking agents. Keep this window open…",
-                )
-              : tr("Verificando o ambiente…", "Checking environment…")
-            : note}
-        </div>
-        <button disabled={busy} onClick={() => dialog.current?.close()}>
-          {tr("Fechar", "Close")}
-        </button>
-      </dialog>
+      </WorkspaceDialog>
     </>
   );
 }
