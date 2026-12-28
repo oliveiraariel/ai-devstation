@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapas 6 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapa 6 concluída. Etapas 7 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -81,8 +81,18 @@ Branch `feat/beta-2-16-etapa-5` sobre a PR 81. Sem pacote novo.
 
 ### 6. Contrato dos perfis do Adaptive
 
-- [ ] Auditar a versão instalada e consolidar o Adaptive como fonte oficial. Expor capacidades, campos e validações por interface estável. Preservar perfis existentes.
-- [ ] Compatibilizar a estrutura routes-v1 de oito papéis com a proposta de Orquestrador, Executor e Revisor. Permitir herdar modelo e esforço da sessão quando suportado. Validar migração antes de eliminar duplicações.
+- [x] Auditar a versão instalada e consolidar o Adaptive como fonte oficial. Expor capacidades, campos e validações por interface estável. Preservar perfis existentes.
+- [x] Compatibilizar a estrutura routes-v1 de oito papéis com a proposta de Orquestrador, Executor e Revisor. Permitir herdar modelo e esforço da sessão quando suportado. Validar migração antes de eliminar duplicações.
+
+#### Entrega da etapa 6 · 28/12/2026
+
+Auditoria do código fixado em 2c1bf5b, Adaptive 0.5.0. A branch de integração contém routes-v1 e difere de main. A instalação agora fixa [4f2eb79](https://github.com/oliveiraariel/adaptive-ai-orchestrator/commit/4f2eb7975a682feae58c91648cf37ad17e6f5a93) da [PR 103](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/103). A revisão e o digest distinguem as duas instalações com o mesmo número de versão.
+
+- O Adaptive publica capabilities, validate, project e resolve em JSON v1. O DevStation consulta capacidades e exige validação antes de gravar o catálogo ou ativar um perfil. O editor atual continua até a etapa 7.
+- Orquestrador corresponde a planner. Executor agrupa worker1–3. Revisor corresponde a reviewer. Campos mistos são omitidos da projeção e conservados na base. chat, direct e specialist permanecem preservados.
+- O chamador pode fornecer modelo e esforço da sessão explicitamente ao resolver o planejamento. A interface não detecta sessões automaticamente. O contrato não altera o OpenClaw nem autoriza execução.
+- A troca da instalação gerenciada valida os perfis antes da substituição. A cópia anterior da 2.15 fica em adaptive-2.15.saved. Os arquivos de perfil e revisões permanecem no formato v1.
+- 777 testes do Adaptive, 171 do DevStation e 3 de integração aprovados. Repetir com `python3 tools/check_profile_contract.py ../adaptive-ai-orchestrator` e `PYTHONPATH=../adaptive-ai-orchestrator/src python3 tools/check_adaptive_routes.py`. Protocolo real em Python isolado e despacho simulado. Sem sessão real, chamadas pagas ou instalador. Branch de trabalho feat/beta-2-16-etapa-6 sobre a PR 82.
 
 ### 7. Editor gráfico
 
@@ -131,4 +141,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo — concluir os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo — etapa 7 após autorização. Continuam pendentes os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.

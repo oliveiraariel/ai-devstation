@@ -1,7 +1,7 @@
 # Estado do Devstation
 **Último pacote em validação · Beta 2.15** · Desenvolvimento da Beta 2.16 em andamento.
 
-**Próxima versão · [Plano da Beta 2.16](docs/engineering/beta-2-16.md)** · Etapas 1 a 4 concluídas. [Arquivo histórico do backup](docs/engineering/backup-openclaw-beta-2-15.md). Etapa 5 em validação, Estudos e Oracle.
+**Próxima versão · [Plano da Beta 2.16](docs/engineering/beta-2-16.md)** · Etapas 1 a 4 concluídas. [Arquivo histórico do backup](docs/engineering/backup-openclaw-beta-2-15.md). Etapa 5 em validação, Estudos e Oracle. Etapa 6 concluída. Próxima etapa 7, editor gráfico.
 
 
 **Beta 2.15 · 28/12/2026 · Em validação** · [Fases 11 e 12](docs/engineering/beta-2-15.md) incluem configuração opcional de VPS e instalador para Linux x86_64. A entrega reúne também as melhorias da 2.14, sem pacote intermediário.

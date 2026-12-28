@@ -33,6 +33,9 @@ class Profiles(unittest.TestCase):
             dict(provider='openai',id=a.ASTRA.split('/')[1],available=True,thinkingLevels=[dict(id='medium'),dict(id='low')]),
             dict(provider='other',id='code',available=True,thinkingLevels=[dict(id='high'),dict(id='xhigh',fallback=True)]),
             dict(provider='other',id='gone',available=False,thinkingLevels=[dict(id='high')])]))
+        self.contract=a.adaptive_contract
+        a.adaptive_contract=Mock(side_effect=lambda op,root=None,**kw:
+            {'validated':len(kw['profiles'])} if op=='validate' else {'groups':{}})
         self.item=a.profile_default()
         self.item['name']='Estudos'
         self.item['routes']['chat']=dict(model='other/code',thinking='high')
@@ -186,6 +189,37 @@ class Profiles(unittest.TestCase):
         path.write_text(json.dumps(dict(row,token='private',prompt='private'))+'\ninvalid')
         del row['event']
         self.assertEqual(self.act('list')['verified'],[row])
+
+    def test_rejected_contract_never_persists(self):
+        a=self.a
+        a.adaptive_contract=self.contract
+        a.run=Mock(return_value='{"version":1,"result":{"validated":1}}')
+        with self.assertRaisesRegex(a.Stop,'profile_invalid'):
+            self.act('save',profile=dict(self.item,name='Teste'))
+        self.assertFalse((a.profile_dir()/'profiles.json').exists())
+        a.run.assert_called_once()
+
+    def test_215_upgrade_rejects_invalid_contract_before_swap(self):
+        a=self.a
+        root=a.stack_root()
+        installed=root/a.REPOS['adaptive']
+        installed.mkdir()
+        (installed/'code').write_text('old')
+        a.ADAPTIVE_215=a.tree_digest(installed)
+        (root/'adaptive.sha').write_text(a.ADAPTIVE_215)
+        src=a.HOME/'Projetos'/a.REPOS['adaptive']
+        src.mkdir(parents=True)
+        (src/'code').write_text('new')
+        a.PINNED['adaptive']=('fixture',a.tree_digest(src))
+        a.prepare_engine=Mock()
+        a.adaptive_contract.side_effect=[{'validated':0},{'validated':1}]
+        with self.assertRaisesRegex(a.Stop,'profile_invalid'):
+            a.snapshot('adaptive')
+        self.assertEqual((installed/'code').read_text(),'old')
+        self.assertEqual((root/'adaptive.sha').read_text(),a.ADAPTIVE_215)
+        a.snapshot('adaptive')
+        self.assertEqual((installed/'code').read_text(),'new')
+        self.assertEqual((root/'adaptive-2.15.saved/code').read_text(),'old')
 
     def test_adaptive_upgrade_keeps_prior_tree_and_refuses_edits(self):
         a=self.a
