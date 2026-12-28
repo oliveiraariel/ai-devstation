@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapas 6 e 7 concluídas. Etapas 8 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapas 6 a 8 concluídas. Etapas 9 e 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -111,8 +111,18 @@ O editor usa o catálogo do [Adaptive 4934e64](https://github.com/oliveiraariel/
 
 ### 8. Preparação multiagêntica
 
-- [ ] Verificar Orquestrador, Executor, Revisor e Adaptive Bridge sem duplicar agentes. Confirmar operação após fechar o DevStation.
-- [ ] Verificar reconhecimento das skills pelo agente correto, incluindo grill-me, grilling, grill-with-docs, project-discovery, domain-modeling, software-architecture, documentation-governance, adaptive-orchestrator-bridge e skills técnicas aplicáveis. A seleção durante o trabalho pertence ao Orquestrador e ao Adaptive.
+- [x] Verificar Orquestrador, Executor, Revisor e Adaptive Bridge sem duplicar agentes. Confirmar operação após fechar o DevStation.
+- [x] Verificar reconhecimento das skills pelo agente correto, incluindo grill-me, grilling, grill-with-docs, project-discovery, domain-modeling, software-architecture, documentation-governance, adaptive-orchestrator-bridge e skills técnicas aplicáveis. A seleção durante o trabalho pertence ao Orquestrador e ao Adaptive.
+
+#### Entrega da etapa 8 · 28/12/2026
+
+Em Visão geral → OpenClaw → Verificar, o DevStation consulta agents.list e skills.status no Gateway local. A leitura comum continua resumida. A preparação e a reparação também verificam a equipe antes de concluir a integração.
+
+- Confere IDs e diretórios sem criar novos agentes. Verifica 11 skills do Orquestrador e 9 do Executor, incluindo caminho de origem, elegibilidade, visibilidade e bloqueios. O Revisor mantém acesso somente de leitura e filtro de skills. As listas são critérios mínimos de verificação, sem impor uma sequência de trabalho.
+- A política padrão orienta o Orquestrador a selecionar descoberta, entrevistas, documentação e planejamento conforme o projeto. A atualização automática alcança somente o texto gerenciado idêntico ao padrão anterior. Preserva instruções personalizadas.
+- Teste local com OpenClaw 2026.12.16, Gateway real, credencial temporária e revisões fixadas. Configuração executada duas vezes em processo isolado. Após a saída desse processo, um Gateway independente reconheceu os agentes e as skills. A Bridge autenticou. Sem inferência, chamada paga ou execução de projeto. O teste não cobre fechamento da janela nativa no Mint ou reinício da sessão Linux.
+- Reproduzir em ambiente de testes com a porta 18789 livre, Node, Python com dependências do Adaptive e repositórios irmãos nas revisões fixadas, usando `python3 tools/check_openclaw_team.py /caminho/para/openclaw`. O ensaio usa os índices Git dos repositórios irmãos e confere os hashes antes de iniciar o Gateway.
+- 173 testes Python, 128 Rust e 97 Playwright passaram. Branch feat/beta-2-16-etapa-8 sobre a PR 84. Sem pacote novo.
 
 ### 9. Diagnóstico e reparação
 
@@ -151,4 +161,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo — etapa 8 após autorização. Continuam pendentes os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo — etapa 9 após autorização. Continuam pendentes os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.

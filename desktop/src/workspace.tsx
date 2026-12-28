@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Translate = (pt:string,en:string)=>string;
 type Service = "cli"|"gateway"|"adaptive"|"skills"|"bridge"|"room"|"account";
-type Snapshot = Record<Service,boolean> & {profile?:string;equilibrium?:boolean};
+type Snapshot = Record<Service,boolean> & {teamIssues?:string[];profile?:string;equilibrium?:boolean};
 const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object)=>Promise<unknown>}}}).__TAURI__?.core;
 
 export function workspaceErrors(tr:Translate):Record<string,string> {
@@ -22,6 +22,7 @@ export function workspaceErrors(tr:Translate):Record<string,string> {
     workspace_codex: tr("O plugin oficial Codex não foi instalado. Confira a conexão e use Reparar.","Codex plugin installation failed. Check your connection and use Repair."),
     workspace_model: tr("Confira se há uma única conta OAuth da OpenAI válida e se o modelo do perfil Equilíbrio está disponível para os três agentes.","Check for a single valid OpenAI OAuth account and Equilíbrio model availability for all three agents."),
     workspace_config: tr("O OpenClaw recusou a configuração local.","OpenClaw rejected the local configuration."),
+    workspace_team: tr("Agentes ou skills não confirmados. Use Verificar na aba OpenClaw para conferir as pendências.","Agents or skills unconfirmed. Use Check in the OpenClaw tab for details."),
     workspace_bridge: tr("Bridge indisponível ou sem autenticação confirmada no Gateway.","Bridge unavailable or Gateway authentication not confirmed."),
     workspace_room: tr("Control Room sem resposta. Confira a porta 8787.","Control Room unavailable. Check port 8787."),
     workspace_terminal: tr("Não foi possível abrir o assistente de login.","Could not open the sign-in assistant."),
@@ -85,6 +86,9 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
         {labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
     <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):
       !state?.account && (compact||state?.gateway)?tr("Configure sua conta no OpenClaw e clique em Verificar.","Set up your account in OpenClaw and click Check."):"")}</div>
+    {!compact && !busy && state?.teamIssues && <p role="status">{state.teamIssues.length
+      ? tr("Verifique agentes e skills","Check agents and skills")+" · "+state.teamIssues.join(", ")
+      : tr("Orquestrador, Executor e Revisor verificados. Skills conferidas sem inferência.","Orchestrator, Worker and Reviewer checked. Skills checked without inference.")}</p>}
     <div className="oc-groups">
       <section aria-label={tr("Ambiente","Environment")}>
         <h3>{tr("Ambiente","Environment")}</h3>
@@ -108,7 +112,7 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
       </section>
       <section aria-label={tr("Diagnóstico","Diagnostics")}>
         <h3>{tr("Diagnóstico","Diagnostics")}</h3>
-        {button("status",Activity,tr("Verificar","Check"),tr("Atualize os indicadores do OpenClaw, dos serviços e da conta.","Refresh OpenClaw, services and account status."))}
+        {button("verify",Activity,tr("Verificar","Check"),tr("Verifique serviços, conta e skills disponíveis por agente, sem usar modelos.","Check services, account and agent skills without model calls."))}
         {onDiagnostics && <WorkspaceAction icon={History} className="link" disabled={busy}
           onClick={onDiagnostics} help={tr("Consulte o Node.js dos serviços e o histórico local de instalações.","View the service Node.js configuration and local installation history.")}>
           {tr("Diagnóstico da estação","Station diagnostics")}

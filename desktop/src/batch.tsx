@@ -99,6 +99,7 @@ function ToolProgress({
     pip: tr("Instalando o Orchestrator e dependências","Installing Orchestrator and dependencies"),
     codex: tr("Instalando o plugin oficial Codex","Installing the official Codex plugin"),
     gateway: tr("Iniciando o Gateway local","Starting local Gateway"),
+    team: tr("Verificando agentes e skills no Gateway","Checking agents and skills on the Gateway"),
     bridge: tr("Verificando o Bridge no agente main","Checking Bridge for main"),
     room: tr("Iniciando e testando o Control Room","Starting and testing Control Room"),
     verify: row.route==="APT" ? tr("Verificando versão", "Checking version") : tr("Verificando arquivos", "Checking files"),

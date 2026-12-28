@@ -245,7 +245,7 @@ def equilibrium_agents():
                        'reviewer':reviewer,'executor':entry('Executor','workspace-executor','low')}}
 
 
-MAIN_POLICY="""# Política permanente de orquestração
+MAIN_POLICY_215="""# Política permanente de orquestração
 
 Você é o Orquestrador principal (main). Converse em português do Brasil.
 Esclareça o objetivo e os critérios de aceitação. Responda a consultas sem
@@ -269,6 +269,16 @@ Deixe o motor gerir reposição, recuperação especializada, fallback direto e
 revisão independente em Médio. Não use Alto, não troque modelos nem contorne
 limites de conta. Não exponha credenciais. Informe resultados, testes, falhas
 e evidências de revisão antes de declarar uma entrega concluída.
+"""
+
+MAIN_POLICY=MAIN_POLICY_215.split("O chat usa GPT-6.3")[0]+"""Respeite a sessão do OpenClaw e as rotas do projeto no Adaptive, inclusive
+a revisão independente e o limite de três executores. Selecione skills pela
+necessidade. Para descoberta use project-discovery. Para esclarecer requisitos
+consulte grill-with-docs quando houver documentação ou grill-me para entrevista,
+com grilling quando pertinente. Evite repetir perguntas já respondidas.
+Considere domain-modeling, software-architecture, documentation-governance e
+work-decomposition antes de delegar, apenas quando úteis. Nunca exponha
+credenciais. Relate testes, falhas e evidências de revisão.
 """
 
 WORKER_POLICY="""# Política permanente do Executor
@@ -409,6 +419,15 @@ def gateway_config(staged=None):
                 raise Stop('workspace_existing')
         except (ValueError,KeyError,TypeError):
             raise Stop('workspace_existing')
+        policy=base/'workspace/AGENTS.md'
+        if (not staged and managed_equilibrium() and policy.resolve()==policy
+                and policy.is_file() and policy.read_text()==MAIN_POLICY_215):
+            with tempfile.TemporaryDirectory(dir=policy.parent) as tmp:
+                updated=Path(tmp)/'AGENTS.md'
+                updated.write_text(MAIN_POLICY)
+                updated.chmod(0o600)
+                if policy.read_text()==MAIN_POLICY_215:
+                    updated.replace(policy)
         return
     if staged or unit_path(GATE).exists() or os.path.lexists(oauth_env()):
         raise Stop('workspace_existing')
@@ -609,10 +628,69 @@ def prepare_gateway():
     wait_service(gateway_live,'workspace_gateway')
 
 
+TEAM_SKILLS={
+    'main': (SKILL,'grill-me','grilling','grill-with-docs','project-discovery',
+             'domain-modeling','software-architecture','documentation-governance',
+             'engineering-lifecycle','work-decomposition','software-specification'),
+    'executor': ('implementation','testing','debugging','code-review','security-review',
+                 'investigation','technical-research','web-frontend-design','integration-release'),
+    'reviewer': (),
+}
+
+
+def team_report():
+    # Only fixed identifiers leave this check. Never return raw Gateway responses.
+    def query(method, params):
+        result=json.loads(oc('gateway','call',method,'--expect-url','ws://127.0.0.1:18789',
+                             '--params',json.dumps(params),'--json',optional=True,seconds=45) or 'null')
+        if not isinstance(result,dict):
+            raise ValueError()
+        return result
+
+    issues=[]
+    try:
+        registry=query('agents.list',{})['agents']
+        expected=equilibrium_agents()['entries']
+        entries=json.loads((HOME/'.openclaw/openclaw.json').read_text())['agents']['entries']
+        if entries.get('reviewer')!=expected['reviewer']:
+            issues.append('reviewer.permissions')
+        for agent,names in TEAM_SKILLS.items():
+            folder=expected[agent]['workspace']
+            matches=[row for row in registry if row.get('id')==agent or row.get('workspace')==folder]
+            if (len(matches)!=1 or matches[0].get('id')!=agent
+                    or matches[0].get('workspace')!=folder or not (Path(folder)/'AGENTS.md').is_file()):
+                issues.append(agent)
+                continue
+            status=query('skills.status',{'agentId':agent})
+            rows=status['skills']
+            if (status.get('agentId')!=agent or status.get('workspaceDir')!=folder
+                    or not isinstance(rows,list) or not rows):
+                issues.append(agent+'.skills')
+                continue
+            if agent=='reviewer' and any(row.get('modelVisible') is True and
+                    row.get('blockedByAgentFilter') is not True for row in rows):
+                issues.append('reviewer.skills')
+            for name in names:
+                path=stack_root()/REPOS['skills']/name/'SKILL.md'
+                found=[row for row in rows if row.get('name')==name]
+                if (len(found)!=1 or not path.is_file() or path.resolve()!=path
+                        or found[0].get('filePath')!=str(path)
+                        or found[0].get('eligible') is not True or found[0].get('modelVisible') is not True
+                        or any(found[0].get(flag) for flag in ('disabled','blockedByAllowlist',
+                                                               'blockedByAgentFilter','platformIncompatible'))):
+                    issues.append(agent+'.'+name)
+    except (ValueError,TypeError,AttributeError,KeyError,OSError,RuntimeError,Stop):
+        issues.append('gateway')
+    return issues
+
+
 def prepare_bridge():
     report(task='bridge')
     if not engine_ready() or not bridge_live():
         raise Stop('workspace_bridge')
+    report(task='team')
+    if team_report():
+        raise Stop('workspace_team')
     report(task='room')
     configure_unit(ROOM)
     wait_service(room_live,'workspace_room')
@@ -685,8 +763,12 @@ def workspace_action(action):
         return 'off'
     if not stack_root().is_dir():
         raise Stop('workspace_missing')
-    if action=='status':
-        return workspace_status()
+    if action in ('status','verify'):
+        result=workspace_status()
+        if action=='verify':
+            result['teamIssues']=team_report() if result['gateway'] else ['gateway']
+            result['skills']=result['skills'] and not result['teamIssues']
+        return result
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if action=='link-adaptive':

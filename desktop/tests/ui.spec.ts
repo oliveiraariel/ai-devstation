@@ -2442,7 +2442,7 @@ test("OpenClaw distinguishes local health from account login and only opens on r
       calls.push(args.action);
       if(args.action==="legacy-status")return "none";
       if(args.action==="open")return true;
-      return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,account:calls.includes("link-adaptive")};
+      return {teamIssues:args.action==="verify"?["main.grill-me"]:undefined,gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,account:calls.includes("link-adaptive")};
     }}};
   });
   await open(page,true);
@@ -2963,7 +2963,7 @@ test("OpenClaw groups fit Mint and explain each shortcut on hover and focus",asy
       calls.push(args.action);
       if(args.action==="legacy-status")return "none";
       if(args.action==="open")return true;
-      return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,account:calls.includes("link-adaptive")};
+      return {teamIssues:args.action==="verify"?["main.grill-me"]:undefined,gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,account:calls.includes("link-adaptive")};
     }}};
   });
   await open(page,true);
@@ -2986,6 +2986,8 @@ test("OpenClaw groups fit Mint and explain each shortcut on hover and focus",asy
     await page.keyboard.press("Escape");
     await expect(tip).toBeHidden();
   }
+  await panel.getByRole("button",{name:"Verificar",exact:true}).click();
+  await expect(panel.getByText(/main.grill-me/)).toBeVisible();
   await panel.getByRole("button",{name:"Agentes do OpenClaw"}).click();
   await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toContain("settings");
   await page.setViewportSize({width:520,height:720});
