@@ -81,13 +81,14 @@ function ToolProgress({
 }) {
   const [elapsed, tick] = useState(0);
   useEffect(() => {
+    tick(0);
     const start = Date.now();
     const timer = setInterval(
       () => tick(Math.floor((Date.now() - start) / 1000)),
       1000,
     );
     return () => clearInterval(timer);
-  }, [row.id]);
+  }, [row.id, row.task]);
   const percent =
     row.total && row.received
       ? Math.min(100, Math.floor((100 * row.received) / row.total))
@@ -130,10 +131,14 @@ function ToolProgress({
       "Restaurando o banco original",
       "Restoring the original database",
     ),
-    database: tr("Aguardando banco", "Waiting for database"),
+    oraclePull: tr("Baixando imagem do Oracle Free", "Downloading Oracle Free image"),
+    oracleStart: tr("Preparando contêiner e volume", "Preparing container and volume"),
+    database: tr("Aguardando abertura de FREEPDB1 para leitura e escrita", "Waiting for FREEPDB1 to open for reading and writing"),
+    listener: tr("Aguardando conexão com FREEPDB1 na porta 1521", "Waiting for FREEPDB1 on port 1521"),
+    hrLogin: tr("Configurando e testando acesso HR", "Setting up and testing HR access"),
     extract: tr("Extraindo arquivos", "Extracting files"),
-    schema: tr("Criando tabelas", "Creating tables"),
-    scripts: tr("Scripts recebidos", "Scripts downloaded"),
+    schema: tr("Criando tabelas e carregando dados HR", "Creating tables and loading HR data"),
+    scripts: tr("Scripts HR verificados", "HR scripts verified"),
   };
   const label =
     tasks[row.task ?? ""] ??

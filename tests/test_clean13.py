@@ -64,12 +64,15 @@ class CleanDesktop(unittest.TestCase):
     def test_hr_waits_for_listener_then_resumes_empty_lab_without_network(self):
         a = self.a
         a.HR_BUNDLE={p.stem:p.read_text() for p in (ROOT/'hr').glob('*.sql')}
+        events=[]
+        a.ACTIVE=(events.append, {})
         credentials=a.DATA/'oracle-hr.txt'
         credentials.write_text('127.0.0.1:1521/FREEPDB1\nHR\nhr\n')
         credentials.chmod(0o600)
         info='[{"Config":{"Labels":{"io.devstation.study":"1","io.devstation.storage":"123456789abc"}},"Mounts":[{"Name":"devstation-data-123456789abc","Destination":"/opt/oracle/oradata"}],"State":{"Running":true}}]'
         with patch.object(a,'run',side_effect=[info,'127.0.0.1:1521','', 'Service "freepdb1" has 1 instance(s).\n Instance "FREE", status READY','LOGIN_OK','success']) as run, patch.object(a.time,'sleep') as wait, patch.object(a,'sql',side_effect=['DS_READY','HR_FOUND','HR_EMPTY','HR_READY','HR_OK']),patch.object(a,'read_url') as fetch:
             self.assertEqual(a.oracle(a.HR),'done')
+            self.assertEqual([e['task'] for e in events], ['database','checkHR','scripts','scripts','listener','hrLogin','schema','checkHR'])
             wait.assert_called_once()
             fetch.assert_not_called()
             self.assertIn('CREATE TABLE employees',run.call_args.kwargs['data'])

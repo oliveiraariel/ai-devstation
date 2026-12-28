@@ -625,6 +625,16 @@ def resume_hr(record):
     return 'done'
 
 
+def wait_hr_listener():
+    for _ in range(45):
+        status=run(POD,'exec',ORACLE,'lsnrctl','services',optional=True,seconds=6) or ''
+        if re.search(r'(?im)^\s*service\s+"freepdb1(?:[.][^"]*)?"(?:(?!\n\s*service ")[\s\S])*?status\s+READY\b',status):
+            break
+        time.sleep(2)
+    else:
+        raise Stop('hr_listener')
+
+
 def oracle(item):
     pod='/usr/bin/podman'
     info=run(pod,'inspect','--type','container',ORACLE,optional=True)
@@ -653,7 +663,9 @@ def oracle(item):
         if shutil.disk_usage(HOME).free < 15*1024**3:
             raise Stop("space")
         image='container-registry.oracle.com/database/free:latest'
+        report(task='oraclePull')
         run(pod,'pull',image,seconds=2400)
+        report(task='oracleStart')
         image_id=run(pod,'image','inspect','--format','{{.Id}}',image)
         token=secrets.token_hex(6)
         secret='devstation-'+token
@@ -683,6 +695,7 @@ def oracle(item):
         raise Stop('hr_start')
     if item=="Oracle AI Database Free":
         return 'present' if exists else 'done'
+    report(task='checkHR')
     found="HR_FOUND" in sql("select 'HR_FOUND' from dba_users where username='HR';")
     credentials=DATA/'oracle-hr.txt'
     expected="127.0.0.1:1521/FREEPDB1\nHR\nhr\n"
@@ -707,17 +720,12 @@ then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
             raise Stop("integrity")
         scripts.append(data.decode())
         report(task='scripts',percent=len(scripts)*50)
-    report(task='schema')
+    report(task='listener')
     if run(pod,'port',ORACLE,'1521/tcp').strip()!='127.0.0.1:1521':
         raise Stop('hr_port')
     # A local SYSDBA session can succeed before the PDB has registered with the listener.
-    for _ in range(45):
-        status=run(pod,'exec',ORACLE,'lsnrctl','services',optional=True,seconds=6) or ''
-        if re.search(r'(?im)^\s*service\s+"freepdb1(?:[.][^"]*)?"(?:(?!\n\s*service ")[\s\S])*?status\s+READY\b',status):
-            break
-        time.sleep(2)
-    else:
-        raise Stop('hr_listener')
+    wait_hr_listener()
+    report(task='hrLogin')
     if not credentials.exists():
         with os.fdopen(os.open(credentials,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
             out.write(expected)
@@ -736,7 +744,9 @@ then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
         if not re.search(r'ORA-(12514|12541|12528)',login): raise Stop('hr_login')
         time.sleep(3)
     else: raise Stop('hr_listener')
+    report(task='schema')
     output=run(*cmd,data=connect+'set define off\nset sqlblanklines on\n'+'\n'.join(scripts)+'\ncommit;\nexit\n',optional=True)
+    report(task='checkHR')
     if output is None or re.search(r'(ORA|SP2)-[0-9]+',output) or not hr_ready() or 'HR_OK' not in sql("select 'HR_OK' from hr.employees having count(*)=107;"):
         raise Stop('hr_verify')
     return 'done'

@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Etapas 1 a 4 concluídas. Etapas 5 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapas 6 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -57,9 +57,27 @@ O DevStation prepara, configura, atualiza, diagnostica e repara o ambiente. O us
 
 ### 5. Estudos e Oracle
 
-- [ ] Comparar Oracle Free Lite e completo em tempo, download e recursos. Medir separadamente inicialização e preparação do HR. Melhorar progresso da instalação.
+- [ ] Comparar Oracle Free Lite e completo em tempo, download e recursos. Medir separadamente inicialização e preparação do HR.
+- [x] Separar progresso de download, preparação, abertura de FREEPDB1, registro do serviço, acesso HR, carga e validação.
 - [ ] Testar HR, SQL, PL/SQL, views, procedures, functions, triggers e persistência após reabertura e reinicialização. Só adotar Lite como padrão se compatível. Manter opção completa e somente SQL Developer.
 - [x] Encerrar relato ORA-01017. O usuário confirmou erro de maiúsculas na senha. Sem regressão demonstrada.
+
+#### Etapa 5 em validação · 28/12/2026
+
+A [Oracle](https://container-registry.oracle.com/ords/ocr/ba/database/free) lista para 23.26.3.0 linux/amd64 854,44 MB na Lite e 3,45 GB na completa. São tamanhos publicados. Não permitem concluir o tempo de inicialização nem o consumo em execução. Mantidos o padrão completo, os volumes existentes e a seleção independente do SQL Developer.
+
+O cronômetro de cada fase reinicia quando a tarefa muda. O total do lote continua separado. A espera pelo listener deixou de aparecer como criação de tabelas. Passaram 169 testes Python, 128 Rust e 97 de interface, com Oracle simulado. O ambiente tem 8,1 GiB livres, sem Podman e com acesso indisponível aos manifestos das imagens. Sem medição real ou promoção da Lite.
+
+**Roteiro pendente** — executar em duas VMs Mint x86_64 descartáveis equivalentes, uma por comando, com Podman sem root, porta 1521 livre, pelo menos 15 GiB livres e cache vazio. Usar somente em laboratório, com a senha didática do HR. As imagens ficam no cache. O teste remove apenas o contêiner, volume e segredo temporários criados para o ensaio.
+
+```sh
+python3 tools/check_oracle_studies.py full --disposable-vm
+python3 tools/check_oracle_studies.py lite --disposable-vm
+```
+
+Registrar JSON, recursos da VM e conexão. Comparar download, tamanho local, abertura, configuração HR, amostra de memória e CPU se disponível e reinício do contêiner. Exigir 107 empregados, view, procedure, function, trigger e valor gravado após reconexão e reinício. Conferir separadamente SQL Developer após reabrir e reiniciar a VM, inclusive a instalação do editor isolado. Não trocar o padrão sem esses resultados.
+
+Branch `feat/beta-2-16-etapa-5` sobre a PR 81. Sem pacote novo.
 
 ### 6. Contrato dos perfis do Adaptive
 
@@ -113,4 +131,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo após autorização — iniciar a etapa 5. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo — concluir os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
