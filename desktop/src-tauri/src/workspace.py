@@ -673,6 +673,8 @@ def workspace_action(action):
         return workspace_status()
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if action=='projects' or action.startswith('project-'):
+            return project_action(action)
         if action=='providers' or action.startswith(('provider-login:', 'provider-probe:')):
             return provider_action(action)
         if action=='provider-sync':
@@ -719,3 +721,70 @@ def workspace_action(action):
 def launch(argv):
     subprocess.Popen(argv,env=ENV,cwd=HOME,start_new_session=True,stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+
+
+def project_folder(name):
+    if (not re.fullmatch(r'[\w][\w .()-]{0,119}',name) or name.endswith(' ')
+            or name.casefold() in {n.casefold() for n in REPOS.values()}):
+        raise Stop('selection')
+    return HOME/'Projetos'/name
+
+
+def project_call(method, **params):
+    return provider_json('gateway','call',method,'--expect-url','ws://127.0.0.1:18789',
+                         '--params',json.dumps(dict(agentId='main',**params)),
+                         '--timeout','30000',timeout=40)
+
+
+def project_action(action):
+    base=HOME/'Projetos'
+    if base.is_symlink():
+        raise Stop('selection')
+    if action=='projects':
+        rows=[]
+        for folder in base.iterdir() if base.is_dir() else ():
+            try:
+                project_folder(folder.name)
+            except Stop:
+                continue
+            if not folder.is_symlink() and folder.is_dir():
+                rows.append(folder.name)
+        return dict(names=sorted(rows,key=str.casefold))
+    op,_,name=action.partition(':')
+    folder=project_folder(name)
+    if op=='project-create':
+        try:
+            base.mkdir(mode=0o700,exist_ok=True)
+            folder.mkdir(mode=0o700)
+        except OSError:
+            raise Stop('selection')
+        return project_action('projects')
+    if op not in ('project-new','project-resume') or folder.is_symlink() or not folder.is_dir():
+        raise Stop('selection')
+    if not managed_equilibrium() or not gateway_live():
+        raise Stop('workspace_gateway')
+    root=str(folder)
+    pattern=r'agent:main:dashboard:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})'
+    if op=='project-new':
+        result=project_call('sessions.create',cwd=root)
+        entry=result.get('entry')
+        if (result.get('ok') is not True or result.get('runStarted') is not False
+                or not isinstance(entry,dict) or entry.get('sessionRoot')!=root):
+            raise Stop('workspace_gateway')
+        match=re.fullmatch(pattern,str(result.get('key')))
+    else:
+        result=project_call('sessions.list',limit=100)
+        if not isinstance(result.get('sessions'),list):
+            raise Stop('workspace_gateway')
+        candidates=[s for s in provider_rows(result['sessions'])
+                    if s.get('spawnedCwd')==root and s.get('workspaceDir')==root
+                    and not s.get('archived') and not s.get('incognito')
+                    and re.fullmatch(pattern,str(s.get('key')))]
+        if not candidates:
+            return dict(missing=True)
+        latest=max(candidates,key=lambda s:s.get('updatedAt') or 0)
+        match=re.fullmatch(pattern,latest['key'])
+    if not match:
+        raise Stop('workspace_gateway')
+    launch(['/usr/bin/xdg-open','http://127.0.0.1:18789/chat/main/dashboard/'+match[1]])
+    return dict(opened=True)

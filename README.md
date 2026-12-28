@@ -1,5 +1,7 @@
 # Devstation
-**Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.14.
+**Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.15.
+
+**Beta 2.15 · Fase 7 em revisão** · [Orquestrador central e projetos](docs/engineering/beta-2-15.md). Em **Visão geral → OpenClaw → Projetos**, escolha uma pasta e abra ou retome uma sessão do agente principal. Sem novo instalador.
 
 **Beta 2.14 · Etapa 6 em revisão** · [Recuperação do ambiente](docs/engineering/beta-2-14.md#etapa-6--recuperação-do-ambiente). Use **Recuperar ambiente** após preparar o OpenClaw ou na Visão geral. Confira as sessões e escolha quais projetos externos baixar. Homologação nativa pendente. Sem novo instalador.
 

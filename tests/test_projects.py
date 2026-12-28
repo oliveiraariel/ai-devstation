@@ -1,0 +1,64 @@
+import json
+from pathlib import Path
+import tempfile
+import types
+import unittest
+from unittest.mock import Mock
+
+
+class Projects(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        a=self.a=types.ModuleType('adapter')
+        for name in ('workspace','model_providers','shortcuts','install'):
+            exec(Path('desktop/src-tauri/src',name+'.py').read_text(),a.__dict__)
+        a.HOME=Path(tmp.name).resolve()
+        a.gateway_live=a.managed_equilibrium=lambda:True
+        a.launch=Mock()
+        a.oc=Mock()
+        self.root=str(a.HOME/'Projetos'/'Demo (A)')
+        self.key='agent:main:dashboard:12345678-1234-1234-1234-123456789abc'
+        a.project_action('project-create:Demo (A)')
+
+    def test_catalog(self):
+        a=self.a
+        base=a.HOME/'Projetos'
+        (base/'adaptive-ai-orchestrator').mkdir()
+        (base/'link').symlink_to(a.HOME)
+        self.assertEqual(a.project_action('projects'),{'names':['Demo (A)']})
+        for name in ['../a','/tmp','Demo (A)','.git','link','ariel-agent-skills','a\n']:
+            with self.assertRaises(a.Stop):
+                a.project_action('project-create:'+name)
+        with self.assertRaises(a.Stop):
+            a.project_action('project-new:link')
+        a.oc.assert_not_called()
+
+    def test_create_without_turn(self):
+        a=self.a
+        a.oc.return_value=json.dumps(dict(ok=True,runStarted=False,key=self.key,entry=dict(sessionRoot=self.root)))
+        self.assertEqual(a.project_action('project-new:Demo (A)'),dict(opened=True))
+        args=a.oc.call_args.args
+        self.assertIn('ws://127.0.0.1:18789',args)
+        self.assertEqual(json.loads(args[args.index('--params')+1]),dict(agentId='main',cwd=self.root))
+        a.launch.assert_called_once_with(['/usr/bin/xdg-open','http://127.0.0.1:18789/chat/main/dashboard/'+self.key.split(':')[-1]])
+
+    def test_wrong_root_or_key(self):
+        a=self.a
+        for root,key in [(self.root+'X',self.key),(self.root,self.key+'?token=x')]:
+            a.oc.return_value=json.dumps(dict(ok=True,runStarted=False,key=key,entry=dict(sessionRoot=root)))
+            with self.assertRaises(a.Stop):
+                a.project_action('project-new:Demo (A)')
+        a.launch.assert_not_called()
+
+    def test_resume_only_selected_main(self):
+        a=self.a
+        row=dict(spawnedCwd=self.root,workspaceDir=self.root,key=self.key,updatedAt=3)
+        other=[dict(row,key=self.key.replace('main','executor')),dict(row,workspaceDir='/tmp'),dict(row,archived=True)]
+        a.oc.return_value=json.dumps(dict(sessions=other))
+        self.assertEqual(a.project_action('project-resume:Demo (A)'),dict(missing=True))
+        a.launch.assert_not_called()
+        a.oc.return_value=json.dumps(dict(sessions=other+[dict(row,updatedAt=1,key=self.key[:-1]+'d'),row]))
+        a.project_action('project-resume:Demo (A)')
+        self.assertTrue(a.launch.call_args.args[0][1].endswith('abc'))
+        self.assertTrue(all(c.args[2]=='sessions.list' for c in a.oc.call_args_list))

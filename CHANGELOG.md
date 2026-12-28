@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+28/12/2026 · **Beta 2.15 · Fase 7 em revisão** · [Orquestrador central e projetos](docs/engineering/beta-2-15.md). Em **Visão geral → OpenClaw → Projetos**, escolha uma pasta e abra ou retome uma sessão do agente principal. Sem novo instalador.
+
 28/12/2026 · Beta 2.14 — etapa 6 · [Recuperação do ambiente](docs/engineering/beta-2-14.md#etapa-6--recuperação-do-ambiente). Use **Recuperar ambiente** após preparar o OpenClaw ou na Visão geral. Confira as sessões e escolha quais projetos externos baixar. Homologação nativa pendente. Sem novo instalador. Passaram 450 testes e o ensaio de migração isolada.
 
 28/12/2026 · Beta 2.14 — etapa 5 · [Backup em nuvem](docs/engineering/beta-2-14.md#etapa-5--backup-em-nuvem). Quatro abas, comprovante de envio em Releases, chave gerada como alternativa à senha e recuperação de cópias da agenda ativa pelo cofre local. Prévia compilada e 446 testes aprovados. Homologação nativa pendente. Sem novo instalador.
