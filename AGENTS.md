@@ -31,3 +31,7 @@ Mudanças não entregues podem ser preservadas em commits de trabalho ou PR em r
 - Execute os testes pertinentes (incluindo `python3 -m unittest discover -s tests -p 'test_*.py'`; Rust e interface quando o ambiente permitir).
 - A homologação exige verificação real nos alvos Mint/Ubuntu; não inferir funcionamento real de simulação.
 - O repositório é público. Não enviar chaves privadas, credenciais, tokens, logs sensíveis ou conteúdo pessoal.
+
+## Planejamento de cada versão
+
+Assim que o responsável definir uma nova versão, registre o plano em português em `docs/engineering/beta-X-Y.md` no GitHub antes da implementação. Inclua data, base, decisões, escopo, itens adiados, etapas, critérios de aceite, testes e próxima ação. Vincule o arquivo em STATUS.md. Preserve planos anteriores e atualize o plano da versão a cada decisão, etapa ou parada segura com evidências e pendências. Confirme a leitura remota e forneça o link. Planejamento não autoriza implementar nem publicar.
