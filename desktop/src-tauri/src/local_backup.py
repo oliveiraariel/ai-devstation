@@ -64,6 +64,9 @@ def backup_projects():
                 match=re.fullmatch(r'(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100})',origin)
                 if match:
                     item.update(github=match[1].removesuffix('.git'),commit=rev)
+                    branch=git('symbolic-ref','--quiet','--short','HEAD')
+                    if branch:
+                        item['branch']=branch
                 changes=git('status','--porcelain','--untracked-files=normal','--ignore-submodules=all')
                 ahead=git('rev-list','--count','@{upstream}..HEAD')
                 item.update(dirty=bool(changes) if changes is not None else None,

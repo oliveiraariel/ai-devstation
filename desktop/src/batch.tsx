@@ -1230,7 +1230,7 @@ export function Batch({
          remove && !plan ? tr("Conferindo quais itens podem ser removidos. Nada será removido antes da sua confirmação.", "Checking what can be removed. Nothing will be removed before confirmation.") :
         tr("O Linux pode levar alguns minutos para preparar dependências e configurar serviços entre ferramentas. Aguarde e confira se há um pedido de senha.", "Linux may need several minutes to prepare dependencies and configure services between tools. Please wait and check for authentication prompts.")}
       </p>}
-      {done && rows.some(r=>r.needsLogin) && <Workspace compact tr={tr} onConnected={()=>{
+      {done && !remove && rows.some(r=>typeof r.needsLogin==="boolean" && r.state==="done") && <Workspace compact tr={tr} onConnected={()=>{
         const msg=tr("Conta conectada. Ambiente OpenClaw configurado.","Account connected. OpenClaw is configured.");
         setPhase(msg); setStatus(msg); finish(msg);
       }}/>}

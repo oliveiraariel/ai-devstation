@@ -94,14 +94,15 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
       <span key={k} data-ready={state[k]}>{state[k]?"✓ ":"○ "}{labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
     <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Conecte sua conta para usar os modelos ou faça isso depois na Visão geral.","Connect your account to use models or do it later in Overview."):"")}</div>
     <div className="ds-workspace-actions">
+      {compact && <p>{tr("Se já usou o OpenClaw, procure uma cópia antes de configurar contas. Para começar do zero, continue com a configuração.", "If you used OpenClaw before, check for a backup before setting up accounts. To start fresh, continue with setup.")}</p>}
       <GitHubAccount tr={tr} disabled={busy}/>
+      {(compact || state) && <CloudBackup tr={tr} disabled={busy} setup={compact} onRestored={()=>void act("status")}/>}
       <RoleProfiles tr={tr} disabled={busy} onCheck={()=>act("status")}/>
       <ModelProviders tr={tr} disabled={busy} onCheck={()=>act("status")} onSync={()=>act("provider-sync")} />
       {(!compact||state?.account) && <>
         {state?.room && state.gateway && button("open",tr("Abrir ambiente","Open workspace"))}
         {state?.room && button("room",tr("Abrir Control Room","Open Control Room"))}
         {!compact && state && <LocalBackups tr={tr} disabled={busy}/>}
-        {!compact && state && <CloudBackup tr={tr} disabled={busy}/>}
         {!compact && state && button("history",tr("Consultar sessões","Check sessions"))}
         {button("status",tr("Verificar","Check"))}
         {state && button("restart",tr("Reiniciar serviços","Restart services"))}

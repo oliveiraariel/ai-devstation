@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+28/12/2026 · Beta 2.14 — etapa 6 · [Recuperação do ambiente](docs/engineering/beta-2-14.md#etapa-6--recuperação-do-ambiente). Use **Recuperar ambiente** após preparar o OpenClaw ou na Visão geral. Confira as sessões e escolha quais projetos externos baixar. Homologação nativa pendente. Sem novo instalador. Passaram 450 testes e o ensaio de migração isolada.
+
 28/12/2026 · Beta 2.14 — etapa 5 · [Backup em nuvem](docs/engineering/beta-2-14.md#etapa-5--backup-em-nuvem). Quatro abas, comprovante de envio em Releases, chave gerada como alternativa à senha e recuperação de cópias da agenda ativa pelo cofre local. Prévia compilada e 446 testes aprovados. Homologação nativa pendente. Sem novo instalador.
 
 28/12/2026 · Beta 2.14 — etapa 4 · [Perfis de execução e Adaptive](docs/engineering/beta-2-14.md#etapa-4--perfis-de-execução-e-adaptive). Edição com preservação do perfil ativo. Em Perfis de execução, use **Configurar Equilíbrio 2.14** para preparar a distribuição entre conversa, planejamento e executores. Salve e ative para aplicar. Prévia compilada e 454 testes aprovados. Homologação nativa pendente. Sem novo instalador.

@@ -157,3 +157,29 @@ No envio, o DevStation criptografa a cópia local, baixa o anexo do rascunho e c
 ### Verificação da etapa 5
 
 Passaram 222 testes Python, 128 Rust e 96 de interface. Prévia compilada e código nativo verificado com cargo check. A suíte cobre consulta vazia ou indisponível, comprovante, limpeza dos campos, cancelamento, agenda, elegibilidade do cofre e recuperação com transporte simulado. O ensaio do cofre não consulta senhas reais. Permanecem pendentes os testes com conta GitHub, cofre real e instalação nativa completa em Mint e Ubuntu. Sem novo instalador.
+
+## Etapa 6 · Recuperação do ambiente
+
+28/12/2026 · Continuação da [etapa 5](https://github.com/oliveiraariel/ai-devstation/pull/71).
+
+Ao concluir a preparação da Bridge do OpenClaw, o DevStation consulta as cópias locais e apresenta **Recuperar ambiente** antes de exigir login em um provedor. Para começar do zero, continue configurando suas contas. O mesmo botão fica em **Visão geral → OpenClaw**.
+
+1. Escolha **Recuperar ambiente**. O DevStation consulta a pasta privada de backups locais e, se houver conta GitHub conectada, a agenda ou o destino padrão. Para outro repositório privado, use **Destino**. Uma falha remota não bloqueia as cópias locais.
+2. Selecione a cópia pela data, versão e identificador. Uma cópia remota requer a senha, chave ou cofre elegível. É possível apenas baixar. A substituição do ambiente requer confirmação separada.
+3. Use a mesma versão do OpenClaw em instalação gerenciada. A recuperação verifica os dados, adapta caminhos gerenciados e preserva o perfil de execução autorizado no destino. O fluxo cria uma cópia preventiva antes de substituir o ambiente e tenta reverter em caso de falha.
+4. Confira o resumo das sessões e dos vínculos e verifique **Provedores e modelos**. Pode ser necessário autenticar novamente. A consulta ao histórico não importa novas permissões de cobrança.
+
+### Projetos sob demanda
+
+A restauração do OpenClaw não clona projetos automaticamente. Para consultá-los mais tarde, mantenha o backup original, reabra **Recuperar ambiente** e use **Consultar projetos externos**. Se o armazenamento local do aplicativo estiver disponível, ele lembra o identificador da última cópia restaurada. O inventário permanece na cópia.
+
+- O inventário cobre as pastas diretamente abaixo de `~/Projetos`. Novas cópias também registram o nome da branch quando disponível. O destino preserva o nome de pasta válido ou usa o nome do repositório.
+- Escolha um repositório, marque vários ou use **Restaurar todos os disponíveis**. Confira os destinos e commits antes de confirmar. Cada download é independente. Uma falha não interrompe os demais. Pastas ocupadas são preservadas.
+- Cada clone abre no commit registrado, com HEAD destacado. Não há atualização automática para a ponta da branch. É preciso acesso ao GitHub e o commit precisa estar publicado. Arquivos locais externos sem publicação, pastas sem Git e registros externos do Adaptive não são reconstruídos pelo inventário.
+- O histórico preserva vínculos existentes no banco do OpenClaw. Mudanças de caminho em arquivos externos ou referências absolutas dentro de conversas podem exigir ajuste manual. A execução local da Bridge continua exigindo a pasta de trabalho.
+
+### Verificação da etapa 6
+
+O ensaio `python3 tools/check_cloud_migration.py` usa o OpenClaw 2026.12.16 instalado e o GnuPG em dois diretórios temporários. Ele usa a função interna de criação de esquema dessa versão para gerar uma sessão sintética e verifica o vínculo com o projeto, o histórico SQLite e arquivos das três áreas de trabalho após a migração em pasta de preparação. Não ativa serviços. O teste de Git usa um repositório descartável local simulando o remoto. A homologação completa com conta GitHub real e serviços no Mint e Ubuntu permanece pendente.
+
+Passaram 224 testes Python, 128 Rust e 98 de interface. Prévia compilada, código nativo verificado com cargo check e migração isolada concluída.

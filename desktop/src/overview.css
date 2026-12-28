@@ -627,3 +627,8 @@
 .ds-cloud .cloud-receipt {overflow-wrap:anywhere;user-select:text}
 .ds-cloud .vault-option input {display:inline-block;width:auto;margin-right:8px}
 .ds-cloud [role=tabpanel][hidden] {display:none}
+.ds-cloud .recovery-projects {overflow-wrap:anywhere}
+.ds-cloud .recovery-project {border-top:1px solid GrayText;padding:10px 0}
+.ds-cloud .recovery-project label {display:block;font-weight:600}
+.ds-cloud .recovery-project input[type=checkbox] {width:auto;display:inline-block;margin:0 8px 0 0}
+.ds-cloud .recovery-project button {margin-top:6px}
