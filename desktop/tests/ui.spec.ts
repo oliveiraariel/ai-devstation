@@ -2759,7 +2759,8 @@ test("role profiles preserve explicit activation and credential-free export",asy
       if(cmd==="role_profiles"){
         if(args.op==="save")profiles.second=args.data.profile;
         if(args.op==="activate"&&args.data.authorized===true)active=args.data.id;
-        return {profiles,active,selected:args.op==="save"?"second":active,models:{"local/test":["low","medium"],"other/code":["high"]}};
+        const suggested={...profiles.equilibrio,name:"Equilíbrio 2.14",routes:{...routes,planner:{model:"local/test",thinking:"medium"}}};
+        return {profiles,active,suggested,selected:args.op==="save"?"second":active,models:{"local/test":["low","medium"],"other/code":["high"]}};
       }
       return {};
     }}};
@@ -2769,6 +2770,14 @@ test("role profiles preserve explicit activation and credential-free export",asy
   await page.getByRole("button",{name:"Perfis de execução"}).click();
   const panel=page.getByRole("dialog",{name:"Perfis de execução"});
   const button=(name:string)=>panel.getByRole("button",{name,exact:true});
+  await button("Editar").click();
+  await expect(panel.getByLabel("Nome do perfil")).toHaveValue("Equilíbrio (2)");
+  await panel.getByLabel("Executor 3 · Modelo").selectOption("other/code");
+  await button("Cancelar").click();
+  await button("Configurar Equilíbrio 2.14").click();
+  await expect(panel.getByLabel("Planejamento · Nível")).toHaveValue("medium");
+  await expect(panel.getByLabel("Executor 3 · Nível")).toHaveValue("low");
+  await button("Cancelar").click();
   await button("Duplicar").click();
   await panel.getByLabel("Nome do perfil").fill("Estudos");
   await panel.getByLabel("Executor 2 · Modelo").selectOption("other/code");
@@ -2779,6 +2788,10 @@ test("role profiles preserve explicit activation and credential-free export",asy
   await panel.getByRole("checkbox").check();
   await button("Ativar perfil").click();
   await expect(panel.getByText("Ativo · Estudos")).toBeVisible();
+  await button("Editar").click();
+  await expect(panel.getByLabel("Nome do perfil")).toHaveValue("Estudos (2)");
+  await expect(panel.getByLabel("Executor 2 · Modelo")).toHaveValue("other/code");
+  await button("Cancelar").click();
   await expect(button("Excluir")).toHaveCount(0);
   await button("Exportar").click();
   const portable=JSON.parse(await panel.locator("textarea").inputValue());

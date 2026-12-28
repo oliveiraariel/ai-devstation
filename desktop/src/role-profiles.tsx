@@ -15,6 +15,7 @@ type Data = {
   profiles: Record<string, Profile>;
   models?: Record<string, string[]>;
   selected?: string;
+  suggested?: Profile;
   verified?: { role: string; model: string; timestamp: string }[];
 };
 const api = (
@@ -85,8 +86,8 @@ export function RoleProfiles({
       "Check the unique name, purpose and eight roles. Use only the exported fields.",
     ),
     profile_locked: tr(
-      "Duplique o perfil ativo antes de alterá-lo.",
-      "Duplicate the active profile before editing.",
+      "O perfil mudou. Atualize o catálogo e clique em Editar.",
+      "Profile changed. Refresh the catalog and choose Edit.",
     ),
     profile_model: tr(
       "Modelo ou nível indisponível. Atualize o catálogo e substitua a escolha.",
@@ -153,6 +154,31 @@ export function RoleProfiles({
   function change(role: string, row: Route) {
     if (draft) edit({ ...draft, routes: { ...draft.routes, [role]: row } });
   }
+  // Active snapshots must stay immutable until a replacement is authorized.
+  function beginEdit(source: Profile, asRevision: boolean) {
+    if (!state) return;
+    clear();
+    if (!asRevision) {
+      edit(source);
+      return;
+    }
+    const names = new Set(
+      Object.values(state.profiles).map((p) => p.name.toLowerCase()),
+    );
+    let name = source.name;
+    for (let n = 2; names.has(name.toLowerCase()); n++) {
+      const suffix = " (" + n + ")";
+      name = source.name.slice(0, 48 - suffix.length).trimEnd() + suffix;
+    }
+    select("");
+    edit({ ...source, name });
+    notify(
+      tr(
+        "Salve a nova versão e ative-a para aplicar. A versão anterior será preservada.",
+        "Save and activate the new version to apply it. The previous version is preserved.",
+      ),
+    );
+  }
   function create(copy: boolean) {
     if (!state || !current) return;
     clear();
@@ -206,8 +232,8 @@ export function RoleProfiles({
       >
         <p>
           {tr(
-            "Cada orquestração pode usar até três executores simultâneos, incluindo o especialista. A revisão é independente e somente leitura.",
-            "Up to three workers per orchestration, including the specialist. Independent review is read-only.",
+            "Conversa define o modelo inicial do OpenClaw. O Adaptive usa Planejamento para projetos e até três executores, incluindo o especialista. A revisão é independente e somente leitura.",
+            "Chat sets the initial OpenClaw model. Adaptive uses Planning for projects and up to three workers, including the specialist. Independent review is read-only.",
           )}
         </p>
         <fieldset disabled={busy}>
@@ -241,18 +267,30 @@ export function RoleProfiles({
                     <button onClick={() => create(true)}>
                       {tr("Duplicar", "Duplicate")}
                     </button>
+                    {current && (
+                      <button
+                        onClick={() =>
+                          beginEdit(
+                            current,
+                            key === state.active || key === "equilibrio",
+                          )
+                        }
+                      >
+                        {tr("Editar", "Edit")}
+                      </button>
+                    )}
+                    {state.suggested && (
+                      <button onClick={() => beginEdit(state.suggested!, true)}>
+                        {tr(
+                          "Configurar Equilíbrio 2.14",
+                          "Set up Equilíbrio 2.14",
+                        )}
+                      </button>
+                    )}
                     {current &&
                       key !== state.active &&
                       key !== "equilibrio" && (
                         <>
-                          <button
-                            onClick={() => {
-                              clear();
-                              edit(current);
-                            }}
-                          >
-                            {tr("Editar", "Edit")}
-                          </button>
                           <button
                             onClick={() => {
                               if (
@@ -366,8 +404,8 @@ export function RoleProfiles({
                   {invalid && (
                     <p role="alert">
                       {tr(
-                        "Escolha modelos e níveis disponíveis antes de ativar. Para corrigir um perfil protegido, duplique-o. Confira também Provedores e modelos.",
-                        "Select available models and levels before activation. Duplicate a protected profile to edit it. Check Providers and models.",
+                        "Escolha modelos e níveis disponíveis antes de ativar. Use Editar para corrigir as funções com aviso. Confira também Provedores e modelos.",
+                        "Select available models and levels before activation. Use Edit to fix flagged roles. Check Providers and models.",
                       )}
                     </p>
                   )}

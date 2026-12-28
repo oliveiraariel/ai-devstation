@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+28/12/2026 · Beta 2.14 — etapa 4 · [Perfis de execução e Adaptive](docs/engineering/beta-2-14.md#etapa-4--perfis-de-execução-e-adaptive). Edição com preservação do perfil ativo. Em Perfis de execução, use **Configurar Equilíbrio 2.14** para preparar a distribuição entre conversa, planejamento e executores. Salve e ative para aplicar. Prévia compilada e 454 testes aprovados. Homologação nativa pendente. Sem novo instalador.
+
 28/12/2026 · Beta 2.14 — etapa 3 · [GitHub e provedores](docs/engineering/beta-2-14.md#etapa-3--github-e-provedores). A consulta de permissões do repositório é opcional. Provedores e modelos ganhou abas para contas, catálogo e teste de inferência. Prévia compilada, 442 testes aprovados. Homologação nativa pendente. Sem novo instalador.
 
 27/12/2026 · [Beta 2.14 — etapa 2](docs/engineering/beta-2-14.md#etapa-2--ferramentas). As 33 categorias de Ferramentas foram agrupadas em sete seções. Adicionados favoritos locais, busca por várias palavras, filtros rápidos com contadores e acesso direto a Salvar como perfil. A seleção permanece ao filtrar. Corrigida a identificação da versão do pacote em validação na documentação. Homologação nativa e empacotamento pendentes. 28/12/2026 · Prévia compilada e 442 testes aprovados em ambiente isolado (219 Python, 128 Rust e 95 de interface).

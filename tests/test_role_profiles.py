@@ -46,6 +46,39 @@ class Profiles(unittest.TestCase):
     def activate(self,key):
         return self.act('activate',id=key,profile=self.item,authorized=True)
 
+    def test_equilibrio_214_needs_consent_and_catalog_before_activation(self):
+        a = self.a
+        item = self.act('list')['suggested']
+        key = self.act('save',profile=item)['selected']
+        self.assertEqual(a.active_profile(),'equilibrio')
+        with self.assertRaisesRegex(a.Stop,'profile_consent'):
+            self.act('activate',id=key,profile=item)
+        with self.assertRaisesRegex(a.Stop,'profile_model'):
+            self.act('activate',id=key,profile=item,authorized=True)
+        a.backup_stop.assert_not_called()
+        self.assertEqual(self.config.read_bytes(),self.original)
+        self.assertEqual(a.active_profile(),'equilibrio')
+
+    def test_equilibrio_214_agent_defaults_and_project_routes(self):
+        a = self.a
+        a.provider_json.return_value['models'].append(dict(
+            provider='openai',id='gpt-6.1-sol',available=True,thinkingLevels=[dict(id='low')]))
+        self.policy.write_text(a.profile_policy_213())
+        self.item = self.act('list')['suggested']
+        self.activate(self.save())
+        agents = json.loads(self.config.read_text())['agents']
+        routes = json.loads((a.profile_dir()/(a.profile_revision()+'.json')).read_text())['routes']
+        for role in ('chat','worker1','worker2','worker3'):
+            self.assertEqual(routes[role],dict(model='openai/gpt-6.1-sol',thinking='low'))
+        for role in ('planner','reviewer','specialist','direct'):
+            self.assertEqual(routes[role],dict(model=a.ASTRA,thinking='medium'))
+        for agent in ('main','executor'):
+            entry = agents['entries'][agent]
+            self.assertEqual(entry['model']['primary'],routes['chat']['model'])
+            self.assertEqual(entry['thinkingDefault'],'low')
+        self.assertEqual(agents['entries']['reviewer'],a.equilibrium_agents()['entries']['reviewer'])
+        self.assertEqual(self.policy.read_text(),a.profile_policy())
+
     def test_catalog_omits_fallback_efforts_and_unavailable_routes(self):
         data=self.act('list')
         self.assertEqual(data['models']['other/code'],['high'])
