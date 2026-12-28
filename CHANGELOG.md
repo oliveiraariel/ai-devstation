@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+**Beta 2.15 · 28/12/2026 · Em validação** · [Fases 11 e 12](docs/engineering/beta-2-15.md) incluem configuração opcional de VPS e instalador para Linux x86_64. A entrega reúne também as melhorias da 2.14, sem pacote intermediário.
+
 28/12/2026 · **Beta 2.15 · Fase 10 em revisão** · [Assinaturas e cobrança](docs/engineering/beta-2-15.md#fase-10--assinaturas-e-cobrança). O envio remoto exige assinatura identificada por padrão. Uso de API requer autorização por execução. Saldo e créditos extras dependem do provedor.
 
 28/12/2026 · **Beta 2.15 · Fase 9 em revisão** · [Execução remota experimental](docs/engineering/beta-2-15.md#fase-9--adaptive-e-executores-remotos). O Adaptive prepara a revisão Git e executa no servidor previamente configurado. Sem cópia local obrigatória ou publicação automática.

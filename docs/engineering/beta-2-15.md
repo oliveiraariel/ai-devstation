@@ -2,7 +2,7 @@
 
 ## Fase 7 · Orquestrador central e projetos
 
-28/12/2026 · Continuação da [etapa 6](https://github.com/oliveiraariel/ai-devstation/pull/72). O empacotamento final da 2.14 foi pulado. A identificação instalada continua na Beta 2.13 até a próxima entrega autorizada.
+28/12/2026 · Continuação da [etapa 6](https://github.com/oliveiraariel/ai-devstation/pull/72). O empacotamento final da 2.14 foi pulado. Até a fase 11, o pacote manteve a identificação Beta 2.13.
 
 ### Fluxo
 
@@ -96,3 +96,20 @@ Em **Visão geral → OpenClaw → Execução remota → Configurar VPS**, use u
 4. Para remover a configuração local, desative a execução remota ou volte ao alias devstation-cloud. Tarefas existentes continuam no servidor.
 
 A verificação isolada cobriu troca de destino, desativação, permissões, respostas incompletas e caminhos inválidos. O ensaio SSH local usou chaves temporárias e resposta simulada do receptor. A VPS externa permanece sem homologação.
+
+## Fase 12 · Homologação automatizada e instalador
+
+28/12/2026 · Extraia o ZIP e abra **Instalar Devstation Beta 2.15** ou use o DEB diretamente. Feche a versão antiga antes de iniciar a nova. As versões compartilham dados do usuário.
+
+Passaram 236 testes Python, 128 Rust, 100 da interface e 793 do Adaptive. Em ambientes isolados com sistemas de arquivos do Mint 22.3 e Ubuntu 24.04.3, foram verificados instalação limpa, reinstalação, coexistência e transição da 2.13, remoção, integridade dos pacotes e preservação dos dados de teste. A janela instalada foi aberta no Mint com tela virtual de 1280 × 800. O instalador extraído passou em `--verify`.
+
+Ainda falta validar em uma VM completa com as contas reais e, para operação remota persistente, em VPS preparada com o receptor do [Adaptive #102](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/102). O teste SSH usou receptor simulado.
+
+### SHA-256 da entrega
+
+```text
+16e8c8a991ca72a08d670df782499232128dd03fc61ada55ce5dde8e6209e227  Devstation-Beta-2.15.deb
+c89de597f77af7f282cffed493824b5005c0ff69b14621025b83967dd1496dd1  Devstation-Beta-2.15.run
+cc92da402963f0f043ec6823895f427c1b49667dd1de4591a9942b0a9e18292f  Devstation-Beta-2.15.zip
+
+```

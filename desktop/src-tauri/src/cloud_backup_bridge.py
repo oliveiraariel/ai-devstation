@@ -121,7 +121,7 @@ def cloud_action(request):
 
 CLOUD_TIMER = 'devstation-cloud-213.timer'
 CLOUD_UNIT = 'devstation-cloud-213.service'
-CLOUD_BINARY = '/usr/lib/devstation/beta-2-13/desktop'
+CLOUD_BINARY = '/usr/lib/devstation/beta-2-15/desktop'
 VAULT = '/usr/bin/secret-tool'
 
 

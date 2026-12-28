@@ -1,5 +1,6 @@
 # Devstation
-**Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.15.
+
+**Beta 2.15 · 28/12/2026 · Em validação** · [Fases 11 e 12](docs/engineering/beta-2-15.md) incluem configuração opcional de VPS e instalador para Linux x86_64. A entrega reúne também as melhorias da 2.14, sem pacote intermediário.
 
 **Beta 2.15 · Fase 10 em revisão** · [Assinaturas e cobrança](docs/engineering/beta-2-15.md#fase-10--assinaturas-e-cobrança). O envio remoto exige assinatura identificada por padrão. Uso de API requer autorização por execução. Saldo e créditos extras dependem do provedor.
 

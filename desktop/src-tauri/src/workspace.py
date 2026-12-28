@@ -302,7 +302,7 @@ def configure_equilibrium():
             return json.loads(run(cli,*args,optional=True,seconds=100) or 'null') or {}
         except ValueError:
             raise Stop('workspace_config')
-    consent=('--authorize','--actor','user','--reason','Devstation Beta 2.13 - Perfil Equilibrio')
+    consent=('--authorize','--actor','user','--reason','Devstation Beta 2.15 - Perfil Equilibrio')
     for name,command,options in [
         ('agent-role-selection.json','agent-roles',('--planner','main','--worker','executor')),
         ('execution-profile-selection.json','execution-profile',('equilibrio',))]:
