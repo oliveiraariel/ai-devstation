@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapa 6 concluída. Etapas 7 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapas 6 e 7 concluídas. Etapas 8 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -96,8 +96,18 @@ Auditoria do código fixado em 2c1bf5b, Adaptive 0.5.0. A branch de integração
 
 ### 7. Editor gráfico
 
-- [ ] Consultar, criar, editar, duplicar, remover e selecionar perfil padrão diretamente pelo Adaptive. Validar antes de salvar e refletir mudanças externas.
-- [ ] Exibir apenas campos suportados. Retirar o botão Configurar Equilíbrio 2.14. Respeitar escolhas individuais do OpenClaw. Testar leitura e gravação nos dois sentidos.
+- [x] Consultar, criar, editar, duplicar, remover e selecionar perfil padrão diretamente pelo Adaptive. Validar antes de salvar e refletir mudanças externas.
+- [x] Exibir apenas campos suportados. Retirar o botão Configurar Equilíbrio 2.14. Respeitar escolhas individuais do OpenClaw. Testar leitura e gravação nos dois sentidos.
+
+#### Entrega da etapa 7 · 28/12/2026
+
+O editor usa o catálogo do [Adaptive 4934e64](https://github.com/oliveiraariel/adaptive-ai-orchestrator/commit/4934e64f9fed2e25b4c34314bd8acc44b088a14b) da [PR 104](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/104). O Adaptive valida e grava as alterações. A seleção vale para novos projetos. As revisões anteriores continuam disponíveis para retomadas.
+
+- Visão geral → OpenClaw → Perfis de execução. Criar, duplicar, editar, excluir e ativar. Editar o padrão protegido ou o perfil ativo cria outra versão. Para selecionar um perfil personalizado, conferir os modelos e autorizar o uso das contas.
+- Três grupos com valores individuais preservados. A edição coletiva dos executores é explícita. O botão de configuração 2.14 saiu. A seleção de perfil não reinicia o Gateway nem altera o arquivo do OpenClaw ou as instruções dos agentes.
+- Reabrir a janela ou usar Atualizar catálogo para obter alterações externas. Uma gravação desatualizada é recusada. Não há sincronização contínua.
+- 778 testes do Adaptive, 171 Python do DevStation, 128 Rust, 97 Playwright e 3 de integração aprovados. Para rodar os testes Python com o cliente real, definir ADAPTIVE_TEST_SOURCE para a raiz da revisão acima. O protocolo foi executado em ambiente isolado. Interface em Chromium e despacho com cliente simulado, sem inferência ou homologação na VM Mint.
+- Branch feat/beta-2-16-etapa-7 sobre a PR 83. Sem pacote novo.
 
 ### 8. Preparação multiagêntica
 
@@ -141,4 +151,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo — etapa 7 após autorização. Continuam pendentes os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo — etapa 8 após autorização. Continuam pendentes os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.

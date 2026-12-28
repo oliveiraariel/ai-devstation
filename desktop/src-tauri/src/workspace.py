@@ -12,8 +12,9 @@ SNAPSHOTS = {'control-room': '496d188e1657d67865142ff3e69163e1b1360e5bdb3d9ddb78
 
 ADAPTIVE_212='54bf0baf3806985308cbbad32b52ec65377e5bf347e06c12929b8bd195b46a40'
 ADAPTIVE_215='95cb7b066b3ad35b2affac9404f65287f5f8320298719ffb609403e4059c5125'
+ADAPTIVE_216_CONTRACT='3fd1c63d474960d3978d41ec22086cc06f2c45c74f1655a45922455a4df9089c'
 PINNED = {
-    'adaptive': ('4f2eb7975a682feae58c91648cf37ad17e6f5a93','3fd1c63d474960d3978d41ec22086cc06f2c45c74f1655a45922455a4df9089c'),
+    'adaptive': ('4934e64f9fed2e25b4c34314bd8acc44b088a14b','96264916d823ff60b24266a054f5c783151eab801e61f377b89e2705a48f671c'),
     'skills': ('d7d8a589879baccbd4aecbfa266b6e2f6a0b6303','4b7427b1a54baa429d9aac44dae887d9784159c4fb7bfc2fae1bb9f88b6e851a'),
     'control-room': ('38991c34740c2c01fc24a339e107c26455052a98',SNAPSHOTS['control-room']),
 }
@@ -67,8 +68,12 @@ def snapshot(key):
     previous={'skills':SKILLS_212,'adaptive':ADAPTIVE_212}.get(key)
     if key=="adaptive" and old==ADAPTIVE_215:
         previous=ADAPTIVE_215
+    if key=="adaptive" and old==ADAPTIVE_216_CONTRACT:
+        previous=old
     upgrade=previous and root.name=='workspace' and old==previous
     saved=root/(key+('-2.15.saved' if previous==ADAPTIVE_215 else '-2.12.saved'))
+    if previous==ADAPTIVE_216_CONTRACT:
+        saved=root/"adaptive-contract.saved"
     def source_digest(folder):
         if key!='adaptive':
             return tree_digest(folder)

@@ -17,7 +17,12 @@ type Data = {
   profiles: Record<string, Profile>;
   models?: Record<string, string[]>;
   selected?: string;
-  suggested?: Profile;
+  stamp: string;
+  capabilities: {
+    groups: Record<string, string[]>;
+    purposes: string[];
+    fields: string[];
+  };
   verified?: { role: string; model: string; timestamp: string }[];
 };
 const api = (
@@ -65,6 +70,13 @@ export function RoleProfiles({
     research: tr("Pesquisa", "Research"),
     review: tr("Revisão", "Review"),
   };
+  const groups = state?.capabilities.groups ?? {};
+  const labels: Record<string, string> = {
+    orchestrator: tr("Orquestrador", "Orchestrator"),
+    executor: tr("Executor", "Worker"),
+    reviewer: tr("Revisor", "Reviewer"),
+  };
+  const fields = state?.capabilities.fields ?? [];
   const current = state?.profiles[key];
   const item = draft ?? current;
   const models = state?.models ?? {};
@@ -72,7 +84,7 @@ export function RoleProfiles({
   const invalid =
     item &&
     Object.entries(item.routes).some(
-      ([role,r]) => role !== "chat" && !models[r.model]?.includes(r.thinking),
+      ([role, r]) => role !== "chat" && !models[r.model]?.includes(r.thinking),
     );
   const clear = () => {
     edit(undefined);
@@ -84,11 +96,11 @@ export function RoleProfiles({
   const errors: Record<string, string> = {
     ...workspaceErrors(tr),
     profile_invalid: tr(
-      "Revise o nome, a finalidade e as oito funções. Use um nome exclusivo e somente os campos do formato exportado.",
-      "Check the unique name, purpose and eight roles. Use only the exported fields.",
+      "Revise o nome, a finalidade e os campos do perfil. Use um nome exclusivo e somente os campos do formato exportado.",
+      "Check the unique name, purpose and profile fields. Use only the exported fields.",
     ),
     profile_locked: tr(
-      "O perfil mudou. Atualize o catálogo e clique em Editar.",
+      "O catálogo mudou. Cancele a edição e atualize o catálogo antes de tentar novamente.",
       "Profile changed. Refresh the catalog and choose Edit.",
     ),
     profile_model: tr(
@@ -119,8 +131,16 @@ export function RoleProfiles({
     setOperation(op);
     notify("");
     try {
-      const result = (await api.invoke("role_profiles", { op, data })) as Data;
-      if (!result?.profiles?.equilibrio) throw Error();
+      const result = (await api.invoke("role_profiles", {
+        op,
+        data: op === "list" ? {} : { ...data, stamp: state?.stamp },
+      })) as Data;
+      if (
+        !result?.profiles?.equilibrio ||
+        !result.stamp ||
+        (op === "list" && !result.capabilities?.groups)
+      )
+        throw Error();
       setState((old) => ({ ...old, ...result }));
       clear();
       select(result.selected ?? result.active);
@@ -154,7 +174,15 @@ export function RoleProfiles({
     }
   }
   function change(role: string, row: Route) {
-    if (draft) edit({ ...draft, routes: { ...draft.routes, [role]: row } });
+    if (!draft) return;
+    const routes = { ...draft.routes };
+    for (const id of groups[role]) {
+      routes[id] = {
+        model: row.model || routes[id].model,
+        thinking: row.thinking || routes[id].thinking,
+      };
+    }
+    edit({ ...draft, routes });
   }
   // Active snapshots must stay immutable until a replacement is authorized.
   function beginEdit(source: Profile, asRevision: boolean) {
@@ -186,12 +214,10 @@ export function RoleProfiles({
     clear();
     select("");
     const model = available[0] ?? "";
-    const routes = Object.fromEntries(
-      Object.keys(roles).map((role) => [
-        role,
-        { model, thinking: models[model]?.[0] ?? "" },
-      ]),
-    );
+    const routes = { ...state.profiles.equilibrio.routes };
+    for (const role of Object.values(groups).flat()) {
+      routes[role] = { model, thinking: models[model]?.[0] ?? "" };
+    }
     edit(
       copy
         ? { ...current, name: "" }
@@ -203,7 +229,10 @@ export function RoleProfiles({
     <>
       <WorkspaceAction
         icon={SlidersHorizontal}
-        help={tr("Escolha e edite o perfil usado pelo Adaptive nos projetos.","Select and edit the Adaptive project profile.")}
+        help={tr(
+          "Escolha e edite o perfil usado pelo Adaptive nos projetos.",
+          "Select and edit the Adaptive project profile.",
+        )}
         className="link"
         disabled={disabled || busy}
         onClick={() => {
@@ -236,8 +265,8 @@ export function RoleProfiles({
       >
         <p>
           {tr(
-            "Gerencie o modelo da conversa no OpenClaw. O Adaptive usa Planejamento para projetos e até três executores, incluindo o especialista. A revisão é independente e somente leitura.",
-            "Manage the chat model in OpenClaw. Adaptive uses Planning for projects and up to three workers, including the specialist. Independent review is read-only.",
+            "O OpenClaw controla a conversa. O Adaptive usa este perfil em novos projetos. Alterar o Executor aplica a escolha aos três executores.",
+            "Manage the chat model in OpenClaw. Adaptive uses this profile for new projects. Worker changes apply to all three workers.",
           )}
         </p>
         <fieldset disabled={busy}>
@@ -281,14 +310,6 @@ export function RoleProfiles({
                         }
                       >
                         {tr("Editar", "Edit")}
-                      </button>
-                    )}
-                    {state.suggested && (
-                      <button onClick={() => beginEdit(state.suggested!, true)}>
-                        {tr(
-                          "Configurar Equilíbrio 2.14",
-                          "Set up Equilíbrio 2.14",
-                        )}
                       </button>
                     )}
                     {current &&
@@ -394,11 +415,15 @@ export function RoleProfiles({
                         edit({ ...draft, purpose: e.target.value })
                       }
                     >
-                      {Object.entries(purposes).map(([id, name]) => (
-                        <option key={id} value={id}>
-                          {name}
-                        </option>
-                      ))}
+                      {Object.entries(purposes)
+                        .filter(([id]) =>
+                          state.capabilities.purposes.includes(id),
+                        )
+                        .map(([id, name]) => (
+                          <option key={id} value={id}>
+                            {name}
+                          </option>
+                        ))}
                     </select>
                   </label>
                 </>
@@ -408,72 +433,128 @@ export function RoleProfiles({
                   {invalid && (
                     <p role="alert">
                       {tr(
-                        "Escolha modelos e níveis disponíveis antes de ativar. Use Editar para corrigir as funções com aviso. Confira os modelos no OpenClaw.",
+                        "Confira os modelos disponíveis no OpenClaw. Para funções preservadas, ajuste o perfil original no Adaptive.",
                         "Select available models and levels before activation. Use Edit to fix flagged roles. Check OpenClaw.",
                       )}
                     </p>
                   )}
-                  {Object.entries(roles).map(([id, name]) => {
-                    if (id === "chat") return null; // Kept in routes-v1 only for compatibility.
-                    const row = item.routes[id],
-                      levels = models[row.model] ?? [];
+                  {Object.entries(groups).map(([id, members]) => {
+                    const name = labels[id] ?? id;
+                    const rows = members.map((role) => item.routes[role]);
+                    const common = (field: keyof Route) =>
+                      rows.every((r) => r[field] === rows[0][field])
+                        ? rows[0][field]
+                        : "";
+                    const row = {
+                      model: common("model"),
+                      thinking: common("thinking"),
+                    };
+                    const levels = (models[rows[0].model] ?? []).filter((x) =>
+                      rows.every((r) => models[r.model]?.includes(x)),
+                    );
+                    const mixed = tr(
+                      "Valores individuais",
+                      "Individual values",
+                    );
                     return (
                       <div className="ds-role-row" key={id}>
                         <strong>{name}</strong>
                         {draft ? (
                           <>
-                            <select
-                              aria-label={name + " · " + tr("Modelo", "Model")}
-                              value={row.model}
-                              onChange={(e) => {
-                                const m = e.target.value;
-                                const options = models[m];
-                                change(id, {
-                                  model: m,
-                                  thinking: options.includes(row.thinking)
-                                    ? row.thinking
-                                    : options[0],
-                                });
-                              }}
-                            >
-                              {!levels.length && (
-                                <option value={row.model} disabled>
-                                  {row.model} ·{" "}
-                                  {tr("indisponível", "unavailable")}
-                                </option>
-                              )}
-                              {available.map((m) => (
-                                <option value={m} key={m}>
-                                  {m}
-                                </option>
-                              ))}
-                            </select>
-                            <select
-                              aria-label={name + " · " + tr("Nível", "Level")}
-                              value={row.thinking}
-                              onChange={(e) =>
-                                change(id, { ...row, thinking: e.target.value })
-                              }
-                            >
-                              {!levels.includes(row.thinking) && (
-                                <option value={row.thinking} disabled>
-                                  {row.thinking} ⚠
-                                </option>
-                              )}
-                              {levels.map((x) => (
-                                <option key={x}>{x}</option>
-                              ))}
-                            </select>
+                            {fields.includes("model") && (
+                              <select
+                                aria-label={
+                                  name + " · " + tr("Modelo", "Model")
+                                }
+                                value={row.model}
+                                onChange={(e) => {
+                                  const m = e.target.value;
+                                  const options = models[m];
+                                  change(id, {
+                                    model: m,
+                                    thinking:
+                                      !row.thinking &&
+                                      rows.every((r) =>
+                                        options.includes(r.thinking),
+                                      )
+                                        ? ""
+                                        : options.includes(row.thinking)
+                                          ? row.thinking
+                                          : options[0],
+                                  });
+                                }}
+                              >
+                                {!models[row.model] && (
+                                  <option value={row.model} disabled>
+                                    {row.model
+                                      ? row.model +
+                                        " · " +
+                                        tr("indisponível", "unavailable")
+                                      : mixed}
+                                  </option>
+                                )}
+                                {available.map((m) => (
+                                  <option value={m} key={m}>
+                                    {m}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            {fields.includes("thinking") && (
+                              <select
+                                aria-label={name + " · " + tr("Nível", "Level")}
+                                value={row.thinking}
+                                onChange={(e) =>
+                                  change(id, {
+                                    ...row,
+                                    thinking: e.target.value,
+                                  })
+                                }
+                              >
+                                {!levels.includes(row.thinking) && (
+                                  <option value={row.thinking} disabled>
+                                    {row.thinking ? row.thinking + " ⚠" : mixed}
+                                  </option>
+                                )}
+                                {levels.map((x) => (
+                                  <option key={x}>{x}</option>
+                                ))}
+                              </select>
+                            )}
                           </>
                         ) : (
                           <span>
-                            {row.model} · {row.thinking}{" "}
-                            {!levels.includes(row.thinking) ? "⚠" : ""}
+                            {row.model || mixed} · {row.thinking || mixed}
                           </span>
                         )}
                       </div>
                     );
                   })}
+                  {Object.values(groups).some((ids) =>
+                    ids.some(
+                      (id) =>
+                        item.routes[id].model !== item.routes[ids[0]].model ||
+                        item.routes[id].thinking !==
+                          item.routes[ids[0]].thinking,
+                    ),
+                  ) && (
+                    <details>
+                      <summary>
+                        {tr(
+                          "Conferir valores individuais",
+                          "Inspect individual values",
+                        )}
+                      </summary>
+                      {Object.values(groups)
+                        .flat()
+                        .map((id) => (
+                          <p key={id}>
+                            {roles[id]} · {item.routes[id].model} ·{" "}
+                            {item.routes[id].thinking}
+                          </p>
+                        ))}
+                    </details>
+                  )}
                   {draft ? (
                     <div className="ds-workspace-actions">
                       <button
@@ -502,8 +583,8 @@ export function RoleProfiles({
                       <>
                         <p>
                           {tr(
-                            "A ativação reinicia o Gateway e vale para novos projetos. Retomadas mantêm a escolha anterior.",
-                            "Activation restarts the Gateway for new projects. Resumed projects retain prior routes.",
+                            "O perfil será o padrão do Adaptive para novos projetos. Retomadas mantêm a escolha anterior.",
+                            "This will be the Adaptive default for new projects. Resumed projects retain prior routes.",
                           )}
                         </p>
                         {key !== "equilibrio" && (

@@ -2559,6 +2559,7 @@ test("role profiles preserve explicit activation and credential-free export",asy
     localStorage.setItem("devstation.welcome.2.15","seen");
     const routes=Object.fromEntries(["chat","planner","worker1","worker2","worker3","specialist","direct","reviewer"].map(k=>[k,{model:"local/test",thinking:"low"}]));
     const profiles:any={equilibrio:{version:1,name:"Equilíbrio",purpose:"general",routes}};
+    (window as any).externalProfile=()=>{profiles.external={...profiles.equilibrio,name:"Externo",routes:{...routes,worker2:{model:"other/code",thinking:"high"}}}};
     let active="equilibrio";
     (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
       if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
@@ -2566,8 +2567,7 @@ test("role profiles preserve explicit activation and credential-free export",asy
       if(cmd==="role_profiles"){
         if(args.op==="save")profiles.second=args.data.profile;
         if(args.op==="activate"&&args.data.authorized===true)active=args.data.id;
-        const suggested={...profiles.equilibrio,name:"Equilíbrio 2.14",routes:{...routes,planner:{model:"local/test",thinking:"medium"}}};
-        return {profiles,active,suggested,selected:args.op==="save"?"second":active,models:{"local/test":["low","medium"],"other/code":["high"]}};
+        return {profiles,active,stamp:"fixture",capabilities:{groups:{orchestrator:["planner"],executor:["worker1","worker2","worker3"],reviewer:["reviewer"]},fields:["model","thinking"],purposes:["general","study"]},selected:args.op==="save"?"second":active,models:{"local/test":["low","medium"],"other/code":["high"]}};
       }
       return {};
     }}};
@@ -2579,17 +2579,15 @@ test("role profiles preserve explicit activation and credential-free export",asy
   const button=(name:string)=>panel.getByRole("button",{name,exact:true});
   await button("Editar").click();
   await expect(panel.getByLabel("Nome do perfil")).toHaveValue("Equilíbrio (2)");
-  await panel.getByLabel("Executor 3 · Modelo").selectOption("other/code");
+  await panel.getByLabel("Executor · Modelo").selectOption("other/code");
   await button("Cancelar").click();
-  await button("Configurar Equilíbrio 2.14").click();
-  await expect(panel.getByLabel("Planejamento · Nível")).toHaveValue("medium");
-  await expect(panel.getByLabel("Executor 3 · Nível")).toHaveValue("low");
-  await button("Cancelar").click();
+  await expect(button("Configurar Equilíbrio 2.14")).toHaveCount(0);
+  await expect(panel.locator(".ds-role-row")).toHaveCount(3);
   await button("Duplicar").click();
   await panel.getByLabel("Nome do perfil").fill("Estudos");
-  await panel.getByLabel("Executor 2 · Modelo").selectOption("other/code");
-  await expect(panel.getByLabel("Executor 2 · Nível")).toHaveValue("high");
-  await expect(panel.getByLabel("Executor 1 · Nível")).toHaveValue("low");
+  await panel.getByLabel("Executor · Modelo").selectOption("other/code");
+  await expect(panel.getByLabel("Executor · Nível")).toHaveValue("high");
+  await expect(panel.getByLabel("Revisor · Nível")).toHaveValue("low");
   await button("Salvar perfil").click();
   await expect(button("Ativar perfil")).toBeDisabled();
   await panel.getByRole("checkbox").check();
@@ -2597,18 +2595,34 @@ test("role profiles preserve explicit activation and credential-free export",asy
   await expect(panel.getByText("Ativo · Estudos")).toBeVisible();
   await button("Editar").click();
   await expect(panel.getByLabel("Nome do perfil")).toHaveValue("Estudos (2)");
-  await expect(panel.getByLabel("Executor 2 · Modelo")).toHaveValue("other/code");
+  await expect(panel.getByLabel("Executor · Modelo")).toHaveValue("other/code");
   await button("Cancelar").click();
   await expect(button("Excluir")).toHaveCount(0);
   await button("Exportar").click();
   const portable=JSON.parse(await panel.locator("textarea").inputValue());
   expect(Object.keys(portable).sort()).toEqual(["name","purpose","routes","version"]);
   expect(portable.routes.worker2.model).toBe("other/code");
+  expect(portable.routes.worker1).toEqual(portable.routes.worker3);
+  expect(portable.routes.worker1.model).toBe("other/code");
+  expect(portable.routes.specialist.model).toBe("local/test");
   await button("Voltar").click();
   await button("Importar").click();
   await panel.locator("textarea").fill("invalid json");
   await button("Validar e importar").click();
   await expect(panel.getByRole("status")).toContainText("Revise o nome");
+  await button("Voltar").click();
+  await page.evaluate(()=>(window as any).externalProfile());
+  await button("Atualizar catálogo").click();
+  await panel.getByLabel("Perfil salvo").selectOption("external");
+  await expect(panel.getByText("Conferir valores individuais")).toBeVisible();
+  await button("Editar").click();
+  await expect(panel.getByLabel("Executor · Modelo")).toHaveValue("");
+  await panel.getByLabel("Nome do perfil").fill("Externo atualizado");
+  await button("Salvar perfil").click();
+  await button("Exportar").click();
+  const mixed=JSON.parse(await panel.locator("textarea").inputValue());
+  expect(mixed.routes.worker2.model).toBe("other/code");
+  expect(mixed.routes.worker1.model).toBe("local/test");
 });
 
 test("overview tabs support keyboard, preserve inventory state and isolate panels", async ({

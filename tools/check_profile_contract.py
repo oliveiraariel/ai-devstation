@@ -1,9 +1,7 @@
 """Offline cross-repository test. Pass the pinned Adaptive checkout as argument."""
 import json
 from pathlib import Path
-import shutil
 import sys
-import venv
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
@@ -15,15 +13,11 @@ source = Path(sys.argv.pop(1)).resolve() / "src"
 class Contract(test_role_profiles.Profiles):
     def test_installed_protocol(self):
         a = self.a
-        a.adaptive_contract = self.contract
-        root = a.stack_root() / a.REPOS['adaptive']
-        venv.create(root / '.venv', with_pip=False, symlinks=True)
-        site = next((root / '.venv/lib').glob('python*/site-packages'))
-        for package in ('adaptive_orchestrator', 'application', 'domain', 'infrastructure'):
-            shutil.copytree(source / package, site / package, ignore=shutil.ignore_patterns('__pycache__'))
+        if a.adaptive_contract is not self.contract:
+            self.install_contract(source)
         caps = self.act('list')['capabilities']
         self.assertEqual(caps['groups']['executor'], ['worker1','worker2','worker3'])
-        item = dict(a.profile_suggested(), name='Teste')
+        item = dict(test_role_profiles.legacy_profile(a), name='Teste')
         item['routes']['worker2']['model'] = 'other/code'
         key = self.act('save', profile=item)['selected']
         before = (a.profile_dir()/'profiles.json').read_bytes()
