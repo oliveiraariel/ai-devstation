@@ -4,7 +4,7 @@ import { workspaceErrors } from "./workspace";
 
 type Translate = (pt: string, en: string) => string;
 type Local = { id: string; created: string; version: string };
-type Remote = { tag: string; created: string };
+type Remote = { vault?: boolean; tag: string; created: string };
 type Project = {
   github: string;
   commit: string;
@@ -66,6 +66,41 @@ export function CloudBackup({
   const [days, setDays] = useState(1);
   const [keep, setKeep] = useState(0);
   const schedule = status.schedule;
+  const [tab, setTab] = useState(0);
+  const [listed, setListed] = useState(false);
+  const [receipt, setReceipt] = useState("");
+  const [generated, setGenerated] = useState(false);
+  const [useVault, setVault] = useState(false);
+  const vaultEligible = !!(
+    status.vault &&
+    schedule?.repository === connected?.name &&
+    remote.find((row) => row.tag === tag)?.vault
+  );
+  const tabs = [
+    tr("Destino", "Destination"),
+    tr("Enviar", "Upload"),
+    tr("Agenda", "Schedule"),
+    tr("Recuperar", "Recover"),
+  ];
+  function switchTab(next: number) {
+    if (next === tab) return;
+    clearSecret();
+    setMessage("");
+    setTab(next);
+    const area = modal.current?.querySelector(".ds-window-scroll");
+    if (area) area.scrollTop = 0;
+  }
+  function generate() {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const key = Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
+      .join("")
+      .match(/.{4}/g)!
+      .join("-");
+    setGenerated(true);
+    setPassword(key);
+    setConfirmation("");
+    setMessage("");
+  }
   const errors: Record<string, string> = {
     ...workspaceErrors(tr),
     cloud_auth: tr(
@@ -126,10 +161,14 @@ export function CloudBackup({
     ),
   };
   function clearSecret() {
+    setGenerated(false);
+    setVault(false);
     setPassword("");
     setConfirmation("");
   }
   function reset() {
+    setListed(false);
+    setReceipt("");
     setConnected(undefined);
     setTag("");
     setRemote([]);
@@ -143,7 +182,7 @@ export function CloudBackup({
     if (
       saving &&
       (password.trim() !== password ||
-        password.length < 12 ||
+        Array.from(password).length < 12 ||
         password !== confirmation)
     ) {
       setMessage(
@@ -154,7 +193,7 @@ export function CloudBackup({
       );
       return;
     }
-    if (downloading && !password) {
+    if (downloading && !password && !(useVault && vaultEligible)) {
       setMessage(
         tr("Informe a senha de recuperação.", "Enter recovery password."),
       );
@@ -208,8 +247,8 @@ export function CloudBackup({
         "d · " +
         (keep || "∞"),
       off: tr(
-        "Desativar agenda e remover a senha do cofre?",
-        "Disable schedule and remove saved password?",
+        "Desativar agenda e remover a senha do cofre? Guarde a senha antes. Ela será necessária para recuperar as cópias.",
+        "Disable schedule and remove saved password? Save the password first. You will need it for recovery.",
       ),
       project:
         tr(
@@ -248,7 +287,13 @@ export function CloudBackup({
         repoId: id ?? null,
         backupId,
         tag,
-        options: { login, days, keep, index: project?.index },
+        options: {
+          login,
+          days,
+          keep,
+          index: project?.index,
+          useVault: verb === "download" && useVault && vaultEligible,
+        },
         password: ["fresh", "upload", "schedule", "download"].includes(verb)
           ? password
           : "",
@@ -260,6 +305,22 @@ export function CloudBackup({
       setLocal(result.rows);
       setCopy(selected || result.rows[0]?.id || "");
       setProjects(undefined);
+    };
+    const listCopies = async (
+      name = label,
+      id = connected?.id,
+      login = status.login,
+      preferred = "",
+    ) => {
+      setListed(false);
+      setRemote([]);
+      setTag("");
+      const rows = (await call("list", "", name, id, login)).rows;
+      if (!Array.isArray(rows)) throw Error();
+      rows.sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
+      setRemote(rows);
+      setListed(true);
+      setTag(rows.find((r) => r.tag === preferred)?.tag || rows[0]?.tag || "");
     };
     const activate = async (id: string) => {
       if (
@@ -307,11 +368,7 @@ export function CloudBackup({
             );
             if (typeof found.id === "number" && found.repository === target) {
               setConnected({ name: target, id: found.id });
-              const rows =
-                (await call("list", "", target, found.id, info.login)).rows ||
-                [];
-              setRemote(rows);
-              setTag(rows[0]?.tag || "");
+              await listCopies(target, found.id, info.login);
             }
           } catch (e) {
             setMessage(
@@ -330,10 +387,9 @@ export function CloudBackup({
         if (!result.repository || typeof result.id !== "number") throw Error();
         setConnected({ name: result.repository, id: result.id });
         setDestination(result.repository);
+        await listCopies(result.repository, result.id);
       } else if (op === "list") {
-        const rows = (await call(op)).rows || [];
-        setRemote(rows);
-        setTag(rows[0]?.tag || "");
+        await listCopies();
         setMessage(
           tr(
             "Lista atualizada. Até 100 cópias.",
@@ -349,14 +405,39 @@ export function CloudBackup({
             : tr("Agenda ativada.", "Schedule enabled."),
         );
       } else if (saving) {
-        await call(op);
-        setMessage(
-          tr(
-            "Cópia enviada e conferida na nuvem.",
-            "Copy uploaded and verified in the cloud.",
-          ),
+        setReceipt("");
+        setListed(false);
+        setTag("");
+        setRemote([]);
+        const result = await call(op);
+        if (!result.tag || !/^devstation-backup-[a-f0-9]{32}$/.test(result.tag))
+          throw Error();
+        const sent = result.tag;
+        setReceipt(sent);
+        clearSecret();
+        let notice = tr(
+          "Cópia enviada e conferida na nuvem.",
+          "Copy uploaded and verified in the cloud.",
         );
-        if (op === "fresh") await refresh();
+        try {
+          await listCopies(label, connected?.id, status.login, sent);
+        } catch {
+          notice += tr(
+            " Não foi possível atualizar a lista remota.",
+            " Could not refresh the remote list.",
+          );
+        }
+        if (op === "fresh") {
+          try {
+            await refresh();
+          } catch {
+            notice += tr(
+              " Falha ao atualizar a lista local.",
+              " Could not refresh the local list.",
+            );
+          }
+        }
+        setMessage(notice);
       } else if (downloading) {
         const id = (await call("download")).id;
         if (typeof id !== "string") throw Error();
@@ -414,6 +495,7 @@ export function CloudBackup({
         className="link"
         disabled={disabled}
         onClick={() => {
+          setTab(0);
           modal.current?.showModal();
           void run("status");
         }}
@@ -461,250 +543,516 @@ export function CloudBackup({
           </p>
         )}
         <fieldset disabled={busy}>
-          {schedule?.repository && (
-            <section>
-              <strong>
-                {tr("Agenda ativa", "Active schedule")} · {schedule.repository}
-              </strong>
-              <p>
-                {schedule.days === 1
-                  ? tr("Diária", "Daily")
-                  : tr("Semanal", "Weekly")}{" "}
-                · {tr("Manter", "Keep")} {schedule.keep || "∞"}
-              </p>
-              {schedule.last && (
-                <p>
-                  {new Date(schedule.last).toLocaleString()} ·{" "}
-                  {results[schedule.result || ""]}
-                </p>
-              )}
-              {btn("off", tr("Desativar agenda", "Disable schedule"))}
-            </section>
-          )}
-          <label>
-            {tr(
-              "Repositório existente (dono/nome) ou nome para criar",
-              "Existing repository (owner/name) or new name",
-            )}
-            <input
-              value={destination}
-              maxLength={140}
-              onChange={(e) => {
-                reset();
-                setDestination(e.target.value);
-              }}
-            />
-          </label>
-          <div className="ds-workspace-actions">
-            {btn(
-              "discover",
-              tr("Localizar destino", "Find destination"),
-              !status.login || !destination.trim(),
-            )}
-            {btn(
-              "create",
-              tr("Criar repositório privado", "Create private repository"),
-              !status.login || !!connected || !destination.trim(),
-            )}
-          </div>
-          {local.length > 0 && (
-            <label>
-              {tr(
-                "Cópia local para enviar ou recuperar",
-                "Local copy to upload or recover",
-              )}
-              <select
-                value={copy}
-                onChange={(e) => {
-                  setCopy(e.target.value);
-                  setProjects(undefined);
-                  clearSecret();
+          <div
+            className="provider-tabs"
+            role="tablist"
+            aria-label={tr("Backup", "Backup")}
+          >
+            {tabs.map((label, index) => (
+              <button
+                key={index}
+                type="button"
+                role="tab"
+                id={"cloud-tab-" + index}
+                aria-controls={"cloud-panel-" + index}
+                aria-selected={tab === index}
+                tabIndex={tab === index ? 0 : -1}
+                onClick={() => switchTab(index)}
+                onKeyDown={(event) => {
+                  const next = new Map([
+                    ["ArrowRight", (index + 1) % tabs.length],
+                    ["ArrowLeft", (index + tabs.length - 1) % tabs.length],
+                    ["Home", 0],
+                    ["End", tabs.length - 1],
+                  ]).get(event.key);
+                  if (next === undefined) return;
+                  event.preventDefault();
+                  switchTab(next);
+                  event.currentTarget.parentElement
+                    ?.querySelectorAll("button")
+                    [next].focus();
                 }}
               >
-                {local.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.created} · {row.version} · {row.id.slice(0, 8)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+                {label}
+              </button>
+            ))}
+          </div>
           {connected && (
             <>
-              <p>
-                <strong>
-                  {tr("Destino verificado", "Verified destination")}:{" "}
-                  {connected.name}
-                </strong>
+              <strong>
+                {tr("Destino verificado", "Verified destination")}:{" "}
+                {connected.name}
+              </strong>
+              <p aria-live="polite">
+                {!listed
+                  ? tr(
+                      "Lista de cópias não confirmada.",
+                      "Copy list unconfirmed.",
+                    )
+                  : receipt && !remote.some((r) => r.tag === receipt)
+                    ? tr(
+                        "O envio verificado ainda não aparece na lista atual. Atualize a consulta.",
+                        "The verified upload is missing from the current list. Refresh the list.",
+                      )
+                    : remote.length
+                      ? tr("Cópias encontradas", "Copies found") +
+                        " · " +
+                        remote.length +
+                        " · " +
+                        tr("Mais recente", "Latest") +
+                        " · " +
+                        new Date(remote[0].created).toLocaleString()
+                      : tr(
+                          "Nenhuma cópia encontrada nas últimas 100 releases. Use Enviar para criar uma cópia.",
+                          "No copies found in the last 100 releases. Use Upload to create one.",
+                        )}
               </p>
-              {btn("list", tr("Listar cópias na nuvem", "List cloud copies"))}
-              {remote.length > 0 && (
-                <label>
-                  {tr("Cópia na nuvem para baixar", "Cloud copy to download")}
-                  <select
-                    value={tag}
-                    onChange={(e) => {
-                      setTag(e.target.value);
-                      clearSecret();
-                    }}
-                  >
-                    {remote.map((r) => (
-                      <option key={r.tag} value={r.tag}>
-                        {r.created} · {r.tag.slice(-8)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <p>
-                {tr(
-                  "A cópia local contém conversas e pode incluir credenciais. Ela fica legível no disco e é criptografada antes do envio. Guarde a senha separadamente. Sem ela, não há recuperação.",
-                  "Local copies may include chats and credentials. They are readable on disk and encrypted before upload. Save the password separately. Without it recovery is impossible.",
-                )}
-              </p>
-              <label>
-                {tr("Senha de recuperação", "Recovery password")}
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  maxLength={1024}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </label>
-              {tag && (
-                <div className="ds-workspace-actions">
-                  {btn(
-                    "download",
-                    tr("Baixar para backup local", "Download to local backups"),
-                    !ready,
-                  )}
-                  {btn(
-                    "migrate",
-                    tr("Baixar e restaurar", "Download and restore"),
-                    !ready,
-                  )}
-                </div>
-              )}
-              <label>
-                {tr(
-                  "Confirme a senha para enviar",
-                  "Confirm password for upload",
-                )}
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  maxLength={1024}
-                  value={confirmation}
-                  onChange={(e) => setConfirmation(e.target.value)}
-                />
-              </label>
-              <div className="ds-workspace-actions">
-                {btn(
-                  "upload",
-                  tr("Enviar cópia criptografada", "Upload encrypted copy"),
-                  !ready || !copy,
-                )}
-                {btn(
-                  "fresh",
-                  tr("Criar e enviar", "Create and upload"),
-                  !ready,
-                )}
-              </div>
-              {!schedule?.repository && (
-                <details>
-                  <summary>{tr("Agendar backups", "Schedule backups")}</summary>
-                  <p>
-                    {tr(
-                      "Requer libsecret-tools e cofre desbloqueado. A agenda da sessão Linux guarda a senha no cofre. Só remove versões automáticas desta agenda após conferir uma nova. Cópias locais e manuais ficam preservadas.",
-                      "Requires libsecret-tools and an unlocked keyring. The Linux user schedule stores the password in the keyring. Only versions from this schedule are removed after verifying a new copy. Manual and local copies are preserved.",
-                    )}
-                  </p>
-                  <label>
-                    {tr("Frequência", "Frequency")}
-                    <select
-                      value={days}
-                      onChange={(e) => setDays(Number(e.target.value))}
-                    >
-                      <option value={1}>{tr("Diária", "Daily")}</option>
-                      <option value={7}>{tr("Semanal", "Weekly")}</option>
-                    </select>
-                  </label>
-                  <label>
-                    {tr(
-                      "Cópias automáticas na nuvem",
-                      "Scheduled cloud copies",
-                    )}
-                    <select
-                      value={keep}
-                      onChange={(e) => setKeep(Number(e.target.value))}
-                    >
-                      <option value={0}>
-                        {tr("Manter todas", "Keep all")}
-                      </option>
-                      {[3, 7, 30].map((n) => (
-                        <option key={n}>{n}</option>
-                      ))}
-                    </select>
-                  </label>
-                  {btn(
-                    "schedule",
-                    tr("Ativar agenda", "Enable schedule"),
-                    !ready || !status.vault,
-                  )}
-                </details>
+              {receipt && (
+                <p className="cloud-receipt">
+                  {tr(
+                    "Último envio verificado nesta janela",
+                    "Last verified upload in this window",
+                  )}{" "}
+                  · GitHub → Releases · <code>{receipt}</code>
+                </p>
               )}
             </>
           )}
-          {copy && (
-            <details>
-              <summary>{tr("Recuperação", "Recovery")}</summary>
+          {!connected &&
+            (tab === 1 || (tab === 2 && !schedule?.repository)) && (
               <p>
                 {tr(
-                  "Use um perfil Equilíbrio instalado com a mesma versão do OpenClaw. A migração adapta os caminhos gerenciados. Faça login novamente se necessário.",
-                  "Use an installed Equilíbrio profile with the same OpenClaw version. Managed paths are adapted. Sign in again if necessary.",
+                  "Localize ou crie um repositório privado em Destino.",
+                  "Find or create a private repository under Destination.",
                 )}
               </p>
-              {btn(
-                "restore",
-                tr("Restaurar no usuário atual", "Restore to current user"),
-              )}
-              <p>
-                {tr(
-                  "Projetos externos usam a revisão publicada no GitHub. Alterações locais não são recuperadas.",
-                  "External projects use published GitHub commits. Local edits cannot be recovered.",
-                )}
-              </p>
-              {btn(
-                "projects",
-                tr("Consultar projetos externos", "List external projects"),
-              )}
-              {projects?.length === 0 && (
-                <p>
-                  {tr(
-                    "Nenhum projeto GitHub elegível.",
-                    "No eligible GitHub projects.",
+            )}
+          {tabs.map((_, index) => (
+            <div
+              role="tabpanel"
+              key={index}
+              hidden={tab !== index}
+              id={"cloud-panel-" + index}
+              aria-labelledby={"cloud-tab-" + index}
+            >
+              {tab === index && (
+                <>
+                  {tab === 0 && (
+                    <>
+                      <label>
+                        {tr(
+                          "Repositório existente (dono/nome) ou nome para criar",
+                          "Existing repository (owner/name) or new name",
+                        )}
+                        <input
+                          value={destination}
+                          maxLength={140}
+                          onChange={(e) => {
+                            reset();
+                            setDestination(e.target.value);
+                          }}
+                        />
+                      </label>
+                      <div className="ds-workspace-actions">
+                        {btn(
+                          "discover",
+                          tr("Localizar destino", "Find destination"),
+                          !status.login || !destination.trim(),
+                        )}
+                        {btn(
+                          "create",
+                          tr(
+                            "Criar repositório privado",
+                            "Create private repository",
+                          ),
+                          !status.login || !!connected || !destination.trim(),
+                        )}
+                      </div>
+
+                      <p>
+                        {tr(
+                          "Criar o repositório apenas prepara o destino. As cópias criptografadas ficam em GitHub → Releases, fora da lista de arquivos.",
+                          "Creating a repository only prepares the destination. Encrypted backups appear in GitHub → Releases, outside the file list.",
+                        )}
+                      </p>
+                      {connected &&
+                        btn(
+                          "list",
+                          tr("Listar cópias na nuvem", "List cloud copies"),
+                        )}
+                    </>
                   )}
-                </p>
+                  {tab === 2 && (
+                    <>
+                      {" "}
+                      {schedule?.repository && (
+                        <section>
+                          <strong>
+                            {tr("Agenda ativa", "Active schedule")} ·{" "}
+                            {schedule.repository}
+                          </strong>
+                          <p>
+                            {schedule.days === 1
+                              ? tr("Diária", "Daily")
+                              : tr("Semanal", "Weekly")}{" "}
+                            · {tr("Manter", "Keep")} {schedule.keep || "∞"}
+                          </p>
+                          {schedule.last && (
+                            <p>
+                              {new Date(schedule.last).toLocaleString()} ·{" "}
+                              {results[schedule.result || ""]}
+                            </p>
+                          )}
+                          {btn(
+                            "off",
+                            tr("Desativar agenda", "Disable schedule"),
+                          )}
+                        </section>
+                      )}
+                    </>
+                  )}
+                  {(tab === 1 || tab === 3) && (
+                    <>
+                      {" "}
+                      {local.length > 0 && (
+                        <label>
+                          {tr(
+                            "Cópia local para enviar ou recuperar",
+                            "Local copy to upload or recover",
+                          )}
+                          <select
+                            value={copy}
+                            onChange={(e) => {
+                              setCopy(e.target.value);
+                              setProjects(undefined);
+                              clearSecret();
+                            }}
+                          >
+                            {local.map((row) => (
+                              <option key={row.id} value={row.id}>
+                                {row.created} · {row.version} ·{" "}
+                                {row.id.slice(0, 8)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </>
+                  )}
+                  {connected && (
+                    <>
+                      {tab === 3 && (
+                        <>
+                          {btn(
+                            "list",
+                            tr("Listar cópias na nuvem", "List cloud copies"),
+                          )}
+                          {remote.length > 0 && (
+                            <label>
+                              {tr(
+                                "Cópia na nuvem para baixar",
+                                "Cloud copy to download",
+                              )}
+                              <select
+                                value={tag}
+                                onChange={(e) => {
+                                  setTag(e.target.value);
+                                  clearSecret();
+                                }}
+                              >
+                                {remote.map((r) => (
+                                  <option key={r.tag} value={r.tag}>
+                                    {r.created} · {r.tag.slice(-8)}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+
+                          {vaultEligible && (
+                            <label className="vault-option">
+                              <input
+                                type="checkbox"
+                                checked={useVault}
+                                onChange={(e) => {
+                                  clearSecret();
+                                  setVault(e.target.checked);
+                                }}
+                              />
+                              {tr(
+                                "Usar o cofre da agenda neste computador",
+                                "Use this computer’s schedule keyring",
+                              )}
+                            </label>
+                          )}
+                        </>
+                      )}
+                      {(tab === 1 || (tab === 2 && !schedule?.repository)) && (
+                        <>
+                          <p>
+                            {tr(
+                              "Senha obrigatória. Use pelo menos 12 caracteres, sem espaços nas pontas. Guarde a senha ou a chave fora deste computador.",
+                              "Password required. Use at least 12 characters without surrounding spaces. Save the password or key outside this computer.",
+                            )}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={generated ? clearSecret : generate}
+                          >
+                            {generated
+                              ? tr("Usar senha própria", "Use my own password")
+                              : tr(
+                                  "Gerar chave de recuperação",
+                                  "Generate recovery key",
+                                )}
+                          </button>
+                          {generated && (
+                            <p>
+                              {tr(
+                                "Esta chave substitui a senha. Guarde-a agora e repita-a no campo de confirmação. Ela será apagada da tela ao mudar de aba ou concluir a operação.",
+                                "This key replaces the password. Save it now and repeat it in the confirmation field. It clears on tab change or operation completion.",
+                              )}
+                            </p>
+                          )}
+                        </>
+                      )}
+                      {(tab === 1 ||
+                        (tab === 2 && !schedule?.repository) ||
+                        (tab === 3 && tag && !useVault)) && (
+                        <>
+                          {" "}
+                          <label>
+                            {tr("Senha de recuperação", "Recovery password")}
+                            <input
+                              required
+                              type={generated ? "text" : "password"}
+                              readOnly={generated}
+                              autoComplete={
+                                tab === 3 ? "current-password" : "new-password"
+                              }
+                              maxLength={1024}
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                            />
+                          </label>
+                        </>
+                      )}
+                      {tab === 3 && (
+                        <>
+                          {tag && (
+                            <div className="ds-workspace-actions">
+                              {btn(
+                                "download",
+                                tr(
+                                  "Baixar para backup local",
+                                  "Download to local backups",
+                                ),
+                                !ready,
+                              )}
+                              {btn(
+                                "migrate",
+                                tr(
+                                  "Baixar e restaurar",
+                                  "Download and restore",
+                                ),
+                                !ready,
+                              )}
+                            </div>
+                          )}
+
+                          <details>
+                            <summary>
+                              {tr("Esqueci a senha", "Forgot password")}
+                            </summary>
+                            <p>
+                              {tr(
+                                "Use a chave guardada para esta cópia ou o cofre, quando disponível. Se ainda tiver a cópia local, envie-a com uma nova senha. Sem o segredo original, o cofre ou uma cópia local, não há recuperação.",
+                                "Use the key saved for this backup or the keyring when available. If you have a local copy, upload it with a new password. Without the original secret, keyring or a local copy, recovery is not possible.",
+                              )}
+                            </p>
+                          </details>
+                        </>
+                      )}
+                      {(tab === 1 || (tab === 2 && !schedule?.repository)) && (
+                        <>
+                          {" "}
+                          <label>
+                            {tr(
+                              "Confirme a senha para enviar",
+                              "Confirm password for upload",
+                            )}
+                            <input
+                              required
+                              type="password"
+                              autoComplete="new-password"
+                              maxLength={1024}
+                              value={confirmation}
+                              onChange={(e) => setConfirmation(e.target.value)}
+                            />
+                          </label>
+                          {password &&
+                            confirmation &&
+                            password !== confirmation && (
+                              <p role="alert">
+                                {tr(
+                                  "As senhas não coincidem.",
+                                  "Passwords do not match.",
+                                )}
+                              </p>
+                            )}
+                        </>
+                      )}
+                      {tab === 1 && (
+                        <>
+                          <p>
+                            {tr(
+                              "A cópia local pode conter conversas e credenciais. Ela permanece legível no disco e é criptografada antes do envio.",
+                              "Local copies may contain chats and credentials. They remain readable on disk and are encrypted before upload.",
+                            )}
+                          </p>
+                          <div className="ds-workspace-actions">
+                            {btn(
+                              "upload",
+                              tr(
+                                "Enviar cópia criptografada",
+                                "Upload encrypted copy",
+                              ),
+                              !ready || !copy,
+                            )}
+                            {btn(
+                              "fresh",
+                              tr("Criar e enviar", "Create and upload"),
+                              !ready,
+                            )}
+                          </div>
+                        </>
+                      )}
+                      {tab === 2 && !schedule?.repository && (
+                        <>
+                          {!status.vault && (
+                            <p>
+                              {tr(
+                                "Cofre indisponível. Instale libsecret-tools.",
+                                "Keyring unavailable. Install libsecret-tools.",
+                              )}
+                            </p>
+                          )}
+                          <p>
+                            {tr(
+                              "Requer libsecret-tools e cofre desbloqueado. A agenda da sessão Linux guarda a senha no cofre. Só remove versões automáticas desta agenda após conferir uma nova. Cópias locais e manuais ficam preservadas.",
+                              "Requires libsecret-tools and an unlocked keyring. The Linux user schedule stores the password in the keyring. Only versions from this schedule are removed after verifying a new copy. Manual and local copies are preserved.",
+                            )}
+                          </p>
+                          <label>
+                            {tr("Frequência", "Frequency")}
+                            <select
+                              value={days}
+                              onChange={(e) => setDays(Number(e.target.value))}
+                            >
+                              <option value={1}>{tr("Diária", "Daily")}</option>
+                              <option value={7}>
+                                {tr("Semanal", "Weekly")}
+                              </option>
+                            </select>
+                          </label>
+                          <label>
+                            {tr(
+                              "Cópias automáticas na nuvem",
+                              "Scheduled cloud copies",
+                            )}
+                            <select
+                              value={keep}
+                              onChange={(e) => setKeep(Number(e.target.value))}
+                            >
+                              <option value={0}>
+                                {tr("Manter todas", "Keep all")}
+                              </option>
+                              {[3, 7, 30].map((n) => (
+                                <option key={n}>{n}</option>
+                              ))}
+                            </select>
+                          </label>
+                          {btn(
+                            "schedule",
+                            tr("Ativar agenda", "Enable schedule"),
+                            !ready || !status.vault,
+                          )}
+                        </>
+                      )}
+                    </>
+                  )}
+                  {tab === 3 && (
+                    <>
+                      {copy && (
+                        <details>
+                          <summary>{tr("Recuperação", "Recovery")}</summary>
+                          <p>
+                            {tr(
+                              "Use um perfil Equilíbrio instalado com a mesma versão do OpenClaw. A migração adapta os caminhos gerenciados. Faça login novamente se necessário.",
+                              "Use an installed Equilíbrio profile with the same OpenClaw version. Managed paths are adapted. Sign in again if necessary.",
+                            )}
+                          </p>
+                          {btn(
+                            "restore",
+                            tr(
+                              "Restaurar no usuário atual",
+                              "Restore to current user",
+                            ),
+                          )}
+                          <p>
+                            {tr(
+                              "Projetos externos usam a revisão publicada no GitHub. Alterações locais não são recuperadas.",
+                              "External projects use published GitHub commits. Local edits cannot be recovered.",
+                            )}
+                          </p>
+                          {btn(
+                            "projects",
+                            tr(
+                              "Consultar projetos externos",
+                              "List external projects",
+                            ),
+                          )}
+                          {projects?.length === 0 && (
+                            <p>
+                              {tr(
+                                "Nenhum projeto GitHub elegível.",
+                                "No eligible GitHub projects.",
+                              )}
+                            </p>
+                          )}
+                          {projects?.map((item) => (
+                            <p key={item.index}>
+                              <button
+                                type="button"
+                                onClick={() => void run("project", item)}
+                              >
+                                {tr("Recuperar", "Recover")} {item.github} ·{" "}
+                                {item.commit.slice(0, 8)}
+                              </button>{" "}
+                              {item.partial &&
+                                tr(
+                                  "Confira alterações não publicadas.",
+                                  "Check for unpublished changes.",
+                                )}
+                            </p>
+                          ))}
+                        </details>
+                      )}
+
+                      {!connected && (
+                        <p>
+                          {tr(
+                            "Para baixar cópias da nuvem, verifique o destino.",
+                            "Verify the destination to download cloud copies.",
+                          )}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </>
               )}
-              {projects?.map((item) => (
-                <p key={item.index}>
-                  <button
-                    type="button"
-                    onClick={() => void run("project", item)}
-                  >
-                    {tr("Recuperar", "Recover")} {item.github} ·{" "}
-                    {item.commit.slice(0, 8)}
-                  </button>{" "}
-                  {item.partial &&
-                    tr(
-                      "Confira alterações não publicadas.",
-                      "Check for unpublished changes.",
-                    )}
-                </p>
-              ))}
-            </details>
-          )}
+            </div>
+          ))}
         </fieldset>
       </WorkspaceDialog>
     </>

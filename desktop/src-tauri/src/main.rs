@@ -235,7 +235,7 @@ async fn cloud_backup(window: tauri::Window, op: String, repository: String, rep
     if BUSY.swap(true, Ordering::AcqRel) { return Err("busy"); }
     let result = tauri::async_runtime::spawn_blocking(move || batch::provider(serde_json::json!({"cloudBackup": {
         "op":op, "repository":repository, "repoId":repo_id, "backupId":backup_id,
-        "tag":tag, "password":password, "days":options["days"], "keep":options["keep"],
+        "tag":tag, "password":password, "useVault":options["useVault"], "days":options["days"], "keep":options["keep"],
         "index":options["index"], "login":options["login"]
     }}),None)).await;
     BUSY.store(false, Ordering::Release);

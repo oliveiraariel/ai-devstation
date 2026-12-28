@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+28/12/2026 · Beta 2.14 — etapa 5 · [Backup em nuvem](docs/engineering/beta-2-14.md#etapa-5--backup-em-nuvem). Quatro abas, comprovante de envio em Releases, chave gerada como alternativa à senha e recuperação de cópias da agenda ativa pelo cofre local. Prévia compilada e 446 testes aprovados. Homologação nativa pendente. Sem novo instalador.
+
 28/12/2026 · Beta 2.14 — etapa 4 · [Perfis de execução e Adaptive](docs/engineering/beta-2-14.md#etapa-4--perfis-de-execução-e-adaptive). Edição com preservação do perfil ativo. Em Perfis de execução, use **Configurar Equilíbrio 2.14** para preparar a distribuição entre conversa, planejamento e executores. Salve e ative para aplicar. Prévia compilada e 454 testes aprovados. Homologação nativa pendente. Sem novo instalador.
 
 28/12/2026 · Beta 2.14 — etapa 3 · [GitHub e provedores](docs/engineering/beta-2-14.md#etapa-3--github-e-provedores). A consulta de permissões do repositório é opcional. Provedores e modelos ganhou abas para contas, catálogo e teste de inferência. Prévia compilada, 442 testes aprovados. Homologação nativa pendente. Sem novo instalador.

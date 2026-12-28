@@ -2614,7 +2614,8 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
         if(args.op==="create"&&args.repository==="devstation-backups"&&args.options.login==="person")return {repository:"person/devstation-backups",id:50};
         if(args.op==="discover")return {repository:"person/backup",id:42};
         if(args.op==="upload")return {tag:"devstation-backup-"+"b".repeat(32)};
-        if(args.op==="list")return {rows:[{tag:"devstation-backup-"+"b".repeat(32),created:"2026-12-26"}]};
+        if(args.op==="list" && (window as any).failList)throw "cloud_access";
+        if(args.op==="list")return {rows:!(window as any).cloudOps.includes("upload")?[]:[{tag:"devstation-backup-"+"b".repeat(32),created:"2026-12-26"}]};
         if(args.op==="download")return {id:"a".repeat(32)};
         if(args.op==="schedule")return {repository:args.repository,...args.options};
         if(args.op==="off")return {};
@@ -2629,27 +2630,40 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
   await panel.getByLabel("Repositório existente (dono/nome) ou nome para criar").fill("person/backup");
   await panel.getByRole("button",{name:"Localizar destino"}).click();
   await expect(panel).toContainText("Destino verificado: person/backup");
+  await expect(panel).toContainText("Nenhuma cópia encontrada");
+  const tab=(name:string)=>panel.getByRole("tab",{name,exact:true});
+  await tab("Destino").press("ArrowRight");
+  await expect(tab("Enviar")).toBeFocused();
+  await panel.getByText("Gerar chave de recuperação").click();
+  const key=panel.getByLabel("Senha de recuperação",{exact:true});
+  await expect(key).toHaveValue(/^([a-f0-9]{4}-){7}[a-f0-9]{4}$/);
+  await tab("Agenda").click();
+  await expect(key).toHaveValue("");
+  await tab("Enviar").click();
   await panel.getByLabel("Senha de recuperação",{exact:true}).fill("short");
   await panel.getByLabel("Confirme a senha para enviar").fill("short");
   await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
   await expect(panel).toContainText("pelo menos 12 caracteres");
-  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover"]);
+  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover","list"]);
   await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
   await panel.getByLabel("Confirme a senha para enviar").fill("example-password");
   page.once("dialog",d=>d.dismiss());
   await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
-  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover"]);
+  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover","list"]);
   page.once("dialog",d=>d.accept());
   await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
   await expect(panel).toContainText("Cópia enviada e conferida na nuvem");
   await expect(panel.getByLabel("Senha de recuperação",{exact:true})).toHaveValue("");
+  await expect(panel).toContainText("Cópias encontradas · 1");
+  await expect(panel.locator(".cloud-receipt")).toContainText("devstation-backup-"+"b".repeat(32));
+  await tab("Recuperar").click();
   await panel.getByRole("button",{name:"Listar cópias na nuvem"}).click();
   await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
   page.once("dialog",d=>d.accept());
   await panel.getByRole("button",{name:"Baixar para backup local"}).click();
   await expect(panel).toContainText("Cópia importada");
-  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover","upload","list","download"]);
-  await panel.getByText("Agendar backups").click();
+  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover","list","upload","list","list","download"]);
+  await tab("Agenda").click();
   await panel.getByLabel("Frequência").selectOption("7");
   await panel.getByLabel("Cópias automáticas na nuvem").selectOption("3");
   await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
@@ -2660,6 +2674,7 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
   page.once("dialog",d=>d.accept());
   await panel.getByText("Desativar agenda").click();
   await expect(panel).toContainText("Agenda desativada");
+  await tab("Recuperar").click();
   await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
   page.once("dialog",async first=>{
     page.once("dialog",second=>second.dismiss());
@@ -2675,6 +2690,10 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
   page.once("dialog",d=>d.accept());
   await panel.getByRole("button",{name:"Criar repositório privado"}).click();
   await expect(panel).toContainText("Destino verificado: person/devstation-backups");
+  await page.evaluate(()=>{(window as any).failList=true});
+  await panel.getByRole("button",{name:"Listar cópias na nuvem"}).click();
+  await expect(panel).toContainText("Lista de cópias não confirmada");
+  await expect(panel).not.toContainText("Nenhuma cópia encontrada");
 });
 
 test("provider status and official login require explicit action",async({page})=>{
@@ -2975,7 +2994,7 @@ test("workspace windows keep controls visible and block X and Escape while busy"
       await page.keyboard.press("Escape");
       await expect(dialog).toBeVisible();
       await page.evaluate(() => (window as any).finishStatus());
-      await dialog.getByText("Agendar backups").click();
+      await dialog.getByRole("tab", { name: "Agenda" }).click();
       await dialog.locator(".ds-window-scroll").evaluate((el) => {
         el.scrollTop = el.scrollHeight;
       });
@@ -3152,4 +3171,49 @@ test("catalog keeps actions and search visible while scrolling in six styles", a
       ).toBeLessThanOrEqual(0);
     }
   }
+});
+
+test("cloud recovery sends no password from the UI for a scheduled copy", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.addInitScript(() => {
+    localStorage.setItem("devstation.welcome.2.13", "seen");
+    const repository = "person/scheduled";
+    (window as any).__TAURI__ = { core: { invoke: async (cmd: string, args: any) => {
+      if (cmd === "inventory") return { time: 1797233400, os: "linuxmint", release: "22.3", arch: "x86_64", desktop: "Cinnamon", target: "Planned", services: [], tools: [
+        { id: "openclaw", presence: "Present", version: "2026.12.16", source: "npm-user" },
+      ] };
+      if (cmd === "workspace") return args.action === "backups" ? { rows: [] } : { gateway: false, bridge: false, room: false, cli: true, adaptive: true, skills: true, account: false };
+      if (cmd !== "cloud_backup") return {};
+      if (args.op === "status") return { gh: true, gpg: true, vault: true, login: "person", openclaw: true, schedule: { repository, days: 1 } };
+      if (args.op === "discover") return { repository, id: 42 };
+      if (args.op === "list") return { rows: [
+        { tag: "devstation-backup-" + "a".repeat(32), created: "2026-12-26", vault: true },
+        { tag: "devstation-backup-" + "b".repeat(32), created: "2026-12-25", vault: false },
+      ] };
+      if (args.op === "download") {
+        (window as any).usedVault = args.options.useVault && args.password === "";
+        return { id: "a".repeat(32) };
+      }
+      return {};
+    } } };
+  });
+  await open(page, true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
+  await page.getByRole("button", { name: "Backup em nuvem" }).click();
+  const panel = page.getByRole("dialog", { name: "Backup em nuvem" });
+  await panel.getByRole("tab", { name: "Recuperar" }).click();
+  const vault = panel.getByRole("checkbox", { name: /Usar o cofre/ });
+  await vault.check();
+  await expect(panel.locator("input[type=password]")).toHaveCount(0);
+  const copies = panel.getByLabel("Cópia na nuvem para baixar");
+  await copies.selectOption({ index: 1 });
+  await expect(vault).toHaveCount(0);
+  await copies.selectOption({ index: 0 });
+  await expect(vault).not.toBeChecked();
+  await vault.check();
+  page.once("dialog", d => d.accept());
+  await panel.getByRole("button", { name: "Baixar para backup local" }).click();
+  await expect(panel).toContainText("Cópia importada");
+  expect(await page.evaluate(() => (window as any).usedVault)).toBe(true);
+  await expect(panel.getByRole("button", { name: /Fechar janela/ })).toBeInViewport();
 });

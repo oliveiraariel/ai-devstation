@@ -32,6 +32,7 @@ def cloud_action(request):
     backup = request.get('backupId', '')
     tag = request.get('tag', '')
     password = request.get('password', '')
+    use_vault = request.get('useVault') is True
     if (not isinstance(name, str) or len(name) > 140 or
             not isinstance(backup, str) or len(backup) > 32 or
             not isinstance(tag, str) or len(tag) > 80 or
@@ -40,7 +41,8 @@ def cloud_action(request):
             (op in ('upload','projects','project','restore') and not re.fullmatch('[a-f0-9]{32}', backup))
             or (op in ('upload','fresh','schedule') and (len(password.strip())<12 or password.strip()!=password))
             or any(c in password for c in '\n\r\0') or
-            (op == 'download' and not password)):
+            (use_vault and (op != 'download' or password or not request.get('login'))) or
+            (op == 'download' and not password and not use_vault)):
         raise Stop('selection')
     try:
         DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -90,9 +92,16 @@ def cloud_action(request):
             if op == 'discover':
                 return service.discover(name)
             if op == 'list':
-                return {'rows': service.list_backups(name, ident)}
+                rows = service.list_backups(name, ident)
+                eligible = scheduled_tags(name, ident, request.get('login'))
+                return {'rows': [dict(row, vault=row['tag'] in eligible) for row in rows]}
             if op == 'upload':
                 return {'tag': service.upload(name, ident, backup, password)}
+            if use_vault:
+                key = scheduled_tags(name, ident, request.get('login')).get(tag)
+                if not key:
+                    raise Stop('cloud_vault')
+                password = cloud_secret('lookup', key)
             return {'id': service.download(name, ident, tag, password)}
     except (GitHubBackupError, ArchiveError, CryptoError, OSError, ValueError, subprocess.SubprocessError) as exc:
         reason = str(exc)
@@ -144,6 +153,18 @@ def cloud_state(value=None):
             json.dump(value, f)
         Path(f.name).replace(dest)
     return json.loads(dest.read_text()) if dest.exists() else {}
+
+
+def scheduled_tags(name, ident, login):
+    # Recheck local ownership under the batch lock, even if the UI offered the vault.
+    state = cloud_state()
+    if (not login or state.get('account') != login or state.get('repository') != name
+            or state.get('repoId') != ident or not isinstance(state.get('key'), str)
+            or not re.fullmatch('[a-f0-9]{32}', state['key'])):
+        return {}
+    return {row['tag']: state['key'] for row in state.get('history', [])
+            if isinstance(row, dict) and isinstance(row.get('tag'), str)
+            and re.fullmatch('devstation-backup-[a-f0-9]{32}', row['tag'])}
 
 
 def schedule_status():
