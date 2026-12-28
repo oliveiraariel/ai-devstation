@@ -1,0 +1,66 @@
+# Beta 2.13 · Pendências para a próxima versão
+
+27/12/2026 · Proposta de melhoria em discussão para a Beta 2.14. A [Beta 2.13](beta-2-13.md) permanece em homologação. Este registro documenta requisitos e decisões a avaliar, sem iniciar implementação, migração ou publicação.
+
+## Projetos sob demanda, recuperação e sincronização individual
+
+**Objetivo.** Trocar de computador e reencontrar os projetos, as conversas e o progresso sem baixar todos os repositórios. Para desenvolver, preparar os arquivos onde os agentes executam o trabalho. Para edição manual, oferecer uma cópia local quando solicitada. Preservar também o trabalho que ainda não chegou ao GitHub.
+
+### O que existe hoje
+
+- O [DevStation](../../desktop/src-tauri/src/workspace.py) instala o ambiente gerenciado na máquina Linux. A [Bridge](https://github.com/oliveiraariel/ariel-agent-skills/blob/d7d8a589879baccbd4aecbfa266b6e2f6a0b6303/adaptive-orchestrator-bridge/scripts/invoke.py#L1004-L1021) exige uma pasta de projeto existente para orquestrar, continuar ou retomar o trabalho. O Adaptive usa [registros de progresso](https://github.com/oliveiraariel/adaptive-ai-orchestrator/blob/2c1bf5b2d078ff06e6cedb155ca92b3372a2e477/src/infrastructure/project_orchestration_checkpoint.py) em `.adaptive/orchestrations`. A [recuperação](https://github.com/oliveiraariel/adaptive-ai-orchestrator/blob/2c1bf5b2d078ff06e6cedb155ca92b3372a2e477/src/infrastructure/openclaw_gateway_client.py#L235-L238) pode recusar um diretório divergente.
+- O [inventário](../../desktop/src-tauri/src/local_backup.py) examina pastas imediatamente abaixo de `~/Projetos`. A [recuperação externa](../../desktop/src-tauri/src/cloud_backup_bridge.py) depende do commit disponível no GitHub e o abre com HEAD destacado. O [arquivo de nuvem](../../desktop/src-tauri/src/cloud_backup_archive.py) inclui o arquivo nativo do OpenClaw e o inventário. Isso deixa lacunas para alterações externas sem commit, commits não enviados e estado do Adaptive fora do arquivo nativo.
+- Uma integração com o GitHub pode consultar ou alterar arquivos pela API. Ela não fornece, por si só, uma máquina persistente para os agentes executarem comandos, compilar, testar e manter seus registros.
+
+### 1 · Um só Orquestrador e um catálogo de projetos
+
+- [ ] Manter o Orquestrador como ponto de entrada dos projetos autorizados. Distinguir na interface os diretórios técnicos do Orquestrador, Executor e Revisor. Confirmar que a política principal acompanha a sessão quando a pasta muda.
+- [ ] Inventariar projetos registrados no OpenClaw, clones gerenciados, registros do Adaptive e pastas escolhidas, inclusive fora de `~/Projetos` e sem Git. Evitar duplicações e mostrar o que ficou fora da proteção.
+- [ ] Identificar projeto e cópia de trabalho separadamente. Vincular sessões, workspace, execuções, máquina, caminho, ID do repositório, remoto sem credenciais, branch, upstream e commit completo. Diferenciar homônimos, forks e cópias em computadores distintos.
+- [ ] No primeiro acesso após reinstalação, localizar backups locais e remotos autorizados. Restaurar configurações, catálogo, sessões e vínculos. Oferecer **Baixar quando precisar**, **Restaurar selecionados** e **Restaurar tudo**. Manter visíveis os projetos ainda sem arquivos. Distinguir falta de permissão, rede indisponível e ausência de backup.
+
+### 2 · Onde o trabalho acontece
+
+| Uso | Comportamento proposto |
+| --- | --- |
+| Perguntas gerais ou consulta de histórico | Abrir a sessão sem exigir cópia do código. |
+| Consulta ao GitHub | Ler os dados autorizados pela API quando bastarem para a pergunta. |
+| Agentes na VM Linux Mint | Ao iniciar trabalho, preparar somente o projeto escolhido na VM, reaproveitando uma pasta válida. Nenhuma segunda cópia obrigatória no Windows. |
+| Agentes em servidor remoto | Opção futura. Manter Gateway, Bridge, Adaptive, executores, ferramentas e dados persistentes no servidor, com acesso autenticado. O computador pessoal pode funcionar apenas como cliente. |
+| Edição manual ou uso offline | Oferecer **Baixar para este computador**. Quando já existir uma cópia compatível, oferecer **Abrir pasta**. Alertar se houver trabalho concorrente em outra máquina. |
+
+- [ ] Priorizar o modo sob demanda na VM atual. Avaliar servidor remoto como etapa opcional, considerando custos, armazenamento, credenciais, disponibilidade e proteção dos dados. Não presumir que uma sessão de chat fornece essa infraestrutura.
+- [ ] Antes de delegar, confirmar a identidade do projeto, preparar a revisão escolhida e passar o caminho absoluto existente no ambiente de execução como `--project-root`. Confirmar que cada executor e revisor recebeu o projeto correto. Bloquear ambiguidades. Não usar silenciosamente um diretório técnico.
+- [ ] Manter alterações na branch de trabalho. Diferenciar commit e envio ao remoto. Sugerir branch de desenvolvimento e PR em rascunho para marcos autorizados. Nenhum envio de código ou integração na branch principal como efeito de um backup.
+
+### 3 · Proteger o último estado recuperável
+
+- [ ] Oferecer **Proteger projeto**, **Fazer backup agora** e **Preparar troca de computador**. Agendar cópias dos projetos alterados em intervalos configuráveis e ao concluir etapas. Aguardar um ponto consistente sem arquivos em gravação. Mostrar horário da última cópia local, último envio verificado, pendências e exclusões. Avisar antes de apagar uma cópia com alterações ainda não protegidas.
+- [ ] Associar o backup do OpenClaw às versões correspondentes dos projetos. Reutilizar dados inalterados e reter as dependências de cada versão restaurável. Falhas parciais preservam a última cópia íntegra. Evitar duplicar dados já presentes no arquivo nativo.
+- [ ] Distinguir **Recuperável pelo GitHub**, dependente do remoto, de **Backup independente**, recomendado para projetos ativos ou com estado exclusivo. Este deve recuperar histórico, referências e commits locais mesmo sem acesso ao repositório de código. Proteger também índice, edições posteriores, arquivos novos autorizados, exclusões, checkpoints, resultados, evidências e perfis necessários ao Adaptive. Um [git bundle](https://git-scm.com/docs/git-bundle) sozinho não preserva todo esse estado.
+- [ ] Informar a cobertura de stashes, submódulos, LFS, worktrees, repositórios rasos, conflitos, bancos e arquivos externos. Sinalizar cópia parcial quando necessário. Excluir caches e dependências reproduzíveis. Proteger segredos, separar credenciais e revisar arquivos ignorados. Criptografar antes do envio e garantir que a chave possa ser recuperada em outro computador.
+- [ ] Reutilizar o destino privado de backup da 2.13 para cópias pequenas, respeitando o limite atual inferior a 2 GiB por arquivo. Avaliar [restic](https://restic.readthedocs.io/en/stable/040_backup.html) com [rclone e Google Drive](https://rclone.org/drive/) para backups incrementais maiores. Manter o destino do backup separado dos repositórios de desenvolvimento.
+
+### 4 · Restaurar primeiro, comparar depois
+
+- [ ] Para um projeto com trabalho pendente, restaurar a cópia protegida antes de incorporar novidades do GitHub. Verificar em área temporária a integridade, a branch, os arquivos e o progresso. Não executar hooks importados automaticamente, sobrescrever pastas ocupadas ou apagar a única cópia. Prever reversão.
+- [ ] Reconectar sessões, workspaces e registros por identificador estável, inclusive quando mudam usuário e caminho. Validar versões, referências e autorizações antes de retomar. Preservar conversas e verificações do Adaptive. Quando a execução não for portátil, oferecer continuação vinculada à última etapa aceita. Não repetir ações automaticamente.
+- [ ] Permitir recuperar projetos individualmente em backups anteriores. Se existir só o inventário, explicar as limitações e tentar recuperar o commit registrado. A ausência de um projeto não bloqueia os demais.
+- [ ] Oferecer **Verificar GitHub** ao abrir o projeto e **Sincronizar este projeto** após mostrar as diferenças. Confirmar conta, remoto e branch. Usar [git fetch](https://git-scm.com/docs/git-fetch) sem alterar arquivos em edição. Exibir separadamente histórico e alterações sem commit. Rever o estado imediatamente antes da ação, com cópia preventiva e confirmação.
+
+| Comparação | Ação sugerida |
+| --- | --- |
+| Históricos iguais | Continuar e informar eventuais edições locais. |
+| Somente o GitHub avançou | Com pasta limpa e tarefas paradas, oferecer [avanço direto](https://git-scm.com/docs/git-merge). |
+| Somente a cópia de trabalho avançou | Mostrar commits e oferecer envio autorizado. |
+| Ambos avançaram | Preservar ambos, comparar e oferecer conciliação em outra branch. |
+| Edições locais pendentes | Preservar edições e adiar integração até revisão. |
+| Sem acesso ou sem remoto confirmado | Manter trabalho local disponível e oferecer reconexão ou associação manual. |
+
+### 5 · Evidência preliminar e critérios de aceite
+
+Em um ensaio descartável com Git local, histórico empacotado, diferenças do índice e da pasta de trabalho, arquivo novo e checkpoint sintético gravado pelo Adaptive foram criptografados com o componente GnuPG da 2.13 e copiados entre pastas via rclone. Foram recuperados a branch, o commit não enviado, duas versões do mesmo arquivo, o arquivo novo e o checkpoint. Um arquivo de teste `.env` ficou de fora. A comparação encontrou um commit exclusivo em cada lado sem alterar o trabalho recuperado. O ensaio não usou nuvem real nem retomou uma execução real.
+
+- [ ] Em duas VMs com usuários diferentes, recuperar o catálogo sem baixar todos os repositórios. Abrir um projeto sem alterar os demais. Confirmar pastas homônimas, projeto sem Git, branch, índice, arquivos, sessões e retomada pelo Orquestrador.
+- [ ] Simular remoto ausente, transferência interrompida, falta de espaço, senha incorreta, destino ocupado e arquivo danificado. Testar reversão e compatibilidade com a 2.13.
+- [ ] Verificar cada situação da tabela com repositórios descartáveis. Medir tempo, tráfego e espaço. Testar separadamente a execução remota antes de oferecê-la.
