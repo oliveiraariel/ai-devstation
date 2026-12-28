@@ -1,6 +1,8 @@
 # Devstation
 **Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.14.
 
+**Beta 2.14 · Etapa 5 em revisão** · [Backup em nuvem](docs/engineering/beta-2-14.md#etapa-5--backup-em-nuvem). Quatro abas, comprovante de envio em Releases, chave gerada como alternativa à senha e recuperação de cópias da agenda ativa pelo cofre local.
+
 **Beta 2.14 · Etapa 4 em revisão** · [Perfis de execução e Adaptive](docs/engineering/beta-2-14.md#etapa-4--perfis-de-execução-e-adaptive). Edição com preservação do perfil ativo. Em Perfis de execução, use **Configurar Equilíbrio 2.14** para preparar a distribuição entre conversa, planejamento e executores. Salve e ative para aplicar.
 
 **Beta 2.14 · Etapa 3 em revisão** · [GitHub e provedores](docs/engineering/beta-2-14.md#etapa-3--github-e-provedores). A consulta de permissões do repositório é opcional. Provedores e modelos ganhou abas para contas, catálogo e teste de inferência.

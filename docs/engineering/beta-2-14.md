@@ -130,3 +130,30 @@ PYTHONPATH=../adaptive-ai-orchestrator/src python3 tools/check_adaptive_routes.p
 O ensaio ativa o perfil em diretório temporário, lê a revisão no Adaptive, confere modelo e nível nas solicitações do planejador e dos três executores antes do transporte simulado e verifica a retomada após mudar de perfil. O teste não envia pedidos a provedores. A interpretação de mensagens reais pelo Orquestrador, a disponibilidade das contas e a validação nativa no Mint e Ubuntu ainda exigem homologação.
 
 Resultados em ambiente isolado · 221 testes Python, 128 Rust, 95 de interface, oito de roteamento do Adaptive e dois de integração entre repositórios passaram. A segunda integração altera o nível do planejador e o modelo do segundo executor para conferir o uso das escolhas editadas. Prévia compilada. Sem novo instalador.
+
+## Etapa 5 · Backup em nuvem
+
+28/12/2026 · Continuação da [etapa 4](https://github.com/oliveiraariel/ai-devstation/pull/70). Acesse **Visão geral → OpenClaw → Backup em nuvem**. Use as setas, Home e End para navegar entre as quatro abas. A troca de aba limpa os campos de senha.
+
+| Aba | Uso |
+| --- | --- |
+| Destino | Localize o repositório privado ou crie um. A janela consulta as cópias publicadas e mostra a quantidade e a data mais recente entre os resultados. |
+| Enviar | Selecione uma cópia local e use **Enviar cópia criptografada** ou escolha **Criar e enviar** para capturar o ambiente atual. |
+| Agenda | Defina frequência e retenção. A agenda usa o cofre da sessão Linux. Desativá-la apaga do cofre a senha da agenda. |
+| Recuperar | Selecione uma cópia na nuvem para baixar. Restaurar o ambiente exige uma confirmação separada. A área de recuperação local também permite consultar projetos externos. |
+
+### Como conferir um envio
+
+**Destino verificado** confirma o repositório. O README e o marcador JSON podem existir antes do primeiro envio. Procure as cópias em **GitHub → Releases** no repositório privado. O aplicativo consulta até 100 releases publicadas e filtra os identificadores de backup do DevStation. Uma falha na consulta deixa a lista sem confirmação. A simples presença na lista não comprova que uma cópia pode ser restaurada.
+
+No envio, o DevStation criptografa a cópia local, baixa o anexo do rascunho e compara o conteúdo criptografado antes de publicar. Após a publicação, a janela mostra o identificador da release e atualiza a lista. Se a atualização falhar, o comprovante do envio permanece na janela. A restauração ainda depende da senha, da integridade e da compatibilidade do ambiente.
+
+### Senha e recuperação
+
+- Para enviar ou agendar, informe e confirme uma senha de pelo menos 12 caracteres, sem espaços nas pontas. **Gerar chave de recuperação** cria uma sequência aleatória que substitui a senha. Guarde-a separadamente, por exemplo em um gerenciador de senhas acessível em outro computador, e repita-a no campo de confirmação. A chave é exibida durante a configuração. Não é uma segunda senha para uma cópia antiga.
+- Para baixar, use a senha ou a chave que protegeu aquela versão. Se a cópia pertence à agenda ativa no computador original, é possível selecionar **Usar o cofre da agenda neste computador**. O processo local verifica novamente conta, repositório, identificador e histórico antes de consultar o cofre. A senha do cofre não volta à interface.
+- Se esqueceu a senha e ainda possui a cópia local, envie essa cópia novamente com uma nova senha e confira o envio. Sem a senha ou chave, um cofre elegível ou uma cópia local, não há redefinição pelo GitHub. A cópia local pode incluir conversas e credenciais e permanece legível no disco.
+
+### Verificação da etapa 5
+
+Passaram 222 testes Python, 128 Rust e 96 de interface. Prévia compilada e código nativo verificado com cargo check. A suíte cobre consulta vazia ou indisponível, comprovante, limpeza dos campos, cancelamento, agenda, elegibilidade do cofre e recuperação com transporte simulado. O ensaio do cofre não consulta senhas reais. Permanecem pendentes os testes com conta GitHub, cofre real e instalação nativa completa em Mint e Ubuntu. Sem novo instalador.

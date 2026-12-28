@@ -24,6 +24,38 @@ class CloudBridge(unittest.TestCase):
         self.module.re = re
         self.module.Stop = type('Stop', (Exception,), {})
 
+    @patch('os.geteuid', return_value=1000)
+    def test_schedule_keyring_is_bound_to_account_repository_and_tag(self, _):
+        a = self.module
+        tag = 'devstation-backup-' + 'a'*32
+        a.GitHubCLI = Mock()
+        a.GitHubCLI.return_value.account.return_value = 'owner'
+        a.cloud_state = Mock(return_value=dict(account='owner', key='b'*32, repoId=42,
+                             repository='owner/backups', history=[dict(tag=tag)]))
+        service = Mock()
+        service.list_backups.return_value = [dict(tag=tag), dict(tag='manual')]
+        service.download.return_value = 'c'*32
+        a.cloud_service = Mock(return_value=service)
+        a.cloud_secret = Mock(return_value='synthetic-password')
+        base = dict(login='owner', repository='owner/backups', repoId=42)
+        listing = a.cloud_action(dict(base, op='list'))
+        self.assertEqual([row['vault'] for row in listing['rows']], [True, False])
+        self.assertNotIn('b'*32, str(listing))
+        request = dict(base, op='download', tag=tag, useVault=True)
+        for changes in (dict(login='other'), dict(repoId=43), dict(repository='owner/other'),
+                        dict(tag='devstation-backup-'+'d'*32), dict(password='unexpected')):
+            with self.assertRaises(a.Stop):
+                a.cloud_action(dict(request, **changes))
+        a.cloud_secret.assert_not_called()
+        service.download.assert_not_called()
+        self.assertEqual(a.cloud_action(request), {'id':'c'*32})
+        a.cloud_secret.assert_called_once_with('lookup','b'*32)
+        service.download.assert_called_once_with('owner/backups',42,tag,'synthetic-password')
+        a.cloud_state.return_value = {}
+        with self.assertRaisesRegex(a.Stop,'cloud_vault'):
+            a.cloud_action(request)
+        self.assertEqual(a.cloud_secret.call_count,1)
+
     def test_imported_copy_requires_matching_native_version(self):
         module = self.module
         module.backup_root = Mock(return_value=Path('/private'))
