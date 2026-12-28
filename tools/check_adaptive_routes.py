@@ -25,7 +25,10 @@ class Integration(test_role_profiles.Profiles):
         a = self.a
         a.provider_json.return_value['models'].append(dict(
             provider='openai', id='gpt-6.1-sol', available=True, thinkingLevels=[dict(id='low')]))
-        self.item = self.act('list')['suggested']
+        if a.adaptive_contract is not self.contract:
+            import application.role_routes
+            self.install_contract(Path(application.role_routes.__file__).resolve().parents[1])
+        self.item = test_role_profiles.legacy_profile(a)
         if customize:
             self.item['routes']['worker2'] = dict(model='other/code', thinking='high')
             self.item['routes']['planner']['thinking'] = 'low'

@@ -1,11 +1,26 @@
 """Exercise the same unprivileged interpreter as the desktop, with isolated services."""
 import json
+import os
+import venv
 from pathlib import Path
 import shutil
 import tempfile
 import types
 import unittest
 from unittest.mock import Mock
+
+
+def legacy_profile(a):
+    # An explicit activation writes a normal routes-v1 revision. Keep the legacy
+    # factory entry unchanged so existing agents can be verified and restored.
+    item = a.profile_default()
+    item['name'] = 'Equilíbrio 2.14'
+    for role, row in item['routes'].items():
+        if role == 'chat' or role.startswith('worker'):
+            row.update(model='openai/gpt-6.1-sol', thinking='low')
+        elif role == 'planner':
+            row['thinking'] = 'medium'
+    return item
 
 
 class Profiles(unittest.TestCase):
@@ -34,13 +49,68 @@ class Profiles(unittest.TestCase):
             dict(provider='other',id='code',available=True,thinkingLevels=[dict(id='high'),dict(id='xhigh',fallback=True)]),
             dict(provider='other',id='gone',available=False,thinkingLevels=[dict(id='high')])]))
         self.contract=a.adaptive_contract
-        a.adaptive_contract=Mock(side_effect=lambda op,root=None,**kw:
-            {'validated':len(kw['profiles'])} if op=='validate' else {'groups':{}})
+        a.adaptive_contract=Mock(return_value={'validated':1})
+        if os.environ.get("ADAPTIVE_TEST_SOURCE") and "upgrade" not in self._testMethodName:
+            self.install_contract(Path(os.environ["ADAPTIVE_TEST_SOURCE"])/"src")
         self.item=a.profile_default()
         self.item['name']='Estudos'
         self.item['routes']['chat']=dict(model='other/code',thinking='high')
 
+    def install_contract(self, source):
+        a=self.a
+        root=a.stack_root()/a.REPOS["adaptive"]
+        venv.create(root/".venv",with_pip=False,symlinks=True)
+        site=next((root/".venv/lib").glob("python*/site-packages"))
+        for package in ("adaptive_orchestrator","application","domain","infrastructure"):
+            shutil.copytree(source/package,site/package,ignore=shutil.ignore_patterns("__pycache__"))
+        a.adaptive_contract=self.contract
+
+    def catalog_fixture(self, op, **data):
+        # Standalone transport double. ADAPTIVE_TEST_SOURCE runs the same tests
+        # with the real pinned CLI in a temporary venv instead.
+        import hashlib
+        a=self.a
+        root=a.profile_dir()
+        root.mkdir(parents=True,exist_ok=True)
+        store=a.profile_store()
+        profiles={'equilibrio':a.profile_default(),**store}
+        active=a.active_profile()
+        if op=='capabilities':
+            return {}
+        if op=='list':
+            return dict(active=active, profiles=profiles, stamp=json.dumps(profiles))
+        key=data.get('id')
+        if data['stamp']!=json.dumps(profiles):
+            return {'conflict':True}
+        def write(path,raw):
+            path.write_bytes(raw)
+            path.chmod(0o600)
+        if op=='activate':
+            if profiles[key]!=data['profile']:
+                raise a.Stop('profile_invalid')
+            revision=key
+            if key!='equilibrio':
+                raw=a.profile_bytes(key,profiles[key])
+                revision=hashlib.sha256(raw).hexdigest()
+                write(root/(revision+'.json'),raw)
+            write(root/'active',revision.encode())
+            return self.catalog_fixture('list')
+        if key==active:
+            return {'conflict':True}
+        if op=='save':
+            key=key or a.secrets.token_hex(16)
+            store[key]=a.profile_validate(data['profile'])
+        else:
+            del store[key]
+        write(root/'profiles.json',json.dumps(store).encode())
+        return dict(self.catalog_fixture('list'),selected=key)
+
     def act(self,op,**data):
+        if self.a.adaptive_contract is not self.contract:
+            self.a.adaptive_contract=self.catalog_fixture
+            self.contract=self.a.adaptive_contract
+        if op!="list" and "stamp" not in data:
+            data["stamp"]=self.contract("list")["stamp"]
         return self.a.profile_action(dict(op=op,data=data))
 
     def save(self):
@@ -51,7 +121,7 @@ class Profiles(unittest.TestCase):
 
     def test_equilibrio_214_needs_consent_and_catalog_before_activation(self):
         a = self.a
-        item = self.act('list')['suggested']
+        item = legacy_profile(a)
         key = self.act('save',profile=item)['selected']
         self.assertEqual(a.active_profile(),'equilibrio')
         with self.assertRaisesRegex(a.Stop,'profile_consent'):
@@ -66,8 +136,8 @@ class Profiles(unittest.TestCase):
         a = self.a
         a.provider_json.return_value['models'].append(dict(
             provider='openai',id='gpt-6.1-sol',available=True,thinkingLevels=[dict(id='low')]))
-        self.policy.write_text(a.profile_policy_213())
-        self.item = self.act('list')['suggested']
+        self.policy.write_text('Custom policy')
+        self.item = legacy_profile(a)
         self.activate(self.save())
         agents = json.loads(self.config.read_text())['agents']
         routes = json.loads((a.profile_dir()/(a.profile_revision()+'.json')).read_text())['routes']
@@ -76,7 +146,7 @@ class Profiles(unittest.TestCase):
         for role in ('planner','reviewer','specialist','direct'):
             self.assertEqual(routes[role],dict(model=a.ASTRA,thinking='medium'))
         self.assertEqual(self.config.read_bytes(), self.original)
-        self.assertEqual(self.policy.read_text(),a.profile_policy())
+        self.assertEqual(self.policy.read_text(),'Custom policy')
 
     def test_catalog_omits_fallback_efforts_and_unavailable_routes(self):
         data=self.act('list')
@@ -89,11 +159,6 @@ class Profiles(unittest.TestCase):
         a.time=Mock(monotonic=Mock(return_value=1))
         a.provider_json.side_effect=[{}, {}, {}, a.provider_json.return_value]
         self.assertIn('other/code',a.profile_catalog())
-        a.gateway_rpc.side_effect=[dict(status='busy',activeCount=1,blockers=[
-            dict(kind='root-request',message='1 active gateway request(s): runtime:session-cold-storage')]),
-            dict(status='ready',activeCount=0,suspensionId='test')]
-        self.assertEqual(a.profile_lease()['status'],'ready')
-        a.time.sleep.assert_called_with(20)
         a.gateway_stop.assert_not_called()
 
     def test_edit_duplicate_delete_and_reopen(self):
@@ -163,23 +228,22 @@ class Profiles(unittest.TestCase):
                 self.activate(self.save())
         self.a.gateway_stop.assert_not_called()
 
-    def test_gateway_failure_rolls_back_all_files(self):
+    def test_selection_never_restarts_gateway(self):
         a=self.a
         a.bridge_live.return_value=False
-        with self.assertRaisesRegex(a.Stop,'backup_reverted'):
-            self.activate(self.save())
-        self.assertEqual(a.active_profile(),'equilibrio')
-        self.assertEqual(self.config.read_bytes(),self.original)
-        self.assertEqual(self.policy.read_text(),a.MAIN_POLICY)
-        self.assertEqual(a.gateway_start.call_count,2)
-
-    def test_busy_gateway_releases_lease(self):
-        a=self.a
-        a.gateway_rpc.return_value.update(activeCount=1)
-        with self.assertRaisesRegex(a.Stop,'backup_busy'):
-            self.activate(self.save())
-        a.gateway_rpc.assert_called_with('resume',dict(suspensionId='test'))
+        self.activate(self.save())
+        a.gateway_start.assert_not_called()
         a.gateway_stop.assert_not_called()
+        a.gateway_rpc.assert_not_called()
+        self.assertEqual(self.config.read_bytes(),self.original)
+
+    def test_external_change_conflicts(self):
+        stamp=self.act('list')['stamp']
+        key=self.contract('save',profile=self.item,stamp=stamp)['selected']
+        self.assertIn(key,self.act('list')['profiles'])
+        with self.assertRaisesRegex(self.a.Stop,'profile_locked'):
+            self.act('delete',id=key,stamp=stamp)
+        self.assertIn(key,self.contract('list')['profiles'])
 
     def test_verification_log_excludes_prompts_and_auth(self):
         a=self.a
@@ -195,7 +259,7 @@ class Profiles(unittest.TestCase):
         a.adaptive_contract=self.contract
         a.run=Mock(return_value='{"version":1,"result":{"validated":1}}')
         with self.assertRaisesRegex(a.Stop,'profile_invalid'):
-            self.act('save',profile=dict(self.item,name='Teste'))
+            a.adaptive_validate_profiles({'a':self.item})
         self.assertFalse((a.profile_dir()/'profiles.json').exists())
         a.run.assert_called_once()
 
