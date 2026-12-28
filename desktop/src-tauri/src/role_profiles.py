@@ -308,6 +308,30 @@ def profile_verified():
     return rows
 
 
+def adaptive_contract(op, root=None, **payload):
+    if root is None:
+        if read_meta(stack_root()/'adaptive.sha') != PINNED['adaptive'][1]:
+            raise Stop('profile_upgrade')
+        root=stack_root()/REPOS['adaptive']
+    raw=run(root/'.venv/bin/python','-I','-m','adaptive_orchestrator.profile_contract',
+            data=json.dumps(dict(version=1,op=op,**payload)),seconds=15,optional=True)
+    try:
+        reply=json.loads(raw)
+        if (type(reply.get('version')) is int and reply['version']==1
+                and isinstance(reply.get('result'),dict) and 'error' not in reply):
+            return reply['result']
+    except (ValueError,TypeError,AttributeError,RecursionError):
+        pass
+    raise Stop('profile_invalid')
+
+
+def adaptive_validate_profiles(store, root=None):
+    profiles=[profile_default(), *store.values()]
+    result=adaptive_contract('validate',root,profiles=profiles)
+    if type(result.get('validated')) is not int or result['validated']!=len(profiles):
+        raise Stop('profile_invalid')
+
+
 def profile_action(request):
     if os.geteuid()==0 or stack_root().name!='workspace' or not managed_equilibrium():
         raise Stop('workspace_missing')
@@ -323,6 +347,7 @@ def profile_action(request):
             entries={'equilibrio':profile_default(),**store}
             result={}
             if op=='list':
+                result['capabilities']=adaptive_contract('capabilities')
                 result['suggested']=profile_suggested()
                 result['verified']=profile_verified()
                 try:
@@ -346,8 +371,10 @@ def profile_action(request):
                     del store[key]
                 else:
                     raise Stop('profile_invalid')
+                adaptive_validate_profiles(store)
                 profile_write(root/'profiles.json',json.dumps(store).encode())
             elif op=='activate' and key in entries and data.get('profile')==entries[key]:
+                adaptive_validate_profiles(store)
                 profile_activate(key,entries[key],data.get('authorized'))
                 active=key
             else:

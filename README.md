@@ -1,6 +1,8 @@
 # Devstation
 **Último pacote em validação · Beta 2.15** · Desenvolvimento da Beta 2.16 em andamento.
 
+28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 6](docs/engineering/beta-2-16.md) · Contrato de perfis do Adaptive, validação antes da atualização e agrupamento sem perda das escolhas individuais. Editor gráfico previsto na etapa 7.
+
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 5](docs/engineering/beta-2-16.md) · Progresso por fase na instalação Oracle e teste comparativo de laboratório. A imagem completa permanece padrão até a validação da Lite.
 
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 4](docs/engineering/beta-2-16.md) · Estudos inclui GitHub CLI e conexão opcional pelo navegador. Estudos e OpenClaw permitem copiar o código de autorização.
