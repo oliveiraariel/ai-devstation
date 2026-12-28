@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Planejamento registrado. Implementação, homologação e publicação pendentes. Aguardar autorização de início. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapa 1 concluída. Etapas 2 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -10,9 +10,11 @@ O DevStation prepara, configura, atualiza, diagnostica e repara o ambiente. O us
 
 ### 1. Preservação histórica
 
-- [ ] Preservar a entrega 2.15 e criar a referência histórica proposta `archive/openclaw-backup-beta-2.15` antes da retirada. Incluir código, testes, dependências, documentação e procedimento de reativação.
-- [ ] Registrar a falha observada na 2.15. Uma sessão apagada não reapareceu após restaurar cópia local com integridade verificada. Causa em aberto. Adiar a correção e o gerenciamento de backups no DevStation.
-- [ ] Para eventual reativação, criar uma sessão descartável real, enviar uma mensagem pedindo que não seja respondida, conferir persistência e conteúdo no arquivo, excluir somente essa sessão, restaurar e reiniciar. Conferir mensagens e continuidade, localmente e na nuvem. Preservar a sessão principal.
+[Registro, dependências e roteiro de reativação](backup-openclaw-beta-2-15.md) · 28/12/2026 · Referência conferida no commit 18dccd4.
+
+- [x] Preservar a entrega 2.15 e criar a referência histórica proposta `archive/openclaw-backup-beta-2.15` antes da retirada. Incluir código, testes, dependências, documentação e procedimento de reativação.
+- [x] Registrar a falha observada na 2.15. Uma sessão apagada não reapareceu após restaurar cópia local com integridade verificada. Causa em aberto. Adiar a correção e o gerenciamento de backups no DevStation.
+- **Teste futuro, fora da etapa 1.** Para eventual reativação, criar uma sessão descartável real, enviar uma mensagem pedindo que não seja respondida, conferir persistência e conteúdo no arquivo, excluir somente essa sessão, restaurar e reiniciar. Conferir mensagens e continuidade, localmente e na nuvem. Preservar a sessão principal.
 
 ### 2. Simplificação
 
@@ -88,4 +90,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo após autorização — iniciar a etapa 1. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo após autorização — iniciar a etapa 2. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
