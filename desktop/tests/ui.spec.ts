@@ -2114,6 +2114,10 @@ test("Studies lists all 11 tools while automatic APT refresh is pending", async 
               await new Promise(resolve=>{w.resumeDownload=resolve});
               a.progress.onmessage({phase:"apt",task:"configure",package:"git",percent:74});
               await new Promise(resolve=>{w.resumeConfig=resolve});
+              a.progress.onmessage({id:"Oracle AI Database Free",state:"running",route:"Oracle",task:"database"});
+              await new Promise(resolve=>{w.resumeDatabase=resolve});
+              a.progress.onmessage({id:"Oracle HR",state:"running",route:"Oracle",task:"listener"});
+              await new Promise(resolve=>{w.resumeListener=resolve});
               return { rows: a.ids.map((id: string) => ({id,route:"APT",state:"done"})) };
             }
             if (!w.refreshes)
@@ -2157,6 +2161,10 @@ test("Studies lists all 11 tools while automatic APT refresh is pending", async 
   await expect(page.locator(".apt-live")).toContainText("Configurando pacote · git · 74%");
   await expect(page.locator(".batch-row[data-phase=running]")).toContainText("Git");
   await page.evaluate(() => (window as any).resumeConfig(true));
+  await expect(page.locator(".tool-progress")).toContainText("abertura de FREEPDB1");
+  await page.evaluate(() => (window as any).resumeDatabase(true));
+  await expect(page.locator(".batch-row").filter({hasText:"Oracle HR"})).toContainText("porta 1521");
+  await page.evaluate(() => (window as any).resumeListener(true));
   await expect(page.locator(".apt-live")).toHaveCount(0);
   await expect(page.getByText("Autorizar instalação")).toHaveCount(0);
   await expect(page.locator(".batch .github-access")).toContainText("VS Code");

@@ -1,6 +1,8 @@
 # Devstation
 **Último pacote em validação · Beta 2.15** · Desenvolvimento da Beta 2.16 em andamento.
 
+28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 5](docs/engineering/beta-2-16.md) · Progresso por fase na instalação Oracle e teste comparativo de laboratório. A imagem completa permanece padrão até a validação da Lite.
+
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 4](docs/engineering/beta-2-16.md) · Estudos inclui GitHub CLI e conexão opcional pelo navegador. Estudos e OpenClaw permitem copiar o código de autorização.
 
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 3](docs/engineering/beta-2-16.md) · Aba OpenClaw com ações agrupadas por assunto, descrições por mouse ou teclado e atalho para a configuração nativa dos agentes.
