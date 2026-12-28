@@ -697,6 +697,11 @@ def workspace_action(action):
                     raise Stop('workspace_service')
             wait_service(gateway_live,'workspace_gateway')
             wait_service(room_live,'workspace_room')
+        elif action=='settings':
+            if not gateway_live():
+                raise Stop('workspace_gateway')
+            launch(['/usr/bin/xdg-open','http://127.0.0.1:18789/settings/agents'])
+            return True
         elif action in ('open','room'):
             if action=='open':
                 if not gateway_live():

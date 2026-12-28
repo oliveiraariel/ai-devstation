@@ -615,3 +615,57 @@
 .ds-github summary {cursor:pointer;font-weight:600;padding:8px 0}
 .ds-providers [role=tabpanel][hidden] {display:none}
 .legacy-schedule {padding:8px; border:1px solid currentColor; overflow-wrap:anywhere; margin-bottom:8px}
+
+/* OpenClaw uses the available panel width, including inside the installer. */
+.ds-workspace.oc-workspace {
+  container-type:inline-size;
+  padding:0;
+  border:0;
+  gap:10px;
+}
+.oc-heading {display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.oc-heading strong {font-size:1.1rem}
+.oc-workspace .ds-services {display:flex;flex-wrap:wrap;gap:6px}
+.oc-workspace .ds-services span {
+  display:inline-flex;align-items:center;gap:5px;
+  border-radius:5px;padding:4px 7px;font-size:12px;
+}
+.oc-workspace .ds-services svg {color:var(--mint)}
+.oc-workspace .ds-services [data-ready=false] svg {color:currentColor}
+.oc-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.oc-groups > section {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;gap:8px;padding:12px;
+  border:1px solid color-mix(in srgb,currentColor 28%,transparent);
+  border-radius:9px;background:color-mix(in srgb,currentColor 3%,transparent);
+}
+.oc-groups h3,.oc-groups > section > span:not(.oc-action) {
+  margin:0;grid-column:1/-1;font-size:inherit;
+}
+.oc-groups h3 {font-size:14px}
+.oc-action {position:relative;display:flex;min-width:0}
+.oc-groups .oc-action > button {
+  display:flex;align-items:center;justify-content:flex-start;gap:7px;
+  text-align:left;width:100%;min-width:0;min-height:36px;height:auto;
+  padding:6px 9px;white-space:normal;overflow-wrap:anywhere;
+  font-size:13px;line-height:1.25;
+}
+.oc-action svg {flex:none}
+.oc-action > button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+.oc-action [role=tooltip] {
+  display:none;position:absolute;bottom:calc(100% + 5px);left:0;
+  width:max-content;max-width:min(245px,75cqi);z-index:12;
+  font-size:13px;line-height:1.4;background:#172336;color:#fff;
+  padding:8px 10px;border:1px solid #788498;border-radius:6px;
+  box-shadow:0 3px 10px #0002;overflow-wrap:anywhere;
+}
+.oc-groups > section:nth-child(even) .oc-action [role=tooltip] {left:auto;right:0}
+.oc-action:not([data-dismissed=true]):is(:hover,:focus-within) [role=tooltip] {display:block}
+@container (max-width:760px) {
+  .oc-groups > section {grid-template-columns:minmax(0,1fr)}
+}
+@container (max-width:490px) {
+  .oc-groups {grid-template-columns:minmax(0,1fr)}
+}
+.oc-groups:has(.oc-action:hover) .oc-action:not(:hover) [role=tooltip],
+.oc-action:has(button:disabled) [role=tooltip] {display:none}

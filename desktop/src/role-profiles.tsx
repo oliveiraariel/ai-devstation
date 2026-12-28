@@ -1,3 +1,5 @@
+import { WorkspaceAction } from "./workspace-action";
+import { SlidersHorizontal } from "lucide-react";
 import { WorkspaceDialog } from "./workspace-dialog";
 import { useRef, useState } from "react";
 import { workspaceErrors } from "./workspace";
@@ -199,7 +201,9 @@ export function RoleProfiles({
   const title = tr("Perfis de execução", "Execution profiles");
   return (
     <>
-      <button
+      <WorkspaceAction
+        icon={SlidersHorizontal}
+        help={tr("Escolha e edite o perfil usado pelo Adaptive nos projetos.","Select and edit the Adaptive project profile.")}
         className="link"
         disabled={disabled || busy}
         onClick={() => {
@@ -210,7 +214,7 @@ export function RoleProfiles({
         }}
       >
         {title}
-      </button>
+      </WorkspaceAction>
       <WorkspaceDialog
         dialog={dialog}
         title={title}

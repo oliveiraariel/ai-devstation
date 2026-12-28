@@ -187,7 +187,7 @@ async fn native_refresh(window: tauri::Window) -> Result<bool, &'static str> {
 #[tauri::command]
 async fn workspace(window: tauri::Window, action: String) -> Result<serde_json::Value, &'static str> {
     if window.label() != "main" || !matches!(action.as_str(),
-        "status" | "repair" | "restart" | "open" | "room" | "link-adaptive" |
+        "status" | "repair" | "restart" | "open" | "settings" | "room" | "link-adaptive" |
         "legacy-status" | "legacy-disable") {
         return Err("selection");
     }

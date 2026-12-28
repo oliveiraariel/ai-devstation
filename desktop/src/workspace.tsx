@@ -1,3 +1,5 @@
+import { WorkspaceAction } from "./workspace-action";
+import { Activity, CircleAlert, CircleCheck, ExternalLink, History, Link2, Monitor, RefreshCw, Settings, Wrench, type LucideIcon } from "lucide-react";
 import {RoleProfiles} from "./role-profiles";
 import {GitHubAccount} from "./github";
 import { useEffect, useRef, useState } from "react";
@@ -27,7 +29,7 @@ export function workspaceErrors(tr:Translate):Record<string,string> {
   };
 }
 
-export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:boolean;onConnected?:()=>void}) {
+export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Translate;onDiagnostics?:()=>void;compact?:boolean;onConnected?:()=>void}) {
   const [state,setState]=useState<Snapshot>();
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
@@ -69,23 +71,49 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
     void act("status");
     return ()=>window.removeEventListener("workspace-connected",sync);
   },[compact]);
-  const button=(action:string,text:string)=><button disabled={busy} className={action==="open"?"primary":"link"} onClick={()=>void act(action)}>{text}</button>;
-  return <section className="ds-workspace" aria-label="OpenClaw Workspace">
-    {!compact && <strong>OpenClaw Workspace</strong>}
-    {state?.profile && state.profile!=="equilibrio" && <div>{tr("Perfil personalizado ativo","Custom profile active")}</div>}
-    {state?.equilibrium && <div>{tr("Perfil Equilíbrio","Equilíbrio")}</div>}
+  const button=(action:string,icon:LucideIcon,text:string,help:string)=>
+    <WorkspaceAction icon={icon} help={help} disabled={busy}
+      className={action==="open"?"primary":"link"} onClick={()=>void act(action)}>{text}</WorkspaceAction>;
+  return <section className="ds-workspace oc-workspace" aria-label="OpenClaw Workspace">
+    {!compact && <div className="oc-heading">
+      <strong>OpenClaw</strong>
+      {state?.equilibrium ? tr("Perfil Equilíbrio","Equilíbrio profile") :
+        state?.profile && state.profile!=="equilibrio" ? tr("Perfil personalizado ativo","Custom profile active") : null}
+    </div>}
     {!compact && state && <div className="ds-services">{(Object.keys(labels) as Service[]).map(k=>
-      <span key={k} data-ready={state[k]}>{state[k]?"✓ ":"○ "}{labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
-    <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Configure sua conta e seus modelos no OpenClaw. Depois, clique em Verificar.","Configure accounts and models in OpenClaw, then click Check."):"")}</div>
-    <div className="ds-workspace-actions">
-      <GitHubAccount tr={tr} disabled={busy}/>
-      <RoleProfiles tr={tr} disabled={busy} onCheck={()=>act("status")}/>
-      {state?.equilibrium && !state.account && button("link-adaptive",tr("Vincular conta existente ao Adaptive","Link existing account to Adaptive"))}
-        {state?.gateway && button("open",tr("Abrir ambiente","Open workspace"))}
-        {state?.room && button("room",tr("Abrir Control Room","Open Control Room"))}
-        {button("status",tr("Verificar","Check"))}
-        {state && button("restart",tr("Reiniciar serviços","Restart services"))}
-        {state && button("repair",tr("Reparar","Repair"))}
+      <span key={k} data-ready={state[k]}>{state[k]?<CircleCheck size={15} aria-hidden/>:<CircleAlert size={15} aria-hidden/>}
+        {labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
+    <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):
+      !state?.account && (compact||state?.gateway)?tr("Configure sua conta no OpenClaw e clique em Verificar.","Set up your account in OpenClaw and click Check."):"")}</div>
+    <div className="oc-groups">
+      <section aria-label={tr("Ambiente","Environment")}>
+        <h3>{tr("Ambiente","Environment")}</h3>
+        {state?.gateway && button("open",ExternalLink,tr("Abrir ambiente","Open workspace"),tr("Abra o OpenClaw no navegador para conversar e trabalhar nos projetos.","Open OpenClaw in your browser to chat and work on projects."))}
+        {state?.room && button("room",Monitor,tr("Abrir Control Room","Open Control Room"),tr("Acompanhe tarefas e agentes no painel local.","Monitor tasks and agents on the local dashboard."))}
+        {!busy && !state?.gateway && !state?.room && <span>{tr("Verifique os serviços para liberar os atalhos.","Check services to enable shortcuts.")}</span>}
+      </section>
+      <section aria-label={tr("Configuração","Configuration")}>
+        <h3>{tr("Configuração","Configuration")}</h3>
+        <GitHubAccount tr={tr} disabled={busy}/>
+        <RoleProfiles tr={tr} disabled={busy} onCheck={()=>act("status")}/>
+        {state?.gateway && button("settings",Settings,tr("Agentes do OpenClaw","OpenClaw agents"),tr("Abra os ajustes nativos de agentes e modelos. Se necessário, entre pelo botão Abrir ambiente.","Open the native agent and model settings. Sign in via Open workspace if needed."))}
+        {state?.equilibrium && !state.account && button("link-adaptive",Link2,tr("Vincular conta existente ao Adaptive","Link existing account to Adaptive"),tr("Use a conta OpenAI já conectada no OpenClaw. A confirmação reinicia o Gateway.","Use the OpenAI account already connected in OpenClaw. Confirmation restarts the Gateway."))}
+      </section>
+      <section aria-label={tr("Manutenção","Maintenance")}>
+        <h3>{tr("Manutenção","Maintenance")}</h3>
+        {state ? <>
+          {button("restart",RefreshCw,tr("Reiniciar serviços","Restart services"),tr("Reinicie o Gateway e o Control Room. Termine as tarefas em andamento primeiro.","Restart the Gateway and Control Room. Finish active tasks first."))}
+          {button("repair",Wrench,tr("Reparar","Repair"),tr("Revise a integração, atualize o Adaptive e as skills gerenciadas e inicie os serviços.","Check integration, update Adaptive and managed skills, and start services."))}
+        </> : <span>{tr("Aguardando leitura do ambiente.","Waiting for environment status.")}</span>}
+      </section>
+      <section aria-label={tr("Diagnóstico","Diagnostics")}>
+        <h3>{tr("Diagnóstico","Diagnostics")}</h3>
+        {button("status",Activity,tr("Verificar","Check"),tr("Atualize os indicadores do OpenClaw, dos serviços e da conta.","Refresh OpenClaw, services and account status."))}
+        {onDiagnostics && <WorkspaceAction icon={History} className="link" disabled={busy}
+          onClick={onDiagnostics} help={tr("Consulte o Node.js dos serviços e o histórico local de instalações.","View the service Node.js configuration and local installation history.")}>
+          {tr("Diagnóstico da estação","Station diagnostics")}
+        </WorkspaceAction>}
+      </section>
     </div>
   </section>
 }

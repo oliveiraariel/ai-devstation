@@ -1072,7 +1072,10 @@ export function Overview({
             ["openclaw", "gateway", "bridge", "control-room"].includes(t.id) &&
             t.presence === "Present",
         ) ? (
-          <Workspace tr={tr} />
+          <Workspace tr={tr} onDiagnostics={() => {
+            setTab("diagnostics");
+            document.getElementById("tab-diagnostics")?.focus();
+          }} />
         ) : (
           !busy && (
             <p className="ov-help">

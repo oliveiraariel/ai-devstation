@@ -331,3 +331,13 @@ class Workspace(unittest.TestCase):
         with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'room_live',return_value=False), patch.object(a,'gateway_live',return_value=True), patch.object(a,'launch') as launch:
             a.workspace_action('open')
             launch.assert_called_once_with([str(a.BIN/'openclaw'),'dashboard'])
+
+    def test_settings_open_only_on_local_gateway_without_credentials_in_url(self):
+        a=self.a
+        a.stack_root().mkdir()
+        with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'gateway_live',side_effect=[False,True]), patch.object(a,'launch') as launch:
+            with self.assertRaisesRegex(a.Stop,'workspace_gateway'):
+                a.workspace_action('settings')
+            launch.assert_not_called()
+            a.workspace_action('settings')
+            launch.assert_called_once_with(['/usr/bin/xdg-open','http://127.0.0.1:18789/settings/agents'])
