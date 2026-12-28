@@ -2926,3 +2926,47 @@ test("old schedule needs explicit consent and confirmed shutdown", async ({page}
   await button.click();
   await expect(page.getByText(/Agenda antiga desativada/)).toBeVisible();
 });
+
+test("OpenClaw groups fit Mint and explain each shortcut on hover and focus",async ({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.15","seen");
+    const calls:string[]=[];
+    (window as any).workspaceCalls=calls;
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
+      if(cmd!=="workspace")return {};
+      calls.push(args.action);
+      if(args.action==="legacy-status")return "none";
+      if(args.action==="open")return true;
+      return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,account:calls.includes("link-adaptive")};
+    }}};
+  });
+  await open(page,true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
+  const panel=page.locator(".ds-workspace");
+
+  await expect(panel.locator(".oc-groups h3")).toHaveText(["Ambiente","Configuração","Manutenção","Diagnóstico"]);
+  const actions=panel.locator(".oc-action > button");
+  await expect(actions).toHaveCount(10);
+  await page.evaluate(()=>document.fonts.ready);
+  await expect(panel).toBeInViewport({ratio:1});
+  for(const action of await actions.all()){
+    const tip=page.locator('[id="'+await action.getAttribute("aria-describedby")+'"]');
+    await action.hover();
+    await expect(tip).toBeVisible();
+    await expect(tip).toBeInViewport({ratio:1});
+    await page.mouse.move(0,0);
+    await action.focus();
+    await expect(tip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tip).toBeHidden();
+  }
+  await panel.getByRole("button",{name:"Agentes do OpenClaw"}).click();
+  await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toContain("settings");
+  await page.setViewportSize({width:520,height:720});
+  await expect.poll(()=>panel.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBeTruthy();
+  await panel.getByRole("button",{name:"Diagnóstico da estação"}).click();
+  await expect(page.locator("#tab-diagnostics")).toBeFocused();
+  await expect(page.locator("#panel-diagnostics")).toBeVisible();
+});

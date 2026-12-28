@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 3](docs/engineering/beta-2-16.md) · Aba OpenClaw com ações agrupadas por assunto, descrições por mouse ou teclado e atalho para a configuração nativa dos agentes.
+
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 2](docs/engineering/beta-2-16.md) · O OpenClaw gerencia suas contas, modelos e sessões. O DevStation mantém preparação, integração, perfis e diagnóstico. Backup e execução remota saíram do aplicativo. A desativação de agendas anteriores exige confirmação. Sem novo instalador.
 
 **Beta 2.15 · 28/12/2026 · Em validação** · [Fases 11 e 12](docs/engineering/beta-2-15.md) incluem configuração opcional de VPS e instalador para Linux x86_64. A entrega reúne também as melhorias da 2.14, sem pacote intermediário.

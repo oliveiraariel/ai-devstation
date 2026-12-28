@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Etapas 1 e 2 concluídas. Etapas 3 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapas 1 a 3 concluídas. Etapas 4 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -32,8 +32,16 @@ O DevStation prepara, configura, atualiza, diagnostica e repara o ambiente. O us
 
 ### 3. Interface
 
-- [ ] Distribuir ações na mesma aba OpenClaw em blocos de ambiente, configuração, manutenção e diagnóstico. Padronizar ícones, botões, espaçamentos e indicadores.
-- [ ] Incluir descrições ao passar o mouse ou focar pelo teclado e atalhos para OpenClaw, configurações nativas e Control Room. Verificar em 1280 × 800 e evitar rolagem desnecessária.
+- [x] Distribuir ações na mesma aba OpenClaw em blocos de ambiente, configuração, manutenção e diagnóstico. Padronizar ícones, botões, espaçamentos e indicadores.
+- [x] Incluir descrições ao passar o mouse ou focar pelo teclado e atalhos para OpenClaw, configurações nativas e Control Room. Verificar em 1280 × 800 e evitar rolagem desnecessária.
+
+#### Registro de 28/12/2026
+
+- Em Visão geral → OpenClaw, os atalhos ficam em Ambiente, Configuração, Manutenção e Diagnóstico. O painel usa duas colunas e se adapta à largura disponível. Texto e ícones identificam os serviços e as pendências.
+- Passe o mouse ou use Tab nos botões dos blocos para consultar a descrição. Esc fecha a dica. Diagnóstico da estação leva à aba de diagnóstico com foco de teclado.
+- Agentes do OpenClaw abre a página nativa local em /settings/agents com o Gateway disponível, sem credenciais no endereço. Se o navegador pedir autenticação, use Abrir ambiente e volte ao atalho.
+- Passaram 167 testes Python, 128 Rust e 93 de interface. Build web e cargo check do desktop concluídos. Validação da interface com integração simulada em Chromium, painel inteiro visível em 1280 × 800, dez dicas acessíveis e sem transbordamento horizontal do painel em 520 px. O adaptador foi testado com Gateway simulado disponível e indisponível. A abertura autenticada na VM permanece para a homologação.
+- Branch de trabalho `feat/beta-2-16-etapa-3` baseada na PR 79. Sem novo pacote.
 
 ### 4. GitHub
 
@@ -98,4 +106,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo após autorização — iniciar a etapa 3. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo após autorização — iniciar a etapa 4. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.

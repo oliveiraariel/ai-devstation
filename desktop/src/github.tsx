@@ -1,3 +1,4 @@
+import { WorkspaceAction } from "./workspace-action";
 import { WorkspaceDialog } from "./workspace-dialog";
 import {useEffect,useRef,useState} from "react";
 import {GitBranch} from "lucide-react";
@@ -83,9 +84,9 @@ export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
   const flag=(v?:boolean)=>v===true?tr("sim","yes"):v===false?tr("não","no"):tr("não informado","unknown");
   function cancel(){cancelRequested.current=true;void request("cancel");}
   return <>
-    <button className="link" disabled={disabled} onClick={()=>{
+    <WorkspaceAction icon={GitBranch} help={tr("Conecte contas GitHub e confira o acesso a repositórios.","Connect GitHub accounts and check repository access.")} className="link" disabled={disabled} onClick={()=>{
       setAccount({});setQuery("");setChoice("");dialog.current?.showModal();void request("status");
-    }}><GitBranch size={15} aria-hidden="true"/> {account.login?"GitHub · @"+account.login:tr("Conectar com GitHub","Connect to GitHub")}</button>
+    }}>{account.login?"GitHub · @"+account.login:tr("Conectar com GitHub","Connect to GitHub")}</WorkspaceAction>
     <WorkspaceDialog
       dialog={dialog}
       title="GitHub"
