@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "./workspace-dialog";
 import { useEffect, useRef, useState } from "react";
 import { workspaceErrors } from "./workspace";
 
@@ -233,20 +234,34 @@ export function ModelProviders({
       >
         {tr("Provedores e modelos", "Providers and models")}
       </button>
-      <dialog
-        className="ds-backups ds-cloud ds-providers"
-        aria-label={tr("Provedores e modelos", "Providers and models")}
-        ref={dialog}
-        onCancel={(e) => {
-          if (busy) e.preventDefault();
-        }}
+      <WorkspaceDialog
+        dialog={dialog}
+        title={tr("Provedores e modelos", "Providers and models")}
+        tr={tr}
+        locked={busy}
+        className="ds-cloud ds-providers"
         onClose={() => {
           setSnapshot(undefined);
           setReturning(false);
           setProbe(undefined);
         }}
+        onDismiss={() => finish()}
+        actions={
+          <button disabled={busy} onClick={() => void request("providers")}>
+            {tr("Atualizar contas e modelos", "Refresh accounts and models")}
+          </button>
+        }
+        status={
+          <p role="status">
+            {busy
+              ? tr(
+                  "Aguarde a verificação do OpenClaw…",
+                  "Waiting for OpenClaw…",
+                )
+              : message}
+          </p>
+        }
       >
-        <h2>{tr("Provedores e modelos", "Providers and models")}</h2>
         <p>
           {tr(
             "Você pode conectar várias contas, uma por vez. A consulta não envia pedidos de inferência.",
@@ -455,22 +470,8 @@ export function ModelProviders({
               )}
             </>
           )}
-          <p role="status">
-            {busy
-              ? tr(
-                  "Aguarde a verificação do OpenClaw…",
-                  "Waiting for OpenClaw…",
-                )
-              : message}
-          </p>
-          <div className="ds-workspace-actions">
-            <button onClick={() => void request("providers")}>
-              {tr("Atualizar contas e modelos", "Refresh accounts and models")}
-            </button>
-            <button onClick={() => finish()}>{tr("Fechar", "Close")}</button>
-          </div>
         </fieldset>
-      </dialog>
+      </WorkspaceDialog>
     </>
   );
 }

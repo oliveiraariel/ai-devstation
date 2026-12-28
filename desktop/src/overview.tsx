@@ -1,3 +1,4 @@
+import { OverviewTabs, panelProps, type OverviewTab } from "./overview-tabs";
 import { Workspace } from "./workspace";
 import React, { useEffect, useState, useRef } from "react";
 import {
@@ -164,7 +165,9 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
   const [online, setOnline] = useState(navigator.onLine);
   const [data, setData] = useState<Snapshot | null>(invoke ? null : sample);
   const [busy, setBusy] = useState(!!invoke);
-  const [scanStage, setScanStage] = useState<"sources" | "inventory">("sources");
+  const [scanStage, setScanStage] = useState<"sources" | "inventory">(
+    "sources",
+  );
   const [failed, setFailed] = useState(false);
   const generation = useRef(0);
   async function refresh() {
@@ -441,11 +444,15 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
   };
 }
 export function Overview({
+  tab,
+  setTab,
   inventory,
   profile,
   start,
   manage,
 }: {
+  tab: OverviewTab;
+  setTab: (tab: OverviewTab) => void;
   inventory: ReturnType<typeof useInventory>;
   profile: string;
   start: () => void;
@@ -478,6 +485,7 @@ export function Overview({
     name,
     services,
   } = inventory;
+  const statusFilter = useRef<HTMLSelectElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [marked, select] = useState<string[]>([]);
   useEffect(() => select([]), [filter, data, expanded]);
@@ -773,7 +781,8 @@ export function Overview({
       ),
     );
   return (
-    <section className="overview" aria-label={tr("Inventário", "Inventory")}>
+    <section className="overview" aria-label={tr("Visão geral", "Overview")}>
+      <OverviewTabs active={tab} select={setTab} tr={tr} />
       <div className="ov-line">
         <strong>
           {invoke
@@ -783,6 +792,24 @@ export function Overview({
                 "Sample · Debian 13 · not your computer",
               )}
         </strong>
+        {online && invoke && (
+          <p className="ov-catalog" role="status">
+            {fetching || looking
+              ? tr(
+                  "Atualizando fontes de versões…",
+                  "Refreshing version sources…",
+                )
+              : checked
+                ? tr("Versões disponíveis no catálogo", "Versions in catalog") +
+                  " · " +
+                  entries.filter(
+                    (e) => e.t.id !== "Oracle HR" && e.display && !e.saved,
+                  ).length +
+                  " / " +
+                  entries.filter((e) => e.t.id !== "Oracle HR").length
+                : null}
+          </p>
+        )}
         {invoke && (
           <button
             className="link"
@@ -817,75 +844,6 @@ export function Overview({
           </button>
         </div>
       )}
-      {canManage && entries.some(({t}) => ["openclaw","gateway","bridge","control-room"].includes(t.id) && t.presence==="Present") && <Workspace tr={tr}/>}
-      {canManage &&
-        (inventory.chosen.includes("Oracle HR") || entries.some(
-          ({ t }) =>
-            [
-              "Oracle SQL Developer Desktop",
-              "Oracle HR",
-              "Oracle AI Database Free",
-            ].includes(t.id) && t.presence === "Present",
-        )) && (
-          <div className="hr-access">
-            <small>
-              {tr(
-                "Laboratório local · Abrir Oracle HR troca a senha gerada pela DevStation para hr.",
-                "Local lab · Open Oracle HR changes the generated password to hr.",
-              )}
-            </small>
-            <div className="actions">
-              <button
-                className="link"
-                disabled={busy || hrBusy}
-                onClick={() => openHr(false)}
-              >
-                {tr("Abrir Oracle HR", "Open Oracle HR")} →
-              </button>
-              <button
-                className="link"
-                disabled={busy || hrBusy}
-                onClick={() => openHr(true)}
-              >
-                {tr("Ver senha HR", "View HR password")}
-              </button>
-            </div>
-            <div role="status">
-              {hrBusy
-                ? tr("Aguardando o Oracle HR…", "Waiting for Oracle HR…")
-                : hrMessages[hrStatus]}
-            </div>
-            {["ready", "import"].includes(hrStatus) && (
-              <p>
-                {tr(
-                  "Oracle Conexões → Importar conexões",
-                  "Oracle Connections → Import Connections",
-                )}{" "}
-                · ~/.local/share/ai-devstation/hr.json
-                <br />
-                hr · 127.0.0.1 · 1521 · {tr("Serviço", "Service")} FREEPDB1
-              </p>
-            )}
-          </div>
-        )}
-      {online && invoke && (
-        <p role="status">
-          {fetching || looking
-            ? tr(
-                "Atualizando fontes de versões…",
-                "Refreshing version sources…",
-              )
-            : checked
-              ? tr("Versões disponíveis no catálogo", "Versions in catalog") +
-                " · " +
-                entries.filter(
-                  (e) => e.t.id !== "Oracle HR" && e.display && !e.saved,
-                ).length +
-                " / " +
-                entries.filter((e) => e.t.id !== "Oracle HR").length
-              : null}
-        </p>
-      )}
       {!online && (
         <p role="status">
           <WifiOff size={16} />{" "}
@@ -896,13 +854,39 @@ export function Overview({
         </p>
       )}
       {busy && (
-        <section className="scan-panel" role="status" aria-live="polite" aria-busy="true">
+        <section
+          className="scan-panel"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+        >
           <h2>{tr("Verificando seu sistema…", "Scanning your system…")}</h2>
-          <p>{tr("Aguarde. O Devstation está identificando as ferramentas instaladas e consultando suas versões. A visão geral será exibida automaticamente.", "Please wait. Devstation is detecting installed tools and checking versions. The overview will appear automatically.")}</p>
-          <progress aria-label={tr("Leitura em andamento", "Scan in progress")} />
+          <p>
+            {tr(
+              "Aguarde. O Devstation está identificando as ferramentas instaladas e consultando suas versões. A visão geral será exibida automaticamente.",
+              "Please wait. Devstation is detecting installed tools and checking versions. The overview will appear automatically.",
+            )}
+          </p>
+          <progress
+            aria-label={tr("Leitura em andamento", "Scan in progress")}
+          />
           <ul>
-            <li>{tr("Fontes de versões", "Version sources")} — {fetching || looking || scanStage === "sources" ? tr("Consultando…", "Checking…") : tr("Consulta encerrada", "Query finished")}</li>
-            <li>{tr("Inventário de aplicativos e pacotes", "Application and package inventory")} — {scanStage === "inventory" ? tr("Em andamento", "In progress") : tr("Aguardando", "Waiting")}</li>
+            <li>
+              {tr("Fontes de versões", "Version sources")} —{" "}
+              {fetching || looking || scanStage === "sources"
+                ? tr("Consultando…", "Checking…")
+                : tr("Consulta encerrada", "Query finished")}
+            </li>
+            <li>
+              {tr(
+                "Inventário de aplicativos e pacotes",
+                "Application and package inventory",
+              )}{" "}
+              —{" "}
+              {scanStage === "inventory"
+                ? tr("Em andamento", "In progress")
+                : tr("Aguardando", "Waiting")}
+            </li>
           </ul>
         </section>
       )}
@@ -912,306 +896,431 @@ export function Overview({
           {data && tr("Mantida a última leitura.", "Last scan retained.")}
         </p>
       )}
-      {data && (
-        <>
-          {demo ? (
-            <p className="machine">
-              {tr(
-                "Demonstração · versões e situações fictícias",
-                "Demo · illustrative versions and statuses",
-              )}
-            </p>
-          ) : (
-            <>
-              {data.live && (
-                <p role="alert">
-                  {tr(
-                    "Sessão Live. Inicie o Linux pelo disco instalado para manter as ferramentas após reiniciar.",
-                    "Live session. Boot from the installed disk to keep your tools after restart.",
-                  )}
-                </p>
-              )}
-              <div className="ov-line machine">
-                <strong>
-                  <Monitor size={19} />{" "}
-                  {[data.os, data.release, data.arch, data.desktop]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </strong>
-                <time dateTime={new Date(data.time * 1000).toISOString()}>
-                  {tr("Leitura", "Scan")} ·{" "}
-                  {new Date(data.time * 1000).toLocaleString(
-                    lang === "pt" ? "pt-BR" : "en",
-                  )}
-                </time>
-              </div>
-              <p>
-                {data.target === "Planned"
-                  ? tr(
-                      "Plataforma prevista para homologação",
-                      "Target platform for testing",
-                    )
-                  : data.target === "Outside"
-                    ? tr(
-                        "Fora dos ambientes previstos para homologação",
-                        "Outside the planned test platforms",
-                      )
-                    : tr(
-                        "Compatibilidade não determinada",
-                        "Compatibility unknown",
-                      )}
-              </p>
-            </>
+      {data?.live && (
+        <p role="alert">
+          {tr(
+            "Sessão Live. Inicie o Linux pelo disco instalado para manter as ferramentas após reiniciar.",
+            "Live session. Boot from the installed disk to keep your tools after restart.",
           )}
-          <div className="metrics">
-            {labels.map((label, i) => (
-              <button
-                key={label}
-                className={"state" + i}
-                aria-pressed={filter === i}
-                onClick={() => setFilter(filter === i ? null : i)}
-              >
-                <b>{entries.filter((e) => e.state === i).length}</b>
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="scope">
-            <strong>
-              <ShieldCheck size={19} />{" "}
-              {tr("Seleção atual", "Current selection")} · {profile}
-            </strong>
-            <p>
-              {detected}{" "}
-              {tr(detected === 1 ? "detectada" : "detectadas", "detected")} ·{" "}
-              {missing.length}{" "}
-              {tr(
-                missing.length === 1 ? "não encontrada" : "não encontradas",
-                "not found",
-              )}{" "}
-              · {unverified}{" "}
-              {tr(
-                unverified === 1 ? "não verificada" : "não verificadas",
-                "not verified",
-              )}
-            </p>
-            {!!missing.length && (
-              <p>
-                {tr(
-                  "Não encontradas na busca local",
-                  "Not found in local search",
-                )}{" "}
-                · {missing.map((t) => name(t.id)).join(", ")}
-              </p>
-            )}
-          </div>
-        </>
+        </p>
       )}
-      {(!busy || data) && <>
-      <div className="ov-line">
-        <h2>
-          {filter === null
-            ? tr("Ferramentas instaladas", "Installed tools")
-            : labels[filter]}{" "}
-          · {data ? (filter === null ? installed.length : shown.length) : "—"}
-        </h2>
-        <button className="primary" onClick={start}>
-          {tr("Escolher perfil", "Choose profile")}
-          <ArrowRight size={17} />
-        </button>
-      </div>
-      {data && (
-        <>
-          <p>
-            {tr(
-              "Versões do canal de instalação. APT e Flatpak usam índices locais. Abra uma linha para ver a origem.",
-              "Versions from the installation channel. APT and Flatpak use local indexes. Open a row for details.",
+      {data?.limited && (
+        <p role="alert">
+          {tr(
+            "Varredura parcial. Atualize a leitura para tentar novamente.",
+            "Partial inventory. Refresh to retry.",
+          )}
+        </p>
+      )}
+      <div {...panelProps("summary", tab)}>
+        {data && (
+          <>
+            {demo ? (
+              <p className="machine">
+                {tr(
+                  "Demonstração · versões e situações fictícias",
+                  "Demo · illustrative versions and statuses",
+                )}
+              </p>
+            ) : (
+              <>
+                <div className="ov-line machine">
+                  <strong>
+                    <Monitor size={19} />{" "}
+                    {[data.os, data.release, data.arch, data.desktop]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </strong>
+                  <time dateTime={new Date(data.time * 1000).toISOString()}>
+                    {tr("Leitura", "Scan")} ·{" "}
+                    {new Date(data.time * 1000).toLocaleString(
+                      lang === "pt" ? "pt-BR" : "en",
+                    )}
+                  </time>
+                </div>
+                <p>
+                  {data.target === "Planned"
+                    ? tr(
+                        "Plataforma prevista para homologação",
+                        "Target platform for testing",
+                      )
+                    : data.target === "Outside"
+                      ? tr(
+                          "Fora dos ambientes previstos para homologação",
+                          "Outside the planned test platforms",
+                        )
+                      : tr(
+                          "Compatibilidade não determinada",
+                          "Compatibility unknown",
+                        )}
+                </p>
+              </>
             )}
-          </p>
-          {data.limited && (
-            <p role="alert">
-              {tr(
-                "Varredura parcial. Atualize a leitura para tentar novamente.",
-                "Partial inventory. Refresh to retry.",
-              )}
-            </p>
-          )}
-          {filter !== null && (
-            <div className="ov-line">
-              <strong role="status">
-                {filter === 4
-                  ? tr(
-                      "Instaladas sem confirmação de atualização.",
-                      "Installed without a confirmed update status.",
-                    )
-                  : labels[filter] + " · " + shown.length}
-              </strong>
-              <button className="link" onClick={() => setFilter(null)}>
-                {tr("Limpar filtro", "Clear filter")}
-              </button>
-            </div>
-          )}
-          {canManage && (
-            <div className="ov-actions">
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={busy || failed || !visible.length}
-                  aria-label={tr("Selecionar lista", "Select list")}
-                  checked={
-                    !!selected.length &&
-                    visible.every(
-                      (x) =>
-                        selected.includes(x.t.id) || x.t.presence === "Unknown",
-                    )
-                  }
-                  onChange={(e) =>
-                    select(
-                      e.target.checked
-                        ? visible
-                            .filter((x) => x.t.presence !== "Unknown")
-                            .map((x) => x.t.id)
-                        : [],
-                    )
-                  }
-                />
-                {selected.length
-                  ? selected.length + tr(" na seleção", " selected")
-                  : tr("Selecionar lista", "Select list")}
-              </label>
-              {actions.map(([id, label, ok]) => (
+            <div className="metrics">
+              {labels.map((label, i) => (
                 <button
-                  type="button"
-                  key={id}
-                  data-action={id}
-                  disabled={
-                    busy || failed || !selected.length || !ok || !allowed(id)
-                  }
-                  onClick={() => manage(selected, id)}
+                  key={label}
+                  className={"state" + i}
+                  aria-pressed={filter === i}
+                  onClick={() => {
+                    setFilter(i);
+                    setTab("inventory");
+                    document.getElementById("tab-inventory")?.focus();
+                  }}
                 >
+                  <b>{entries.filter((e) => e.state === i).length}</b>
                   {label}
                 </button>
               ))}
-              {!!selected.length && (
-                <button className="link" onClick={() => select([])}>
-                  {tr("Limpar", "Clear")}
+            </div>
+            <div className="scope">
+              <strong>
+                <ShieldCheck size={19} />{" "}
+                {tr("Seleção atual", "Current selection")} · {profile}
+              </strong>
+              <p>
+                {detected}{" "}
+                {tr(detected === 1 ? "detectada" : "detectadas", "detected")} ·{" "}
+                {missing.length}{" "}
+                {tr(
+                  missing.length === 1 ? "não encontrada" : "não encontradas",
+                  "not found",
+                )}{" "}
+                · {unverified}{" "}
+                {tr(
+                  unverified === 1 ? "não verificada" : "não verificadas",
+                  "not verified",
+                )}
+              </p>
+              {!!missing.length && (
+                <details>
+                  <summary>
+                    {tr(
+                      "Não encontradas na busca local",
+                      "Not found in local search",
+                    )}
+                  </summary>
+                  {missing.map((t) => name(t.id)).join(", ")}
+                </details>
+              )}
+            </div>
+          </>
+        )}
+        <div className="actions">
+          <button className="primary" onClick={start} disabled={busy && !data}>
+            {tr("Escolher perfil", "Choose profile")}
+            <ArrowRight size={17} />
+          </button>
+        </div>
+        {canManage &&
+          (inventory.chosen.includes("Oracle HR") ||
+            entries.some(
+              ({ t }) =>
+                [
+                  "Oracle SQL Developer Desktop",
+                  "Oracle HR",
+                  "Oracle AI Database Free",
+                ].includes(t.id) && t.presence === "Present",
+            )) && (
+            <div className="hr-access">
+              <small>
+                {tr(
+                  "Laboratório local · Abrir Oracle HR troca a senha gerada pela DevStation para hr.",
+                  "Local lab · Open Oracle HR changes the generated password to hr.",
+                )}
+              </small>
+              <div className="actions">
+                <button
+                  className="link"
+                  disabled={busy || hrBusy}
+                  onClick={() => openHr(false)}
+                >
+                  {tr("Abrir Oracle HR", "Open Oracle HR")} →
                 </button>
-              )}
-              {selectedRows.some((x) => x.t.source === "Oracle recovery") && (
-                <small>
+                <button
+                  className="link"
+                  disabled={busy || hrBusy}
+                  onClick={() => openHr(true)}
+                >
+                  {tr("Ver senha HR", "View HR password")}
+                </button>
+              </div>
+              <div role="status">
+                {hrBusy
+                  ? tr("Aguardando o Oracle HR…", "Waiting for Oracle HR…")
+                  : hrMessages[hrStatus]}
+              </div>
+              {["ready", "import"].includes(hrStatus) && (
+                <p>
                   {tr(
-                    "Use Atualizar para recuperar o banco original.",
-                    "Use Update to restore the original database.",
-                  )}
-                </small>
+                    "Oracle Conexões → Importar conexões",
+                    "Oracle Connections → Import Connections",
+                  )}{" "}
+                  · ~/.local/share/ai-devstation/hr.json
+                  <br />
+                  hr · 127.0.0.1 · 1521 · {tr("Serviço", "Service")} FREEPDB1
+                </p>
               )}
-              {selectedRows.some((x) => x.t.source === "Oracle image") && (
-                <small>
-                  {tr(
-                    "Somente a imagem foi detectada. Inicie o banco e atualize a leitura.",
-                    "Image only. Start the database and refresh.",
-                  )}
-                </small>
+            </div>
+          )}
+      </div>
+      <div {...panelProps("openclaw", tab)}>
+        {canManage &&
+        entries.some(
+          ({ t }) =>
+            ["openclaw", "gateway", "bridge", "control-room"].includes(t.id) &&
+            t.presence === "Present",
+        ) ? (
+          <Workspace tr={tr} />
+        ) : (
+          !busy && (
+            <p className="ov-help">
+              {!invoke
+                ? tr(
+                    "Abra o aplicativo Linux para gerenciar o OpenClaw.",
+                    "Open the Linux app to manage OpenClaw.",
+                  )
+                : !data || failed || data.limited
+                  ? tr(
+                      "Atualize a leitura para verificar o OpenClaw.",
+                      "Refresh inventory to check OpenClaw.",
+                    )
+                  : tr(
+                      "Para começar, escolha o perfil OpenClaw + Subagentes em Perfil.",
+                      "To get started, choose OpenClaw + Subagents under Profile.",
+                    )}
+            </p>
+          )
+        )}
+      </div>
+      <div {...panelProps("inventory", tab)}>
+        <div className="ov-line">
+          <h2>
+            {filter === null
+              ? tr("Ferramentas instaladas", "Installed tools")
+              : labels[filter]}{" "}
+            · {data ? (filter === null ? installed.length : shown.length) : "—"}
+          </h2>
+          {filter !== null && (
+            <button
+              className="link"
+              onClick={() => {
+                setFilter(null);
+                statusFilter.current?.focus();
+              }}
+            >
+              {tr("Limpar filtro", "Clear filter")}
+            </button>
+          )}
+          {data && (
+            <select
+              ref={statusFilter}
+              aria-label={tr("Filtrar por situação", "Filter by status")}
+              value={filter ?? ""}
+              onChange={(e) =>
+                setFilter(e.target.value === "" ? null : Number(e.target.value))
+              }
+            >
+              <option value="">
+                {tr("Todas as instaladas", "All installed")}
+              </option>
+              {labels.map((label, i) => (
+                <option key={i} value={i}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        {data && (
+          <>
+            <p>
+              {tr(
+                "Versões do canal de instalação. APT e Flatpak usam índices locais. Abra uma linha para ver a origem.",
+                "Versions from the installation channel. APT and Flatpak use local indexes. Open a row for details.",
               )}
-              {!!selected.length &&
-                present &&
-                !actions.some(([id, , ok]) => ok && allowed(id)) && (
+            </p>
+            {filter === 4 && (
+              <p role="status">
+                {tr(
+                  "Instaladas sem confirmação de atualização.",
+                  "Installed without a confirmed update status.",
+                )}
+              </p>
+            )}
+            {canManage && (
+              <div className="ov-actions">
+                <label>
+                  <input
+                    type="checkbox"
+                    disabled={busy || failed || !visible.length}
+                    aria-label={tr("Selecionar lista", "Select list")}
+                    checked={
+                      !!selected.length &&
+                      visible.every(
+                        (x) =>
+                          selected.includes(x.t.id) ||
+                          x.t.presence === "Unknown",
+                      )
+                    }
+                    onChange={(e) =>
+                      select(
+                        e.target.checked
+                          ? visible
+                              .filter((x) => x.t.presence !== "Unknown")
+                              .map((x) => x.t.id)
+                          : [],
+                      )
+                    }
+                  />
+                  {selected.length
+                    ? selected.length + tr(" na seleção", " selected")
+                    : tr("Selecionar lista", "Select list")}
+                </label>
+                {actions.map(([id, label, ok]) => (
+                  <button
+                    type="button"
+                    key={id}
+                    data-action={id}
+                    disabled={
+                      busy || failed || !selected.length || !ok || !allowed(id)
+                    }
+                    onClick={() => manage(selected, id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+                {!!selected.length && (
+                  <button className="link" onClick={() => select([])}>
+                    {tr("Limpar", "Clear")}
+                  </button>
+                )}
+                {selectedRows.some((x) => x.t.source === "Oracle recovery") && (
                   <small>
                     {tr(
-                      "Sem operação comum para esta seleção. Abra os detalhes de cada item.",
-                      "No shared action. Expand individual tools for details.",
+                      "Use Atualizar para recuperar o banco original.",
+                      "Use Update to restore the original database.",
                     )}
                   </small>
                 )}
-              {!!selected.length && !actions.some((a) => a[2]) && (
-                <small>
-                  {tr(
-                    "Selecione instaladas ou não instaladas separadamente.",
-                    "Select installed and missing tools separately.",
+                {selectedRows.some((x) => x.t.source === "Oracle image") && (
+                  <small>
+                    {tr(
+                      "Somente a imagem foi detectada. Inicie o banco e atualize a leitura.",
+                      "Image only. Start the database and refresh.",
+                    )}
+                  </small>
+                )}
+                {!!selected.length &&
+                  present &&
+                  !actions.some(([id, , ok]) => ok && allowed(id)) && (
+                    <small>
+                      {tr(
+                        "Sem operação comum para esta seleção. Abra os detalhes de cada item.",
+                        "No shared action. Expand individual tools for details.",
+                      )}
+                    </small>
                   )}
-                </small>
-              )}
-            </div>
-          )}
-          <div className={"ov-head" + (canManage ? " with-select" : "")}>
-            <span>{tr("Ferramenta", "Tool")}</span>
-            <span>{tr("Versão instalada", "Installed version")}</span>
-            <span>{tr("Última disponível", "Latest available")}</span>
-            <span>{tr("Situação", "Status")}</span>
-          </div>
+                {!!selected.length && !actions.some((a) => a[2]) && (
+                  <small>
+                    {tr(
+                      "Selecione instaladas ou não instaladas separadamente.",
+                      "Select installed and missing tools separately.",
+                    )}
+                  </small>
+                )}
+              </div>
+            )}
+            <div className="ov-list" key={filter ?? "all"}>
+              <div className={"ov-head" + (canManage ? " with-select" : "")}>
+                <span>{tr("Ferramenta", "Tool")}</span>
+                <span>{tr("Versão instalada", "Installed version")}</span>
+                <span>{tr("Última disponível", "Latest available")}</span>
+                <span>{tr("Situação", "Status")}</span>
+              </div>
 
-          {filter !== null ? (
-            renderRows(shown)
-          ) : (
-            <>
-              {renderRows(installed)}
-              {!installed.length && !busy && (
-                <p>
-                  {tr(
-                    "Nenhuma ferramenta instalada encontrada.",
-                    "No installed tools found.",
-                  )}
-                </p>
-              )}
-              {!!absent.length && (
+              {filter !== null ? (
+                renderRows(shown)
+              ) : (
                 <>
-                  <button
-                    type="button"
-                    className="inventory-toggle"
-                    onClick={() => setExpanded((x) => !x)}
-                    aria-controls="absent-tools"
-                    aria-expanded={expanded}
-                  >
-                    <ChevronDown aria-hidden="true" size={17} />
-                    {expanded
-                      ? tr("Ocultar não instaladas", "Hide uninstalled")
-                      : tr("Mostrar não instaladas", "Show uninstalled")}{" "}
-                    <b>{absent.length}</b>
-                  </button>
-                  <div id="absent-tools" hidden={!expanded}>
-                    {expanded && renderRows(absent)}
-                  </div>
+                  {renderRows(installed)}
+                  {!installed.length && !busy && (
+                    <p>
+                      {tr(
+                        "Nenhuma ferramenta instalada encontrada.",
+                        "No installed tools found.",
+                      )}
+                    </p>
+                  )}
+                  {!!absent.length && (
+                    <>
+                      <button
+                        type="button"
+                        className="inventory-toggle"
+                        onClick={() => setExpanded((x) => !x)}
+                        aria-controls="absent-tools"
+                        aria-expanded={expanded}
+                      >
+                        <ChevronDown aria-hidden="true" size={17} />
+                        {expanded
+                          ? tr("Ocultar não instaladas", "Hide uninstalled")
+                          : tr(
+                              "Mostrar não instaladas",
+                              "Show uninstalled",
+                            )}{" "}
+                        <b>{absent.length}</b>
+                      </button>
+                      <div id="absent-tools" hidden={!expanded}>
+                        {expanded && renderRows(absent)}
+                      </div>
+                    </>
+                  )}
+                  {!!unknown.length && (
+                    <button className="link" onClick={() => setFilter(3)}>
+                      {tr("Revisar falhas de leitura", "Review read failures")}{" "}
+                      · {unknown.length}
+                    </button>
+                  )}
                 </>
               )}
-              {!!unknown.length && (
-                <button className="link" onClick={() => setFilter(3)}>
-                  {tr("Revisar falhas de leitura", "Review read failures")} ·{" "}
-                  {unknown.length}
-                </button>
-              )}
-            </>
-          )}
-          {filter !== null && !shown.length && (
+            </div>
+            {filter !== null && !shown.length && (
+              <p>
+                {tr(
+                  "Nenhuma ferramenta neste filtro.",
+                  "No tools match this filter.",
+                )}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      <div {...panelProps("diagnostics", tab)}>
+        {data && (
+          <>
+            <h2>{tr("Configuração do Node.js", "Node.js configuration")}</h2>
             <p>
               {tr(
-                "Nenhuma ferramenta neste filtro.",
-                "No tools match this filter.",
+                "Compara o executável configurado nos serviços com o do PATH. Não verifica se o serviço está ativo.",
+                "Compares configured service executables to PATH. Service health is not checked.",
               )}
             </p>
-          )}
-          <h2>{tr("Configuração do Node.js", "Node.js configuration")}</h2>
-          <p>
-            {tr(
-              "Compara o executável configurado nos serviços com o do PATH. Não verifica se o serviço está ativo.",
-              "Compares configured service executables to PATH. Service health is not checked.",
-            )}
-          </p>
-          {services.map((s) => (
-            <div className="ov-line" key={s.unit}>
-              <span>{s.unit}</span>
-              <strong>
-                {s.relation === "SameNode"
-                  ? tr("Mesmo Node.js", "Same Node.js")
-                  : s.relation === "DifferentNode"
-                    ? tr("Node.js diferente", "Different Node.js")
-                    : tr("Não confirmado", "Unconfirmed")}
-              </strong>
-            </div>
-          ))}
-        </>
-      )}
-      <LocalHistory lang={lang} />
-      </>}
+            {services.map((s) => (
+              <div className="ov-line" key={s.unit}>
+                <span>{s.unit}</span>
+                <strong>
+                  {s.relation === "SameNode"
+                    ? tr("Mesmo Node.js", "Same Node.js")
+                    : s.relation === "DifferentNode"
+                      ? tr("Node.js diferente", "Different Node.js")
+                      : tr("Não confirmado", "Unconfirmed")}
+                </strong>
+              </div>
+            ))}
+          </>
+        )}
+        <LocalHistory lang={lang} />
+      </div>
     </section>
   );
 }

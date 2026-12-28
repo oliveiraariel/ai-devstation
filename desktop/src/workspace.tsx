@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "./workspace-dialog";
 import {RoleProfiles} from "./role-profiles";
 import {ModelProviders} from "./model-providers";
 import {GitHubAccount} from "./github";
@@ -157,8 +158,13 @@ function LocalBackups({tr,disabled}:{tr:Translate;disabled:boolean}){
   const btn=(op:string,title:string)=> <button type="button" className="link" disabled={!!pending} onClick={()=>void run(op)}>{title}</button>;
   return <>
     <button className="link" disabled={disabled} onClick={()=>{setData({rows:[],invalid:0});modal.current?.showModal();void run("backups");}}>{tr("Backup local","Local backup")}</button>
-    <dialog ref={modal} className="ds-backups" aria-label={tr("Backup local do OpenClaw","OpenClaw local backup")} onCancel={e=>{if(pending)e.preventDefault();}}>
-      <h2>{tr("Backup local do OpenClaw","OpenClaw local backup")}</h2>
+    <WorkspaceDialog
+      dialog={modal}
+      title={tr("Backup local do OpenClaw", "OpenClaw local backup")}
+      tr={tr}
+      locked={!!pending}
+      status={<p role="status">{pending?tr("Operação em andamento. Mantenha a janela aberta.","Working. Keep the window open."):error || (data.safety?tr("Restauração concluída. Cópia preventiva","Restore complete. Safety copy")+" · "+data.safety.slice(0,6):"")}</p>}
+    >
       <p>{tr("As cópias em ~/DevStation-Backups contêm conversas e podem incluir credenciais. Os arquivos locais não são criptografados. Mantenha a pasta privada.","Copies in ~/DevStation-Backups contain conversations and may include credentials. Local files are unencrypted. Keep the folder private.")}</p>
       <p>{tr("Projetos externos em ~/Projetos são inventariados, sem garantia de inclusão. Salve alterações separadamente.","External projects in ~/Projetos are inventoried and may be excluded. Save changes separately.")}</p>
       <div className="ds-workspace-actions">{btn("backup-create",tr("Criar backup","Create backup"))}{btn("backup-folder",tr("Abrir pasta","Open folder"))}{btn("backups",tr("Atualizar lista","Refresh list"))}</div>
@@ -181,8 +187,6 @@ function LocalBackups({tr,disabled}:{tr:Translate;disabled:boolean}){
           {data.projects.map(p=><p key={p.path}>{p.path} · {p.revision??"—"} · {p.dirty===null?tr("Estado desconhecido","Unknown status"):p.dirty?tr("Alterações locais","Local edits"):tr("Sem alterações","Clean")} · {tr("Commits à frente","Commits ahead")} {p.ahead??"?"}</p>)}
         </details>}
       </>}
-      <p role="status">{pending?tr("Operação em andamento. Mantenha a janela aberta.","Working. Keep the window open."):error || (data.safety?tr("Restauração concluída. Cópia preventiva","Restore complete. Safety copy")+" · "+data.safety.slice(0,6):"")}</p>
-      <button type="button" disabled={!!pending} onClick={()=>modal.current?.close()}>{tr("Fechar","Close")}</button>
-    </dialog>
+    </WorkspaceDialog>
   </>;
 }

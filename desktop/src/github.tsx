@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "./workspace-dialog";
 import {useEffect,useRef,useState} from "react";
 import {GitBranch} from "lucide-react";
 
@@ -85,12 +86,18 @@ export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
     <button className="link" disabled={disabled} onClick={()=>{
       setAccount({});setQuery("");setChoice("");dialog.current?.showModal();void request("status");
     }}><GitBranch size={15} aria-hidden="true"/> {account.login?"GitHub · @"+account.login:tr("Conectar com GitHub","Connect to GitHub")}</button>
-    <dialog className="ds-backups ds-github" aria-label="GitHub" ref={dialog} onCancel={e=>{if(waiting||busy)e.preventDefault();}}>
-      <h2>GitHub</h2>
+    <WorkspaceDialog
+      dialog={dialog}
+      title="GitHub"
+      tr={tr}
+      locked={waiting || busy}
+      className="ds-github"
+      status={<div role="status">{busy?tr("Aguarde…","Please wait…"):message}</div>}
+    >
       <p>{tr("Esta conexão usa o GitHub CLI do seu usuário Linux. Ferramentas que usam o mesmo CLI compartilham a conta ativa. As credenciais próprias dos agentes permanecem independentes.","This uses your Linux user's GitHub CLI. Tools sharing that CLI use its active account. Separate agent credentials remain independent.")}</p>
       {account.login && <p><strong>{tr("Conta verificada","Verified account")} · @{account.login}</strong></p>}
       {account.plain && <p role="alert">{tr("O CLI indicou armazenamento em texto simples. Desconecte a conta afetada, confira o cofre e conecte novamente.","CLI reported plain text storage. Disconnect the affected account, check the keyring and reconnect.")}</p>}
-      <div role="status">{busy?tr("Aguarde…","Please wait…"):message}</div>
+
       {waiting ? <>
         <p>{tr("Use este código somente em github.com/login/device. Confira as permissões e volte ao DevStation após autorizar.","Use this code only at github.com/login/device. Review permissions and return to DevStation after approval.")}</p>
         <strong className="ds-github-code">{code||tr("Solicitando código…","Requesting code…")}</strong>
@@ -119,8 +126,7 @@ export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
             [result.repository,tr("Leitura","Read")+" · "+flag(result.read),tr("Escrita","Write")+" · "+flag(result.write),tr("Privado","Private")+" · "+flag(result.private),tr("Arquivado","Archived")+" · "+flag(result.archived)].join(" / "):messages[result.state||"network"]}</p>}
           <p>{tr("A consulta mostra as permissões informadas pelo GitHub. Criar repositórios privados ou publicar backups exige verificações adicionais.","This shows permissions reported by GitHub. Creating private repositories or publishing backups requires additional checks.")}</p>
         </form>}
-        <button disabled={busy} onClick={()=>dialog.current?.close()}>{tr("Fechar","Close")}</button>
       </>}
-    </dialog>
+    </WorkspaceDialog>
   </>;
 }

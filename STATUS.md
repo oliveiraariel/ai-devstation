@@ -1,4 +1,7 @@
 # Estado do Devstation
+
+**Beta 2.14 · Etapa 1 em revisão** · [Interface geral](docs/engineering/beta-2-14.md). Quatro abas, rolagem do inventário e controles de fechamento em cinco janelas. Compilação da interface e testes automatizados concluídos. Validação nativa pendente. Etapa 2 aguarda autorização.
+
 **Beta 2.13 · Etapa 8 em validação** · [Integração e instalador candidato](docs/engineering/beta-2-13.md#integração-e-instalador-candidato). Pacote amd64 compilado e verificado em ambiente isolado. Entrega privada para teste. Faltam as sessões completas no Mint e Ubuntu e a validação com contas reais.
 
 [Melhorias propostas após a Beta 2.13](docs/engineering/beta-2-13-pendencias.md) · Priorizar o uso da assinatura atual e oferecer ativação de VPS pelo DevStation para manter o Adaptive e os executores na nuvem. Implementação pendente.

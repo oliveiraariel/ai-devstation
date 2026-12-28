@@ -57,6 +57,7 @@ import "./themes.css";
 import "./catalog.css";
 import "./compact.css";
 import { useZoom } from "./zoom";
+import type { OverviewTab } from "./overview-tabs";
 import { Overview, useInventory } from "./overview";
 import "./classic.css";
 import { Welcome } from "./welcome";
@@ -409,6 +410,16 @@ function App() {
     }
   }, [editorBusy, stopping]);
   const inventory = useInventory(lang, chosen);
+  const [overviewTab, setOverviewTab] = useState<OverviewTab>("summary");
+  function openHistory() {
+    setOverviewTab("diagnostics");
+    requestAnimationFrame(() => {
+      const button = document.querySelector<HTMLButtonElement>(".local-history button");
+      button?.click();
+      button?.focus();
+      button?.scrollIntoView({ block: "center" });
+    });
+  }
   // Once per release/user. Failure never blocks the overview or marks onboarding complete.
   const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.13") !== "seen");
   const startup = firstOpen && inventory.busy;
@@ -759,7 +770,7 @@ function App() {
           <span>{native ? "Beta 2.13" : t.preview}</span>
         </div>
       </aside>
-      <div className="workspace">
+      <div className={page === 3 && overviewTab === "inventory" ? "workspace showing-inventory" : "workspace"}>
         <header>
           <button
             className="square desktop"
@@ -841,20 +852,13 @@ function App() {
               </p>
             </div>
           </div>
-          <div hidden={page !== 3}>
+          <div className="overview-page" hidden={page !== 3}>
             {summary && (
               <div role="status" className="result-notice">
                 {summary}{" "}
                 <button
                   className="link"
-                  onClick={() => {
-                    const b = document.querySelector<HTMLButtonElement>(
-                      ".local-history button",
-                    );
-                    b?.click();
-                    b?.focus();
-                    b?.scrollIntoView({ block: "center" });
-                  }}
+                  onClick={openHistory}
                 >
                   {tr("Ver histórico", "View history")}
                 </button>
@@ -871,20 +875,15 @@ function App() {
                   : tr("Instalado e verificado", "Installed and verified")}{" "}
                 <button
                   className="link"
-                  onClick={() => {
-                    const b = document.querySelector<HTMLButtonElement>(
-                      ".local-history button",
-                    );
-                    b?.click();
-                    b?.focus();
-                    b?.scrollIntoView({ block: "center" });
-                  }}
+                  onClick={openHistory}
                 >
                   {tr("Ver histórico", "View history")}
                 </button>
               </div>
             )}
             <Overview
+              tab={overviewTab}
+              setTab={setOverviewTab}
               inventory={inventory}
               manage={(ids, action) => {
                 if (action === "install") {
