@@ -129,7 +129,7 @@ export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
           <button disabled={busy||!query.trim()}>{tr("Verificar acesso","Check access")}</button>
           {result && <p role="status">{result.state==="found"?
             [result.repository,tr("Leitura","Read")+" · "+flag(result.read),tr("Escrita","Write")+" · "+flag(result.write),tr("Privado","Private")+" · "+flag(result.private),tr("Arquivado","Archived")+" · "+flag(result.archived)].join(" / "):messages[result.state||"network"]}</p>}
-          <p>{tr("A consulta mostra as permissões informadas pelo GitHub. Criar repositórios privados ou publicar backups exige verificações adicionais.","This shows permissions reported by GitHub. Creating private repositories or publishing backups requires additional checks.")}</p>
+          <p>{tr("A consulta mostra as permissões informadas pelo GitHub.","This shows permissions reported by GitHub.")}</p>
         </form></details></>}
       </>}
     </WorkspaceDialog>

@@ -36,7 +36,7 @@ export function WorkspaceDialog({
     <dialog
       ref={dialog}
       aria-label={title}
-      className={`ds-backups ${className}`}
+      className={`ds-workspace-dialog ${className}`}
       onCancel={(event) => {
         event.preventDefault();
         dismiss();

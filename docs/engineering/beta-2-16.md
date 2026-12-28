@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Etapa 1 concluída. Etapas 2 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapas 1 e 2 concluídas. Etapas 3 a 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -18,9 +18,17 @@ O DevStation prepara, configura, atualiza, diagnostica e repara o ambiente. O us
 
 ### 2. Simplificação
 
-- [ ] Retirar do DevStation backup local e em nuvem, recuperação, migração e agendamentos. Identificar e desativar agendas próprias de forma controlada, avisando o usuário.
-- [ ] Retirar gestão de sessões, projetos, execução remota, provedores e modelos de IA. Eliminar sobreposição com agentes e preferências do OpenClaw.
-- [ ] Preservar credenciais, dados, projetos, perfis, conversas, repositórios e cópias existentes. Manter os recursos nativos do OpenClaw independentes.
+- [x] Retirar do DevStation backup local e em nuvem, recuperação, migração e agendamentos. Identificar e desativar agendas próprias de forma controlada, avisando o usuário.
+- [x] Retirar gestão de sessões, projetos, execução remota, provedores e modelos de IA. Eliminar sobreposição com agentes e preferências do OpenClaw.
+- [x] Preservar credenciais, dados, projetos, perfis, conversas, repositórios e cópias existentes. Manter os recursos nativos do OpenClaw independentes.
+
+#### Registro de 28/12/2026
+
+- Removidos os painéis e os comandos nativos de backup OpenClaw, migração, sessões, projetos, VPS, execução remota e gestão de provedores. O histórico do instalador e a proteção da atualização do Oracle são independentes e continuam disponíveis.
+- O OpenClaw pode abrir sem o Control Room. Configure contas e modelos diretamente no OpenClaw. No Equilíbrio, vincule ao Adaptive a conta OpenAI já existente mediante confirmação, quando necessário. A consulta de modelos permanece para validar perfis. A troca de perfil preserva os modelos e o esforço configurados no OpenClaw. O campo legado chat continua no formato routes-v1 por compatibilidade. A revisão do contrato dos perfis pertence às etapas 6 e 7.
+- Na Visão geral, a opção **Desativar agenda antiga** exige confirmação e verifica se o timer conhecido ficou inativo e desabilitado. Cancelar mantém a agenda anterior, que ainda pode executar pela versão antiga. Unidades modificadas ou de origem incerta geram aviso e são preservadas. Nenhum envio em andamento é interrompido. Não há exclusão de arquivos de configuração, segredos, conversas ou cópias.
+- Validação isolada — 166 testes Python, 128 Rust, 92 de interface e dois de roteamento entre repositórios. Compilação da interface e cargo check do desktop passaram. Ensaio adicional com Gateway OpenClaw real em diretório temporário, três provedores HTTP simulados e Adaptive local 2c1bf5b confirmou ativação, três rotas concorrentes distintas e reinício com configuração preservada. Sem contas reais. O controle do timer usou systemd simulado. Atualização em VM e empacotamento ficam para a etapa 10.
+- Código em `feat/beta-2-16-etapa-2`, com base no registro 766fc61. Nenhum pacote emitido.
 
 ### 3. Interface
 
@@ -90,4 +98,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo após autorização — iniciar a etapa 2. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo após autorização — iniciar a etapa 3. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.

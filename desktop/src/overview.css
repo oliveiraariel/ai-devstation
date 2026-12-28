@@ -371,27 +371,21 @@
 .ds-workspace .ds-workspace-actions {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .ds-workspace .ds-workspace-actions button {font-size:13px;padding:6px 10px;min-height:30px}
 .ds-workspace div:empty {display:none}
-.ds-workspace .ds-backups { width:min(560px,92vw); max-height:85vh; overflow:auto; overflow-wrap:anywhere; padding:22px; background:Canvas; color:CanvasText; border:1px solid GrayText; border-radius:14px; font-size:14px; line-height:1.5 }
-.ds-backups::backdrop { background:rgb(0 0 0 / 42%) }
-.ds-backups h2 { margin:0; font-size:1.25rem }
-.ds-backups label,.ds-backups p,.ds-backups details { display:block; margin:12px 0 }
-.ds-backups select { width:100%; padding:7px; margin-top:6px }
-.ds-backups summary { cursor:pointer }
+.ds-workspace .ds-workspace-dialog { width:min(560px,92vw); max-height:85vh; overflow:auto; overflow-wrap:anywhere; padding:22px; background:Canvas; color:CanvasText; border:1px solid GrayText; border-radius:14px; font-size:14px; line-height:1.5 }
+.ds-workspace-dialog::backdrop { background:rgb(0 0 0 / 42%) }
+.ds-workspace-dialog h2 { margin:0; font-size:1.25rem }
+.ds-workspace-dialog label,.ds-workspace-dialog p,.ds-workspace-dialog details { display:block; margin:12px 0 }
+.ds-workspace-dialog select { width:100%; padding:7px; margin-top:6px }
+.ds-workspace-dialog summary { cursor:pointer }
 .ds-github .ds-github-code { display:block; font:600 1.4rem monospace; letter-spacing:.1em; user-select:text; margin:1rem 0 }
 .ds-github input { display:block; width:100%; margin-top:6px; padding:8px }
 .ds-github form { margin:16px 0; border-top:1px solid GrayText }
 .ds-github [role="status"] { margin-bottom:10px }
 .ds-workspace-actions > button svg { vertical-align:middle }
-.ds-cloud fieldset { padding:0; margin:0; min-width:0; border:none }
-.ds-cloud details, .ds-cloud section { border-top:1px solid GrayText; padding:12px 0 }
-.ds-cloud input, .ds-cloud select { min-width:0; max-width:100%; box-sizing:border-box }
-.ds-cloud button { overflow-wrap:anywhere; white-space:normal }
 
 .ds-workspace .ds-providers {width:min(610px,94vw);text-align:left;box-sizing:border-box}
 .ds-providers select,.ds-providers input {display:block;width:100%;padding:9px;margin-top:5px;border:1px solid GrayText;border-radius:7px;background:Canvas;color:CanvasText}
 .ds-providers section {padding:10px 0}
-.ds-providers .ds-model-list {max-height:160px;overflow:auto;line-height:1.8;margin:8px 0}
-.ds-providers .ds-model-list div {border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent)}
 .ds-providers .ds-workspace-actions {justify-content:flex-end}
 
 .ds-workspace .ds-roles {width:min(720px,94vw)}
@@ -522,7 +516,7 @@
 }
 
 /* The shared OpenClaw windows keep dismissal and operation feedback in view. */
-.shell .ds-workspace dialog.ds-backups[open] {
+.shell .ds-workspace dialog.ds-workspace-dialog[open] {
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -560,7 +554,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-.ds-backups .ds-window-foot [role="status"] {
+.ds-workspace-dialog .ds-window-foot [role="status"] {
   margin: 0;
   flex: 1 1 180px;
   max-height: calc(16dvh / var(--scale, 1));
@@ -619,16 +613,5 @@
 }
 
 .ds-github summary {cursor:pointer;font-weight:600;padding:8px 0}
-.ds-cloud .provider-tabs {display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-.ds-cloud .provider-tabs button {flex:1 1 auto;border-bottom:3px solid transparent}
-.ds-cloud .provider-tabs button[aria-selected=true] {border-bottom-color:currentColor;font-weight:700}
 .ds-providers [role=tabpanel][hidden] {display:none}
-.ds-providers .ds-model-list {max-height:min(25dvh,220px);overflow-wrap:anywhere}
-.ds-cloud .cloud-receipt {overflow-wrap:anywhere;user-select:text}
-.ds-cloud .vault-option input {display:inline-block;width:auto;margin-right:8px}
-.ds-cloud [role=tabpanel][hidden] {display:none}
-.ds-cloud .recovery-projects {overflow-wrap:anywhere}
-.ds-cloud .recovery-project {border-top:1px solid GrayText;padding:10px 0}
-.ds-cloud .recovery-project label {display:block;font-weight:600}
-.ds-cloud .recovery-project input[type=checkbox] {width:auto;display:inline-block;margin:0 8px 0 0}
-.ds-cloud .recovery-project button {margin-top:6px}
+.legacy-schedule {padding:8px; border:1px solid currentColor; overflow-wrap:anywhere; margin-bottom:8px}

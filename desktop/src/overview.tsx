@@ -1,5 +1,5 @@
 import { OverviewTabs, panelProps, type OverviewTab } from "./overview-tabs";
-import { Workspace } from "./workspace";
+import { Workspace, LegacyScheduleNotice } from "./workspace";
 import React, { useEffect, useState, useRef } from "react";
 import {
   RefreshCw,
@@ -782,6 +782,7 @@ export function Overview({
     );
   return (
     <section className="overview" aria-label={tr("Visão geral", "Overview")}>
+      <LegacyScheduleNotice tr={tr} />
       <OverviewTabs active={tab} select={setTab} tr={tr} />
       <div className="ov-line">
         <strong>

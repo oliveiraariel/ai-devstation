@@ -1,3 +1,27 @@
+"""Loaded into the isolated desktop adapter with workspace.py. Never export raw CLI output."""
+import datetime
+
+
+PROVIDER_PATTERN = r'[a-z0-9][a-z0-9_.-]{0,79}'
+MODEL_PATTERN = r'[a-z0-9][a-z0-9_.-]{0,79}/[A-Za-z0-9_.:/+-]{1,200}'
+
+
+def provider_id(value):
+    return isinstance(value, str) and re.fullmatch(PROVIDER_PATTERN, value)
+
+
+def provider_rows(value):
+    return [x for x in value if isinstance(x, dict)] if isinstance(value, list) else []
+
+
+def provider_json(*args, timeout=60):
+    raw = oc(*args, '--json', optional=True, seconds=timeout)
+    try:
+        data = json.loads(raw or 'null')
+        return data if isinstance(data, dict) else {}
+    except (TypeError, ValueError):
+        return {}
+
 """Desktop half of Adaptive role routes v1. Loaded by the isolated batch interpreter."""
 PROFILE_ROLES = ('chat', 'planner', 'worker1', 'worker2', 'worker3', 'specialist', 'direct', 'reviewer')
 PROFILE_LEVELS = ('off','minimal','low','medium','high','xhigh','adaptive','max','persistent','ultra')
@@ -132,7 +156,7 @@ def profile_catalog(agent='main'):
 
 
 def profile_check(item, choices):
-    if any(r['thinking'] not in choices.get(r['model'],()) for r in item['routes'].values()):
+    if any(r['thinking'] not in choices.get(r['model'],()) for role,r in item["routes"].items() if role != "chat"):
         raise Stop('profile_model')
 
 
@@ -142,25 +166,6 @@ def profile_ready():
         return True
     except (Stop,KeyError):
         return False
-
-
-def profile_agents(agents,item):
-    # Preserve the independent read-only reviewer. Its routed turns override by session.
-    routes=item['routes']
-    defaults=agents['defaults']
-    entries=agents['entries']
-    if (entries['reviewer']!=equilibrium_agents()['entries']['reviewer']
-            or any(x['model'].get('fallbacks')!=[] for x in (defaults,entries['main'],entries['executor']))
-            or any(defaults['subagents'].get(k)!=3 for k in ('maxConcurrent','maxChildrenPerAgent'))):
-        raise Stop('workspace_existing')
-    for agent,role in [('main','chat'),('executor','worker1')]:
-        entry=entries[agent]
-        entry['model']['primary']=routes[role]['model']
-        entry['thinkingDefault']=routes[role]['thinking']
-        entry['fastModeDefault']=False
-    defaults['model']['primary']=routes['chat']['model']
-    for parent in (defaults,entries['main'],entries['executor']):
-        parent['subagents'].update(model=routes['worker1']['model'],thinking=routes['worker1']['thinking'])
 
 
 def profile_policy_213():
@@ -182,8 +187,8 @@ def profile_policy():
 
 def profile_lease():
     for attempt in range(5):
-        backup_idle()
-        lease=backup_rpc('prepare',dict(requestId='devstation-'+secrets.token_hex(16),
+        gateway_idle()
+        lease=gateway_rpc('prepare',dict(requestId='devstation-'+secrets.token_hex(16),
                                         drain=False,terminalPolicy='preserve'))
         blockers=lease.get('blockers')
         # Wait only for startup maintenance, never drain or interrupt user work.
@@ -210,7 +215,6 @@ def profile_activate(key,item,authorized):
     if key=='equilibrio' and not ref:
         raise Stop('workspace_model')
     state=HOME/'.openclaw'
-    config=state/'openclaw.json'
     policy=state/'workspace/AGENTS.md'
     active=root/'active'
     previous=profile_read(active)
@@ -233,25 +237,17 @@ def profile_activate(key,item,authorized):
     try:
         if not sid or lease.get('status')!='ready' or lease.get('activeCount')!=0:
             raise Stop('backup_busy')
-        backup_idle()
+        gateway_idle()
         stopped=True
-        backup_stop(False)
+        gateway_stop(False)
         sid=None
-        backup_idle()
+        gateway_idle()
         if policy.resolve()!=policy or policy.read_text() not in (MAIN_POLICY,profile_policy_213(),profile_policy()):
             raise Stop('workspace_existing')
         old[policy]=policy.read_bytes()
-        old[config]=profile_read(config)
-        cfg=json.loads(old[config])
-        prior=active_profile()
-        expected=profile_default() if prior=='equilibrio' else profile_store()[prior]
-        before=json.loads(old[config])['agents']
-        profile_agents(before,expected)
-        if before!=cfg['agents'] or profile_read(active)!=previous:
+        if profile_read(active)!=previous:
             raise Stop('workspace_existing')
-        profile_agents(cfg['agents'],item)
         changes[policy]=(MAIN_POLICY if key=='equilibrio' else profile_policy()).encode()
-        changes[config]=json.dumps(cfg,indent=2).encode()
         changes[active]=revision.encode()
         for path,content in changes.items():
             if path not in old:
@@ -259,10 +255,10 @@ def profile_activate(key,item,authorized):
             profile_write(path,content)
         if oc('config','validate',optional=True) is None or active_profile()!=key:
             raise Stop('workspace_config')
-        backup_start(False)
+        gateway_start(False)
         if not bridge_live():
             raise Stop('workspace_bridge')
-        for agent,roles in [('main',('chat','planner','direct')),('executor',('worker1','worker2','worker3','specialist')),
+        for agent,roles in [('main',('planner','direct')),('executor',('worker1','worker2','worker3','specialist')),
                             ('reviewer',('reviewer',))]:
             catalog=profile_catalog(agent)
             for role in roles:
@@ -273,10 +269,10 @@ def profile_activate(key,item,authorized):
         if stopped:
             try:
                 if old:
-                    backup_stop(False)
+                    gateway_stop(False)
                     for path,content in reversed(list(old.items())):
                         profile_write(path,content)
-                backup_start(False)
+                gateway_start(False)
             except Exception as problem:
                 raise Stop('backup_recovery') from problem
             if old:
@@ -284,25 +280,7 @@ def profile_activate(key,item,authorized):
         raise
     finally:
         if sid:
-            backup_rpc('resume',dict(suspensionId=sid))
-
-
-def profile_restore(staged):
-    # Backup content never grants permission to charge accounts on this host.
-    policy=staged/'workspace/AGENTS.md'
-    key=active_profile()
-    if not policy.is_file() or policy.resolve()!=policy or policy.read_text() not in (MAIN_POLICY,profile_policy_213(),profile_policy()):
-        if key!='equilibrio':
-            raise Stop('workspace_existing')
-        return
-    if key=='equilibrio' and policy.read_text()==MAIN_POLICY:
-        return
-    item=profile_default() if key=='equilibrio' else profile_store()[key]
-    cfg=staged/'openclaw.json'
-    data=json.loads(cfg.read_text())
-    profile_agents(data['agents'],item)
-    profile_write(cfg,json.dumps(data,indent=2).encode())
-    profile_write(policy,(MAIN_POLICY if key=='equilibrio' else profile_policy()).encode())
+            gateway_rpc('resume',dict(suspensionId=sid))
 
 
 def profile_verified():

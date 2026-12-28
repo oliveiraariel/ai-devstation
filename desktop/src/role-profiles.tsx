@@ -69,8 +69,8 @@ export function RoleProfiles({
   const available = Object.keys(models).sort();
   const invalid =
     item &&
-    Object.values(item.routes).some(
-      (r) => !models[r.model]?.includes(r.thinking),
+    Object.entries(item.routes).some(
+      ([role,r]) => role !== "chat" && !models[r.model]?.includes(r.thinking),
     );
   const clear = () => {
     edit(undefined);
@@ -125,8 +125,8 @@ export function RoleProfiles({
       if (op === "activate") {
         notify(
           tr(
-            "Perfil ativado para novas sessões e projetos.",
-            "Profile activated for new sessions and projects.",
+            "Perfil ativado para novos projetos.",
+            "Profile activated for new projects.",
           ),
         );
         void onCheck();
@@ -232,8 +232,8 @@ export function RoleProfiles({
       >
         <p>
           {tr(
-            "Conversa define o modelo inicial do OpenClaw. O Adaptive usa Planejamento para projetos e até três executores, incluindo o especialista. A revisão é independente e somente leitura.",
-            "Chat sets the initial OpenClaw model. Adaptive uses Planning for projects and up to three workers, including the specialist. Independent review is read-only.",
+            "Gerencie o modelo da conversa no OpenClaw. O Adaptive usa Planejamento para projetos e até três executores, incluindo o especialista. A revisão é independente e somente leitura.",
+            "Manage the chat model in OpenClaw. Adaptive uses Planning for projects and up to three workers, including the specialist. Independent review is read-only.",
           )}
         </p>
         <fieldset disabled={busy}>
@@ -404,12 +404,13 @@ export function RoleProfiles({
                   {invalid && (
                     <p role="alert">
                       {tr(
-                        "Escolha modelos e níveis disponíveis antes de ativar. Use Editar para corrigir as funções com aviso. Confira também Provedores e modelos.",
-                        "Select available models and levels before activation. Use Edit to fix flagged roles. Check Providers and models.",
+                        "Escolha modelos e níveis disponíveis antes de ativar. Use Editar para corrigir as funções com aviso. Confira os modelos no OpenClaw.",
+                        "Select available models and levels before activation. Use Edit to fix flagged roles. Check OpenClaw.",
                       )}
                     </p>
                   )}
                   {Object.entries(roles).map(([id, name]) => {
+                    if (id === "chat") return null; // Kept in routes-v1 only for compatibility.
                     const row = item.routes[id],
                       levels = models[row.model] ?? [];
                     return (
@@ -497,8 +498,8 @@ export function RoleProfiles({
                       <>
                         <p>
                           {tr(
-                            "A ativação reinicia o Gateway e vale para novas sessões e projetos. Retomadas mantêm a escolha anterior.",
-                            "Activation restarts the Gateway for new chats and projects. Resumed projects retain prior routes.",
+                            "A ativação reinicia o Gateway e vale para novos projetos. Retomadas mantêm a escolha anterior.",
+                            "Activation restarts the Gateway for new projects. Resumed projects retain prior routes.",
                           )}
                         </p>
                         {key !== "equilibrio" && (

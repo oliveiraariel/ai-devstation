@@ -24,7 +24,7 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
     );
     // Keep each argv entry below Linux MAX_ARG_STRLEN. SQL is data, never Python source.
     let mut child = Command::new("/usr/bin/python3")
-        .args(["-I", "-B", "-S", "-c", "import sys,types\nfor i,n in enumerate(('cloud_backup_policy','cloud_backup_crypto','cloud_backup_archive','cloud_backup_github','cloud_backup_service'),7):\n m=types.ModuleType(n);sys.modules[n]=m;exec(sys.argv[i],m.__dict__)\nexec(sys.argv[6]); HR_HELPER=sys.argv[5]; HR_BUNDLE=dict(zip(('hr_create','hr_populate'),sys.argv[3:5])); exec(sys.argv[1]+'\\n'+sys.argv[2])", sources, &script, include_str!("hr/hr_create.sql"), include_str!("hr/hr_populate.sql"), include_str!("hr_connect.py"), concat!(include_str!("workspace.py"),"\n",include_str!("model_providers.py"),"\n",include_str!("role_profiles.py"),"\n",include_str!("local_backup.py"),"\n",include_str!("cloud_backup_bridge.py")), include_str!("cloud_backup_policy.py"), include_str!("cloud_backup_crypto.py"), include_str!("cloud_backup_archive.py"), include_str!("cloud_backup_github.py"), include_str!("cloud_backup_service.py")])
+        .args(["-I", "-B", "-S", "-c", "import sys\nexec(sys.argv[6]); HR_HELPER=sys.argv[5]; HR_BUNDLE=dict(zip(('hr_create','hr_populate'),sys.argv[3:5])); exec(sys.argv[1]+'\\n'+sys.argv[2])", sources, &script, include_str!("hr/hr_create.sql"), include_str!("hr/hr_populate.sql"), include_str!("hr_connect.py"), concat!(include_str!("workspace.py"),"\n",include_str!("role_profiles.py"))])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -48,8 +48,7 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
                 answer = Err("changed")
             } else if let Some(reason) = msg["error"].as_str() {
                 for known in ["apt_clock","apt_dns","apt_network","apt_tls","apt_signature","apt_disk",
-                              "apt_apply","apt_index","apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout","workspace_codex","workspace_model","workspace_config","workspace_existing","workspace_source","workspace_python","workspace_service","workspace_cli","workspace_gateway","workspace_bridge","workspace_room","workspace_terminal","provider_browser","provider_status","provider_method","provider_probe","profile_invalid","profile_model","profile_consent","profile_locked","profile_upgrade","workspace_missing","backup_busy","backup_layout","backup_failed","backup_private","backup_space","backup_reverted","backup_recovery","cloud_failed","cloud_copy_exists","cloud_destination","selection","cloud_auth","cloud_access","cloud_missing","cloud_exists",
-                              "cloud_decrypt_failed","cloud_remote_mismatch","cloud_oversize","cloud_project","cloud_schedule","cloud_vault"] {
+                              "apt_apply","apt_index","apt_auth","apt_lock","apt_stale","apt_dpkg","auth_missing","timeout","workspace_codex","workspace_model","workspace_config","workspace_existing","workspace_source","workspace_python","workspace_service","workspace_cli","workspace_gateway","workspace_bridge","workspace_room","workspace_terminal","profile_invalid","profile_model","profile_consent","profile_locked","profile_upgrade","workspace_missing","backup_busy","backup_reverted","backup_recovery","selection"] {
                     if reason == known { answer = Err(known); }
                 }
             }
@@ -168,7 +167,7 @@ pub async fn batch(
 }
 
 #[cfg(test)]
-mod cloud_tests {
+mod adapter_tests {
     #[test]
     fn embedded_profiles_check_workspace() {
         let result = super::provider(serde_json::json!({"roleProfiles":{"op":"invalid","data":{}}}), None);
@@ -178,6 +177,6 @@ mod cloud_tests {
     #[test]
     fn embedded_provider_rejects_unknown_operation() {
         let result = super::provider(serde_json::json!({"cloudBackup":{"op":"invalid"}}), None);
-        assert!(matches!(result, Err("selection" | "cloud_failed")));
+        assert!(matches!(result, Err("selection")));
     }
 }
