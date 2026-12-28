@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 8](docs/engineering/beta-2-16.md) · Ação Verificar na aba OpenClaw confere os agentes, a Bridge e as skills reconhecidas pelo Gateway sem chamar modelos.
+
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 7](docs/engineering/beta-2-16.md) · Editor de perfis conectado ao catálogo do Adaptive. A seleção de padrão preserva sessões e configurações do OpenClaw. Atualize o catálogo para consultar alterações externas.
 
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 6](docs/engineering/beta-2-16.md) · Contrato de perfis do Adaptive, validação antes da atualização e agrupamento sem perda das escolhas individuais. Editor gráfico previsto na etapa 7.

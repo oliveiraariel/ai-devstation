@@ -29,6 +29,58 @@ class Workspace(unittest.TestCase):
             (root/'file').write_text(key)
             a.PINNED[key]=("test",a.tree_digest(root))
 
+    def team_reply(self,*args,**kw):
+        a=self.a
+        agents=a.equilibrium_agents()['entries']
+        if args[2]=='agents.list':
+            return json.dumps(dict(agents=[dict(id=k,workspace=v['workspace']) for k,v in agents.items()]))
+        agent=json.loads(args[args.index('--params')+1])['agentId']
+        rows=[]
+        for name in a.TEAM_SKILLS[agent] or (a.SKILL,):
+            path=a.stack_root()/a.REPOS['skills']/name/'SKILL.md'
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.touch()
+            rows.append(dict(name=name,eligible=True,modelVisible=agent!='reviewer',
+                             blockedByAgentFilter=agent=='reviewer',filePath=str(path)))
+        return json.dumps(dict(agentId=agent,workspaceDir=agents[agent]['workspace'],skills=rows))
+
+    def test_live_team_filters_and_duplicates(self):
+        a=self.a
+        a.stack_root().mkdir()
+        a.gateway_config()
+        a.oc=self.team_reply
+        self.assertEqual(a.team_report(),[])
+        for field,value in [('blockedByAgentFilter',True),('modelVisible',False),
+                            ('disabled',True),('filePath','other'),('blockedByAllowlist',True)]:
+            def changed(*args,**kw):
+                data=json.loads(self.team_reply(*args))
+                if data.get('agentId')=='main':
+                    data['skills'][1][field]=value
+                return json.dumps(data)
+            a.oc=changed
+            self.assertEqual(a.team_report(),['main.grill-me'])
+        def duplicate(*args,**kw):
+            data=json.loads(self.team_reply(*args))
+            if 'agents' in data:
+                data['agents'].append(dict(data['agents'][0],id='duplicate'))
+            return json.dumps(data)
+        a.oc=duplicate
+        self.assertEqual(a.team_report(),['main'])
+        a.oc=lambda *args,**kw:'not JSON'
+        self.assertEqual(a.team_report(),['gateway'])
+
+    def test_policy_update_preserves_custom_text(self):
+        a=self.a
+        a.stack_root().mkdir()
+        a.gateway_config()
+        policy=a.HOME/'.openclaw/workspace/AGENTS.md'
+        policy.write_text(a.MAIN_POLICY_215)
+        a.gateway_config()
+        self.assertIn('grill-with-docs',policy.read_text())
+        policy.write_text('Custom text')
+        a.gateway_config()
+        self.assertEqual(policy.read_text(),'Custom text')
+
     def test_full_profile_runs_after_repositories_and_can_be_removed(self):
         a=self.a
         config=json.loads(Path('desktop/src/profiles.json').read_text())
@@ -42,6 +94,7 @@ class Workspace(unittest.TestCase):
         self.assertEqual(len(ids),15)
         events=[]
         def fake_oc(*args,**kw):
+            if args[:2]==('gateway','call'):return self.team_reply(*args)
             if args[:2]==('skills','info'):return json.dumps(dict(name=a.SKILL,eligible=True))
             if args[:2]==('models','status'):return '{}'
             if args[0]=='health':return '{"ok":true}'
