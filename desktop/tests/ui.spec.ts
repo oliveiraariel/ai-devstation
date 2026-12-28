@@ -2501,7 +2501,7 @@ test("Local backup verifies selected archive, respects cancellation and exposes 
       log.push(args.action);
       if(args.action==="backups")return {rows:[],invalid:0};
       if(args.action==="backup-create" || args.action==="backup-verify:"+id)
-        return {rows:[row],invalid:0,verified:id,projects:[{path:"/sample",revision:"9af123",dirty:true,ahead:1}],external:[]};
+        return {rows:[row],invalid:0,verified:id,technicalNames:["ariel-agent-skills"],projects:[{path:"/Projetos/ariel-agent-skills",revision:null,dirty:false,ahead:0},{path:"/sample",revision:"9af123",dirty:true,ahead:1}],external:[]};
       if(args.action==="backup-restore:"+id)return {rows:[{...row,id:safety,preventive:true},row],invalid:0,safety};
       return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:true};
     }}};
@@ -2514,7 +2514,10 @@ test("Local backup verifies selected archive, respects cancellation and exposes 
   page.once("dialog",d=>d.accept());
   await dialog.getByText("Criar backup").click();
   await dialog.getByText("Verificar backup").click();
-  await dialog.locator("summary").click();
+  await dialog.getByText("Inventário externo no momento da cópia (1)").click();
+  await expect(dialog.getByText(/ariel-agent-skills/)).not.toBeVisible();
+  await dialog.getByText("Repositórios técnicos (1)").click();
+  await expect(dialog.getByText(/ariel-agent-skills/)).toBeVisible();
   await expect(dialog).toContainText("Alterações locais");
   page.once("dialog",d=>d.dismiss());
   await dialog.getByText("Restaurar backup").click();
@@ -3226,15 +3229,17 @@ test("recovery preserves local access offline and defers external downloads", as
     localStorage.setItem("devstation.welcome.2.13", "seen");
     const actions: string[] = [];
     (window as any).recoveryOps = actions;
-    const projects = ["alpha", "beta", "occupied"].map((folder, index) => ({
-      folder,
-      index,
-      github: "owner/" + folder,
-      commit: "a".repeat(40),
-      branch: "main",
-      partial: index === 1,
-      occupied: index === 2,
-    }));
+    const projects = ["alpha", "beta", "occupied", "Adaptive-Control-Room"].map(
+      (folder, index) => ({
+        folder,
+        index,
+        github: "owner/" + folder,
+        commit: "a".repeat(40),
+        branch: "main",
+        partial: index === 1,
+        occupied: index === 2,
+      }),
+    );
     (window as any).__TAURI__ = {
       core: {
         invoke: async (cmd: string, args: any) => {
@@ -3283,7 +3288,11 @@ test("recovery preserves local access offline and defers external downloads", as
           if (args.op === "discover") throw "cloud_access";
           if (args.op === "restore") return { safety: "c".repeat(32) };
           if (args.op === "projects")
-            return { projects, unavailable: ["manual"] };
+            return {
+              projects,
+              unavailable: ["manual"],
+              technicalNames: ["adaptive-control-room"],
+            };
           if (args.op === "project") {
             if (args.options.expected.folder !== "beta") throw "cloud_project";
             return { project: "owner/beta" };
@@ -3318,6 +3327,13 @@ test("recovery preserves local access offline and defers external downloads", as
   await expect(panel).toContainText("manual · Sem repositório");
   await expect(panel.getByLabel(/owner\/occupied/)).toBeDisabled();
   expect(await ops()).toEqual(["status", "discover", "restore", "projects"]);
+  await expect(
+    panel.getByRole("button", { name: /Restaurar todos os disponíveis/ }),
+  ).toContainText("(2)");
+  await panel.getByText("Repositórios técnicos", { exact: false }).click();
+  await expect(
+    panel.getByRole("button", { name: "Baixar owner/Adaptive-Control-Room" }),
+  ).toBeVisible();
   await panel.getByLabel(/owner\/alpha/).check();
   await panel.getByLabel(/owner\/beta/).check();
   page.once("dialog", (d) => d.accept());
@@ -3419,7 +3435,11 @@ test("project catalog keeps new and resumed sessions separate", async ({
               account: true,
             };
           actions.push(args.action);
-          if (args.action === "projects") return { names: ["A"] };
+          if (args.action === "projects")
+            return {
+              names: ["A"],
+              agents: [{ role: "main", folder: "workspace", present: true }],
+            };
           if (args.action === "project-create:B") return { names: ["A", "B"] };
           if (args.action === "project-resume:B") return { missing: true };
           return { opened: true };
@@ -3431,6 +3451,9 @@ test("project catalog keeps new and resumed sessions separate", async ({
   await page.getByRole("tab", { name: "OpenClaw" }).click();
   await page.getByRole("button", { name: "Projetos", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Projetos" });
+  await dialog.getByText(/Pastas técnicas dos agentes/).click();
+  await expect(dialog).toContainText("~/.openclaw/workspace");
+  await expect(dialog.locator("option")).toHaveCount(1);
   await dialog.getByRole("textbox").fill("B");
   await dialog.getByText("Criar pasta").click();
   await expect(dialog.getByRole("combobox")).toHaveValue("B");

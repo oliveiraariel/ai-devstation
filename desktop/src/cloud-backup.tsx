@@ -26,6 +26,7 @@ type Reply = {
   id?: number | string;
   rows?: Remote[];
   tag?: string;
+  technicalNames?: string[];
   projects?: Project[];
   unavailable?: (string | null)[];
   project?: string;
@@ -64,6 +65,7 @@ export function CloudBackup({
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<Status>({});
   const [projects, setProjects] = useState<Project[]>();
+  const [technicalNames, setTechnicalNames] = useState<string[]>([]);
   const [unavailable, setUnavailable] = useState<(string | null)[]>([]);
   const [outcomes, setOutcomes] = useState<Record<number, string>>({});
   const [localIssue, setLocalIssue] = useState("");
@@ -395,6 +397,7 @@ export function CloudBackup({
       const result = await call("projects", id);
       if (!Array.isArray(result.projects)) throw Error();
       setProjects(result.projects);
+      setTechnicalNames(result.technicalNames ?? []);
       setUnavailable(result.unavailable ?? []);
       setOutcomes({});
     };
@@ -1251,6 +1254,7 @@ export function CloudBackup({
                               key={copy}
                               tr={tr}
                               projects={projects}
+                              technicalNames={technicalNames}
                               unavailable={unavailable}
                               results={outcomes}
                               recover={(items) => void run("project", items)}

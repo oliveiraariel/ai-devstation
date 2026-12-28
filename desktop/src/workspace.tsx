@@ -1,4 +1,4 @@
-import {Projects} from "./projects";
+import {Projects,isTechnical} from "./projects";
 import { WorkspaceDialog } from "./workspace-dialog";
 import {RoleProfiles} from "./role-profiles";
 import {ModelProviders} from "./model-providers";
@@ -128,7 +128,7 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
 
 type CopyRow={id:string;created:string;size:number;version:string;preventive:boolean};
 type ProjectRow={path:string;revision:string|null;dirty:boolean|null;ahead:number|null};
-type Copies={rows:CopyRow[];invalid:number;verified?:string;safety?:string;projects?:ProjectRow[];external?:string[]};
+type Copies={rows:CopyRow[];invalid:number;verified?:string;safety?:string;technicalNames?:string[];projects?:ProjectRow[];external?:string[]};
 
 function LocalBackups({tr,disabled}:{tr:Translate;disabled:boolean}){
   const modal=useRef<HTMLDialogElement>(null);
@@ -186,9 +186,11 @@ function LocalBackups({tr,disabled}:{tr:Translate;disabled:boolean}){
       {verified && !pending && <>
         <p>{tr("Integridade verificada. A ativação exige o mesmo usuário, diretório e versão. Encerre as tarefas antes de restaurar.","Integrity verified. Activation requires the same user, home directory and version. Finish tasks before restoring.")}</p>
         {!!data.external?.length && <p>{tr("Ativação bloqueada. Há dados fora de ~/.openclaw","Activation blocked. Data outside ~/.openclaw")} · {data.external.join(", ")}</p>}
-        {!!data.projects?.length && <details><summary>{tr("Inventário externo no momento da cópia","External inventory at backup time")} ({data.projects.length})</summary>
-          {data.projects.map(p=><p key={p.path}>{p.path} · {p.revision??"—"} · {p.dirty===null?tr("Estado desconhecido","Unknown status"):p.dirty?tr("Alterações locais","Local edits"):tr("Sem alterações","Clean")} · {tr("Commits à frente","Commits ahead")} {p.ahead??"?"}</p>)}
-        </details>}
+        {[false,true].map(technical=>{
+          const rows=data.projects?.filter(p=>isTechnical(p.path.split("/").pop()??null,data.technicalNames)===technical);
+          return rows?.length ?  <details key={String(technical)}><summary>{technical?tr("Repositórios técnicos","Technical repositories"):tr("Inventário externo no momento da cópia","External inventory at backup time")} ({rows.length})</summary>
+          {rows.map(p=><p key={p.path}>{p.path} · {p.revision??"—"} · {p.dirty===null?tr("Estado desconhecido","Unknown status"):p.dirty?tr("Alterações locais","Local edits"):tr("Sem alterações","Clean")} · {tr("Commits à frente","Commits ahead")} {p.ahead??"?"}</p>)}
+        </details>:null;})}
       </>}
     </WorkspaceDialog>
   </>;
