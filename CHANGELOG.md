@@ -1,6 +1,6 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
-27/12/2026 · [Beta 2.14 — etapa 2](docs/engineering/beta-2-14.md#etapa-2--ferramentas). As 33 categorias de Ferramentas foram agrupadas em sete seções. Adicionados favoritos locais, busca por várias palavras, filtros rápidos com contadores e acesso direto a Salvar como perfil. A seleção permanece ao filtrar. Corrigida a identificação da versão do pacote em validação na documentação. Homologação nativa e empacotamento pendentes.
+27/12/2026 · [Beta 2.14 — etapa 2](docs/engineering/beta-2-14.md#etapa-2--ferramentas). As 33 categorias de Ferramentas foram agrupadas em sete seções. Adicionados favoritos locais, busca por várias palavras, filtros rápidos com contadores e acesso direto a Salvar como perfil. A seleção permanece ao filtrar. Corrigida a identificação da versão do pacote em validação na documentação. Homologação nativa e empacotamento pendentes. 28/12/2026 · Prévia compilada e 442 testes aprovados em ambiente isolado (219 Python, 128 Rust e 95 de interface).
 
 27/12/2026 · [Beta 2.14 — etapa 1](docs/engineering/beta-2-14.md). A Visão geral ganhou Resumo, OpenClaw, Inventário e Diagnóstico. Os indicadores abrem a lista filtrada. Ajustada a rolagem em telas menores e padronizados ×, Esc e mensagens nas janelas do OpenClaw. Prévia compilada. Passaram 219 testes Python, 128 Rust e 91 de interface. Homologação nativa e empacotamento pendentes.
 

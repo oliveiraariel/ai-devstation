@@ -72,6 +72,6 @@ O campo **Filtrar ferramentas** procura todas as palavras informadas no nome, id
 
 A prévia em Chromium cobre preferências inválidas, persistência de favoritos e perfis após recarga, busca combinada, dependências, filtros com inventário simulado e rolagem até a última ferramenta nos seis estilos em 1280 × 800 e 1024 × 600. A validação nativa no Linux Mint e no Ubuntu continua pendente.
 
-### Ponto de retomada da etapa 2
+### Resultado da retomada
 
-Parada solicitada em 27/12/2026. Compilação da prévia concluída. Passaram 219 testes Python, 128 Rust e sete testes direcionados da interface. A suíte completa de 95 testes de interface ainda estava em execução no momento do registro. Ao retomar, conferir o resultado ou executar novamente, revisar as alterações e atualizar este registro antes de encerrar a etapa. Nenhum instalador novo.
+28/12/2026 · Prévia compilada e 442 testes aprovados em ambiente isolado (219 Python, 128 Rust e 95 de interface). A suíte completa foi repetida a partir do commit bcdab9a. Sem novo instalador. A próxima etapa aguarda autorização.
