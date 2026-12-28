@@ -76,3 +76,28 @@ class Projects(unittest.TestCase):
         self.assertNotIn(str(a.HOME),json.dumps(data))
         self.assertEqual(a.project_action('projects'),data)
         a.oc.assert_not_called()
+
+    def test_remote_no_local_checkout_or_shell_interpolation(self):
+        a=self.a
+        job='b'*32
+        before=set(a.HOME.rglob('*'))
+        req=dict(repo='owner/demo',sha='a'*40,objective='Verificar "exemplo" $(pwd)')
+        a.run=Mock(return_value=json.dumps(dict(job=job,state='queued',token='secret')))
+        self.assertEqual(a.remote_project(json.dumps(req)),dict(job=job,state='queued'))
+        args=a.run.call_args
+        self.assertIn('-oStrictHostKeyChecking=yes',args.args)
+        self.assertIn('-oForwardAgent=no',args.args)
+        self.assertEqual(json.loads(args.kwargs['data']),req)
+        self.assertNotIn(req['objective'],str(args.args))
+        self.assertEqual(set(a.HOME.rglob('*')),before)
+
+    def test_remote_untrusted_inputs_and_response(self):
+        a=self.a
+        a.run=Mock(return_value=json.dumps(dict(job='b'*32,state='COMPLETED')))
+        for data in [dict(job='../x'),dict(job='a'*32,host='elsewhere'),
+                     dict(repo='owner/demo',sha='main',objective='test')]:
+            with self.assertRaises(a.Stop):
+                a.remote_project(json.dumps(data))
+        a.run.assert_not_called()
+        with self.assertRaises(a.Stop):
+            a.remote_project(json.dumps(dict(job='a'*32)))

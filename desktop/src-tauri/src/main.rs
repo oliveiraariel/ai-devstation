@@ -201,7 +201,8 @@ async fn workspace(window: tauri::Window, action: String) -> Result<serde_json::
             && (1..=120).contains(&name.chars().count())
             && name.chars().all(|c| c.is_alphanumeric() || " ._()-".contains(c))
     });
-    if window.label() != "main" || !(backup || provider || project || matches!(action.as_str(),
+    let remote = action.starts_with("remote:") && action.len() <= 16384;
+    if window.label() != "main" || !(backup || provider || project || remote || matches!(action.as_str(),
         "provider-sync"|"status"|"history"|"providers"|"repair"|"restart"|"open"|"room"|"backups"|"backup-create"|"backup-folder")) {
         return Err("selection");
     }

@@ -1,3 +1,4 @@
+import {RemoteProject} from "./remote-project";
 import {Projects,isTechnical} from "./projects";
 import { WorkspaceDialog } from "./workspace-dialog";
 import {RoleProfiles} from "./role-profiles";
@@ -102,6 +103,7 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
       <ModelProviders tr={tr} disabled={busy} onCheck={()=>act("status")} onSync={()=>act("provider-sync")} />
       {(!compact||state?.account) && <>
         {!compact && state?.cli && <Projects tr={tr} disabled={busy} ready={state.gateway && state.bridge && state.adaptive} invoke={async action=>api?.invoke("workspace",{action})}/>}
+        {!compact && <RemoteProject tr={tr} disabled={busy} invoke={async action=>api?.invoke("workspace",{action})}/>}
         {state?.room && state.gateway && button("open",tr("Abrir ambiente","Open workspace"))}
         {state?.room && button("room",tr("Abrir Control Room","Open Control Room"))}
         {!compact && state && <LocalBackups tr={tr} disabled={busy}/>}
