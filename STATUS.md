@@ -1,6 +1,9 @@
 # Estado do Devstation
+**Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.14.
 
-**Beta 2.14 · Etapa 1 em revisão** · [Interface geral](docs/engineering/beta-2-14.md). Quatro abas, rolagem do inventário e controles de fechamento em cinco janelas. Compilação da interface e testes automatizados concluídos. Validação nativa pendente. Etapa 2 aguarda autorização.
+**Beta 2.14 · Etapa 2 em revisão** · [Ferramentas](docs/engineering/beta-2-14.md#etapa-2--ferramentas). Sete seções, favoritos locais, busca combinada, filtros por situação e criação de perfis a partir da seleção. Validação nativa pendente. Etapa 3 aguarda autorização.
+
+**Beta 2.14 · Etapa 1 em revisão** · [Interface geral](docs/engineering/beta-2-14.md). Quatro abas, rolagem do inventário e controles de fechamento em cinco janelas. Compilação da interface e testes automatizados concluídos. Validação nativa pendente.
 
 **Beta 2.13 · Etapa 8 em validação** · [Integração e instalador candidato](docs/engineering/beta-2-13.md#integração-e-instalador-candidato). Pacote amd64 compilado e verificado em ambiente isolado. Entrega privada para teste. Faltam as sessões completas no Mint e Ubuntu e a validação com contas reais.
 

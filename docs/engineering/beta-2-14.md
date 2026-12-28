@@ -33,3 +33,45 @@ A divisão interna de Provedores e Backup em nuvem em abas, a reorganização de
 Resultados em ambiente isolado · 219 testes Python, 128 Rust e 91 de interface aprovados. A prévia HTML e a distribuição web foram compiladas. Os testes de interface incluem verificação automatizada de acessibilidade nas quatro abas em tema claro e escuro. Sem uso de contas pessoais, alteração dos serviços do usuário ou envio de backups reais.
 
 Em 960 × 540, no estilo 3 com navegação superior, o ensaio adicional ainda registrou 40 px de rolagem vertical no Resumo e 3 px no Inventário. Em 1024 × 600 e 1280 × 800, o mesmo cenário coube nos seis estilos. Alertas, níveis de zoom e conteúdo variável podem exigir mais espaço.
+
+## Etapa 2 · Ferramentas
+
+27/12/2026 · Continuação da [etapa 1](https://github.com/oliveiraariel/ai-devstation/pull/67). A versão instalada continua identificada como Beta 2.13 até a preparação de uma nova entrega.
+
+### Encontrar uma ferramenta
+
+As 145 ferramentas mantêm as 33 categorias do catálogo. A navegação lateral reúne essas categorias em sete seções recolhíveis. Em janelas estreitas, use o menu **Categoria**, que oferece os mesmos grupos.
+
+| Seção | Exemplos de categorias |
+| --- | --- |
+| Ambiente | Base, IDE e Desktop |
+| IA e automação | OpenClaw |
+| Linguagens e SDKs | Python, PHP e JVM |
+| Bancos de dados | SQL, NoSQL e Oracle |
+| API e DevOps | API e DevOps |
+| Front-end | React e outras categorias de interface |
+| Back-end | PHP e outras categorias de servidor |
+
+O campo **Filtrar ferramentas** procura todas as palavras informadas no nome, identificador, categoria e descrição. A ordem, as maiúsculas e os acentos são opcionais. Por exemplo, busque **PHP Laravel**. Os filtros rápidos mostram quantas ferramentas atendem à busca e à categoria atuais. Cada categoria também mostra quantos itens atendem à busca e ao filtro rápido.
+
+- **Todas** remove a restrição do filtro rápido. **Limpar filtros** também limpa a busca e a categoria.
+- **Favoritas** mostra as ferramentas marcadas com estrela. A estrela fica salva neste computador e é independente da seleção para instalação.
+- **Instaladas**, **Não instaladas** e **Atualizações** usam a leitura do Inventário. Falta de informação sobre uma ferramenta não comprova ausência.
+- **Selecionadas** inclui as dependências. Para conferir o conjunto inteiro, limpe a busca e escolha **Todas as categorias**.
+
+### Reutilizar uma seleção
+
+1. Entre em **Ferramentas → Seleção avulsa** para montar um conjunto separado do perfil atual.
+2. Marque ferramentas em quantas categorias quiser. O rodapé conta a seleção inteira, inclusive itens ocultos por filtros, e separa as escolhas diretas das dependências.
+3. Clique em **Salvar como perfil**, confira o conjunto, informe nome e descrição e salve. Desmarque **Só selecionadas** para incluir outras ferramentas. Os perfis mantêm as escolhas diretas e recalculam dependências. Uma exclusão temporária de dependência pode ser desfeita no novo perfil.
+4. O conjunto fica disponível em **Perfil** depois de reabrir o aplicativo. Salvar um perfil não inicia instalação. Use **Revisar seleção** para conferir o plano antes de executar.
+
+**Limpar seleção** remove as escolhas do modo atual, inclusive as ocultas. As estrelas permanecem. No modo **Ajustar perfil**, **Salvar como perfil** cria um novo conjunto com outro nome e preserva o perfil de origem.
+
+### Verificação da etapa 2
+
+A prévia em Chromium cobre preferências inválidas, persistência de favoritos e perfis após recarga, busca combinada, dependências, filtros com inventário simulado e rolagem até a última ferramenta nos seis estilos em 1280 × 800 e 1024 × 600. A validação nativa no Linux Mint e no Ubuntu continua pendente.
+
+### Ponto de retomada da etapa 2
+
+Parada solicitada em 27/12/2026. Compilação da prévia concluída. Passaram 219 testes Python, 128 Rust e sete testes direcionados da interface. A suíte completa de 95 testes de interface ainda estava em execução no momento do registro. Ao retomar, conferir o resultado ou executar novamente, revisar as alterações e atualizar este registro antes de encerrar a etapa. Nenhum instalador novo.

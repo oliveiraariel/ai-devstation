@@ -1,3 +1,4 @@
+import { ToolCatalog, restoreFavorites } from "./tool-catalog";
 import { Batch, requestStop } from "./batch";
 import { Environment } from "./environment";
 import { Editor } from "./editor";
@@ -46,6 +47,7 @@ import {
   styles,
   terminalPlan,
   type Plan,
+  type Tool,
 } from "./plans";
 import { Settings, Plus, Monitor, Database } from "lucide-react";
 import stack from "./stack.svg";
@@ -76,6 +78,14 @@ const icons: Record<string, typeof Box> = {
   "control-room": Server,
   openclaw: Command,
 };
+function toolIcon(item: Tool) {
+  if (icons[item.id]) return icons[item.id];
+  if (item.group.includes("SQL")) return Database;
+  if (item.group === "IDE") return Monitor;
+  if (item.group === "DevOps") return Server;
+  if (item.group === "API") return Globe2;
+  return item.project ? Braces : Package;
+}
 type Modal =
   "help" | "settings" | "search" | "menu" | "save" | "selection" | "install";
 function read(key: string) {
@@ -252,7 +262,19 @@ function App() {
   const [page, setPage] = useState(3);
   const [modal, setModal] = useState<Modal | null>(null);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("");
+  const [browser, setBrowser] = useState({ visit: 0, search: "" });
+  const [favorites, setFavorites] = useState(() => restoreFavorites(read("favorites")));
+  function toggleFavorite(id: string) {
+    const next = new Set(favorites);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setFavorites(next);
+    try {
+      localStorage.setItem("devstation.favorites", JSON.stringify([...next]));
+    } catch {
+      setLocked(true);
+    }
+  }
   const [entries, setEntries] = useState<Entry[]>([]);
   const [success, setSuccess] = useState<{
     version: string;
@@ -306,7 +328,6 @@ function App() {
   const [order, setOrder] = useState(
     () => orders.find((v) => v === read("order")) ?? "az",
   );
-  const [category, setCategory] = useState("");
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [editing, setEditing] = useState<Plan | null>(null);
@@ -493,7 +514,7 @@ function App() {
     setDraft(plan?.items ?? initial);
     setDraftExcluded(selectionOnly ? excluded : []);
     setQuery("");
-    setOnly(false);
+    setOnly(page === 1 && initial.length > 0 && !plan);
     setModal(selectionOnly ? "selection" : "save");
   }
   function persist() {
@@ -551,40 +572,12 @@ function App() {
       editing?.id !== p.id &&
       [p.pt, p.en].some((n) => normalize(n) === normalize(name)),
   );
-  const match = (term: string) =>
-    catalog.filter((x) =>
-      normalize(x.name + " " + x[lang] + " " + x.group).includes(
-        normalize(term),
-      ),
-    );
-  const forProfile = (group: string) => {
-    if (["Base", "IDE"].includes(group)) return true;
-    if (profile.id === "education")
-      return ["SQL", "Python", "Oracle", "DevOps"].includes(group);
-    if (profile.id === "front")
-      return (
-        group.startsWith("Front-end") ||
-        ["Node.js", "JavaScript", "Web", "Desktop", "SDK"].includes(group)
-      );
-    if (profile.id === "back")
-      return (
-        group.startsWith("Back-end") ||
-        [
-          "Node.js",
-          "JavaScript",
-          "SDK",
-          "Python",
-          "PHP",
-          "JVM",
-          "SQL",
-          "NoSQL",
-          "API",
-          "DevOps",
-        ].includes(group)
-      );
-    return profile.id === "adaptive"
-      ? ["OpenClaw", "Node.js", "Python"].includes(group)
-      : false;
+  const match = (term: string) => {
+    const words = normalize(term).split(/\s+/);
+    return catalog.filter(x => {
+      const text = normalize([x.name, x.id, x[lang], x.group].join(" "));
+      return words.every(word => text.includes(word));
+    });
   };
   useEffect(() => {
     if (!success) return;
@@ -597,41 +590,9 @@ function App() {
     });
     return () => cancelAnimationFrame(id);
   }, [success, inventory.entries.length]);
-  const visible =
-    page === 2
-      ? [...new Set([...resolve(items), ...excluded])].map(id => index.get(id)!)
-      : match(filter).filter((x) =>
-          category === "system"
-            ? !x.project
-            : category === "project"
-              ? x.project
-              : category === "observed"
-                ? facts.has(x.id)
-                : category === "related"
-                  ? forProfile(x.group)
-                  : category === "chosen"
-                    ? chosen.includes(x.id)
-                    : !category || x.group === category,
-        );
-  if (page === 1) {
-    const cmp = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
-    visible.sort((a, b) => {
-      const name = cmp.compare(a.name, b.name),
-        fa = facts.get(a.id),
-        fb = facts.get(b.id);
-      if (order === "group") return cmp.compare(a.group, b.group) || name;
-      if (order === "status")
-        return (fa?.state ?? 9) - (fb?.state ?? 9) || name;
-      if (order === "small" || order === "big") {
-        const x = fa?.t.download,
-          y = fb?.t.download;
-        if (x == null || y == null)
-          return Number(x == null) - Number(y == null) || name;
-        return (order === "small" ? x - y : y - x) || name;
-      }
-      return order === "za" ? -name : name;
-    });
-  }
+  const visible = page === 2
+    ? [...new Set([...resolve(items), ...excluded])].map(id => index.get(id)!)
+    : [];
   useLayoutEffect(() => {
     document.documentElement.className = startup ? "s0" : "s" + style;
   }, [style, startup]);
@@ -678,8 +639,7 @@ function App() {
     setSummary("");
     setSuccess(null);
     setPage(next);
-    setFilter(value);
-    setCategory("");
+    if (next === 1) setBrowser(old => ({visit: old.visit + 1, search: value}));
     setModal(null);
     requestAnimationFrame(() => {
       window.scrollTo(0, 0);
@@ -770,7 +730,7 @@ function App() {
           <span>{native ? "Beta 2.13" : t.preview}</span>
         </div>
       </aside>
-      <div className={page === 3 && overviewTab === "inventory" ? "workspace showing-inventory" : "workspace"}>
+      <div className={page === 1 ? "workspace showing-catalog" : page === 3 && overviewTab === "inventory" ? "workspace showing-inventory" : "workspace"}>
         <header>
           <button
             className="square desktop"
@@ -1052,6 +1012,37 @@ function App() {
                   )}
                 </section>
               )}
+              {page === 1 ? (
+                <ToolCatalog
+                  key={browser.visit}
+                  search={browser.search}
+                  inventory={inventory}
+                  profile={profile}
+                  standalone={standalone}
+                  items={items}
+                  match={match}
+                  iconFor={toolIcon}
+                  toggle={toggle}
+                  favorites={favorites}
+                  toggleFavorite={toggleFavorite}
+                  views={views}
+                  view={view}
+                  setView={setView}
+                  orders={orders}
+                  order={order}
+                  setOrder={setOrder}
+                  setMode={value => { setStandalone(value); setReviewed(false); }}
+                  clear={() => update([])}
+                  save={() => edit(null, items)}
+                  review={() => go(2)}
+                  back={() => go(0)}
+                  remove={native && standalone ? () => {
+                    setDirect({ids:items.filter(id => chosen.includes(id)), action:"remove"});
+                    setRemove(true);
+                    setModal("install");
+                  } : undefined}
+                />
+              ) : <>
               <section className="tools">
                 <div className="prep">
                   <Settings />
@@ -1107,7 +1098,7 @@ function App() {
 
                 <div className="between">
                   <h2>
-                    {page === 1 ? tr("Seleção", "Selection") : t.includes}
+                    {t.includes}
                     <span className="badge">{tools.length}</span>
                   </h2>
                   {page === 0 ? (
@@ -1132,100 +1123,6 @@ function App() {
                       </button>
                     )}
                   </div>
-                )}
-                {page === 1 && (
-                  <>
-                    <div className="mode">
-                      {[true, false].map((m) => (
-                        <button
-                          type="button"
-                          key={String(m)}
-                          aria-pressed={standalone === m}
-                          onClick={() => {
-                            setStandalone(m);
-                            setReviewed(false);
-                            setCategory("");
-                            setFilter("");
-                          }}
-                        >
-                          {m
-                            ? tr("Seleção avulsa", "Individual selection")
-                            : tr("Ajustar perfil", "Adjust profile") +
-                              " · " +
-                              profile[lang]}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="actions">
-                      <select
-                        aria-label={tr("Categoria", "Category")}
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                      >
-                        <option value="">
-                          {tr("Todas as categorias", "All categories")} (
-                          {catalog.length})
-                        </option>
-                        <option value="system">
-                          {tr("Ferramentas do ambiente", "Environment tools")}
-                        </option>
-                        <option value="project">
-                          {tr(
-                            "Bibliotecas e componentes de projeto",
-                            "Project libraries and components",
-                          )}
-                        </option>
-                        <option value="observed">
-                          {tr(
-                            "Com leitura de inventário",
-                            "Inventory supported",
-                          )}
-                        </option>
-                        <option value="chosen">
-                          {tr("Somente selecionadas", "Selected only")}
-                        </option>
-                        {selected < plans.length && (
-                          <option value="related">
-                            {tr("Opções para ", "Options for ")}
-                            {profile[lang]}
-                          </option>
-                        )}
-                        {[...new Set(catalog.map((t) => t.group))]
-                          .sort()
-                          .map((g) => (
-                            <option key={g}>{g}</option>
-                          ))}
-                      </select>
-                      <button className="link" onClick={() => update([])}>
-                        {tr("Limpar seleção", "Clear selection")}
-                      </button>
-                      <button
-                        className="link"
-                        disabled={!items.length}
-                        onClick={() => edit(null, items)}
-                      >
-                        {tr("Salvar como perfil", "Save as profile")}
-                      </button>
-                    </div>
-                    <div className="filter">
-                      <Search size={18} />
-                      <input
-                        aria-label={t.filter}
-                        placeholder={t.filter}
-                        value={filter}
-                        onChange={(e) => setFilter(e.target.value)}
-                      />
-                      {filter && (
-                        <button
-                          aria-label={t.clear}
-                          className="square"
-                          onClick={() => setFilter("")}
-                        >
-                          <X />
-                        </button>
-                      )}
-                    </div>
-                  </>
                 )}
                 {page === 0 ? (
                   <div className="chips" aria-live="polite">
@@ -1259,158 +1156,9 @@ function App() {
                     })}
                   </div>
                 ) : (
-                  <>
-                    {" "}
-                    {page === 1 && (
-                      <div className="display-options">
-                        <label>
-                          {tr("Exibir", "View")}{" "}
-                          <select
-                            value={view}
-                            onChange={(e) => setView(e.target.value)}
-                          >
-                            {views.map((v, i) => (
-                              <option key={v} value={v}>
-                                {
-                                  (lang === "pt"
-                                    ? [
-                                        "Lista compacta",
-                                        "Lista média",
-                                        "Lista grande",
-                                        "Detalhes",
-                                        "Ícones pequenos",
-                                        "Ícones médios",
-                                        "Ícones grandes",
-                                        "Cartões",
-                                      ]
-                                    : [
-                                        "Compact list",
-                                        "Medium list",
-                                        "Large list",
-                                        "Details",
-                                        "Small icons",
-                                        "Medium icons",
-                                        "Large icons",
-                                        "Cards",
-                                      ])[i]
-                                }
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label>
-                          {tr("Ordenar por", "Sort by")}{" "}
-                          <select
-                            value={order}
-                            onChange={(e) => setOrder(e.target.value)}
-                          >
-                            {orders.map((v, i) => (
-                              <option key={v} value={v}>
-                                {
-                                  (lang === "pt"
-                                    ? [
-                                        "Nome A–Z",
-                                        "Nome Z–A",
-                                        "Categoria",
-                                        "Situação",
-                                        "Download APT ↑",
-                                        "Download APT ↓",
-                                      ]
-                                    : [
-                                        "Name A–Z",
-                                        "Name Z–A",
-                                        "Category",
-                                        "Status",
-                                        "APT download ↑",
-                                        "APT download ↓",
-                                      ])[i]
-                                }
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </div>
-                    )}
-                    <div
-                      data-view={view}
-                      className={page === 1 ? "list tool-grid" : "list"}
-                    >
-                      {page === 1 && (
-                        <div className="catalog-bar">
-                          <div>
-                            <strong>
-                              {visible.length} / {catalog.length}{" "}
-                              {tr("opções", "options")}
-                            </strong>
-                            <p>
-                              {items.length} {tr("diretas", "direct")} · {deps}{" "}
-                              {tr("dependências", "dependencies")}
-                            </p>
-                          </div>
-                          {native && standalone && <button className="link catalog-remove" disabled={!items.some(id => chosen.includes(id))} onClick={() => {
-                            setDirect({ids:items.filter(id => chosen.includes(id)), action:"remove"}); setRemove(true); setModal("install");
-                          }}>{tr("Desinstalar selecionadas", "Uninstall selected")}</button>}
-                          <button
-                            className="primary"
-                            disabled={!chosen.length}
-                            onClick={() => go(2)}
-                          >
-                            {t.next} ({chosen.length})
-                          </button>
-                        </div>
-                      )}
-                      {page === 1 && (
-                        <p className="catalog-hint">
-                          {inventory.demo
-                            ? tr(
-                                "Versões ilustrativas. ",
-                                "Illustrative versions. ",
-                              )
-                            : ""}
-                          {tr(
-                            "Selecione uma ferramenta para incluir seus requisitos. Confira a modalidade na revisão.",
-                            "Select a tool to include its requirements. Check the method during review.",
-                          )}
-                        </p>
-                      )}
-                      {page === 1 && view === "details" && (
-                        <div className="sort-head">
-                          {[
-                            ["az", "za", tr("Nome", "Name")],
-                            ["group", "group", tr("Categoria", "Category")],
-                            ["status", "status", tr("Situação", "Status")],
-                            [
-                              "small",
-                              "big",
-                              tr("Download APT", "APT download"),
-                            ],
-                          ].map(([up, down, label]) => (
-                            <button
-                              key={up}
-                              className="link"
-                              onClick={() => setOrder(order === up ? down : up)}
-                            >
-                              {label}
-                              {order === up ? " ↑" : order === down ? " ↓" : ""}
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                  <div className="list">
                       {visible.map((item) => {
-                        const Icon =
-                          icons[item.id] ??
-                          (item.group.includes("SQL")
-                            ? Database
-                            : item.group === "IDE"
-                              ? Monitor
-                              : item.group === "DevOps"
-                                ? Server
-                                : item.group === "API"
-                                  ? Globe2
-                                  : item.project
-                                    ? Braces
-                                    : Package);
-                        const fact = facts.get(item.id);
+                        const Icon = toolIcon(item);
                         const needed =
                           chosen.includes(item.id) && !items.includes(item.id);
                         const roots = needed
@@ -1418,116 +1166,6 @@ function App() {
                               .filter((id) => resolve([id]).includes(item.id))
                               .map((id) => index.get(id)!.name)
                           : [];
-                        if (page === 1)
-                          return (
-                            <label
-                              className={
-                                "tool card" +
-                                (chosen.includes(item.id) ? " picked" : "")
-                              }
-                              key={item.id}
-                            >
-                              <div className="card-top">
-                                <Icon size={20} />
-                                <strong>{item.name}</strong>
-                                <input
-                                  type="checkbox"
-                                  aria-label={item.name}
-                                  checked={chosen.includes(item.id) && !satisfied(item.id)} disabled={satisfied(item.id)} title={satisfied(item.id)?tr("Dependência já instalada. Será verificada sem reinstalar.","Installed dependency. Will check without reinstalling."):undefined}
-                                  onChange={() => toggle(item.id)}
-                                />
-                              </div>
-                              {view === "details" ? (
-                                <div className="extra-info fixed-cols">
-                                  <span title={item[lang]}>
-                                    {item.group}
-                                    <small>
-                                      {item.dependencies.length
-                                        ? tr("Requer ", "Requires ") +
-                                          item.dependencies
-                                            .map((x) => index.get(x)!.name)
-                                            .join(", ")
-                                        : item[lang]}
-                                    </small>
-                                  </span>
-                                  <span
-                                    className={
-                                      "status-dot state" + (fact?.state ?? 3)
-                                    }
-                                  >
-                                    {fact
-                                      ? fact.t.presence === "Unknown"
-                                        ? tr("Falha de leitura", "Read failed")
-                                        : inventory.states[fact.state]
-                                      : tr(
-                                          "Aguardando leitura",
-                                          "Waiting for scan",
-                                        )}
-                                    {fact?.t.version && (
-                                      <small>
-                                        {fact.t.version}
-                                        {fact.candidate &&
-                                        fact.candidate !== fact.t.version
-                                          ? " → " + fact.candidate
-                                          : ""}
-                                      </small>
-                                    )}
-                                  </span>
-                                  <span>
-                                    {fact?.t.download
-                                      ? (fact.t.download / 1048576).toFixed(1) +
-                                        " MiB"
-                                      : "—"}
-                                  </span>
-                                </div>
-                              ) : (
-                                <div className="extra-info">
-                                  <span>
-                                    {item.group} · {item[lang]}
-                                  </span>
-                                  <span className="source">
-                                    {item.origin ??
-                                      (item.project
-                                        ? tr("Projeto", "Project")
-                                        : tr("Ambiente", "Environment"))}
-                                  </span>
-                                  {fact && (
-                                    <span
-                                      className={
-                                        "status-dot state" + fact.state
-                                      }
-                                    >
-                                      {inventory.states[fact.state]}
-                                      <br />
-                                      {tr("Local", "Local")}{" "}
-                                      {fact.t.version ?? "—"} ·{" "}
-                                      {tr("Canal", "Channel")}{" "}
-                                      {fact.display ?? "—"}
-                                      {fact.saved
-                                        ? tr(" · Em cache", " · Cached")
-                                        : fact.fallback || fact.referenceOnly
-                                          ? tr(" · Referência", " · Reference")
-                                          : ""}
-                                    </span>
-                                  )}
-                                  {item.dependencies.length > 0 && (
-                                    <span>
-                                      {tr("Requer ", "Requires ") +
-                                        item.dependencies
-                                          .map((x) => index.get(x)!.name)
-                                          .join(", ")}
-                                    </span>
-                                  )}
-                                  {needed && (
-                                    <span className="required">
-                                      {tr("Incluída por ", "Included by ") +
-                                        roots.join(", ")}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </label>
-                          );
                         return (
                           <div className={"tool" + (!chosen.includes(item.id) ? " excluded-tool" : "")} key={item.id}>
                             <input type="checkbox" aria-label={item.name} checked={chosen.includes(item.id)} onChange={() => toggle(item.id)} />
@@ -1562,8 +1200,7 @@ function App() {
                         );
                       })}
                       {!visible.length && <p role="status">{t.none}</p>}
-                    </div>
-                  </>
+                  </div>
                 )}
               </section>
               <footer>
@@ -1646,6 +1283,7 @@ function App() {
                   </button>
                 )}
               </footer>
+              </>}
             </>
           )}
         </main>
@@ -1851,6 +1489,12 @@ function App() {
                           </p>
                         )}
                     </div>
+                  )}
+                  {page === 1 && picked.some(id => !chosen.includes(id) && excluded.includes(id)) && (
+                    <p role="status">
+                      {tr("O perfil inclui novamente as dependências excluídas da seleção.",
+                        "The profile includes dependencies removed from your selection.")}
+                    </p>
                   )}
                   <div className="fields">
                     <label>

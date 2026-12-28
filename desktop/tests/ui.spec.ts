@@ -2960,3 +2960,161 @@ test("workspace windows keep controls visible and block X and Escape while busy"
     await expect(dialog).toHaveCount(0);
   }
 });
+
+test("catalog favorites survive reload without selecting tools", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("devstation.favorites"))
+      localStorage.setItem("devstation.favorites", "invalid");
+  });
+  await open(page);
+  const tools = page.locator("aside").getByText("Ferramentas");
+  await tools.click();
+  const star = page.getByRole("button", {
+    name: "Favorita · VS Code",
+    exact: true,
+  });
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await star.click();
+  await expect(page.getByLabel("VS Code", { exact: true })).not.toBeChecked();
+  await expect(page.locator(".catalog-bar .primary")).toBeDisabled();
+  await page.reload();
+  await tools.click();
+  await page.locator(".catalog-quick").getByText("Favoritas").click();
+  await expect(page.locator(".card strong")).toHaveText(["VS Code"]);
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await star.click();
+  await expect(page.locator(".no-tools")).toContainText("Use a estrela");
+  await page.getByText("Limpar filtros").click();
+  await expect(page.locator(".card")).toHaveCount(145);
+});
+test("catalog categories and search preserve selections saved as a profile", async ({
+  page,
+}) => {
+  await open(page);
+  await page.locator("aside").getByText("Ferramentas").click();
+  const section = page
+    .locator(".catalog-sections summary")
+    .filter({ hasText: "Back-end" });
+  await section.click();
+  await page
+    .locator(".catalog-sections details[open] button")
+    .filter({ hasText: "PHP" })
+    .click();
+  const input = page.getByLabel("Filtrar ferramentas");
+  await input.fill("php LaRÁveL");
+  await expect(page.locator(".card strong")).toHaveText(["Laravel"]);
+  await page.getByLabel("Laravel", { exact: true }).check();
+  await section.click();
+  await page.getByText("Limpar filtros").click();
+  await input.fill("vS códe");
+  await page.getByLabel("VS Code", { exact: true }).check();
+  await page.locator(".catalog-quick").getByText("Selecionadas").click();
+  await expect(page.locator(".card strong")).toHaveText(["VS Code"]);
+  await input.clear();
+  const names = ["Composer", "Laravel", "PHP", "VS Code"];
+  await expect(page.locator(".card strong")).toHaveText(names);
+  await expect(page.locator(".catalog-total")).toContainText(
+    "2 diretas · 2 dependências",
+  );
+  await page.getByText("Salvar como perfil").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".choices label")).toHaveCount(4);
+  await dialog.getByLabel("Nome", { exact: true }).fill("Minha aplicação PHP");
+  await dialog.getByLabel("Descrição").fill("Laravel com editor");
+  await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+  await page.reload();
+  await page.locator(".overview .primary").click();
+  await page
+    .locator(".profile")
+    .filter({ hasText: "Minha aplicação PHP" })
+    .click();
+  await expect(page.locator(".chips span")).toHaveCount(4);
+  for (const name of names)
+    await expect(
+      page.locator(".chips").getByLabel(name, { exact: true }),
+    ).toBeChecked();
+});
+test("catalog filters separate missing, installed, outdated and unknown tools", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("devstation.welcome.2.13", "seen");
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string) =>
+          cmd === "inventory"
+            ? {
+                time: 1797233400,
+                services: [],
+                tools: [
+                  {
+                    id: "git",
+                    presence: "Present",
+                    source: "dpkg",
+                    version: "1.0",
+                    candidate: "1.1",
+                    freshness: "Outdated",
+                  },
+                  { id: "code", presence: "AbsentInScope", source: "dpkg" },
+                  { id: "node", presence: "Unknown", source: "dpkg" },
+                  {
+                    id: "npm",
+                    presence: "Present",
+                    version: "1.2",
+                    source: "npm-user",
+                  },
+                ],
+              }
+            : {},
+      },
+    };
+  });
+  await open(page, true);
+  await page.locator("aside").getByText("Ferramentas").click();
+  const filters = page.locator(".catalog-quick");
+  for (const [label, names] of [
+    ["Instaladas", ["Git", "npm"]],
+    ["Atualizações", ["Git"]],
+    ["Não instaladas", ["VS Code"]],
+  ] as const) {
+    await filters
+      .getByRole("button", { name: new RegExp("^" + label) })
+      .click();
+    await expect(page.locator(".card strong")).toHaveText([...names]);
+  }
+});
+test("catalog keeps actions and search visible while scrolling in six styles", async ({
+  page,
+}) => {
+  await open(page, true);
+  for (const width of [1280, 1024]) {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 600 });
+    for (let style = 1; style <= 6; style++) {
+      await page.evaluate(
+        (s) => localStorage.setItem("devstation.style", String(s)),
+        style,
+      );
+      await page.reload();
+      await page.locator("aside").getByText("Ferramentas").click();
+      await page.evaluate(() => document.fonts.ready);
+      await page
+        .locator(".tool-grid")
+        .evaluate((el) => (el.scrollTop = el.scrollHeight));
+      await expect(page.locator(".card").last()).toBeInViewport();
+      await expect(page.locator(".catalog-controls")).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(page.locator(".catalog-bar .primary")).toBeInViewport({
+        ratio: 1,
+      });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+        width + "/" + style,
+      ).toBeLessThanOrEqual(0);
+    }
+  }
+});
