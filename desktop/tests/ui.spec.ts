@@ -3380,3 +3380,68 @@ test("installation offers recovery before login without restoring automatically"
     dialog.getByRole("button", { name: "Restaurar no usuário atual" }),
   ).toBeEnabled();
 });
+
+test("project catalog keeps new and resumed sessions separate", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const actions: string[] = ((window as any).projectActions = []);
+    (window as any).__TAURI__ = {
+      core: {
+        invoke: async (cmd: string, args: any) => {
+          if (cmd === "inventory")
+            return {
+              time: 1797233400,
+              os: "linuxmint",
+              release: "22.3",
+              arch: "x86_64",
+              desktop: "Cinnamon",
+              target: "Planned",
+              services: [],
+              tools: [
+                {
+                  id: "openclaw",
+                  presence: "Present",
+                  version: "2026.12.16",
+                  source: "npm-user",
+                },
+              ],
+            };
+          if (cmd !== "workspace") return {};
+          if (!args.action.startsWith("project"))
+            return {
+              gateway: true,
+              bridge: true,
+              room: true,
+              cli: true,
+              adaptive: true,
+              skills: true,
+              account: true,
+            };
+          actions.push(args.action);
+          if (args.action === "projects") return { names: ["A"] };
+          if (args.action === "project-create:B") return { names: ["A", "B"] };
+          if (args.action === "project-resume:B") return { missing: true };
+          return { opened: true };
+        },
+      },
+    };
+  });
+  await open(page, true);
+  await page.getByRole("tab", { name: "OpenClaw" }).click();
+  await page.getByRole("button", { name: "Projetos", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Projetos" });
+  await dialog.getByRole("textbox").fill("B");
+  await dialog.getByText("Criar pasta").click();
+  await expect(dialog.getByRole("combobox")).toHaveValue("B");
+  await dialog.getByText("Retomar última sessão", { exact: true }).click();
+  await expect(dialog).toContainText("Nenhuma sessão compatível");
+  await dialog.getByText("Nova sessão", { exact: true }).click();
+  await expect(dialog).toContainText("Abertura solicitada");
+  expect(await page.evaluate(() => (window as any).projectActions)).toEqual([
+    "projects",
+    "project-create:B",
+    "project-resume:B",
+    "project-new:B",
+  ]);
+});
