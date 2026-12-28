@@ -3500,6 +3500,7 @@ test("remote execution requires consent, uses a pinned revision and polls by ID"
             return { cli: true, gateway: false };
           const req = JSON.parse(args.action.slice(7));
           calls.push(req);
+          if (req.check) return { state: "chatgpt" };
           return { job: "a".repeat(32), state: req.job ? "BLOCKED" : "queued" };
         },
       },
@@ -3523,7 +3524,33 @@ test("remote execution requires consent, uses a pinned revision and polls by ID"
   await dialog.getByText("Consultar estado").click();
   await expect(dialog).toContainText("Bloqueado");
   expect(await page.evaluate(() => (window as any).cloudCalls)).toEqual([
-    { repo: "owner/demo", objective: "Testar", sha: "b".repeat(40) },
+    {
+      billing: "subscription",
+      repo: "owner/demo",
+      objective: "Testar",
+      sha: "b".repeat(40),
+    },
     { job: "a".repeat(32) },
+  ]);
+  await dialog.getByText("Verificar assinaturas no servidor").click();
+  await expect(dialog).toContainText(
+    "Assinatura detectada no servidor · ChatGPT",
+  );
+  const paid = dialog.getByRole("checkbox");
+  await expect(paid).not.toBeChecked();
+  await paid.check();
+  page.once("dialog", (d) => d.accept());
+  await submit.click();
+  await expect(paid).not.toBeChecked();
+  expect(
+    await page.evaluate(() => (window as any).cloudCalls.slice(-2)),
+  ).toEqual([
+    { check: "subscription" },
+    {
+      billing: "metered",
+      repo: "owner/demo",
+      objective: "Testar",
+      sha: "b".repeat(40),
+    },
   ]);
 });

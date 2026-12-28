@@ -1,6 +1,8 @@
 # Estado do Devstation
 **Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.15.
 
+**Beta 2.15 · Fase 10 em revisão** · [Assinaturas e cobrança](docs/engineering/beta-2-15.md#fase-10--assinaturas-e-cobrança). O envio remoto exige assinatura identificada por padrão. Uso de API requer autorização por execução. Saldo e créditos extras dependem do provedor.
+
 **Beta 2.15 · Fase 9 em revisão** · [Execução remota experimental](docs/engineering/beta-2-15.md#fase-9--adaptive-e-executores-remotos). O Adaptive prepara a revisão Git e executa no servidor previamente configurado. Sem cópia local obrigatória ou publicação automática.
 
 **Beta 2.15 · Fase 8 em revisão** · [Projetos e pastas técnicas](docs/engineering/beta-2-15.md#fase-8--separação-dos-projetos-e-das-pastas-técnicas). Consulte as pastas dos agentes em **Projetos**. A recuperação em lote exclui os repositórios técnicos, disponíveis individualmente.

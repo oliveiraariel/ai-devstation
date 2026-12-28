@@ -88,8 +88,14 @@ def provider_summary():
         if not dest:
             continue
         dest['status'] = provider_status(row)
-        if row.get('nativeAuth'):
+        native = row.get('nativeAuth')
+        if native:
             dest['configured'] = True
+            if dest['provider']=='claude-cli' and isinstance(native,dict):
+                billing=native.get('kind')
+                dest['accounts'].append(dict(kind='native', status=dest['status'],
+                    billing=billing if billing in ('subscription','api') else 'unknown',
+                    plan=native.get('plan') if native.get('plan') in ('Pro','Max','Team','Enterprise') else None))
         for item in provider_rows(row.get('profiles')):
             ident = item.get('profileId')
             if isinstance(ident, str):
@@ -111,7 +117,8 @@ def provider_summary():
         billing = 'api' if kind == 'api_key' else 'unknown'
         if kind == 'oauth' and item.get('planLabel') in ('Plus', 'Pro', 'Team', 'Business', 'Enterprise', 'Edu', 'Google AI Ultra plan'):
             billing = 'subscription'
-        dest['accounts'].append(dict(kind=kind, status=provider_status(item), billing=billing))
+        dest['accounts'].append(dict(kind=kind, status=provider_status(item), billing=billing,
+                                     plan=item['planLabel'] if billing=='subscription' else None))
         dest['configured'] = True
     for row in provider_rows(auth['providers']):
         dest = entry(row.get('provider'))

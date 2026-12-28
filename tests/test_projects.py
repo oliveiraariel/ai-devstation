@@ -81,7 +81,7 @@ class Projects(unittest.TestCase):
         a=self.a
         job='b'*32
         before=set(a.HOME.rglob('*'))
-        req=dict(repo='owner/demo',sha='a'*40,objective='Verificar "exemplo" $(pwd)')
+        req=dict(billing='subscription',repo='owner/demo',sha='a'*40,objective='Verificar "exemplo" $(pwd)')
         a.run=Mock(return_value=json.dumps(dict(job=job,state='queued',token='secret')))
         self.assertEqual(a.remote_project(json.dumps(req)),dict(job=job,state='queued'))
         args=a.run.call_args
@@ -101,3 +101,13 @@ class Projects(unittest.TestCase):
         a.run.assert_not_called()
         with self.assertRaises(a.Stop):
             a.remote_project(json.dumps(dict(job='a'*32)))
+
+    def test_subscription_check_has_no_objective_and_no_secret_output(self):
+        a=self.a
+        a.run=Mock(return_value=json.dumps(dict(state="chatgpt",email="secret")))
+        payload='{"check":"subscription"}'
+        self.assertEqual(a.remote_project(payload),dict(state='chatgpt'))
+        self.assertEqual(json.loads(a.run.call_args.kwargs["data"]),json.loads(payload))
+        with self.assertRaises(a.Stop):
+            a.remote_project(json.dumps(dict(repo='owner/demo',sha='b'*40,objective='test')))
+        a.run.assert_called_once()

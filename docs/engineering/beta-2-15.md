@@ -67,3 +67,21 @@ O perfil remoto controla as escolhas de modelos. Integrações com assinaturas e
 ### Verificação da fase 9
 
 [Adaptive PR #100](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/100) com 780 testes aprovados. No DevStation passaram 231 testes Python, 128 Rust e 100 Playwright, além da compilação da prévia e do cargo check nativo. A autenticação da Bridge, a presença do catálogo de skills e a criação de sessão main foram confirmadas em Gateway real isolado. Os testes usaram Git temporário, transporte controlado e simulação da fila, do SSH e dos executores. Ainda é necessária homologação ponta a ponta com um servidor externo e contas reais.
+
+## Fase 10 · Assinaturas e cobrança
+
+28/12/2026 · Continuação da [fase 9](https://github.com/oliveiraariel/ai-devstation/pull/75).
+
+**Provedores e modelos** exibe o plano local informado pelo Gateway quando reconhecido. Para ChatGPT, use a conexão pela conta OpenAI. Para Claude, use o login do Claude CLI na máquina que executará as tarefas e confira a rota claude-cli. O painel distingue assinatura, API e origem desconhecida. A autenticação OAuth sozinha não comprova o plano.
+
+**Execução remota → Verificar assinaturas no servidor** consulta o perfil remoto sem solicitar inferência. O cliente não envia senhas, chaves de API ou tokens dos provedores. A consulta indica ChatGPT, Claude CLI, ambos ou ausência de confirmação. O servidor pode ter contas diferentes das locais. Atualize o [receptor do Adaptive](https://github.com/oliveiraariel/adaptive-ai-orchestrator/blob/feat/subscriptions-10/docs/cloud-runner.md) junto com o cliente.
+
+Por padrão, o servidor verifica os três agentes antes do checkout. Se houver recusa, corrija as contas, as rotas ou os modelos alternativos e reenvie os mesmos dados. Permitir API é uma escolha explícita para uma execução. O cliente pede confirmação e desmarca a opção após o envio confirmado. A mudança de modalidade cria uma reserva distinta. A política de admissão remota não altera conversas locais, testes manuais ou o faturamento do provedor.
+
+A verificação não consulta a franquia restante nem garante custo zero. Confira limites e créditos extras no provedor. Assinatura não fornece hospedagem persistente do Adaptive. O cliente ainda requer um servidor configurado para a execução remota.
+
+Referências consultadas em 28/12/2026 · [OpenAI](https://openai.com/index/devday-2026-recap/) · [OAuth no OpenClaw](https://docs.openclaw.ai/oauth) · [Claude CLI no OpenClaw](https://docs.openclaw.ai/anthropic).
+
+### Verificação da fase 10
+
+[Adaptive PR #101](https://github.com/oliveiraariel/adaptive-ai-orchestrator/pull/101) com 791 testes aprovados. No DevStation passaram 233 testes Python, 128 Rust e 100 Playwright. Prévia compilada e cargo check nativo aprovado. Em ambiente isolado, o Gateway e a CLI do OpenClaw sem contas responderam às consultas de autenticação e o receptor recusou a confirmação de plano. O ensaio não executou inferência. Planos ativos e transporte SSH foram simulados. A validação com contas reais em servidor externo permanece pendente.

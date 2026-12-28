@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { workspaceErrors } from "./workspace";
 
 type T = (pt: string, en: string) => string;
-type Account = { kind: string; billing: string; status: string };
+type Account = {
+  plan?: string | null;
+  kind: string;
+  billing: string;
+  status: string;
+};
 type Provider = {
   provider: string;
   configured: boolean;
@@ -344,21 +349,45 @@ export function ModelProviders({
                     <strong>
                       {nameOf(selected)} · {status[current.status]}
                     </strong>
+                    {selected === "openai" && (
+                      <p>
+                        {tr(
+                          "Para usar a franquia, entre com ChatGPT. OAuth sozinho não confirma o plano.",
+                          "To use plan allowance, sign in with ChatGPT. OAuth alone does not verify a plan.",
+                        )}
+                      </p>
+                    )}
+                    {["anthropic", "claude-cli"].includes(selected) && (
+                      <p>
+                        {tr(
+                          "Para usar Claude Pro, entre no Claude CLI nesta máquina e escolha uma rota claude-cli/. Confira se a assinatura aparece abaixo.",
+                          "For Claude Pro, sign in to Claude CLI on this host and select a claude-cli/ route. Check for the subscription below.",
+                        )}
+                      </p>
+                    )}
                     {current.accounts.map((account, i) => (
                       <p key={i}>
                         {tr("Conta", "Account")} {i + 1} ·{" "}
-                        {account.kind === "api_key"
-                          ? "API"
-                          : account.kind === "oauth"
-                            ? "OAuth"
-                            : account.kind === "token"
-                              ? "Token"
-                              : tr(
-                                  "Método desconhecido",
-                                  "Unknown method",
-                                )}{" "}
+                        {account.kind === "native"
+                          ? "Claude CLI"
+                          : account.kind === "api_key"
+                            ? "API"
+                            : account.kind === "oauth"
+                              ? "OAuth"
+                              : account.kind === "token"
+                                ? "Token"
+                                : tr(
+                                    "Método desconhecido",
+                                    "Unknown method",
+                                  )}{" "}
                         · {status[account.status]}
                         <br />
+                        {account.plan && (
+                          <strong>
+                            {selected === "openai" ? "ChatGPT " : ""}
+                            {account.plan} ·{" "}
+                          </strong>
+                        )}
                         {account.billing === "api"
                           ? tr(
                               "API · cobrança por uso possível",
