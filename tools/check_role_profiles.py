@@ -13,7 +13,31 @@ import time
 import types
 from unittest.mock import Mock, patch
 
-from check_model_providers import Endpoint, SRC, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+SRC = Path(__file__).resolve().parents[1] / 'desktop/src-tauri/src'
+
+
+class Endpoint(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        req = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        provider = self.path.split('/')[1]
+        authenticated = self.headers.get('Authorization') == 'Bearer dummy-'+provider
+        self.server.calls.append((self.path, req['model'], authenticated))
+        self.send_response(self.server.code)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        if self.server.code != 200:
+            error = {401: 'invalid api key', 429: 'rate limit exceeded', 503: 'service unavailable'}
+            reply = dict(error=dict(message=error[self.server.code]))
+        else:
+            reply = dict(id='chatcmpl-example', object='chat.completion', created=123456,
+                         model=req['model'], usage=dict(prompt_tokens=1, completion_tokens=1, total_tokens=2),
+                         choices=[dict(index=0, message=dict(role='assistant', content='OK'), finish_reason='stop')])
+        self.wfile.write(json.dumps(reply).encode())
 
 
 def exercise(server, home, cli):
@@ -24,7 +48,7 @@ def exercise(server, home, cli):
     from infrastructure.openclaw_gateway_client import GatewayConfig, OpenClawGatewayClient
 
     adapter = types.ModuleType('adapter')
-    for module in ('workspace', 'model_providers', 'role_profiles', 'local_backup', 'shortcuts', 'install'):
+    for module in ('workspace', 'role_profiles', 'shortcuts', 'install'):
         exec((SRC / (module+'.py')).read_text(), adapter.__dict__)
     adapter.HOME = home
     adapter.DATA = home/'.local/share/ai-devstation'
@@ -67,11 +91,11 @@ def exercise(server, home, cli):
         raise RuntimeError('Gateway unavailable')
 
     # The temporary environment has no managed systemd units, installer or Bridge.
-    for name in ('engine_ready', 'own_unit', 'configure_equilibrium', 'backup_idle'):
+    for name in ('engine_ready', 'own_unit', 'configure_equilibrium', 'gateway_idle'):
         setattr(adapter, name, Mock(return_value=True))
     (adapter.stack_root()/'adaptive.sha').write_text(adapter.PINNED['adaptive'][1])
-    adapter.backup_stop = stop
-    adapter.backup_start = start
+    adapter.gateway_stop = stop
+    adapter.gateway_start = start
     adapter.gateway_live = adapter.bridge_live = client.check_health
     try:
         start(False)
@@ -114,22 +138,14 @@ def exercise(server, home, cli):
         marker = project / 'README.md'
         marker.write_text('synthetic')
         stop(False)
-        before = adapter.history_summary()
+        before = config.read_bytes()
         start(False)
         adapter.profile_check(item, adapter.profile_catalog())
-        snapshot = adapter.provider_action('providers')
-        configured = {row['provider'] for row in snapshot['providers'] if row['configured']}
-        keys = {row['key'] for row in snapshot['models']}
-        if (not set(providers).issubset(configured) or 'dummy-' in json.dumps(snapshot)
-                or not all(name + '/example' in keys for name in providers)
-                or adapter.active_profile() != key or load_routes(active_revision()) != item['routes']
-                or marker.read_text() != 'synthetic' or len(server.calls) != 3):
-            raise RuntimeError('Unexpected provider, model, project, profile or traffic after restart')
-        after = adapter.history_summary()
-        if (before['partial'] or after['partial'] or before['executor'] < 3
-                or any(after[k] < before[k] for k in ('stores','main','executor','reviewer','other','linked'))):
-            raise RuntimeError('Session history unavailable after restart')
-        print('Gateway restart verified', before, after, flush=True)
+        if (adapter.active_profile() != key or load_routes(active_revision()) != item['routes']
+                or marker.read_text() != 'synthetic' or len(server.calls) != 3
+                or config.read_bytes() != before):
+            raise RuntimeError('Unexpected configuration, project, profile or traffic after restart')
+        print('Gateway restart verified', flush=True)
     finally:
         stop(False)
 

@@ -265,38 +265,69 @@ class Workspace(unittest.TestCase):
         a.snapshot('skills')
         self.assertEqual((dest/'file').read_text(),'updated')
 
-    def test_history_counts_survive_reopening_without_messages(self):
+    def old_timer(self, version='2-15', frequency='daily'):
         a=self.a
-        self.assertEqual(a.history_summary()['stores'],0)
-        for name in ('main','executor','reviewer','custom'):
-            path=a.HOME/'.openclaw/agents'/name/'agent/openclaw-agent.sqlite'
-            path.parent.mkdir(parents=True)
-            db=a.sqlite3.connect(path)
-            db.execute('create table session_nodes(archived_at,project_id,entry_json)')
-            db.execute("insert into session_nodes values(NULL,'private','private')")
-            db.commit()
-            db.close()
-        with patch.object(a.os,'geteuid',return_value=1000):
-            result=a.workspace_action('history')
-        self.assertEqual(result['stores'],4)
-        self.assertEqual(result['linked'],4)
-        self.assertEqual(result['archived'],0)
-        self.assertNotIn('private',str(result))
-        db=a.sqlite3.connect(path)
-        db.execute('update session_nodes set archived_at=42')
-        db.commit()
-        db.close()
-        self.assertEqual(a.history_summary()['archived'],1)
-        self.assertEqual(a.history_summary()['other'],1)
+        timer=a.unit_path(a.LEGACY_TIMER)
+        timer.parent.mkdir(parents=True,exist_ok=True)
+        timer.write_text('[Unit]\nDescription=DevStation backup schedule\n[Timer]\n'
+                         f'OnCalendar={frequency}\nPersistent=true\n[Install]\nWantedBy=timers.target\n')
+        binary=f'/usr/lib/devstation/beta-{version}/desktop'
+        a.unit_path(a.LEGACY_UNIT).write_text('[Unit]\nDescription=DevStation encrypted OpenClaw backup\n'
+            f'ConditionFileIsExecutable={binary}\n[Service]\nType=oneshot\nUMask=0077\nExecStart={binary} --cloud-due\n')
+        return f'FragmentPath={timer}\nDropInPaths=\nActiveState=active\nUnitFileState=enabled'
 
-    def test_history_partial_legacy_and_different_root(self):
+    def test_retired_workspace_commands_cannot_run(self):
         a=self.a
-        root=a.HOME/'.openclaw/agents/main'
-        (root/'agent').mkdir(parents=True)
-        (root/'sessions').mkdir()
-        (root/'sessions/sessions.json').write_text('{}')
-        (root/'agent/openclaw-agent.sqlite').write_text('broken')
-        a.ENV['OPENCLAW_STATE_DIR']='/alternate'
-        result=a.history_summary()
-        self.assertTrue(result['alternate'] and result['partial'] and result['legacy'])
-        self.assertEqual(result['stores'],0)
+        a.stack_root().mkdir()
+        with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'run') as command:
+            for action in ['backups','backup-create','backup-restore:abc','history','providers',
+                           'provider-sync','provider-login:openai','project-new:x','projects','remote:{}']:
+                with self.assertRaisesRegex(a.Stop,'selection'):
+                    a.workspace_action(action)
+            with self.assertRaisesRegex(a.Stop,'selection'):
+                a.dispatch({'cloudBackup':{'op':'due'}})
+            command.assert_not_called()
+
+    def test_legacy_schedule_preserves_files_and_checks_shutdown(self):
+        a=self.a
+        self.assertEqual(a.legacy_schedule(),'none')
+        for version,frequency in [('2-13','daily'),('2-15','weekly')]:
+            current=self.old_timer(version,frequency)
+            off=current.replace('=active','=inactive').replace('=enabled','=disabled')
+            files=[a.unit_path(a.LEGACY_TIMER),a.unit_path(a.LEGACY_UNIT),a.HOME/'DevStation-Backups'/'copy']
+            files[-1].parent.mkdir(exist_ok=True)
+            files[-1].write_bytes(b'preserve')
+            before=[p.read_bytes() for p in files]
+            with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'run',side_effect=[current,current,off]), patch.object(a,'user_service',return_value=True) as controller:
+                self.assertEqual(a.workspace_action('legacy-status'),'enabled')
+                controller.assert_not_called()
+                self.assertEqual(a.workspace_action('legacy-disable'),'off')
+                controller.assert_called_once_with('disable','--now',a.LEGACY_TIMER)
+            self.assertEqual([p.read_bytes() for p in files],before)
+
+    def test_modified_schedule_and_overrides_are_never_disabled(self):
+        a=self.a
+        with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'user_service') as controller:
+            current=self.old_timer()
+            for result in (None,current.replace('DropInPaths=','DropInPaths=/tmp/other')):
+                with patch.object(a,'run',return_value=result):
+                    with self.assertRaisesRegex(a.Stop,'workspace_service'):
+                        a.workspace_action('legacy-disable')
+            a.unit_path(a.LEGACY_UNIT).write_text('custom')
+            self.assertEqual(a.legacy_schedule(),'unknown')
+            with self.assertRaisesRegex(a.Stop,'workspace_service'):
+                a.workspace_action('legacy-disable')
+            controller.assert_not_called()
+
+    def test_no_false_success_when_timer_stays_active(self):
+        a=self.a
+        with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'run',return_value=self.old_timer()), patch.object(a,'user_service',return_value=True):
+            with self.assertRaisesRegex(a.Stop,'workspace_service'):
+                a.workspace_action('legacy-disable')
+
+    def test_openclaw_does_not_require_or_launch_control_room(self):
+        a=self.a
+        a.stack_root().mkdir()
+        with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'room_live',return_value=False), patch.object(a,'gateway_live',return_value=True), patch.object(a,'launch') as launch:
+            a.workspace_action('open')
+            launch.assert_called_once_with([str(a.BIN/'openclaw'),'dashboard'])

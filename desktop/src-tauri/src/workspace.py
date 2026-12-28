@@ -85,7 +85,7 @@ def snapshot(key):
         return dest
     if upgrade:
         if key=="adaptive":
-            backup_idle()
+            gateway_idle()
         if not dest.is_dir() or saved.is_symlink():
             raise Stop('workspace_source')
         live=source_digest(dest)
@@ -125,7 +125,7 @@ def snapshot(key):
                 raise Stop('workspace_source')
             if key=='adaptive':
                 prepare_engine(saved)
-                backup_idle()
+                gateway_idle()
                 if source_digest(saved)!=digest or source_digest(dest)!=previous:
                     raise Stop('workspace_source')
             exchange_directories(dest,saved)
@@ -620,79 +620,70 @@ def workspace_status(account=None):
                 account=gateway and (connected() if account is None else account),equilibrium=managed_equilibrium() and profile=='equilibrio',cli=(BIN/'openclaw').is_file())
 
 
-def history_summary():
-    # OpenClaw 2026.12.16 managed layout. Never return paths, keys or transcripts.
-    import contextlib
-    root=HOME/'.openclaw'
-    result=dict(main=0,executor=0,reviewer=0,other=0,archived=0,linked=0,stores=0,
-                partial=False,alternate=False,legacy=False)
-    for key,expected in [('OPENCLAW_STATE_DIR',root),('OPENCLAW_CONFIG_PATH',root/'openclaw.json')]:
-        if ENV.get(key) and Path(ENV[key])!=expected:
-            result['alternate']=True
-    agents=root/'agents'
+# Compatibility only. Never remove user files, credentials or running jobs.
+LEGACY_TIMER='devstation-cloud-213.timer'
+LEGACY_UNIT='devstation-cloud-213.service'
+
+
+def legacy_schedule():
+    timer,service=map(unit_path,(LEGACY_TIMER,LEGACY_UNIT))
+    if not any(os.path.lexists(f) for f in (timer,service)):
+        return 'none'
     try:
-        if agents.resolve()!=agents:
-            result['partial']=True
-            return result
-        if not agents.exists():
-            return result
-        for folder in agents.iterdir():
-            path=folder/'agent/openclaw-agent.sqlite'
-            try:
-                if path.resolve()!=path:
-                    result['partial']=True
-                    continue
-                if (folder/'sessions/sessions.json').is_file():
-                    result['legacy']=True
-                if not path.is_file():
-                    continue
-                with contextlib.closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=0.2)) as db:
-                    db.execute('PRAGMA trusted_schema=OFF')
-                    db.execute('PRAGMA query_only=ON')
-                    count,archived,linked=db.execute(
-                        "SELECT count(*),count(archived_at),count(nullif(project_id,'')) FROM session_nodes"
-                    ).fetchone()
-                result['stores']+=1
-                result[folder.name if folder.name in ('main','executor','reviewer') else 'other']+=count
-                result['archived']+=archived
-                result['linked']+=linked
-            except (sqlite3.Error,OSError,RuntimeError):
-                result['partial']=True
-    except (OSError,RuntimeError):
-        result['partial']=True
-    return result
+        for f in (timer,service):
+            if (f.resolve()!=f or not f.is_file() or f.stat().st_uid!=os.getuid()
+                    or f.stat().st_size>1024 or f.stat().st_mode & 0o022
+                    or os.path.lexists(str(f)+'.d')):
+                return 'unknown'
+        if timer.read_bytes() not in [
+            ('[Unit]\nDescription=DevStation backup schedule\n[Timer]\n'
+             f'OnCalendar={freq}\nPersistent=true\n[Install]\nWantedBy=timers.target\n').encode()
+            for freq in ('daily','weekly')]:
+            return 'unknown'
+        if service.read_bytes() not in [
+            ('[Unit]\nDescription=DevStation encrypted OpenClaw backup\n'
+             f'ConditionFileIsExecutable={binary}\n[Service]\nType=oneshot\n'
+             f'UMask=0077\nExecStart={binary} --cloud-due\n').encode()
+            for binary in ('/usr/lib/devstation/beta-2-13/desktop',
+                           '/usr/lib/devstation/beta-2-14/desktop',
+                           '/usr/lib/devstation/beta-2-15/desktop')]:
+            return 'unknown'
+        info=run('/usr/bin/systemctl','--user','show',LEGACY_TIMER,
+                 '--property=FragmentPath,DropInPaths,ActiveState,UnitFileState',optional=True)
+        fields=dict(line.split('=',1) for line in (info or '').splitlines() if '=' in line)
+        if fields.get('FragmentPath')!=str(timer) or fields.get('DropInPaths')!='':
+            return 'unknown'
+        if fields.get('UnitFileState')=='disabled' and fields.get('ActiveState')=='inactive':
+            return 'off'
+        if fields.get('UnitFileState') in ('enabled','disabled') and fields.get('ActiveState') in ('active','inactive'):
+            return 'enabled'
+    except (RuntimeError,OSError,Stop):
+        pass
+    return 'unknown'
 
 
 def workspace_action(action):
-    if action.startswith("remote:") and os.geteuid()!=0:
-        return remote_project(action[7:])
-    if os.geteuid()==0 or (action!='history' and not stack_root().is_dir()):
+    if os.geteuid()==0:
         raise Stop('workspace_missing')
-    if action=='history':
-        return history_summary()
-    pending=stack_root()/'login.pending'
-    if action=='status' and not (managed_equilibrium() and pending.is_file() and own_unit(GATE)):
+    if action=='legacy-status':
+        return legacy_schedule()
+    if action=='legacy-disable':
+        with (DATA/'batch.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            if (legacy_schedule()!='enabled' or not user_service('disable','--now',LEGACY_TIMER)
+                    or legacy_schedule()!='off'):
+                raise Stop('workspace_service')
+        return 'off'
+    if not stack_root().is_dir():
+        raise Stop('workspace_missing')
+    if action=='status':
         return workspace_status()
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        if action=='projects' or action.startswith('project-'):
-            return project_action(action)
-        if action=='providers' or action.startswith(('provider-login:', 'provider-probe:')):
-            return provider_action(action)
-        if action=='provider-sync':
-            if not managed_equilibrium() or not own_unit(GATE):
-                raise Stop('workspace_gateway')
-            if not finish_login():
+        if action=='link-adaptive':
+            if not managed_equilibrium() or not own_unit(GATE) or not finish_login():
                 raise Stop('workspace_model')
-            pending.unlink(missing_ok=True)
             return workspace_status(True)
-        if action=='backups' or action.startswith('backup-'):
-            return local_backup(action)
-        if action=='status':
-            ready=finish_login()
-            if ready:
-                pending.unlink(missing_ok=True)
-            return workspace_status(ready)
         if action=='repair':
             import contextlib
             with contextlib.closing(db()) as con:
@@ -707,13 +698,14 @@ def workspace_action(action):
             wait_service(gateway_live,'workspace_gateway')
             wait_service(room_live,'workspace_room')
         elif action in ('open','room'):
-            if not room_live():
-                raise Stop('workspace_room')
             if action=='open':
                 if not gateway_live():
                     raise Stop('workspace_gateway')
                 launch([str(BIN/'openclaw'),'dashboard'])
-            launch(['/usr/bin/xdg-open','http://127.0.0.1:8787'])
+            elif room_live():
+                launch(['/usr/bin/xdg-open','http://127.0.0.1:8787'])
+            else:
+                raise Stop('workspace_room')
             return True
         else:
             raise Stop('selection')
@@ -725,210 +717,43 @@ def launch(argv):
                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
 
-def agent_folders():
-    # Only the managed layout. Never enumerate arbitrary user paths or transcripts.
-    rows=[]
-    base=HOME/'.openclaw'
-    for role,entry in equilibrium_agents()['entries'].items():
-        folder=Path(entry['workspace'])
-        present=not base.is_symlink() and not folder.is_symlink() and folder.is_dir()
-        rows.append(dict(role=role,folder=folder.name,present=present))
-    return rows
-
-
-def project_folder(name):
-    if (not re.fullmatch(r'[\w][\w .()-]{0,119}',name) or name.endswith(' ')
-            or name.casefold() in {n.casefold() for n in REPOS.values()}):
-        raise Stop('selection')
-    return HOME/'Projetos'/name
-
-
-def project_call(method, **params):
-    return provider_json('gateway','call',method,'--expect-url','ws://127.0.0.1:18789',
-                         '--params',json.dumps(dict(agentId='main',**params)),
-                         '--timeout','30000',timeout=40)
-
-
-def project_action(action):
-    base=HOME/'Projetos'
-    if base.is_symlink():
-        raise Stop('selection')
-    if action=='projects':
-        rows=[]
-        for folder in base.iterdir() if base.is_dir() else ():
-            try:
-                project_folder(folder.name)
-            except Stop:
-                continue
-            if not folder.is_symlink() and folder.is_dir():
-                rows.append(folder.name)
-        return dict(names=sorted(rows,key=str.casefold),agents=agent_folders())
-    op,_,name=action.partition(':')
-    folder=project_folder(name)
-    if op=='project-create':
+def gateway_idle():
+    for process in Path('/proc').glob('[0-9]*'):
         try:
-            base.mkdir(mode=0o700,exist_ok=True)
-            folder.mkdir(mode=0o700)
-        except OSError:
-            raise Stop('selection')
-        return project_action('projects')
-    if op not in ('project-new','project-resume') or folder.is_symlink() or not folder.is_dir():
-        raise Stop('selection')
-    if not managed_equilibrium() or not gateway_live():
-        raise Stop('workspace_gateway')
-    root=str(folder)
-    pattern=r'agent:main:dashboard:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})'
-    if op=='project-new':
-        result=project_call('sessions.create',cwd=root)
-        entry=result.get('entry')
-        if (result.get('ok') is not True or result.get('runStarted') is not False
-                or not isinstance(entry,dict) or entry.get('sessionRoot')!=root):
-            raise Stop('workspace_gateway')
-        match=re.fullmatch(pattern,str(result.get('key')))
-    else:
-        result=project_call('sessions.list',limit=100)
-        if not isinstance(result.get('sessions'),list):
-            raise Stop('workspace_gateway')
-        candidates=[s for s in provider_rows(result['sessions'])
-                    if s.get('spawnedCwd')==root and s.get('workspaceDir')==root
-                    and not s.get('archived') and not s.get('incognito')
-                    and re.fullmatch(pattern,str(s.get('key')))]
-        if not candidates:
-            return dict(missing=True)
-        latest=max(candidates,key=lambda s:s.get('updatedAt') or 0)
-        match=re.fullmatch(pattern,latest['key'])
-    if not match:
-        raise Stop('workspace_gateway')
-    launch(['/usr/bin/xdg-open','http://127.0.0.1:18789/chat/main/dashboard/'+match[1]])
-    return dict(opened=True)
+            if process.stat().st_uid!=os.getuid():
+                continue
+            argv=(process/'cmdline').read_bytes().split(b'\0')
+            if any(arg in (b'adaptive_orchestrator',b'adaptive-orchestrator') or arg.endswith((b'/adaptive-orchestrator',
+                       b'/adaptive-orchestrator-bridge/scripts/invoke.py',
+                       b'/adaptive_bridge.py',b'/adaptive-orchestrator-bridge')) for arg in argv):
+                raise Stop('backup_busy')
+        except (FileNotFoundError,ProcessLookupError):
+            continue
 
 
-def remote_project(payload):
-    req=json.loads(payload)
-    if isinstance(req,dict) and 'vps' in req:
-        return vps_settings(req)
-    if not isinstance(req,dict) or not all(isinstance(v,str) for v in req.values()):
-        raise Stop('selection')
-    saved=vps_read()
-    target=req.pop('target',None)
-    if (target is not None or saved['mode']!='alias') and target!=vps_target(saved):
-        raise Stop('workspace_existing')
-    inspect_plan=req=={'check':'subscription'}
-    if inspect_plan:
-        pass
-    elif set(req)=={'job'}:
-        if not re.fullmatch('[0-9a-f]{32}',req['job']):
-            raise Stop('selection')
-    elif (set(req)!={'repo','sha','objective','billing'} or req['billing'] not in ('subscription','metered')
-          or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}',req['repo'])
-          or not re.fullmatch('[a-f0-9]{40}',req['sha'])
-          or not 0<len(req['objective'].strip())<=3000 or '\0' in req['objective']):
-        raise Stop('selection')
-    reply=vps_call(saved,req,240 if inspect_plan else 40)
+def gateway_rpc(method,params):
+    raw=oc('gateway','call','gateway.suspend.'+method,'--params',json.dumps(params),'--json',seconds=35,optional=True)
     try:
-        result=json.loads(reply or '{}')
-        if inspect_plan:
-            if result['state'] not in ('chatgpt','claude','plans','unverified'):
-                raise ValueError()
-            return dict(state=result['state'])
-        job=result['job']
-        state=result['state']
-        if (not re.fullmatch('[a-f0-9]{32}',job) or job!=req.get('job',job)
-                or state not in ('checking','unverified','queued','preflight','checkout','session','dispatch','admitted',
-                                 'failed','unknown','RUNNING','PAUSED','BLOCKED','PARTIAL',
-                                 'RECOVERY_REQUIRED','COMPLETED')):
-            raise ValueError()
-        return dict(job=job,state=state)
-    except (TypeError,ValueError,KeyError):
+        result=json.loads(raw or 'null')
+        if isinstance(result,dict):
+            return result
+    except ValueError:
+        pass
+    raise Stop('workspace_gateway')
+
+
+def gateway_start(room):
+    if not user_service('start',GATE):
         raise Stop('workspace_service')
-
-
-def vps_validate(config):
-    import base64
-    if not isinstance(config,dict) or set(config)!={'host','port','user','identity','publicKey'} or not all(
-            isinstance(v,str) for v in config.values()):
-        raise Stop('selection')
-    host=config['host']
-    if (len(host)>253 or not all(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?',part)
-                                 for part in host.split('.'))
-            or not re.fullmatch('[1-9][0-9]{0,4}',config['port']) or int(config['port'])>65535
-            or not re.fullmatch('[a-z_][a-z0-9_-]{0,31}',config['user']) or config['user']=='root'
-            or not re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}',config['identity'])
-            or config['identity'].endswith('.pub')):
-        raise Stop('selection')
-    parts=config['publicKey'].split()
-    if len(parts)<2 or parts[0]!='ssh-ed25519' or not re.fullmatch('[A-Za-z0-9+/]{68}',parts[1]):
-        raise Stop('selection')
-    raw=base64.b64decode(parts[1],validate=True)
-    if not raw.startswith(b'\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20'):
-        raise Stop('selection')
-    return dict(config,publicKey=' '.join(parts[:2]))
-
-
-def vps_read():
-    path=HOME/'.config/devstation/vps.json'
-    if path.resolve()!=path or (path.exists() and (
-            not path.is_file() or path.stat().st_mode & 0o077 or path.stat().st_size>4096)):
-        raise Stop('workspace_existing')
-    if not path.exists():
-        return {'mode':'alias'}
-    saved=json.loads(path.read_text())
-    if saved=={'mode':'off'}:
-        return saved
-    if saved.get('mode')!='vps':
-        raise Stop('selection')
-    return dict(mode='vps',config=vps_validate(saved['config']))
-
-
-def vps_target(saved):
-    return hashlib.sha256(json.dumps(saved,sort_keys=True).encode()).hexdigest()
-
-
-def vps_call(saved,req,timeout):
-    if saved['mode']=='off':
-        raise Stop('workspace_service')
-    args=['/usr/bin/ssh','-T','-oBatchMode=yes','-oStrictHostKeyChecking=yes',
-          '-oConnectTimeout=10','-oForwardAgent=no','-oClearAllForwardings=yes','-oForwardX11=no']
-    with tempfile.TemporaryDirectory() as folder:
-        if saved['mode']=='vps':
-            c=saved['config']
-            key=HOME/'.ssh'/c['identity']
-            if (key.resolve()!=key or not key.is_file() or key.stat().st_mode & 0o077
-                    or key.stat().st_uid!=os.geteuid()):
-                raise Stop('selection')
-            pins=Path(folder)/'known_hosts'
-            pins.write_text('devstation-vps '+c['publicKey']+'\n')
-            args+=['-F','/dev/null','-oHostKeyAlias=devstation-vps','-oHostKeyAlgorithms=ssh-ed25519',
-                   '-oGlobalKnownHostsFile=/dev/null','-oUserKnownHostsFile='+str(pins),
-                   '-oUpdateHostKeys=no','-oIdentitiesOnly=yes','-oPreferredAuthentications=publickey',
-                   '-i',str(key),'-p',c['port'],'-l',c['user'],c['host']]
-        else:
-            args+=['devstation-cloud']
-        return run(*args,'python3 -I ~/.local/bin/adaptive-cloud.py',
-                   seconds=timeout,data=json.dumps(req),optional=True)
-
-
-def vps_settings(req):
-    op=req['vps']
-    if op=='read':
-        saved=vps_read()
-        return dict(saved,target=vps_target(saved))
-    if op in ('test','activate'):
-        saved=dict(mode='vps',config=vps_validate(req.get('config')))
-        reply=json.loads(vps_call(saved,{'check':'vps'},65) or '{}')
-        names=('tools','repositories','service','gateway','linger')
-        checks=reply.get('checks')
-        if (reply.get('protocol')!=11 or not isinstance(checks,dict)
-                or any(type(checks.get(k))!=bool for k in names)):
+    wait_service(gateway_live,'workspace_gateway')
+    if room:
+        if not user_service('start',ROOM):
             raise Stop('workspace_service')
-        if op=='test' or not all(checks[k] for k in names):
-            return dict(checks={k:checks[k] for k in names})
-    elif op in ('off','alias'):
-        saved={'mode':op}
-    else:
-        raise Stop('selection')
-    vps_read()
-    path=HOME/'.config/devstation/vps.json'
-    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-    profile_write(path,None if op=='alias' else json.dumps(saved).encode())
-    return dict(saved,target=vps_target(saved))
+        wait_service(room_live,'workspace_room')
+
+
+def gateway_stop(room):
+    for name in ([ROOM,GATE] if room else [GATE]):
+        if not user_service('stop',name) or run('/usr/bin/systemctl','--user','show',name,
+                '--property=ActiveState','--value',optional=True)!='inactive':
+            raise Stop('workspace_service')

@@ -1,27 +1,16 @@
-import {RemoteProject} from "./remote-project";
-import {Projects,isTechnical} from "./projects";
-import { WorkspaceDialog } from "./workspace-dialog";
 import {RoleProfiles} from "./role-profiles";
-import {ModelProviders} from "./model-providers";
 import {GitHubAccount} from "./github";
-import {CloudBackup} from "./cloud-backup";
 import { useEffect, useRef, useState } from "react";
 
 type Translate = (pt:string,en:string)=>string;
 type Service = "cli"|"gateway"|"adaptive"|"skills"|"bridge"|"room"|"account";
-type HistorySummary = Record<"main"|"executor"|"reviewer"|"other"|"linked"|"archived"|"stores",number> & {partial:boolean;alternate:boolean;legacy:boolean};
 type Snapshot = Record<Service,boolean> & {profile?:string;equilibrium?:boolean};
 const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object)=>Promise<unknown>}}}).__TAURI__?.core;
 
 export function workspaceErrors(tr:Translate):Record<string,string> {
   return {
     backup_busy: tr("Há trabalho em andamento. Aguarde o término e tente novamente.","Work is active. Wait for it to finish and retry."),
-    backup_layout: tr("A cópia é incompatível com o usuário, diretório, versão ou armazenamento atual.","Incompatible user, directory, version or storage layout."),
-    backup_space: tr("Espaço insuficiente para concluir com segurança.","Insufficient disk space to continue safely."),
-    backup_private: tr("Use uma pasta DevStation-Backups privada, exclusiva do usuário.","Use a private, owner-only DevStation-Backups folder."),
-    backup_failed: tr("Operação interrompida. Confira o arquivo, as permissões e a instalação do OpenClaw.","Operation stopped. Check the archive, permissions and OpenClaw installation."),
     backup_reverted: tr("A validação falhou. O estado anterior foi reativado.","Validation failed. Previous state reactivated."),
-    backup_recovery: tr("Recuperação incompleta. Preserve ~/.openclaw e DevStation-Backups. Confira os serviços antes de prosseguir.","Recovery incomplete. Preserve ~/.openclaw and DevStation-Backups. Check services before continuing."),
     workspace_existing: tr("Configuração ou serviço existente preservado. Confira o OpenClaw antes de reparar.","Existing setup preserved. Review OpenClaw before repair."),
     workspace_source: tr("Os projetos diferem das versões verificadas. Seus arquivos foram preservados.","The projects differ from the verified versions. Your files were preserved."),
     workspace_python: tr("Confira Python 3.12+, venv e o acesso ao PyPI.","Check Python 3.12+, venv and PyPI access."),
@@ -41,15 +30,14 @@ export function workspaceErrors(tr:Translate):Record<string,string> {
 export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:boolean;onConnected?:()=>void}) {
   const [state,setState]=useState<Snapshot>();
   const [error,setError]=useState("");
-  const [history,setHistory]=useState<HistorySummary>();
   const [busy,setBusy]=useState(false);
   const lock=useRef(false);
   const revision=useRef(0);
   const labels:Record<Service,string>={cli:"OpenClaw",gateway:"Gateway",adaptive:"Orchestrator",skills:"Skills",bridge:"Bridge",room:"Control Room",account:state?.equilibrium?tr("Conta do Equilíbrio","Equilíbrio account"):tr("Conta de IA","AI account")};
   async function act(action:string) {
     if (!api || lock.current) return;
+    if(action==="link-adaptive" && !window.confirm(tr("Vincular ao Adaptive a conta OpenAI já configurada no OpenClaw e reiniciar o Gateway?","Link the existing OpenClaw OpenAI account to Adaptive and restart the Gateway?")))return;
     if(action==="repair" && !window.confirm(tr("Atualizar o Adaptive e as skills gerenciadas, reparar a integração local e iniciar os dois serviços na sessão do Linux?","Update Adaptive and managed skills, repair local integration and start both user services?"))) return;
-    setHistory(undefined);
     const request=++revision.current;
     lock.current=true;
     setBusy(true);
@@ -57,11 +45,6 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
     try {
       const result=await api.invoke("workspace",{action});
       if(request!==revision.current)return;
-      if(action==="history"){
-        if(!result || typeof result!=="object" || !("stores" in result)) throw Error();
-        setHistory(result as HistorySummary);
-        return;
-      }
       if(result && typeof result==="object" && "gateway" in result){
         const next=result as Snapshot;
         setState(next);
@@ -77,7 +60,6 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
     } finally {lock.current=false;setBusy(false);}
   }
   useEffect(()=>{
-    if(compact)return;
     const sync=(event:Event)=>{
       ++revision.current;
       setState((event as CustomEvent<Snapshot>).detail);
@@ -91,109 +73,47 @@ export function Workspace({tr,compact=false,onConnected}:{tr:Translate;compact?:
   return <section className="ds-workspace" aria-label="OpenClaw Workspace">
     {!compact && <strong>OpenClaw Workspace</strong>}
     {state?.profile && state.profile!=="equilibrio" && <div>{tr("Perfil personalizado ativo","Custom profile active")}</div>}
-    {state?.equilibrium && <div>{tr("Perfil Equilíbrio · GPT-6.3 Astra · Orquestrador Médio · até 3 executores em Baixo","Equilíbrio · GPT-6.3 Astra · Medium coordinator · up to 3 Low workers")}</div>}
+    {state?.equilibrium && <div>{tr("Perfil Equilíbrio","Equilíbrio")}</div>}
     {!compact && state && <div className="ds-services">{(Object.keys(labels) as Service[]).map(k=>
       <span key={k} data-ready={state[k]}>{state[k]?"✓ ":"○ "}{labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
-    <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Conecte sua conta para usar os modelos ou faça isso depois na Visão geral.","Connect your account to use models or do it later in Overview."):"")}</div>
+    <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):state?.account ? tr("Conta configurada.","Account configured.") : (compact||state?.gateway)?tr("Configure sua conta e seus modelos no OpenClaw. Depois, clique em Verificar.","Configure accounts and models in OpenClaw, then click Check."):"")}</div>
     <div className="ds-workspace-actions">
-      {compact && <p>{tr("Se já usou o OpenClaw, procure uma cópia antes de configurar contas. Para começar do zero, continue com a configuração.", "If you used OpenClaw before, check for a backup before setting up accounts. To start fresh, continue with setup.")}</p>}
       <GitHubAccount tr={tr} disabled={busy}/>
-      {(compact || state) && <CloudBackup tr={tr} disabled={busy} setup={compact} onRestored={()=>void act("status")}/>}
       <RoleProfiles tr={tr} disabled={busy} onCheck={()=>act("status")}/>
-      <ModelProviders tr={tr} disabled={busy} onCheck={()=>act("status")} onSync={()=>act("provider-sync")} />
-      {(!compact||state?.account) && <>
-        {!compact && state?.cli && <Projects tr={tr} disabled={busy} ready={state.gateway && state.bridge && state.adaptive} invoke={async action=>api?.invoke("workspace",{action})}/>}
-        {!compact && <RemoteProject tr={tr} disabled={busy} invoke={async action=>api?.invoke("workspace",{action})}/>}
-        {state?.room && state.gateway && button("open",tr("Abrir ambiente","Open workspace"))}
+      {state?.equilibrium && !state.account && button("link-adaptive",tr("Vincular conta existente ao Adaptive","Link existing account to Adaptive"))}
+        {state?.gateway && button("open",tr("Abrir ambiente","Open workspace"))}
         {state?.room && button("room",tr("Abrir Control Room","Open Control Room"))}
-        {!compact && state && <LocalBackups tr={tr} disabled={busy}/>}
-        {!compact && state && button("history",tr("Consultar sessões","Check sessions"))}
         {button("status",tr("Verificar","Check"))}
         {state && button("restart",tr("Reiniciar serviços","Restart services"))}
         {state && button("repair",tr("Reparar","Repair"))}
-      </>}
     </div>
-    {history && <div role="status">
-      <strong>{tr("Sessões locais em ~/.openclaw","Local sessions in ~/.openclaw")}</strong>
-      {history.stores>0 ? <>
-        <div>{tr("Orquestrador","Orchestrator")} {history.main} · {tr("Executor","Worker")} {history.executor} · {tr("Revisor","Reviewer")} {history.reviewer} · {tr("Outros","Others")} {history.other}</div>
-        <div>{tr("Dessas, arquivadas","Of these, archived")} {history.archived} · {tr("Vinculadas a projetos","Linked to projects")} {history.linked}</div>
-        <div>{tr("Em Sessões, selecione Todas, limpe os filtros e confira o agente e a aba Projetos.","In Sessions, select All, clear filters and check the agent and Projects tab.")}</div>
-      </> : <div>{tr("Nenhum banco compatível consultado. Confira o usuário Linux e o diretório de estado.","No compatible database checked. Check the Linux user and state directory.")}</div>}
-      {history.partial && <div>{tr("Leitura incompleta. Há dados que não puderam ser verificados.","Partial result. Some data could not be checked.")}</div>}
-      {history.alternate && <div>{tr("O ambiente indica outra configuração ou diretório. As contagens cobrem apenas o local padrão.","Another configuration or directory detected. Only the default location was counted.")}</div>}
-      {history.legacy && <div>{tr("Índice antigo encontrado. Os registros desse índice não foram somados.","Legacy index detected. Its entries were not added.")}</div>}
-      <div>{tr("Confira se o Gateway usa este diretório. O histórico de outro computador requer migração.","Check that the Gateway uses this directory. History from another computer requires migration.")}</div>
-    </div>}
   </section>
 }
 
-type CopyRow={id:string;created:string;size:number;version:string;preventive:boolean};
-type ProjectRow={path:string;revision:string|null;dirty:boolean|null;ahead:number|null};
-type Copies={rows:CopyRow[];invalid:number;verified?:string;safety?:string;technicalNames?:string[];projects?:ProjectRow[];external?:string[]};
-
-function LocalBackups({tr,disabled}:{tr:Translate;disabled:boolean}){
-  const modal=useRef<HTMLDialogElement>(null);
-  const [data,setData]=useState<Copies>({rows:[],invalid:0});
-  const [selected,select]=useState("");
-  const [pending,setPending]=useState("");
-  const [error,setError]=useState("");
-  const current=data.rows.find(row=>row.id===selected);
-  const verified=!!current && data.verified===selected;
-  const label=(r:CopyRow)=>[new Date(r.created).toLocaleString(),r.version,
-    Math.ceil(r.size/1024)+" KiB",r.preventive?tr("Preventivo","Safety copy"):tr("Manual","Manual"),r.id.slice(0,6)].join(" · ");
-  async function run(action:string){
-    if(!api || pending)return;
-    if(action==="backup-create" && !window.confirm(tr("Criar uma nova cópia local com credenciais e conversas? As anteriores serão mantidas.","Create a local copy including logins and chats? Existing copies will be kept.")))return;
-    if(action.startsWith("backup-restore:") && (!current || !verified || !window.confirm(
-      label(current)+"\n"+tr("Parar os serviços e substituir o estado do OpenClaw, inclusive conversas, contas e aprovações? Uma cópia preventiva será criada. Pode ser necessário entrar novamente.","Stop services and replace OpenClaw state, including chats, credentials and approvals? A safety copy will be made. You may need to sign in again."))))return;
-    setPending(action);
-    setError("");
-    try{
-      const result=await api.invoke("workspace",{action}) as Copies;
-      if(action==="backup-folder")return;
-      if(!Array.isArray(result?.rows))throw Error();
-      setData(result);
-      select(result.verified || result.rows[0]?.id || "");
-    }catch(e){
-      setData(prev=>({...prev,verified:undefined,safety:undefined}));
-      setError(workspaceErrors(tr)[String(e)]??tr("Não foi possível concluir. Verifique o arquivo e os serviços locais.","Unable to complete. Check the file and local services."));
-    }finally{setPending("");}
+export function LegacyScheduleNotice({tr}:{tr:Translate}) {
+  const [state,setState]=useState("none");
+  useEffect(()=>{
+    if(!api)return;
+    let active=true;
+    void api.invoke("workspace",{action:"legacy-status"}).then(value=>{
+      if(active && (value==="unknown" || value==="enabled")) setState(value);
+    }).catch(()=>{if(active)setState("failed")});
+    return ()=>{active=false};
+  },[]);
+  if(state==="none")return null;
+  async function disable(){
+    if(!api || !window.confirm(tr("Desativar somente a agenda antiga do DevStation? Os arquivos, o cofre e as cópias serão preservados.","Disable only the old DevStation timer? Files, keyring and copies will be preserved.")))return;
+    setState("busy");
+    try {
+      const result=await api.invoke("workspace",{action:"legacy-disable"});
+      setState(result==="off"?"done":"failed");
+    }catch{setState("failed")}
   }
-  const btn=(op:string,title:string)=> <button type="button" className="link" disabled={!!pending} onClick={()=>void run(op)}>{title}</button>;
-  return <>
-    <button className="link" disabled={disabled} onClick={()=>{setData({rows:[],invalid:0});modal.current?.showModal();void run("backups");}}>{tr("Backup local","Local backup")}</button>
-    <WorkspaceDialog
-      dialog={modal}
-      title={tr("Backup local do OpenClaw", "OpenClaw local backup")}
-      tr={tr}
-      locked={!!pending}
-      status={<p role="status">{pending?tr("Operação em andamento. Mantenha a janela aberta.","Working. Keep the window open."):error || (data.safety?tr("Restauração concluída. Cópia preventiva","Restore complete. Safety copy")+" · "+data.safety.slice(0,6):"")}</p>}
-    >
-      <p>{tr("As cópias em ~/DevStation-Backups contêm conversas e podem incluir credenciais. Os arquivos locais não são criptografados. Mantenha a pasta privada.","Copies in ~/DevStation-Backups contain conversations and may include credentials. Local files are unencrypted. Keep the folder private.")}</p>
-      <p>{tr("Projetos externos em ~/Projetos são inventariados, sem garantia de inclusão. Salve alterações separadamente.","External projects in ~/Projetos are inventoried and may be excluded. Save changes separately.")}</p>
-      <div className="ds-workspace-actions">{btn("backup-create",tr("Criar backup","Create backup"))}{btn("backup-folder",tr("Abrir pasta","Open folder"))}{btn("backups",tr("Atualizar lista","Refresh list"))}</div>
-      {data.invalid>0 && <p>{tr("Cópias com inventário ilegível","Copies with unreadable inventory")} · {data.invalid}</p>}
-      {current ? <>
-        <label>{tr("Escolha a cópia","Choose a copy")}
-          <select disabled={!!pending} value={selected} onChange={e=>{select(e.target.value);setError("");setData({...data,verified:undefined,safety:undefined});}}>
-            {data.rows.map(row=><option key={row.id} value={row.id}>{label(row)}</option>)}
-          </select>
-        </label>
-        <div className="ds-workspace-actions">
-          {btn("backup-verify:"+selected,tr("Verificar backup","Verify backup"))}
-          {verified && !data.external?.length && btn("backup-restore:"+selected,tr("Restaurar backup","Restore backup"))}
-        </div>
-      </> : !pending && !error && <p>{tr("Nenhuma cópia encontrada.","No copies found.")}</p>}
-      {verified && !pending && <>
-        <p>{tr("Integridade verificada. A ativação exige o mesmo usuário, diretório e versão. Encerre as tarefas antes de restaurar.","Integrity verified. Activation requires the same user, home directory and version. Finish tasks before restoring.")}</p>
-        {!!data.external?.length && <p>{tr("Ativação bloqueada. Há dados fora de ~/.openclaw","Activation blocked. Data outside ~/.openclaw")} · {data.external.join(", ")}</p>}
-        {[false,true].map(technical=>{
-          const rows=data.projects?.filter(p=>isTechnical(p.path.split("/").pop()??null,data.technicalNames)===technical);
-          return rows?.length ?  <details key={String(technical)}><summary>{technical?tr("Repositórios técnicos","Technical repositories"):tr("Inventário externo no momento da cópia","External inventory at backup time")} ({rows.length})</summary>
-          {rows.map(p=><p key={p.path}>{p.path} · {p.revision??"—"} · {p.dirty===null?tr("Estado desconhecido","Unknown status"):p.dirty?tr("Alterações locais","Local edits"):tr("Sem alterações","Clean")} · {tr("Commits à frente","Commits ahead")} {p.ahead??"?"}</p>)}
-        </details>:null;})}
-      </>}
-    </WorkspaceDialog>
-  </>;
+  return <div role="status" className="legacy-schedule">
+    {state==="done" ? tr("Agenda antiga desativada. Cópias preservadas.","Legacy schedule disabled. Copies preserved.") :
+     state==="enabled" || state==="busy" ? <>
+      {tr("Uma versão anterior do DevStation ainda pode enviar backups. Desativar a agenda impede novos disparos, sem interromper envios em andamento.","An older DevStation may still upload backups. Disabling its timer prevents future runs without interrupting ongoing uploads.")}
+      <button disabled={state==="busy"} onClick={()=>void disable()}>{tr("Desativar agenda antiga","Disable old schedule")}</button>
+     </> : tr("Não foi possível confirmar a situação da agenda antiga. Verifique devstation-cloud-213.timer nos serviços do usuário.","Could not verify the old schedule. Check devstation-cloud-213.timer in user services.")}
+  </div>
 }

@@ -13,7 +13,7 @@ class Profiles(unittest.TestCase):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         a=self.a=types.ModuleType('adapter')
-        for name in ('workspace','model_providers','role_profiles','local_backup','shortcuts','install'):
+        for name in ('workspace','role_profiles','shortcuts','install'):
             exec(Path('desktop/src-tauri/src',name+'.py').read_text(),a.__dict__)
         a.HOME=Path(tmp.name).resolve()
         a.DATA=a.HOME/'.local/share/ai-devstation'
@@ -25,10 +25,10 @@ class Profiles(unittest.TestCase):
         self.policy=a.HOME/'.openclaw/workspace/AGENTS.md'
         (a.stack_root()/'adaptive.sha').write_text(a.PINNED['adaptive'][1])
         for fn in ('engine_ready','own_unit','bridge_live','gateway_live','configure_equilibrium',
-                   'backup_idle','backup_stop','backup_start','oc'):
+                   'gateway_idle','gateway_stop','gateway_start','oc'):
             setattr(a,fn,Mock(return_value=True))
         a.oauth_reference=Mock(return_value='openai:local')
-        a.backup_rpc=Mock(return_value=dict(status='ready',activeCount=0,suspensionId='test'))
+        a.gateway_rpc=Mock(return_value=dict(status='ready',activeCount=0,suspensionId='test'))
         a.provider_json=Mock(return_value=dict(models=[
             dict(provider='openai',id=a.ASTRA.split('/')[1],available=True,thinkingLevels=[dict(id='medium'),dict(id='low')]),
             dict(provider='other',id='code',available=True,thinkingLevels=[dict(id='high'),dict(id='xhigh',fallback=True)]),
@@ -55,7 +55,7 @@ class Profiles(unittest.TestCase):
             self.act('activate',id=key,profile=item)
         with self.assertRaisesRegex(a.Stop,'profile_model'):
             self.act('activate',id=key,profile=item,authorized=True)
-        a.backup_stop.assert_not_called()
+        a.gateway_stop.assert_not_called()
         self.assertEqual(self.config.read_bytes(),self.original)
         self.assertEqual(a.active_profile(),'equilibrio')
 
@@ -72,11 +72,7 @@ class Profiles(unittest.TestCase):
             self.assertEqual(routes[role],dict(model='openai/gpt-6.1-sol',thinking='low'))
         for role in ('planner','reviewer','specialist','direct'):
             self.assertEqual(routes[role],dict(model=a.ASTRA,thinking='medium'))
-        for agent in ('main','executor'):
-            entry = agents['entries'][agent]
-            self.assertEqual(entry['model']['primary'],routes['chat']['model'])
-            self.assertEqual(entry['thinkingDefault'],'low')
-        self.assertEqual(agents['entries']['reviewer'],a.equilibrium_agents()['entries']['reviewer'])
+        self.assertEqual(self.config.read_bytes(), self.original)
         self.assertEqual(self.policy.read_text(),a.profile_policy())
 
     def test_catalog_omits_fallback_efforts_and_unavailable_routes(self):
@@ -90,12 +86,12 @@ class Profiles(unittest.TestCase):
         a.time=Mock(monotonic=Mock(return_value=1))
         a.provider_json.side_effect=[{}, {}, {}, a.provider_json.return_value]
         self.assertIn('other/code',a.profile_catalog())
-        a.backup_rpc.side_effect=[dict(status='busy',activeCount=1,blockers=[
+        a.gateway_rpc.side_effect=[dict(status='busy',activeCount=1,blockers=[
             dict(kind='root-request',message='1 active gateway request(s): runtime:session-cold-storage')]),
             dict(status='ready',activeCount=0,suspensionId='test')]
         self.assertEqual(a.profile_lease()['status'],'ready')
         a.time.sleep.assert_called_with(20)
-        a.backup_stop.assert_not_called()
+        a.gateway_stop.assert_not_called()
 
     def test_edit_duplicate_delete_and_reopen(self):
         key=self.save()
@@ -122,7 +118,7 @@ class Profiles(unittest.TestCase):
         self.item['name']='Stale'
         with self.assertRaisesRegex(self.a.Stop,'profile_invalid'):
             self.activate(key)
-        self.a.backup_stop.assert_not_called()
+        self.a.gateway_stop.assert_not_called()
 
     def test_activation_and_equilibrio_preserve_review_and_prior_revision(self):
         a=self.a
@@ -131,7 +127,7 @@ class Profiles(unittest.TestCase):
         self.assertEqual(a.active_profile(),key)
         self.assertTrue(a.connected())
         settings=json.loads(self.config.read_text())['agents']
-        self.assertEqual(settings['entries']['main']['model'],dict(primary='other/code',fallbacks=[]))
+        self.assertEqual(self.config.read_bytes(),self.original)
         self.assertEqual(settings['entries']['reviewer'],a.equilibrium_agents()['entries']['reviewer'])
         self.assertEqual(settings['defaults']['subagents']['maxConcurrent'],3)
         revision=a.profile_dir()/(a.profile_revision()+'.json')
@@ -146,13 +142,23 @@ class Profiles(unittest.TestCase):
         self.assertTrue(revision.is_file())
         self.assertNotIn('openai:local',revision.read_text())
 
+    def test_legacy_chat_preferences_do_not_override_native_settings(self):
+        a=self.a
+        self.item["routes"]["chat"]=dict(model="other/gone",thinking="high")
+        conf=json.loads(self.config.read_text())
+        conf["agents"]["entries"]["main"]["thinkingDefault"]="high"
+        self.config.write_text(json.dumps(conf))
+        before=self.config.read_bytes()
+        self.activate(self.save())
+        self.assertEqual(self.config.read_bytes(),before)
+
     def test_unavailable_or_unsupported_requires_replacement(self):
         for model,level in [('other/gone','high'),('other/code','xhigh')]:
-            self.item['routes']['chat']=dict(model=model,thinking=level)
+            self.item['routes']['planner']=dict(model=model,thinking=level)
             self.item['name']=level
             with self.assertRaisesRegex(self.a.Stop,'profile_model'):
                 self.activate(self.save())
-        self.a.backup_stop.assert_not_called()
+        self.a.gateway_stop.assert_not_called()
 
     def test_gateway_failure_rolls_back_all_files(self):
         a=self.a
@@ -162,25 +168,15 @@ class Profiles(unittest.TestCase):
         self.assertEqual(a.active_profile(),'equilibrio')
         self.assertEqual(self.config.read_bytes(),self.original)
         self.assertEqual(self.policy.read_text(),a.MAIN_POLICY)
-        self.assertEqual(a.backup_start.call_count,2)
+        self.assertEqual(a.gateway_start.call_count,2)
 
     def test_busy_gateway_releases_lease(self):
         a=self.a
-        a.backup_rpc.return_value.update(activeCount=1)
+        a.gateway_rpc.return_value.update(activeCount=1)
         with self.assertRaisesRegex(a.Stop,'backup_busy'):
             self.activate(self.save())
-        a.backup_rpc.assert_called_with('resume',dict(suspensionId='test'))
-        a.backup_stop.assert_not_called()
-
-    def test_restore_uses_destination_consent(self):
-        a=self.a
-        self.activate(self.save())
-        stage=a.HOME/'restored'
-        shutil.copytree(a.HOME/'.openclaw',stage)
-        self.act('activate',id='equilibrio',profile=a.profile_default())
-        a.profile_restore(stage)
-        self.assertEqual(json.loads((stage/'openclaw.json').read_text())['agents'],a.equilibrium_agents())
-        self.assertEqual(a.active_profile(),'equilibrio')
+        a.gateway_rpc.assert_called_with('resume',dict(suspensionId='test'))
+        a.gateway_stop.assert_not_called()
 
     def test_verification_log_excludes_prompts_and_auth(self):
         a=self.a

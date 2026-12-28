@@ -186,24 +186,9 @@ async fn native_refresh(window: tauri::Window) -> Result<bool, &'static str> {
 }
 #[tauri::command]
 async fn workspace(window: tauri::Window, action: String) -> Result<serde_json::Value, &'static str> {
-    let backup = action.split_once(':').is_some_and(|(op, id)| {
-        matches!(op, "backup-verify" | "backup-restore")
-            && id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
-    });
-    let provider = action.split_once(':').is_some_and(|(op, name)| {
-        matches!(op, "provider-login" | "provider-probe")
-            && (1..=80).contains(&name.len())
-            && name.as_bytes()[0].is_ascii_alphanumeric()
-            && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_.-".contains(&b))
-    });
-    let project = action == "projects" || action.split_once(':').is_some_and(|(op, name)| {
-        matches!(op, "project-create" | "project-new" | "project-resume")
-            && (1..=120).contains(&name.chars().count())
-            && name.chars().all(|c| c.is_alphanumeric() || " ._()-".contains(c))
-    });
-    let remote = action.starts_with("remote:") && action.len() <= 16384;
-    if window.label() != "main" || !(backup || provider || project || remote || matches!(action.as_str(),
-        "provider-sync"|"status"|"history"|"providers"|"repair"|"restart"|"open"|"room"|"backups"|"backup-create"|"backup-folder")) {
+    if window.label() != "main" || !matches!(action.as_str(),
+        "status" | "repair" | "restart" | "open" | "room" | "link-adaptive" |
+        "legacy-status" | "legacy-disable") {
         return Err("selection");
     }
     tauri::async_runtime::spawn_blocking(move || batch::provider(serde_json::json!({"workspace":action}),None))
@@ -230,28 +215,10 @@ async fn role_profiles(window: tauri::Window, op: String, data: serde_json::Valu
     result.map_err(|_| "workspace_service")?
 }
 
-#[tauri::command]
-async fn cloud_backup(window: tauri::Window, op: String, repository: String, repo_id: Option<u64>, backup_id: String, tag: String, password: String, options: serde_json::Value) -> Result<serde_json::Value, &'static str> {
-    if window.label() != "main" || !matches!(op.as_str(), "discover"|"create"|"list"|"upload"|"download"|"status"|"schedule"|"off"|"fresh"|"restore"|"project"|"projects")
-        || (matches!(op.as_str(), "discover"|"create"|"list"|"upload"|"download"|"schedule"|"fresh")
-            && options["login"].as_str().is_none_or(|login| login.is_empty() || login.len() > 39))
-        || repository.len() > 140 || backup_id.len() > 32 || tag.len() > 80 || password.len() > 4096 {
-        return Err("selection");
-    }
-    if BUSY.swap(true, Ordering::AcqRel) { return Err("busy"); }
-    let result = tauri::async_runtime::spawn_blocking(move || batch::provider(serde_json::json!({"cloudBackup": {
-        "op":op, "repository":repository, "repoId":repo_id, "backupId":backup_id,
-        "tag":tag, "password":password, "useVault":options["useVault"], "days":options["days"], "keep":options["keep"],
-        "index":options["index"], "login":options["login"], "expected":options["expected"]
-    }}),None)).await;
-    BUSY.store(false, Ordering::Release);
-    result.map_err(|_| "cloud_failed")?
-}
-
 fn main() {
-    if std::env::args_os().nth(1).is_some_and(|arg| arg == "--cloud-due") {
-        let result = batch::provider(serde_json::json!({"cloudBackup":{"op":"due"}}), None);
-        std::process::exit(if result.is_ok() { 0 } else { 1 });
+    // A timer from a previous package must never launch a GUI or upload.
+    if std::env::args_os().any(|arg| arg == "--cloud-due") {
+        std::process::exit(1);
     }
     tauri::Builder::default()
         .on_window_event(|window, event| {
@@ -260,7 +227,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            cloud_backup, role_profiles, github_account, workspace, native_remove, native_refresh, clock_check, batch::batch,
+            role_profiles, github_account, workspace, native_remove, native_refresh, clock_check, batch::batch,
             batch::request_stop,
             batch::guide,
             oracle_hr,

@@ -2430,22 +2430,22 @@ test("OpenClaw distinguishes local health from account login and only opens on r
       if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
       if(cmd!=="workspace")return {};
       calls.push(args.action);
-      if(args.action==="providers")return {checked:new Date().toISOString(),providers:[{provider:"openai",configured:true,status:"ok",methods:["oauth"],accounts:[{kind:"oauth",status:"ok",billing:"unknown"}]}],models:[],catalogReady:true,gatewayReady:true};
+      if(args.action==="legacy-status")return "none";
       if(args.action==="open")return true;
-      return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:calls.includes("provider-sync")};
+      return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,account:calls.includes("link-adaptive")};
     }}};
   });
   await open(page,true);
   await page.getByRole("tab", { name: "OpenClaw" }).click();
   const panel=page.locator(".ds-workspace");
-  await expect(panel).toContainText("Conta de IA · Pendente");
+  await expect(panel).toContainText("Conta do Equilíbrio · Pendente");
   await expect(panel).toContainText("Control Room · OK");
-  await panel.getByRole("button",{name:"Provedores e modelos"}).click();
+  await expect(panel.getByRole("button",{name:/Backup|Recuperar ambiente|Provedores e modelos|Projetos|Execução remota|Consultar sessões/})).toHaveCount(0);
   page.once("dialog",d=>d.accept());
-  await panel.getByText("Vincular ao Equilíbrio").click();
-  await expect(panel).toContainText("Conta de IA · OK");
+  await panel.getByText("Vincular conta existente ao Adaptive").click();
+  await expect(panel).toContainText("Conta do Equilíbrio · OK");
   await panel.getByText("Abrir ambiente",{exact:true}).click();
-  await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toEqual(["status","providers","provider-sync","open"]);
+  await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toEqual(["legacy-status","status","link-adaptive","open"]);
 });
 
 test("OpenClaw keeps the overview in sync after the installation login",async ({page})=>{
@@ -2466,67 +2466,7 @@ test("OpenClaw keeps the overview in sync after the installation login",async ({
   })));
   await expect(panel).toContainText("Conta de IA · OK");
   await expect(panel).toContainText("Bridge · Pendente");
-  await expect(panel.getByRole("button",{name:"Provedores e modelos"})).toBeEnabled();
-});
-
-test("OpenClaw shows local counts on request and flags incomplete history",async ({page})=>{
-  await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.15","seen");
-    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
-      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
-      if(cmd==="workspace" && args.action==="history")return {stores:2,main:3,executor:1,reviewer:0,other:0,archived:1,linked:2,partial:true,alternate:true,legacy:false};
-      if(cmd==="workspace")return {gateway:false,bridge:false,room:false,cli:true,adaptive:true,skills:true,account:false};
-      return {};
-    }}};
-  });
-  await open(page,true);
-  await page.getByRole("tab", { name: "OpenClaw" }).click();
-  const panel=page.locator(".ds-workspace");
-  await expect(panel).not.toContainText("Sessões locais");
-  await panel.getByText("Consultar sessões").click();
-  for(const text of ["Orquestrador 3","arquivadas 1","Vinculadas a projetos 2","Leitura incompleta","outra configuração"])
-    await expect(panel).toContainText(text);
-});
-
-test("Local backup verifies selected archive, respects cancellation and exposes safety copy",async ({page})=>{
-  await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.15","seen");
-    const id="a".repeat(32),safety="b".repeat(32);
-    const row={id,created:"2026-12-26T12:00:00Z",version:"2026.12.16",size:1120,preventive:false};
-    const log:string[]=[];
-    (window as any).actions=log;
-    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
-      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
-      if(cmd!=="workspace")return {};
-      log.push(args.action);
-      if(args.action==="backups")return {rows:[],invalid:0};
-      if(args.action==="backup-create" || args.action==="backup-verify:"+id)
-        return {rows:[row],invalid:0,verified:id,technicalNames:["ariel-agent-skills"],projects:[{path:"/Projetos/ariel-agent-skills",revision:null,dirty:false,ahead:0},{path:"/sample",revision:"9af123",dirty:true,ahead:1}],external:[]};
-      if(args.action==="backup-restore:"+id)return {rows:[{...row,id:safety,preventive:true},row],invalid:0,safety};
-      return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:true};
-    }}};
-  });
-  await open(page,true);
-  await page.getByRole("tab", { name: "OpenClaw" }).click();
-  await page.getByRole("button",{name:"Backup local"}).click();
-  const dialog=page.getByRole("dialog",{name:"Backup local do OpenClaw"});
-  await expect(dialog).toContainText("Nenhuma cópia encontrada");
-  page.once("dialog",d=>d.accept());
-  await dialog.getByText("Criar backup").click();
-  await dialog.getByText("Verificar backup").click();
-  await dialog.getByText("Inventário externo no momento da cópia (1)").click();
-  await expect(dialog.getByText(/ariel-agent-skills/)).not.toBeVisible();
-  await dialog.getByText("Repositórios técnicos (1)").click();
-  await expect(dialog.getByText(/ariel-agent-skills/)).toBeVisible();
-  await expect(dialog).toContainText("Alterações locais");
-  page.once("dialog",d=>d.dismiss());
-  await dialog.getByText("Restaurar backup").click();
-  expect(await page.evaluate(()=>(window as any).actions.some((a:string)=>a.startsWith("backup-restore")))).toBe(false);
-  page.once("dialog",d=>d.accept());
-  await dialog.getByText("Restaurar backup").click();
-  await expect(dialog).toContainText("Restauração concluída");
-  await dialog.getByText("Fechar").click();
-  await expect(dialog).not.toBeVisible();
+  await expect(panel.getByRole("button",{name:"Provedores e modelos"})).toHaveCount(0);
 });
 
 async function gitHubPanel(page:Page, outcome:string){
@@ -2588,7 +2528,8 @@ test("GitHub via browser, repo permissions, account switch and local logout",asy
   await panel.getByText("Desconectar",{exact:true}).click();
   await expect(panel).toContainText("Conta verificada · @first");
   await panel.getByRole("button",{name:"Fechar",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Backup local"})).toBeEnabled();
+  await expect(page.getByRole("button",{name:"Backup local"})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Perfis de execução"})).toBeEnabled();
 });
 for (const [event,expected] of [["waiting","Conexão cancelada"],["expired","O código expirou"],["revoked","Credencial inválida"],["locked","Desbloqueie o cofre"],["denied","Autorização negada"]]){
   test("GitHub handles "+event,async({page})=>{
@@ -2602,172 +2543,6 @@ for (const [event,expected] of [["waiting","Conexão cancelada"],["expired","O c
     await expect(panel).not.toContainText("ABCD-1234");
   });
 }
-
-test("cloud backup discovers a destination and confirms an encrypted upload",async({page})=>{
-  await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.15","seen");
-    (window as any).cloudOps=[];
-    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
-      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
-      if(cmd==="workspace")return args.action==="backups"?{rows:[{id:"a".repeat(32),created:"2026-12-26",version:"1.2.3"}],invalid:0}:{gateway:false,bridge:false,room:false,cli:true,adaptive:true,skills:true,account:false};
-      if(cmd==="cloud_backup"){
-        if(args.op==="status")return {gh:true,gpg:true,vault:true,login:"person",openclaw:true,schedule:{}};
-        if(args.op==="discover"&&args.repository==="person/devstation-backups")throw "cloud_missing";
-        (window as any).cloudOps.push(args.op);
-        if(args.op==="create"&&args.repository==="devstation-backups"&&args.options.login==="person")return {repository:"person/devstation-backups",id:50};
-        if(args.op==="discover")return {repository:"person/backup",id:42};
-        if(args.op==="upload")return {tag:"devstation-backup-"+"b".repeat(32)};
-        if(args.op==="list" && (window as any).failList)throw "cloud_access";
-        if(args.op==="list")return {rows:!(window as any).cloudOps.includes("upload")?[]:[{tag:"devstation-backup-"+"b".repeat(32),created:"2026-12-26"}]};
-        if(args.op==="download")return {id:"a".repeat(32)};
-        if(args.op==="schedule")return {repository:args.repository,...args.options};
-        if(args.op==="off")return {};
-      }
-      return {};
-    }}};
-  });
-  await open(page,true);
-  await page.getByRole("tab", { name: "OpenClaw" }).click();
-  await page.getByRole("button",{name:"Backup em nuvem"}).click();
-  const panel=page.getByRole("dialog",{name:"Backup em nuvem"});
-  await panel.getByLabel("Repositório existente (dono/nome) ou nome para criar").fill("person/backup");
-  await panel.getByRole("button",{name:"Localizar destino"}).click();
-  await expect(panel).toContainText("Destino verificado: person/backup");
-  await expect(panel).toContainText("Nenhuma cópia encontrada");
-  const tab=(name:string)=>panel.getByRole("tab",{name,exact:true});
-  await tab("Destino").press("ArrowRight");
-  await expect(tab("Enviar")).toBeFocused();
-  await panel.getByText("Gerar chave de recuperação").click();
-  const key=panel.getByLabel("Senha de recuperação",{exact:true});
-  await expect(key).toHaveValue(/^([a-f0-9]{4}-){7}[a-f0-9]{4}$/);
-  await tab("Agenda").click();
-  await expect(key).toHaveValue("");
-  await tab("Enviar").click();
-  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("short");
-  await panel.getByLabel("Confirme a senha para enviar").fill("short");
-  await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
-  await expect(panel).toContainText("pelo menos 12 caracteres");
-  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover","list"]);
-  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
-  await panel.getByLabel("Confirme a senha para enviar").fill("example-password");
-  page.once("dialog",d=>d.dismiss());
-  await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
-  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover","list"]);
-  page.once("dialog",d=>d.accept());
-  await panel.getByRole("button",{name:"Enviar cópia criptografada"}).click();
-  await expect(panel).toContainText("Cópia enviada e conferida na nuvem");
-  await expect(panel.getByLabel("Senha de recuperação",{exact:true})).toHaveValue("");
-  await expect(panel).toContainText("Cópias encontradas · 1");
-  await expect(panel.locator(".cloud-receipt")).toContainText("devstation-backup-"+"b".repeat(32));
-  await tab("Recuperar").click();
-  await panel.getByRole("button",{name:"Listar cópias na nuvem"}).click();
-  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
-  page.once("dialog",d=>d.accept());
-  await panel.getByRole("button",{name:"Baixar para backup local"}).click();
-  await expect(panel).toContainText("Cópia importada");
-  expect(await page.evaluate(()=>(window as any).cloudOps)).toEqual(["discover","list","upload","list","list","download"]);
-  await tab("Agenda").click();
-  await panel.getByLabel("Frequência").selectOption("7");
-  await panel.getByLabel("Cópias automáticas na nuvem").selectOption("3");
-  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
-  await panel.getByLabel("Confirme a senha para enviar").fill("example-password");
-  page.once("dialog",d=>d.accept());
-  await panel.getByText("Ativar agenda").click();
-  await expect(panel).toContainText("Semanal · Manter 3");
-  page.once("dialog",d=>d.accept());
-  await panel.getByText("Desativar agenda").click();
-  await expect(panel).toContainText("Agenda desativada");
-  await tab("Recuperar").click();
-  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
-  page.once("dialog",async first=>{
-    page.once("dialog",second=>second.dismiss());
-    await first.accept();
-  });
-  await panel.getByText("Baixar e restaurar").click();
-  await expect(panel).toContainText("Cópia importada");
-  expect(await page.evaluate(()=>(window as any).cloudOps)).not.toContain("restore");
-  await panel.getByLabel("Senha de recuperação",{exact:true}).fill("example-password");
-  await page.keyboard.press("Escape");
-  await page.getByRole("button",{name:"Backup em nuvem"}).click();
-  await expect(panel.getByLabel("Repositório existente (dono/nome) ou nome para criar")).toHaveValue("person/devstation-backups");
-  page.once("dialog",d=>d.accept());
-  await panel.getByRole("button",{name:"Criar repositório privado"}).click();
-  await expect(panel).toContainText("Destino verificado: person/devstation-backups");
-  await page.evaluate(()=>{(window as any).failList=true});
-  await panel.getByRole("button",{name:"Listar cópias na nuvem"}).click();
-  await expect(panel).toContainText("Lista de cópias não confirmada");
-  await expect(panel).not.toContainText("Nenhuma cópia encontrada");
-});
-
-test("provider status and official login require explicit action",async({page})=>{
-  await page.setViewportSize({width:1024,height:600});
-  await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.15","seen");
-    (window as any).providerOps=[];
-    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
-      if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
-      if(cmd==="workspace"){
-        (window as any).providerOps.push(args.action);
-        if(args.action==="providers")return {checked:new Date().toISOString(),gatewayReady:true,catalogReady:true,
-          providers:[
-            {provider:"openai",status:"expired",configured:true,accounts:[{kind:"oauth",billing:"unknown",status:"expired"}],methods:["oauth"]},
-            {provider:"anthropic",status:"configured",configured:true,accounts:[{kind:"api_key",billing:"api",status:"static"}],methods:["api-key"]},
-            {provider:"moonshot",status:"missing",configured:false,accounts:[],methods:[]}],
-          models:[{key:"openai/test",available:true},{key:"anthropic/example",available:true}]};
-        if(args.action==="provider-probe:anthropic")return {checked:new Date().toISOString(),results:[{model:"anthropic/example",status:"ok"}]};
-        return {gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,account:true};
-      }
-      return {};
-    }}};
-  });
-  await open(page,true);
-  await page.getByRole("tab", { name: "OpenClaw" }).click();
-  await page.getByRole("button",{name:"Provedores e modelos"}).click();
-  const panel=page.getByRole("dialog",{name:"Provedores e modelos"});
-  await expect(panel.locator("strong").filter({hasText:"OpenAI · Expirada"})).toBeVisible();
-  const accounts = panel.getByRole("tab",{name:"Contas"});
-  const models = panel.getByRole("tab",{name:"Modelos"});
-  const testTab = panel.getByRole("tab",{name:"Teste de inferência"});
-  await expect(accounts).toHaveAttribute("aria-selected","true");
-  await accounts.press("ArrowRight");
-  await expect(models).toBeFocused();
-  await expect(panel.getByRole("button",{name:/Fechar janela/})).toBeInViewport({ratio:1});
-  await expect(panel.getByRole("button",{name:"Fechar",exact:true})).toBeInViewport({ratio:1});
-  await expect(panel.getByText(/openai\/test/)).toBeVisible();
-  await panel.getByRole("searchbox").fill("test");
-  await models.press("Home");
-  await expect(panel.getByText("Reautenticar no navegador")).toBeVisible();
-  await panel.getByRole("combobox").selectOption("moonshot");
-  await expect(panel).toContainText("Nenhum login gráfico");
-  await testTab.click();
-  await expect(panel.getByText(/Conecte uma conta na aba/)).toBeVisible();
-  await expect(panel.getByText(/Testar inferência/)).toHaveCount(0);
-  await panel.getByRole("combobox").selectOption("anthropic");
-  await models.click();
-  await expect(panel.getByRole("searchbox")).toHaveValue("");
-  await expect(panel.getByText("anthropic/example",{exact:false})).toBeVisible();
-  await accounts.click();
-  await expect(panel).toContainText("cobrança por uso possível");
-  const connect=panel.getByText("Gerenciar contas no navegador");
-  const probe=panel.getByRole("button",{name:/Testar inferência/});
-  page.once("dialog",d=>d.dismiss());
-  await connect.click();
-  await testTab.click();
-  page.once("dialog",d=>d.dismiss());
-  await probe.click();
-  expect(await page.evaluate(()=>(window as any).providerOps)).toEqual(["status","providers"]);
-  page.once("dialog",d=>d.accept());
-  await probe.click();
-  await expect(panel).toContainText("Inferência comprovada neste teste");
-  await accounts.click();
-  page.once("dialog",d=>d.accept());
-  await connect.click();
-  await expect(panel).toContainText("No navegador, confirme o agente main");
-  expect(await page.evaluate(()=>(window as any).providerOps)).toContain("provider-login:anthropic");
-  await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
-  await expect.poll(()=>page.evaluate(()=>(window as any).providerOps.at(-1))).toBe("providers");
-  await expect(panel.getByText(/Inferência comprovada/)).toHaveCount(0);
-});
 
 test("role profiles preserve explicit activation and credential-free export",async({page})=>{
   await page.addInitScript(()=>{
@@ -2938,86 +2713,6 @@ test("inventory scrolls inside the panel and keeps actions reachable across six 
   }
 });
 
-test("workspace windows keep controls visible and block X and Escape while busy", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1024, height: 600 });
-  await page.addInitScript(() => {
-    localStorage.setItem("devstation.welcome.2.15", "seen");
-    localStorage.setItem("devstation.style", "6");
-    (window as any).__TAURI__ = {
-      core: {
-        invoke: async (cmd: string, args: any) => {
-          if (cmd === "inventory")
-            return {
-              time: 1797233400,
-              services: [],
-              tools: [
-                { id: "openclaw", presence: "Present", source: "npm-user" },
-              ],
-            };
-          if (cmd === "workspace" && args.action === "backups")
-            return { rows: [], invalid: 0 };
-          if (cmd === "workspace" && args.action === "status")
-            return { gateway: true, account: true };
-          if (cmd === "cloud_backup" && args.op === "status")
-            return new Promise((resolve) => {
-              (window as any).finishStatus = () =>
-                resolve({
-                  gh: true,
-                  gpg: true,
-                  vault: true,
-                  login: "person",
-                  openclaw: true,
-                  schedule: {},
-                });
-            });
-          if (cmd === "cloud_backup" && args.op === "discover")
-            return { id: 1, repository: "person/devstation-backups" };
-          return {};
-        },
-      },
-    };
-  });
-  await open(page, true);
-  await page.getByRole("tab", { name: "OpenClaw" }).click();
-  for (const name of [
-    "Backup em nuvem",
-    "Backup local",
-    "Conectar com GitHub",
-    "Provedores e modelos",
-    "Perfis de execução",
-  ]) {
-    const trigger = page.getByRole("button", { name, exact: true });
-    await trigger.click();
-    const dialog = page.getByRole("dialog");
-    const close = dialog.getByRole("button", { name: /^Fechar janela/ });
-    if (name === "Backup em nuvem") {
-      await expect(close).toBeDisabled();
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeVisible();
-      await page.evaluate(() => (window as any).finishStatus());
-      await dialog.getByRole("tab", { name: "Agenda" }).click();
-      await dialog.locator(".ds-window-scroll").evaluate((el) => {
-        el.scrollTop = el.scrollHeight;
-      });
-      expect(
-        await dialog
-          .locator(".ds-window-scroll")
-          .evaluate((el) => el.scrollTop),
-      ).toBeGreaterThan(0);
-    }
-    await expect(close).toBeEnabled();
-    await expect(close).toBeInViewport({ ratio: 1 });
-    await expect(dialog.getByText("Fechar", { exact: true })).toBeInViewport({
-      ratio: 1,
-    });
-    if (name === "Backup local") await page.keyboard.press("Escape");
-    else await close.click();
-    await expect(dialog).toHaveCount(0);
-  }
-});
-
 test("catalog favorites survive reload without selecting tools", async ({
   page,
 }) => {
@@ -3176,177 +2871,7 @@ test("catalog keeps actions and search visible while scrolling in six styles", a
   }
 });
 
-test("cloud recovery sends no password from the UI for a scheduled copy", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 600 });
-  await page.addInitScript(() => {
-    localStorage.setItem("devstation.welcome.2.15", "seen");
-    const repository = "person/scheduled";
-    (window as any).__TAURI__ = { core: { invoke: async (cmd: string, args: any) => {
-      if (cmd === "inventory") return { time: 1797233400, os: "linuxmint", release: "22.3", arch: "x86_64", desktop: "Cinnamon", target: "Planned", services: [], tools: [
-        { id: "openclaw", presence: "Present", version: "2026.12.16", source: "npm-user" },
-      ] };
-      if (cmd === "workspace") return args.action === "backups" ? { rows: [] } : { gateway: false, bridge: false, room: false, cli: true, adaptive: true, skills: true, account: false };
-      if (cmd !== "cloud_backup") return {};
-      if (args.op === "status") return { gh: true, gpg: true, vault: true, login: "person", openclaw: true, schedule: { repository, days: 1 } };
-      if (args.op === "discover") return { repository, id: 42 };
-      if (args.op === "list") return { rows: [
-        { tag: "devstation-backup-" + "a".repeat(32), created: "2026-12-26", vault: true },
-        { tag: "devstation-backup-" + "b".repeat(32), created: "2026-12-25", vault: false },
-      ] };
-      if (args.op === "download") {
-        (window as any).usedVault = args.options.useVault && args.password === "";
-        return { id: "a".repeat(32) };
-      }
-      return {};
-    } } };
-  });
-  await open(page, true);
-  await page.getByRole("tab", { name: "OpenClaw" }).click();
-  await page.getByRole("button", { name: "Backup em nuvem" }).click();
-  const panel = page.getByRole("dialog", { name: "Backup em nuvem" });
-  await panel.getByRole("tab", { name: "Recuperar" }).click();
-  const vault = panel.getByRole("checkbox", { name: /Usar o cofre/ });
-  await vault.check();
-  await expect(panel.locator("input[type=password]")).toHaveCount(0);
-  const copies = panel.getByLabel("Cópia na nuvem para baixar");
-  await copies.selectOption({ index: 1 });
-  await expect(vault).toHaveCount(0);
-  await copies.selectOption({ index: 0 });
-  await expect(vault).not.toBeChecked();
-  await vault.check();
-  page.once("dialog", d => d.accept());
-  await panel.getByRole("button", { name: "Baixar para backup local" }).click();
-  await expect(panel).toContainText("Cópia importada");
-  expect(await page.evaluate(() => (window as any).usedVault)).toBe(true);
-  await expect(panel.getByRole("button", { name: /Fechar janela/ })).toBeInViewport();
-});
-
-test("recovery preserves local access offline and defers external downloads", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1024, height: 600 });
-  await page.addInitScript(() => {
-    localStorage.setItem("devstation.welcome.2.15", "seen");
-    const actions: string[] = [];
-    (window as any).recoveryOps = actions;
-    const projects = ["alpha", "beta", "occupied", "Adaptive-Control-Room"].map(
-      (folder, index) => ({
-        folder,
-        index,
-        github: "owner/" + folder,
-        commit: "a".repeat(40),
-        branch: "main",
-        partial: index === 1,
-        occupied: index === 2,
-      }),
-    );
-    (window as any).__TAURI__ = {
-      core: {
-        invoke: async (cmd: string, args: any) => {
-          if (cmd === "inventory")
-            return {
-              time: 1797233400,
-              os: "linuxmint",
-              release: "22.3",
-              arch: "x86_64",
-              desktop: "Cinnamon",
-              target: "Planned",
-              services: [],
-              tools: [
-                {
-                  id: "openclaw",
-                  presence: "Present",
-                  version: "2026.12.16",
-                  source: "npm-user",
-                },
-              ],
-            };
-          if (cmd === "workspace") {
-            if (args.action === "backups")
-              return {
-                rows: ["a", "b"].map((id) => ({
-                  id: id.repeat(32),
-                  version: "2026.12.16",
-                  created: "2026-12-26",
-                })),
-              };
-            if (args.action === "history") return { main: 4, linked: 2 };
-            return {
-              gateway: true,
-              bridge: true,
-              room: true,
-              cli: true,
-              adaptive: true,
-              skills: true,
-              account: false,
-            };
-          }
-          if (cmd !== "cloud_backup") return {};
-          actions.push(args.op);
-          if (args.op === "status")
-            return { gh: true, login: "user", gpg: true, openclaw: true };
-          if (args.op === "discover") throw "cloud_access";
-          if (args.op === "restore") return { safety: "c".repeat(32) };
-          if (args.op === "projects")
-            return {
-              projects,
-              unavailable: ["manual"],
-              technicalNames: ["adaptive-control-room"],
-            };
-          if (args.op === "project") {
-            if (args.options.expected.folder !== "beta") throw "cloud_project";
-            return { project: "owner/beta" };
-          }
-          throw "selection";
-        },
-      },
-    };
-  });
-  await open(page, true);
-  await page.getByRole("tab", { name: "OpenClaw" }).click();
-  const trigger = page.getByRole("button", {
-    name: "Recuperar ambiente",
-    exact: true,
-  });
-  await trigger.click();
-  const panel = page.getByRole("dialog", { name: "Recuperar ambiente" });
-  await expect(panel).toContainText("Sem permissão");
-  const select = panel.getByLabel("Cópia local para enviar ou recuperar");
-  await select.selectOption({ index: 1 });
-  const restore = panel.getByRole("button", {
-    name: "Restaurar no usuário atual",
-  });
-  page.once("dialog", (d) => d.dismiss());
-  await restore.click();
-  const ops = () => page.evaluate(() => (window as any).recoveryOps);
-  expect(await ops()).toEqual(["status", "discover"]);
-  page.once("dialog", (d) => d.accept());
-  await restore.click();
-  await expect(panel).toContainText("Cópia preventiva · cccccccc");
-  await expect(panel).toContainText("Sessões do Orquestrador · 4");
-  await expect(panel).toContainText("manual · Sem repositório");
-  await expect(panel.getByLabel(/owner\/occupied/)).toBeDisabled();
-  expect(await ops()).toEqual(["status", "discover", "restore", "projects"]);
-  await expect(
-    panel.getByRole("button", { name: /Restaurar todos os disponíveis/ }),
-  ).toContainText("(2)");
-  await panel.getByText("Repositórios técnicos", { exact: false }).click();
-  await expect(
-    panel.getByRole("button", { name: "Baixar owner/Adaptive-Control-Room" }),
-  ).toBeVisible();
-  await panel.getByLabel(/owner\/alpha/).check();
-  await panel.getByLabel(/owner\/beta/).check();
-  page.once("dialog", (d) => d.accept());
-  await panel.getByRole("button", { name: /Restaurar selecionados/ }).click();
-  await expect(panel).toContainText("Projetos baixados · 1 / 2");
-  await expect(panel).toContainText("~/Projetos/beta · Baixado");
-  await expect(panel).toContainText("~/Projetos/alpha · Destino ocupado");
-  await panel.getByRole("button", { name: "Fechar", exact: true }).click();
-  await trigger.click();
-  await expect(select).toHaveValue("b".repeat(32));
-});
-
-test("installation offers recovery before login without restoring automatically", async ({
+test("installation redirects account setup to OpenClaw", async ({
   page,
 }) => {
   await page.addInitScript(
@@ -3358,13 +2883,6 @@ test("installation offers recovery before login without restoring automatically"
           },
           invoke: async (cmd: string, args: any) => {
             if (cmd === "inventory") return snapshot;
-            if (cmd === "workspace" && args.action === "backups")
-              return {
-                rows: [
-                  { id: "a".repeat(32), version: "1", created: "2026-12-26" },
-                ],
-              };
-            if (cmd === "cloud_backup" && args.op === "status") return {};
             if (cmd === "batch") {
               const row = { id: "bridge", route: "OpenClaw", state: "pending" };
               if (!args.revision)
@@ -3385,209 +2903,26 @@ test("installation offers recovery before login without restoring automatically"
   );
   await previewRun(page, "Adaptive Bridge");
   const panel = page.locator(".batch");
-  await expect(panel).toContainText("Cópias locais encontradas · 1");
-  await panel.getByRole("button", { name: "Recuperar ambiente" }).click();
-  const dialog = page.getByRole("dialog", { name: "Recuperar ambiente" });
-  await expect(dialog.getByRole("tab", { name: "Recuperar" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await expect(
-    dialog.getByRole("button", { name: "Restaurar no usuário atual" }),
-  ).toBeEnabled();
+
+  await expect(panel.getByText("Verificar",{exact:true})).toBeVisible();
+  await expect(panel.getByRole("button",{name:/Backup|Recuperar ambiente|Provedores e modelos/})).toHaveCount(0);
 });
 
-test("project catalog keeps new and resumed sessions separate", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const actions: string[] = ((window as any).projectActions = []);
-    (window as any).__TAURI__ = {
-      core: {
-        invoke: async (cmd: string, args: any) => {
-          if (cmd === "inventory")
-            return {
-              time: 1797233400,
-              os: "linuxmint",
-              release: "22.3",
-              arch: "x86_64",
-              desktop: "Cinnamon",
-              target: "Planned",
-              services: [],
-              tools: [
-                {
-                  id: "openclaw",
-                  presence: "Present",
-                  version: "2026.12.16",
-                  source: "npm-user",
-                },
-              ],
-            };
-          if (cmd !== "workspace") return {};
-          if (!args.action.startsWith("project"))
-            return {
-              gateway: true,
-              bridge: true,
-              room: true,
-              cli: true,
-              adaptive: true,
-              skills: true,
-              account: true,
-            };
-          actions.push(args.action);
-          if (args.action === "projects")
-            return {
-              names: ["A"],
-              agents: [{ role: "main", folder: "workspace", present: true }],
-            };
-          if (args.action === "project-create:B") return { names: ["A", "B"] };
-          if (args.action === "project-resume:B") return { missing: true };
-          return { opened: true };
-        },
-      },
-    };
+test("old schedule needs explicit consent and confirmed shutdown", async ({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.15","seen");
+    (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
+      if(cmd==="workspace" && args.action==="legacy-status")return "enabled";
+      if(cmd==="workspace" && args.action==="legacy-disable")return "off";
+      return {};
+    }}};
   });
-  await open(page, true);
-  await page.getByRole("tab", { name: "OpenClaw" }).click();
-  await page.getByRole("button", { name: "Projetos", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Projetos" });
-  await dialog.getByText(/Pastas técnicas dos agentes/).click();
-  await expect(dialog).toContainText("~/.openclaw/workspace");
-  await expect(dialog.locator("option")).toHaveCount(1);
-  await dialog.getByRole("textbox").fill("B");
-  await dialog.getByText("Criar pasta").click();
-  await expect(dialog.getByRole("combobox")).toHaveValue("B");
-  await dialog.getByText("Retomar última sessão", { exact: true }).click();
-  await expect(dialog).toContainText("Nenhuma sessão compatível");
-  await dialog.getByText("Nova sessão", { exact: true }).click();
-  await expect(dialog).toContainText("Abertura solicitada");
-  expect(await page.evaluate(() => (window as any).projectActions)).toEqual([
-    "projects",
-    "project-create:B",
-    "project-resume:B",
-    "project-new:B",
-  ]);
-});
-
-test("remote execution requires consent, uses a pinned revision and polls by ID", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const calls: any[] = ((window as any).cloudCalls = []);
-    (window as any).__TAURI__ = {
-      core: {
-        invoke: async (cmd: string, args: any) => {
-          if (cmd === "inventory")
-            return {
-              time: 1797233400,
-              os: "linuxmint",
-              release: "22.3",
-              arch: "x86_64",
-              desktop: "Cinnamon",
-              target: "Planned",
-              services: [],
-              tools: [
-                {
-                  id: "openclaw",
-                  presence: "Present",
-                  version: "2026.12.16",
-                  source: "npm-user",
-                },
-              ],
-            };
-          if (cmd !== "workspace") return {};
-          if (!args.action.startsWith("remote:"))
-            return { cli: true, gateway: false };
-          const req = JSON.parse(args.action.slice(7));
-          if (req.vps === "read") return { mode: "alias", target: "initial" };
-          if (req.vps === "test")
-            return {
-              checks: {
-                tools: true,
-                service: true,
-                linger: true,
-                gateway: true,
-                repositories: true,
-              },
-            };
-          if (req.vps === "activate")
-            return { mode: "vps", config: req.config, target: "changed" };
-          if (req.vps === "off") return { mode: "off", target: "disabled" };
-          if (req.target !== "initial") throw Error("unexpected destination");
-          delete req.target;
-          calls.push(req);
-          if (req.check) return { state: "chatgpt" };
-          return { job: "a".repeat(32), state: req.job ? "BLOCKED" : "queued" };
-        },
-      },
-    };
-  });
-  await open(page, true);
-  await page.getByRole("tab", { name: "OpenClaw" }).click();
-  await page.getByRole("button", { name: "Execução remota" }).click();
-  const dialog = page.getByRole("dialog", { name: "Execução remota" });
-  await dialog.getByLabel("GitHub").fill("owner/demo");
-  await dialog.getByLabel("Objetivo").fill("Testar");
-  const submit = dialog.getByText("Enviar ao Adaptive");
-  await expect(submit).toBeDisabled();
-  await dialog.getByLabel(/Commit de partida/).fill("b".repeat(40));
-  page.once("dialog", (d) => d.dismiss());
-  await submit.click();
-  expect(await page.evaluate(() => (window as any).cloudCalls)).toEqual([]);
-  page.once("dialog", (d) => d.accept());
-  await submit.click();
-  await expect(dialog).toContainText("Na fila");
-  await dialog.getByText("Consultar estado").click();
-  await expect(dialog).toContainText("Bloqueado");
-  expect(await page.evaluate(() => (window as any).cloudCalls)).toEqual([
-    {
-      billing: "subscription",
-      repo: "owner/demo",
-      objective: "Testar",
-      sha: "b".repeat(40),
-    },
-    { job: "a".repeat(32) },
-  ]);
-  await dialog.getByText("Verificar assinaturas no servidor").click();
-  await expect(dialog).toContainText(
-    "Assinatura detectada no servidor · ChatGPT",
-  );
-  const paid = dialog.getByRole("checkbox");
-  await expect(paid).not.toBeChecked();
-  await paid.check();
-  page.once("dialog", (d) => d.accept());
-  await submit.click();
-  await expect(paid).not.toBeChecked();
-  expect(
-    await page.evaluate(() => (window as any).cloudCalls.slice(-2)),
-  ).toEqual([
-    { check: "subscription" },
-    {
-      billing: "metered",
-      repo: "owner/demo",
-      objective: "Testar",
-      sha: "b".repeat(40),
-    },
-  ]);
-  await dialog.getByText("Configurar VPS").click();
-  await dialog.getByLabel(/DNS ou IPv4/).fill("server.example");
-  await dialog.getByLabel("Usuário Linux").fill("dev");
-  await dialog
-    .getByLabel(/Chave pública do servidor/)
-    .fill("ssh-ed25519 " + "A".repeat(68));
-  const activate = dialog.getByText("Ativar VPS", { exact: true });
-  await expect(activate).toBeDisabled();
-  await dialog.getByText("Testar VPS").click();
-  await expect(activate).toBeEnabled();
-  await dialog.getByLabel("Porta SSH").fill("2200");
-  await expect(activate).toBeDisabled();
-  await dialog.getByText("Testar VPS").click();
-  page.once("dialog", (d) => d.accept());
-  await activate.click();
-  await expect(dialog).toContainText("dev@server.example:2200");
-  await expect(dialog.getByLabel("Identificador da execução")).toHaveValue("");
-  await dialog.getByText("Configurar VPS").click();
-  page.once("dialog", (d) => d.accept());
-  await dialog.getByText("Desativar execução remota").click();
-  await expect(dialog.getByText("Tarefas", { exact: true })).toBeDisabled();
+  await open(page,true);
+  const button=page.getByRole("button",{name:"Desativar agenda antiga"});
+  page.once("dialog",d=>d.dismiss());
+  await button.click();
+  await expect(button).toBeVisible();
+  page.once("dialog",d=>d.accept());
+  await button.click();
+  await expect(page.getByText(/Agenda antiga desativada/)).toBeVisible();
 });
