@@ -805,8 +805,14 @@ def project_action(action):
 
 def remote_project(payload):
     req=json.loads(payload)
+    if isinstance(req,dict) and 'vps' in req:
+        return vps_settings(req)
     if not isinstance(req,dict) or not all(isinstance(v,str) for v in req.values()):
         raise Stop('selection')
+    saved=vps_read()
+    target=req.pop('target',None)
+    if (target is not None or saved['mode']!='alias') and target!=vps_target(saved):
+        raise Stop('workspace_existing')
     inspect_plan=req=={'check':'subscription'}
     if inspect_plan:
         pass
@@ -818,10 +824,7 @@ def remote_project(payload):
           or not re.fullmatch('[a-f0-9]{40}',req['sha'])
           or not 0<len(req['objective'].strip())<=3000 or '\0' in req['objective']):
         raise Stop('selection')
-    reply=run('/usr/bin/ssh','-T','-oBatchMode=yes','-oStrictHostKeyChecking=yes',
-              '-oConnectTimeout=10','-oForwardAgent=no','-oClearAllForwardings=yes',
-              '-oForwardX11=no','devstation-cloud','python3 -I ~/.local/bin/adaptive-cloud.py',
-              seconds=240 if inspect_plan else 40,data=json.dumps(req),optional=True)
+    reply=vps_call(saved,req,240 if inspect_plan else 40)
     try:
         result=json.loads(reply or '{}')
         if inspect_plan:
@@ -838,3 +841,94 @@ def remote_project(payload):
         return dict(job=job,state=state)
     except (TypeError,ValueError,KeyError):
         raise Stop('workspace_service')
+
+
+def vps_validate(config):
+    import base64
+    if not isinstance(config,dict) or set(config)!={'host','port','user','identity','publicKey'} or not all(
+            isinstance(v,str) for v in config.values()):
+        raise Stop('selection')
+    host=config['host']
+    if (len(host)>253 or not all(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?',part)
+                                 for part in host.split('.'))
+            or not re.fullmatch('[1-9][0-9]{0,4}',config['port']) or int(config['port'])>65535
+            or not re.fullmatch('[a-z_][a-z0-9_-]{0,31}',config['user']) or config['user']=='root'
+            or not re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}',config['identity'])
+            or config['identity'].endswith('.pub')):
+        raise Stop('selection')
+    parts=config['publicKey'].split()
+    if len(parts)<2 or parts[0]!='ssh-ed25519' or not re.fullmatch('[A-Za-z0-9+/]{68}',parts[1]):
+        raise Stop('selection')
+    raw=base64.b64decode(parts[1],validate=True)
+    if not raw.startswith(b'\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20'):
+        raise Stop('selection')
+    return dict(config,publicKey=' '.join(parts[:2]))
+
+
+def vps_read():
+    path=HOME/'.config/devstation/vps.json'
+    if path.resolve()!=path or (path.exists() and (
+            not path.is_file() or path.stat().st_mode & 0o077 or path.stat().st_size>4096)):
+        raise Stop('workspace_existing')
+    if not path.exists():
+        return {'mode':'alias'}
+    saved=json.loads(path.read_text())
+    if saved=={'mode':'off'}:
+        return saved
+    if saved.get('mode')!='vps':
+        raise Stop('selection')
+    return dict(mode='vps',config=vps_validate(saved['config']))
+
+
+def vps_target(saved):
+    return hashlib.sha256(json.dumps(saved,sort_keys=True).encode()).hexdigest()
+
+
+def vps_call(saved,req,timeout):
+    if saved['mode']=='off':
+        raise Stop('workspace_service')
+    args=['/usr/bin/ssh','-T','-oBatchMode=yes','-oStrictHostKeyChecking=yes',
+          '-oConnectTimeout=10','-oForwardAgent=no','-oClearAllForwardings=yes','-oForwardX11=no']
+    with tempfile.TemporaryDirectory() as folder:
+        if saved['mode']=='vps':
+            c=saved['config']
+            key=HOME/'.ssh'/c['identity']
+            if (key.resolve()!=key or not key.is_file() or key.stat().st_mode & 0o077
+                    or key.stat().st_uid!=os.geteuid()):
+                raise Stop('selection')
+            pins=Path(folder)/'known_hosts'
+            pins.write_text('devstation-vps '+c['publicKey']+'\n')
+            args+=['-F','/dev/null','-oHostKeyAlias=devstation-vps','-oHostKeyAlgorithms=ssh-ed25519',
+                   '-oGlobalKnownHostsFile=/dev/null','-oUserKnownHostsFile='+str(pins),
+                   '-oUpdateHostKeys=no','-oIdentitiesOnly=yes','-oPreferredAuthentications=publickey',
+                   '-i',str(key),'-p',c['port'],'-l',c['user'],c['host']]
+        else:
+            args+=['devstation-cloud']
+        return run(*args,'python3 -I ~/.local/bin/adaptive-cloud.py',
+                   seconds=timeout,data=json.dumps(req),optional=True)
+
+
+def vps_settings(req):
+    op=req['vps']
+    if op=='read':
+        saved=vps_read()
+        return dict(saved,target=vps_target(saved))
+    if op in ('test','activate'):
+        saved=dict(mode='vps',config=vps_validate(req.get('config')))
+        reply=json.loads(vps_call(saved,{'check':'vps'},65) or '{}')
+        names=('tools','repositories','service','gateway','linger')
+        checks=reply.get('checks')
+        if (reply.get('protocol')!=11 or not isinstance(checks,dict)
+                or any(type(checks.get(k))!=bool for k in names)):
+            raise Stop('workspace_service')
+        if op=='test' or not all(checks[k] for k in names):
+            return dict(checks={k:checks[k] for k in names})
+    elif op in ('off','alias'):
+        saved={'mode':op}
+    else:
+        raise Stop('selection')
+    vps_read()
+    path=HOME/'.config/devstation/vps.json'
+    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    profile_write(path,None if op=='alias' else json.dumps(saved).encode())
+    return dict(saved,target=vps_target(saved))
