@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapas 6 a 8 concluídas. Etapas 9 e 10 pendentes. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapas 6 a 9 concluídas. Etapa 10 pendente. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -126,9 +126,19 @@ Em Visão geral → OpenClaw → Verificar, o DevStation consulta agents.list e 
 
 ### 9. Diagnóstico e reparação
 
-- [ ] Verificar versões, instalação, serviços, Gateway, integração OpenClaw–Adaptive, Control Room, GitHub, disponibilidade de modelos, perfis e capacidade de delegação.
-- [ ] Distinguir instalado, configurado, acessível e funcional. Informar pendências, falhas, correções possíveis e itens não testados.
-- [ ] Separar diagnóstico sem inferência de teste real autorizado com consumo de franquia. Conferir modelo e esforço solicitados e efetivos por agente. Indicar quando não houver evidência.
+- [x] Verificar versões, instalação, serviços, Gateway, integração OpenClaw–Adaptive, Control Room, GitHub, disponibilidade de modelos, perfis e capacidade de delegação.
+- [x] Distinguir instalado, configurado, acessível e funcional. Informar pendências, falhas, correções possíveis e itens não testados.
+- [x] Separar diagnóstico sem inferência de teste real autorizado com consumo de franquia. Conferir modelo e esforço solicitados e efetivos por agente. Indicar quando não houver evidência.
+
+#### Entrega da etapa 9 · 28/12/2026
+
+Visão geral → OpenClaw → Verificar abre o relatório sem inferência. A consulta inclui a conta GitHub, versões e revisões gerenciadas, configuração e atividade dos serviços, saúde do Gateway e do Control Room, autenticação da Bridge, equipe, perfil e catálogo por agente. A presença no catálogo não garante franquia, execução bem-sucedida ou delegação de um projeto.
+
+- Verifique uma função de cada vez. Compare a escolha do Adaptive com o padrão nativo do agente. Corrija diferenças nos respectivos editores. Use Reiniciar serviços em caso de indisponibilidade e Reparar para a integração gerenciada. O diagnóstico não reinicia serviços.
+- O teste opcional exige autorização a cada envio. Usa o modelo padrão do agente com o esforço da função, sem alterar a sessão do usuário. O Gateway 2026.12.16 recusou a substituição de modelo por este cliente. Se os modelos divergirem, o teste não comprova a execução da rota do Adaptive.
+- O aplicativo revalida o perfil, o modelo padrão e o nível antes de enviar uma única solicitação isolada. O provedor pode cobrar e usar fallback. Após resposta incerta, não repetir automaticamente. O diagnóstico mostra os dados do recibo correspondente e não trata esforço solicitado como prova de esforço efetivo.
+- Validação local com Gateway real e provedor HTTP simulado em loopback. Confirmados modelo solicitado e efetivo, sem ferramentas. O recibo não confirmou o esforço efetivo. Nenhum modelo pago, conta GitHub pessoal ou projeto real foi usado nos testes.
+- 177 testes Python, 128 Rust e 98 Playwright. Compilação da interface e cargo check do cliente nativo. Branch feat/beta-2-16-etapa-9 sobre a PR 85. Sem instalador novo.
 
 ### 10. Homologação e entrega
 
@@ -161,4 +171,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo — etapa 9 após autorização. Continuam pendentes os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo — etapa 10 após autorização. Continuam pendentes os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.

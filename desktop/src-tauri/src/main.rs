@@ -204,7 +204,7 @@ async fn github_account(window: tauri::Window, op: String, arg: String) -> Resul
 
 #[tauri::command]
 async fn role_profiles(window: tauri::Window, op: String, data: serde_json::Value) -> Result<serde_json::Value, &'static str> {
-    if window.label() != "main" || !matches!(op.as_str(), "list"|"save"|"delete"|"activate")
+    if window.label() != "main" || !matches!(op.as_str(), "list"|"save"|"delete"|"activate"|"probe")
         || !data.is_object() || data.to_string().len() > 8192 {
         return Err("selection");
     }

@@ -697,10 +697,40 @@ def prepare_bridge():
     (stack_root()/'integrated').touch()
 
 
+def diagnostic_report(state):
+    root=stack_root()
+    def version(cmd):
+        match=re.search(r'(?<![0-9])[0-9]{1,4}\.[0-9]{1,3}\.[0-9]{1,4}(?:-[a-z0-9.]+)?',
+                        run(cmd,'--version',seconds=15,optional=True) or '')
+        return match[0] if match else None
+    versions={'OpenClaw':version(BIN/'openclaw'),'Node.js':version(NODE/'bin/node'),
+              'GitHub CLI':version('/usr/bin/gh'),
+              'Adaptive':None}
+    if state['adaptive']:
+        versions['Adaptive']='0.5.0'
+    for key in ('adaptive','skills','control-room'):
+        if (root/REPOS[key]).is_dir() and read_meta(root/(key+'.sha')).strip()==PINNED[key][1]:
+            versions['Git · '+key]=PINNED[key][0][:12]
+    services={name:dict(configured=own_unit(unit),
+                        running=user_service('is-active','--quiet',unit))
+              for name,unit in [('gateway',GATE),('room',ROOM)]}
+    profile=None
+    if state['gateway'] and state['adaptive'] and state['profile']:
+        try:
+            profile=diagnostic_routes()
+        except (Stop,ValueError,TypeError,KeyError,AttributeError,OSError):
+            pass
+    return dict(versions=versions,services=services,profile=profile)
+
+
 def workspace_status(account=None):
     root=stack_root()
     gateway=gateway_live()
-    profile=active_profile() if 'active_profile' in globals() else 'equilibrio'
+    try:
+        profile=active_profile() if 'active_profile' in globals() else 'equilibrio'
+    except (ValueError,KeyError,TypeError,OSError,Stop):
+        profile=None
+        account=False
     return dict(profile=profile,gateway=gateway,room=room_live(),bridge=gateway and bridge_live(),
                 adaptive=engine_ready(),
                 skills=(root/REPOS['skills']/SKILL/'SKILL.md').is_file() and (root.name!='workspace' or read_meta(root/'skills.sha').strip()==PINNED['skills'][1]),
@@ -768,6 +798,7 @@ def workspace_action(action):
         if action=='verify':
             result['teamIssues']=team_report() if result['gateway'] else ['gateway']
             result['skills']=result['skills'] and not result['teamIssues']
+            result['diagnostic']=diagnostic_report(result)
         return result
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
