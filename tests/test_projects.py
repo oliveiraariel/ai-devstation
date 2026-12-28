@@ -11,7 +11,7 @@ class Projects(unittest.TestCase):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         a=self.a=types.ModuleType('adapter')
-        for name in ('workspace','model_providers','shortcuts','install'):
+        for name in ('workspace','model_providers','role_profiles','shortcuts','install'):
             exec(Path('desktop/src-tauri/src',name+'.py').read_text(),a.__dict__)
         a.HOME=Path(tmp.name).resolve()
         a.gateway_live=a.managed_equilibrium=lambda:True
@@ -111,3 +111,53 @@ class Projects(unittest.TestCase):
         with self.assertRaises(a.Stop):
             a.remote_project(json.dumps(dict(repo='owner/demo',sha='b'*40,objective='test')))
         a.run.assert_called_once()
+
+    def vps_fixture(self):
+        import base64
+        a=self.a
+        key=a.HOME/'.ssh'/'id_dev'
+        key.parent.mkdir()
+        key.touch(mode=0o600)
+        public=base64.b64encode(b'\0\0\0\x0bssh-ed25519\0\0\0\x20'+b'x'*32).decode()
+        cfg=dict(host='vps.example',port='22',user='dev',identity=key.name,publicKey='ssh-ed25519 '+public)
+        checks=dict.fromkeys(['tools','service','repositories','gateway','linger'],True)
+        a.run=Mock(return_value=json.dumps(dict(protocol=11,checks=checks)))
+        return cfg,checks
+
+    def test_vps_activation_is_private_and_rechecks(self):
+        a=self.a
+        config,checks=self.vps_fixture()
+        before=a.vps_settings(dict(vps='read'))
+        self.assertEqual(a.vps_settings(dict(vps='test',config=config)),dict(checks=checks))
+        self.assertEqual(a.vps_settings(dict(vps='read')),before)
+        saved=a.vps_settings(dict(vps='activate',config=config))
+        self.assertEqual(a.run.call_count,2)
+        self.assertEqual(saved['config'],config)
+        self.assertEqual((a.HOME/'.config/devstation/vps.json').stat().st_mode&0o777,0o600)
+        with self.assertRaises(a.Stop):
+            a.remote_project(json.dumps(dict(job='a'*32,target=before['target'])))
+        a.vps_settings(dict(vps='off'))
+        with self.assertRaises(a.Stop):
+            a.remote_project(json.dumps(dict(job='a'*32,target=saved['target'])))
+        self.assertEqual(a.run.call_count,2)
+        self.assertEqual(a.vps_settings(dict(vps='alias')),before)
+
+    def test_incomplete_vps_never_activates(self):
+        a=self.a
+        config,checks=self.vps_fixture()
+        checks['linger']=False
+        a.run.return_value=json.dumps(dict(protocol=11,checks=checks,secret="private"))
+        self.assertEqual(a.vps_settings(dict(vps='activate',config=config)),dict(checks=checks))
+        self.assertEqual(a.vps_read(),dict(mode='alias'))
+
+    def test_vps_bad_input_and_links_rejected(self):
+        a=self.a
+        config,_=self.vps_fixture()
+        for change in [dict(host='-oProxyCommand'),dict(user='root'),dict(port='65536'),
+                       dict(identity='../file'),dict(publicKey='private')]:
+            with self.assertRaises(a.Stop):
+                a.vps_settings(dict(vps='test',config={**config,**change}))
+        (a.HOME/'.ssh/link').symlink_to(a.HOME/'.ssh/id_dev')
+        with self.assertRaises(a.Stop):
+            a.vps_settings(dict(vps='test',config=dict(config,identity='link')))
+        a.run.assert_not_called()
