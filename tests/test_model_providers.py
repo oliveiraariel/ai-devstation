@@ -116,3 +116,11 @@ class ModelProviders(unittest.TestCase):
         self.auth.clear()
         with self.assertRaisesRegex(self.a.Stop,'provider_status'):
             self.a.provider_summary()
+
+    def test_native_claude_subscription_and_secret_minimization(self):
+        for kind,billing in [('subscription','subscription'),('api','api'),('native','unknown')]:
+            self.caps['providers']=[dict(provider='claude-cli',status='ok',profiles=[],
+                                          nativeAuth=dict(kind=kind,plan='Pro',email='sensitive'))]
+            account,=self.rows()['claude-cli']['accounts']
+            self.assertEqual(account['billing'],billing)
+            self.assertNotIn('sensitive',json.dumps(account))

@@ -14,9 +14,21 @@ export function RemoteProject({ tr, disabled, invoke }: Props) {
   const [objective, setObjective] = useState("");
   const [job, setJob] = useState("");
   const [status, report] = useState("");
+  const [metered, allowMetered] = useState(false);
   const [busy, lock] = useState(false);
   const title = tr("Execução remota", "Remote execution");
   const states: Record<string, string> = {
+    checking: tr(
+      "Verificando assinaturas no servidor",
+      "Checking server subscriptions",
+    ),
+    unverified: tr(
+      "Assinatura não confirmada. Confira os três agentes, o plano, as chaves de API e os modelos alternativos no servidor.",
+      "Subscription unverified. Check all three agents, plan, API keys and fallback models on the host.",
+    ),
+    chatgpt: "ChatGPT",
+    claude: "Claude CLI",
+    plans: "ChatGPT + Claude CLI",
     queued: tr("Na fila", "Queued"),
     preflight: tr("Verificando Gateway", "Checking Gateway"),
     checkout: tr("Preparando revisão", "Preparing revision"),
@@ -38,15 +50,25 @@ export function RemoteProject({ tr, disabled, invoke }: Props) {
     RECOVERY_REQUIRED: tr("Requer recuperação", "Recovery required"),
     COMPLETED: tr("Concluído no servidor", "Completed on server"),
   };
-  async function run(submit: boolean) {
+  async function run(submit: boolean, inspect = false) {
     if (busy) return;
     if (
       submit &&
       !window.confirm(
-        tr(
-          "Autorizar o Adaptive e os executores no servidor? Pode haver cobrança pelo uso dos modelos.",
-          "Authorize Adaptive and workers on the server? Model usage may incur charges.",
-        ) +
+        (metered
+          ? tr(
+              "Autorizar uso de API e possíveis cobranças nesta execução?",
+              "Authorize API use and possible charges for this run?",
+            )
+          : tr(
+              "Exigir assinatura identificada nos três agentes? Confira créditos adicionais no provedor antes de autorizar.",
+              "Require verified subscriptions across all three agents? Check extra credits with your provider before approving.",
+            )) +
+          "\n" +
+          tr(
+            "Autorizar o Adaptive e os executores no servidor? Pode haver cobrança pelo uso dos modelos.",
+            "Authorize Adaptive and workers on the server? Model usage may incur charges.",
+          ) +
           "\n" +
           repo +
           " @ " +
@@ -60,9 +82,35 @@ export function RemoteProject({ tr, disabled, invoke }: Props) {
     report("");
     try {
       const result = (await invoke(
-        "remote:" + JSON.stringify(submit ? { repo, sha, objective } : { job }),
+        "remote:" +
+          JSON.stringify(
+            inspect
+              ? { check: "subscription" }
+              : submit
+                ? {
+                    repo,
+                    sha,
+                    objective,
+                    billing: metered ? "metered" : "subscription",
+                  }
+                : { job },
+          ),
       )) as { job: string; state: string };
+      if (inspect) {
+        report(
+          result.state === "unverified"
+            ? states.unverified
+            : tr(
+                "Assinatura detectada no servidor",
+                "Subscription detected on host",
+              ) +
+                " · " +
+                states[result.state],
+        );
+        return;
+      }
       if (!states[result.state] || !result.job) throw Error();
+      allowMetered(false);
       setJob(result.job);
       report(states[result.state]);
       try {
@@ -88,6 +136,7 @@ export function RemoteProject({ tr, disabled, invoke }: Props) {
         disabled={disabled}
         onClick={() => {
           report("");
+          allowMetered(false);
           try {
             setJob(localStorage.getItem(key) ?? "");
           } catch {}
@@ -114,7 +163,33 @@ export function RemoteProject({ tr, disabled, invoke }: Props) {
             "Experimental. Requires a configured devstation-cloud SSH host. Uses its profile and accounts. Work stays there. Keep secrets out of the objective.",
           )}
         </p>
+        <button disabled={busy} onClick={() => void run(false, true)}>
+          {tr(
+            "Verificar assinaturas no servidor",
+            "Check server subscriptions",
+          )}
+        </button>
         <fieldset disabled={busy}>
+          <p>
+            {tr(
+              "Por padrão, exige assinatura identificada antes de chamar os modelos. A verificação não mede saldo. Desative créditos extras no provedor se quiser limitar gastos.",
+              "By default, requires detected subscriptions before model calls. This does not check remaining allowance. Disable extra credits with the provider to limit spending.",
+            )}
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={metered}
+              onChange={(e) => {
+                allowMetered(e.target.checked);
+                report("");
+              }}
+            />
+            {tr(
+              "Permitir API cobrada por uso nesta execução",
+              "Allow metered API for this run",
+            )}
+          </label>
           <label>
             GitHub
             <input
