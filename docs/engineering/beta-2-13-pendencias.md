@@ -4,9 +4,27 @@
 
 ## Adaptive e executores na nuvem
 
-**Decisão do responsável.** O Orquestrador principal, o Adaptive e os executores devem continuar operando com o computador pessoal e a VM Linux Mint desligados. O DevStation deve configurar o acesso e apresentar o andamento. A escolha de hospedagem, orçamento e autorização para implantar permanecem em aberto.
+**Decisão do responsável.** O Orquestrador principal, o Adaptive e os executores devem continuar operando com o computador pessoal e a VM Linux Mint desligados. O DevStation deve configurar o acesso e apresentar o andamento. A implantação será gradual. Primeiro, aproveitar a franquia da assinatura existente. Depois, permitir que o usuário conecte uma VPS econômica de sua escolha pelo DevStation. Não contratar infraestrutura ou ativar cobrança adicional automaticamente.
 
-### Arquitetura para o primeiro piloto
+### Configuração pelo DevStation em duas etapas
+
+**Caminho proposto na interface** · Visão geral → OpenClaw Workspace → Ambiente de execução. Essa tela ainda não existe na Beta 2.13.
+
+Separar **Onde roda o Adaptive** (neste computador ou na minha VPS) de **Onde executar cada tarefa** (na máquina do Adaptive ou em um serviço de IA compatível). A seleção do modelo e a autorização de cobrança continuam independentes. Mudar de máquina não deve trocar o plano de IA.
+
+| Momento | Onde roda o Adaptive | Onde rodam as tarefas | Com o PC desligado |
+| --- | --- | --- | --- |
+| Agora, somente assinatura | Máquina ou VM atual | Recursos incluídos e compatíveis. Priorizar piloto de tarefas remotas pelo Codex Cloud, se habilitado | Uma tarefa remota aceita pode continuar. A coordenação local e novos despachos aguardam a retomada do computador. |
+| Após conectar a VPS | Servidor Linux escolhido pelo usuário | No próprio servidor ou em ambientes remotos homologados | O servidor deve acompanhar, delegar, revisar e manter os registros sem o PC, dentro dos limites autorizados. |
+
+- [ ] **Usar somente minha assinatura** como preferência inicial. Verificar sessão, elegibilidade, integração suportada e eventual cobrança por créditos. Se não for possível garantir o modo solicitado, bloquear o envio automático e orientar a verificação. Não comprar créditos, cadastrar chave de API, usar cobrança por consumo nem trocar de provedor implicitamente. Quando faltar franquia, salvar a situação e aguardar disponibilidade ou decisão. [Condições do Codex](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
+- [ ] **Conectar minha VPS** sem exigir reinstalação do DevStation. Aceitar endereço, porta, usuário e referência de chave SSH local. Validar a identidade do servidor. Manter segredos fora do histórico, dos logs e dos arquivos de projeto.
+- [ ] **Testar conexão e capacidade** sem instalar ou alterar o servidor. Conferir arquitetura, distribuição, espaço, memória, serviços, rede, ferramentas e compatibilidade. Mostrar o plano de instalação e pedir autorização antes de aplicá-lo. Medir um executor antes de sugerir paralelismo maior. Permitir limitar tarefas simultâneas para reduzir a necessidade de hardware.
+- [ ] **Preparar VPS** com versões fixadas, armazenamento persistente e acesso privado. Revalidar usuários, GitHub e provedores na máquina de destino, sem assumir que a autorização no PC é transferível. Permitir configurar a VPS e deixá-la inativa até a migração.
+- [ ] **Migrar e ativar** após pausar admissões locais, concluir ou reconciliar tarefas em andamento, verificar o backup e restaurar os vínculos. Confirmar a saúde do ambiente em projeto descartável. Garantir um único controlador autorizado por projeto antes de liberar novos despachos. Evitar repetir tarefas ou agendamentos após uma falha.
+- [ ] **Voltar ao modo local** após reconciliar o estado mais recente e desativar o controle remoto. Uma falha de conexão não deve ativar automaticamente um segundo controlador. Informar que desconectar o DevStation não cancela a VPS nem sua cobrança.
+
+### Arquitetura para o piloto com VPS
 
 - Hospedar OpenClaw Gateway, Bridge, Adaptive, skills e Control Room em um ambiente Linux persistente na nuvem. O computador pessoal é cliente opcional. A execução parte do servidor e a fila deve sobreviver ao encerramento do navegador ou do terminal.
 - Disponibilizar as ferramentas de projeto, o Executor e o Revisor na nuvem. Começar com o adaptador OpenClaw no mesmo servidor, sem dependência de dispositivos do usuário. Validar também o despacho a ambientes gerenciados dos provedores conforme a seção 6. Diferenciar na tela a máquina de execução, o provedor do modelo e a modalidade de cobrança.
@@ -92,11 +110,11 @@ Em um ensaio descartável com Git local, histórico empacotado, diferenças do �
 
 **Diagnóstico da revisão [2c1bf5b](https://github.com/oliveiraariel/adaptive-ai-orchestrator/tree/2c1bf5b2d078ff06e6cedb155ca92b3372a2e477).** O [contrato AgentRuntime](https://github.com/oliveiraariel/adaptive-ai-orchestrator/blob/2c1bf5b2d078ff06e6cedb155ca92b3372a2e477/src/application/agent_runtime.py#L34) já prevê submissão, recuperação, consulta, resultado e cancelamento. A [CLI](https://github.com/oliveiraariel/adaptive-ai-orchestrator/blob/2c1bf5b2d078ff06e6cedb155ca92b3372a2e477/src/adaptive_orchestrator/cli.py#L2618-L2645) exige uma pasta existente e cria um adaptador OpenClaw com armazenamento em arquivos. Em teste isolado, uma pasta inexistente foi recusada. Uma pasta vazia, sem Git, permitiu construir o adaptador e salvar e reler um checkpoint sintético. Isso comprova apenas a inicialização e a persistência básica. As operações que precisam do código ainda exigem acesso à árvore do projeto.
 
-**Primeiro piloto proposto.** Manter no controlador um diretório privado por projeto para estado e evidências, sem exigir o clone do código na máquina do usuário. Verificar antes quais etapas leem arquivos de engenharia, Git ou o código. Obter os arquivos necessários da revisão autorizada ou executar essas etapas no ambiente de trabalho remoto. Iniciar com uma tarefa de leitura, uma alteração em branch descartável e uma revisão independente. Só depois testar três executores.
+**Piloto com a assinatura, antes da VPS.** Testar primeiro a elegibilidade e o envio de uma tarefa remota sem custo extra. Manter no controlador um diretório privado por projeto para estado e evidências, sem exigir o clone do código na máquina do usuário. Verificar antes quais etapas leem arquivos de engenharia, Git ou o código. Obter os arquivos necessários da revisão autorizada ou executar essas etapas no ambiente de trabalho remoto. Iniciar com uma tarefa de leitura, uma alteração em branch descartável e uma revisão independente. Só depois testar três executores.
 
 | Opção | Capacidade a validar |
 | --- | --- |
-| [Codex Cloud](https://learn.chatgpt.com/docs/changelog) | Primeiro candidato externo após validar o controlador remoto. Conferir disponibilidade de `codex exec --cloud`, saída JSON, retomada, ambiente autorizado, acesso à revisão, entrega da alteração e limites da conta. A CLI 0.172.0-alpha.2 do ensaio não anunciou a opção em `codex exec --help`. |
+| [Codex Cloud](https://learn.chatgpt.com/docs/changelog) | Primeiro candidato externo para o piloto com a assinatura, inclusive antes da VPS. Conferir disponibilidade de `codex exec --cloud`, saída JSON, retomada, ambiente autorizado, acesso à revisão, entrega da alteração e limites da conta. A CLI 0.172.0-alpha.2 do ensaio não anunciou a opção em `codex exec --help`. |
 | [OpenAI Agents API](https://developers.openai.com/api/docs/guides/agents-api/environments/openai-hosted) | Ambiente hospedado com arquivos e skills por API. Cobrança separada. O [plugin agentsapi do OpenClaw](https://docs.openclaw.ai/plugins/agentsapi) tem restrições de autenticação, cópia de arquivos, skills e delegação. Não assumir que mantém as funcionalidades do perfil existente. |
 | [Claude Code em nuvem](https://code.claude.com/docs/en/claude-code-on-the-web) | A opção de terminal usa o repositório atual. Avaliar [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/github) para iniciar sessões com repositório e skills sem checkout no PC. Validar acesso e cobrança antes de usar. |
 | [Google Antigravity](https://antigravity.google/docs/remote-agents/) | Projetos remotos, GitHub e skills do repositório. Modo remoto sem suporte a `--print` na documentação consultada. Manter como opção assistida até comprovar uma interface automatizável para o ciclo completo. |
