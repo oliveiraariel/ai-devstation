@@ -99,3 +99,34 @@ Mudar de aba preserva a pesquisa. Trocar de provedor limpa a busca e o resultado
 ### Verificação da etapa 3
 
 Prévia compilada. Passaram 219 testes Python, 128 Rust e 95 de interface. Com respostas simuladas, foram verificados o acesso opcional ao repositório, a troca de contas, a navegação por teclado, os controles de fechamento em 1024 × 600 e o cancelamento da inferência. Homologação nativa no Mint e Ubuntu e testes com contas reais pendentes. Sem novo instalador.
+
+## Etapa 4 · Perfis de execução e Adaptive
+
+28/12/2026 · Continuação da [etapa 3](https://github.com/oliveiraariel/ai-devstation/pull/69).
+
+Em **Visão geral → OpenClaw → Perfis de execução**, clique em **Editar** para personalizar o perfil selecionado. Se ele estiver ativo ou for o Equilíbrio original, o editor sugere um nome livre para a nova versão. O perfil de origem continua disponível. É possível editar um perfil personalizado inativo no próprio registro.
+
+Para usar a distribuição proposta, clique em **Configurar Equilíbrio 2.14**. Confira os oito papéis, ajuste as opções que estiverem indisponíveis e escolha **Salvar perfil**. Para mudar o ambiente, confirme o uso das contas e clique em **Ativar perfil**. A ativação valida os modelos e níveis anunciados pelo Gateway e pode reiniciá-lo. A atualização do aplicativo por si só não altera as escolhas anteriores.
+
+| Função | Modelo sugerido | Nível |
+| --- | --- | --- |
+| Conversa do Orquestrador | openai/gpt-6.1-sol | low |
+| Análise, planejamento e distribuição | openai/gpt-6.3-astra | medium |
+| Executores 1, 2 e 3 | openai/gpt-6.1-sol | low |
+| Especialista, execução direta e revisão independente | openai/gpt-6.3-astra | medium |
+
+O Orquestrador começa a nova conversa com a rota de conversa. A política orienta o agente a esclarecer intenções ambíguas e encaminhar desenvolvimento autorizado ao Adaptive pela Bridge. A interpretação do pedido depende do agente. A chamada ao planejador usa uma sessão própria. O modelo exibido no chat não precisa mudar para que o planejador use outra configuração.
+
+O Adaptive da instalação (revisão 2c1bf5b) já lê a revisão ativa em routes-v1 ao iniciar um projeto com o perfil de execução equilibrio. As retomadas usam a revisão registrada no projeto. O limite continua em três executores simultâneos, incluindo o especialista, com revisão independente de leitura. A troca de perfil exige uma nova autorização para a versão personalizada. Nenhuma credencial é incluída no perfil exportado.
+
+### Verificação da etapa 4
+
+Para repetir o teste entre os dois repositórios, execute na raiz do DevStation com as dependências Python do Adaptive instaladas e seu código na pasta vizinha.
+
+```sh
+PYTHONPATH=../adaptive-ai-orchestrator/src python3 tools/check_adaptive_routes.py
+```
+
+O ensaio ativa o perfil em diretório temporário, lê a revisão no Adaptive, confere modelo e nível nas solicitações do planejador e dos três executores antes do transporte simulado e verifica a retomada após mudar de perfil. O teste não envia pedidos a provedores. A interpretação de mensagens reais pelo Orquestrador, a disponibilidade das contas e a validação nativa no Mint e Ubuntu ainda exigem homologação.
+
+Resultados em ambiente isolado · 221 testes Python, 128 Rust, 95 de interface, oito de roteamento do Adaptive e dois de integração entre repositórios passaram. A segunda integração altera o nível do planejador e o modelo do segundo executor para conferir o uso das escolhas editadas. Prévia compilada. Sem novo instalador.

@@ -89,6 +89,19 @@ def profile_default():
                                else 'medium') for k in PROFILE_ROLES})
 
 
+def profile_suggested():
+    # An explicit activation writes a normal routes-v1 revision. Keep the legacy
+    # factory entry unchanged so existing agents can be verified and restored.
+    item = profile_default()
+    item['name'] = 'Equilíbrio 2.14'
+    for role, row in item['routes'].items():
+        if role == 'chat' or role.startswith('worker'):
+            row.update(model='openai/gpt-6.1-sol', thinking='low')
+        elif role == 'planner':
+            row['thinking'] = 'medium'
+    return item
+
+
 def profile_catalog(agent='main'):
     params=json.dumps(dict(agentId=agent,view='all',includeDetails=True))
     # A healthy Gateway may still be preparing chat metadata and rebuilding its catalog.
@@ -150,12 +163,21 @@ def profile_agents(agents,item):
         parent['subagents'].update(model=routes['worker1']['model'],thinking=routes['worker1']['thinking'])
 
 
-def profile_policy():
+def profile_policy_213():
     return MAIN_POLICY.split('O chat usa GPT-6.3')[0]+(
         'Os modelos e níveis são definidos pelo perfil ativo do DevStation. '
         'Use as rotas validadas pelo Adaptive sem alterar a conta ou os modelos. '
         'Limite de três executores por orquestração, incluindo o especialista. '
         'Preserve a revisão independente. Não exponha credenciais. Informe testes e falhas.\n')
+
+
+def profile_policy():
+    return profile_policy_213() + (
+        'A cada pedido, diferencie conversa de trabalho de projeto. Responda a '
+        'perguntas e consultas na conversa. Se a intenção for ambígua, pergunte. '
+        'Para desenvolvimento autorizado, encaminhe a análise, o planejamento '
+        'e a distribuição ao Adaptive pela Bridge antes de implementar. '
+        'Retome o projeto existente quando aplicável. Não simule a troca de modelo no chat.\n')
 
 
 def profile_lease():
@@ -216,7 +238,7 @@ def profile_activate(key,item,authorized):
         backup_stop(False)
         sid=None
         backup_idle()
-        if policy.resolve()!=policy or policy.read_text() not in (MAIN_POLICY,profile_policy()):
+        if policy.resolve()!=policy or policy.read_text() not in (MAIN_POLICY,profile_policy_213(),profile_policy()):
             raise Stop('workspace_existing')
         old[policy]=policy.read_bytes()
         old[config]=profile_read(config)
@@ -269,7 +291,7 @@ def profile_restore(staged):
     # Backup content never grants permission to charge accounts on this host.
     policy=staged/'workspace/AGENTS.md'
     key=active_profile()
-    if not policy.is_file() or policy.resolve()!=policy or policy.read_text() not in (MAIN_POLICY,profile_policy()):
+    if not policy.is_file() or policy.resolve()!=policy or policy.read_text() not in (MAIN_POLICY,profile_policy_213(),profile_policy()):
         if key!='equilibrio':
             raise Stop('workspace_existing')
         return
@@ -323,6 +345,7 @@ def profile_action(request):
             entries={'equilibrio':profile_default(),**store}
             result={}
             if op=='list':
+                result['suggested']=profile_suggested()
                 result['verified']=profile_verified()
                 try:
                     result['models']=profile_catalog() if own_unit(GATE) else {}

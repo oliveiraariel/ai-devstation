@@ -1,7 +1,9 @@
 # Estado do Devstation
 **Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.14.
 
-**Beta 2.14 · Etapa 3 em revisão** · [GitHub e provedores](docs/engineering/beta-2-14.md#etapa-3--github-e-provedores). A consulta de permissões do repositório é opcional. Provedores e modelos ganhou abas para contas, catálogo e teste de inferência. Homologação nativa pendente. Etapa 4 aguarda autorização.
+**Beta 2.14 · Etapa 4 em revisão** · [Perfis de execução e Adaptive](docs/engineering/beta-2-14.md#etapa-4--perfis-de-execução-e-adaptive). Edição com preservação do perfil ativo. Em Perfis de execução, use **Configurar Equilíbrio 2.14** para preparar a distribuição entre conversa, planejamento e executores. Salve e ative para aplicar. Homologação nativa pendente. Etapa 5 aguarda autorização.
+
+**Beta 2.14 · Etapa 3 em revisão** · [GitHub e provedores](docs/engineering/beta-2-14.md#etapa-3--github-e-provedores). A consulta de permissões do repositório é opcional. Provedores e modelos ganhou abas para contas, catálogo e teste de inferência. Homologação nativa pendente.
 
 **Beta 2.14 · Etapa 2 em revisão** · [Ferramentas](docs/engineering/beta-2-14.md#etapa-2--ferramentas). Sete seções, favoritos locais, busca combinada, filtros por situação e criação de perfis a partir da seleção. Validação nativa pendente. 28/12/2026 · Prévia compilada e 442 testes aprovados em ambiente isolado (219 Python, 128 Rust e 95 de interface).
 
