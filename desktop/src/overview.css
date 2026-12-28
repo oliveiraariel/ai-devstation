@@ -377,7 +377,6 @@
 .ds-workspace-dialog label,.ds-workspace-dialog p,.ds-workspace-dialog details { display:block; margin:12px 0 }
 .ds-workspace-dialog select { width:100%; padding:7px; margin-top:6px }
 .ds-workspace-dialog summary { cursor:pointer }
-.ds-github .ds-github-code { display:block; font:600 1.4rem monospace; letter-spacing:.1em; user-select:text; margin:1rem 0 }
 .ds-github input { display:block; width:100%; margin-top:6px; padding:8px }
 .ds-github form { margin:16px 0; border-top:1px solid GrayText }
 .ds-github [role="status"] { margin-bottom:10px }
@@ -669,3 +668,11 @@
 }
 .oc-groups:has(.oc-action:hover) .oc-action:not(:hover) [role=tooltip],
 .oc-action:has(button:disabled) [role=tooltip] {display:none}
+.ds-github .github-device {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0}
+.ds-github .github-device .ds-github-code {font:600 1.25rem monospace;letter-spacing:.08em;user-select:text;margin:0;width:14ch;max-width:100%;box-sizing:border-box}
+.github-device button,.github-access .oc-action > button {display:inline-flex;align-items:center;gap:6px;padding:7px 10px;min-height:34px}
+.github-access.ds-workspace {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;border-radius:8px}
+.github-access > div {flex:1 1 280px}
+.github-access p {margin:3px 0 0}
+.github-access .oc-action [role=tooltip] {max-width:min(220px,70vw);left:auto;right:0}
+@media(max-width:760px){.github-access .oc-action [role=tooltip]{left:0;right:auto}}

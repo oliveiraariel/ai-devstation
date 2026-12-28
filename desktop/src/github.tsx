@@ -1,7 +1,7 @@
 import { WorkspaceAction } from "./workspace-action";
 import { WorkspaceDialog } from "./workspace-dialog";
 import {useEffect,useRef,useState} from "react";
-import {GitBranch} from "lucide-react";
+import {GitBranch, Copy, Check} from "lucide-react";
 
 type Translate=(pt:string,en:string)=>string;
 type Reply={
@@ -9,6 +9,59 @@ type Reply={
   code?:string;repository?:string;read?:boolean;write?:boolean;private?:boolean;archived?:boolean;
 };
 const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object)=>Promise<Reply>}}}).__TAURI__?.core;
+
+function DeviceCode({code,tr}:{code:string;tr:Translate}) {
+  const field=useRef<HTMLInputElement>(null);
+  const [result,setResult]=useState<"idle"|"copying"|"copied"|"manual">("idle");
+  useEffect(()=>{
+    if(result!=="copied")return;
+    const timer=setTimeout(()=>setResult("idle"),2200);
+    return ()=>clearTimeout(timer);
+  },[result]);
+
+  async function copy(){
+    setResult("copying");
+    try {
+      await navigator.clipboard.writeText(code);
+      setResult("copied");
+    } catch {
+      // WebKit may only support copying a user selection.
+      const input=field.current;
+      if(!input)return;
+      input.select();
+      try {
+        if(document.execCommand("copy")){
+          setResult("copied");
+          return;
+        }
+      } catch { /* Keep manual selection available. */ }
+      input.focus();
+      input.select();
+      setResult("manual");
+    }
+  }
+  return <>
+    <div className="github-device">
+      <input ref={field} readOnly value={code} aria-label={tr("Código de autorização","Authorization code")}
+        className="ds-github-code" onFocus={e=>e.currentTarget.select()}/>
+      <button type="button" disabled={result==="copying"} onClick={()=>void copy()}>
+        {result==="copied"?<Check size={16} aria-hidden/>:<Copy size={16} aria-hidden/>}
+        <span aria-live="polite">{result==="copied"?tr("Copiado!","Copied!"):tr("Copiar código","Copy code")}</span>
+      </button>
+    </div>
+    {result==="manual" && <p role="alert">{tr("Cópia automática indisponível. Selecione o código e pressione Ctrl+C.","Automatic copy unavailable. Select the code and press Ctrl+C.")}</p>}
+  </>;
+}
+
+export function GitHubAccess({tr,disabled=false}:{tr:Translate;disabled?:boolean}){
+  return <section className="ds-workspace github-access" aria-label="GitHub CLI">
+    <div>
+      <strong>GitHub CLI</strong>
+      <p>{tr("Conexão opcional. O VS Code pode pedir outra autorização para sincronizar suas configurações.","Optional connection. VS Code may request separate authorization to sync your settings.")}</p>
+    </div>
+    <GitHubAccount tr={tr} disabled={disabled}/>
+  </section>
+}
 
 export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
   const dialog=useRef<HTMLDialogElement>(null);
@@ -101,7 +154,7 @@ export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
 
       {waiting ? <>
         <p>{tr("Use este código somente em github.com/login/device. Confira as permissões e volte ao DevStation após autorizar.","Use this code only at github.com/login/device. Review permissions and return to DevStation after approval.")}</p>
-        <strong className="ds-github-code">{code||tr("Solicitando código…","Requesting code…")}</strong>
+        {code ? <DeviceCode key={code} code={code} tr={tr}/> : <strong>{tr("Solicitando código…","Requesting code…")}</strong>}
         <div className="ds-workspace-actions">
           <button className="primary" disabled={!code||busy} onClick={()=>void request("browser")}>{tr("Abrir GitHub no navegador","Open GitHub in browser")}</button>
           <button onClick={cancel}>{tr("Cancelar conexão","Cancel connection")}</button>

@@ -1,6 +1,8 @@
 # Devstation
 **Último pacote em validação · Beta 2.15** · Desenvolvimento da Beta 2.16 em andamento.
 
+28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 4](docs/engineering/beta-2-16.md) · Estudos inclui GitHub CLI e conexão opcional pelo navegador. Estudos e OpenClaw permitem copiar o código de autorização.
+
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 3](docs/engineering/beta-2-16.md) · Aba OpenClaw com ações agrupadas por assunto, descrições por mouse ou teclado e atalho para a configuração nativa dos agentes.
 
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 2](docs/engineering/beta-2-16.md) · O OpenClaw gerencia suas contas, modelos e sessões. O DevStation mantém preparação, integração, perfis e diagnóstico. Backup e execução remota saíram do aplicativo. A desativação de agendas anteriores exige confirmação. Sem novo instalador.
