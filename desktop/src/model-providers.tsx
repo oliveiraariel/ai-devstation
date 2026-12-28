@@ -59,6 +59,21 @@ export function ModelProviders({
   const [busy, setBusy] = useState(false);
   const [probe, setProbe] = useState<Probe>();
   const [returning, setReturning] = useState(false);
+  const [tab, setTab] = useState(0);
+  const tabs = [
+    tr("Contas", "Accounts"),
+    tr("Modelos", "Models"),
+    tr("Teste de inferência", "Inference test"),
+  ];
+  function panel(i: number) {
+    return {
+      role: "tabpanel",
+      id: "provider-panel-" + i,
+      "aria-labelledby": "provider-tab-" + i,
+      hidden: tab !== i,
+      tabIndex: 0,
+    };
+  }
   const [filter, setFilter] = useState("");
   const status: Record<string, string> = {
     ok: tr("Válida segundo o OpenClaw", "Valid according to OpenClaw"),
@@ -228,6 +243,7 @@ export function ModelProviders({
         className="link"
         disabled={disabled}
         onClick={() => {
+          setTab(0);
           dialog.current?.showModal();
           void request("providers", true);
         }}
@@ -262,12 +278,6 @@ export function ModelProviders({
           </p>
         }
       >
-        <p>
-          {tr(
-            "Você pode conectar várias contas, uma por vez. A consulta não envia pedidos de inferência.",
-            "Connect multiple accounts one at a time. This check sends no inference requests.",
-          )}
-        </p>
         <fieldset disabled={busy}>
           {snapshot && (
             <>
@@ -289,87 +299,153 @@ export function ModelProviders({
               </label>
               {current && (
                 <>
-                  <strong>
-                    {nameOf(selected)} · {status[current.status]}
-                  </strong>
-                  {current.accounts.map((account, i) => (
-                    <p key={i}>
-                      {tr("Conta", "Account")} {i + 1} ·{" "}
-                      {account.kind === "api_key"
-                        ? "API"
-                        : account.kind === "oauth"
-                          ? "OAuth"
-                          : account.kind === "token"
-                            ? "Token"
-                            : tr("Método desconhecido", "Unknown method")}{" "}
-                      · {status[account.status]}
-                      <br />
-                      {account.billing === "api"
-                        ? tr(
-                            "API · cobrança por uso possível",
-                            "API · usage charges may apply",
-                          )
-                        : account.billing === "subscription"
-                          ? tr(
-                              "Assinatura identificada · confira a franquia",
-                              "Subscription detected · check allowance",
-                            )
-                          : tr(
-                              "Cobrança desconhecida · confira o plano no provedor",
-                              "Billing unknown · check your provider plan",
-                            )}
-                    </p>
-                  ))}
-                  <section>
-                    <p>
-                      {!snapshot.gatewayReady
-                        ? tr(
-                            "Métodos indisponíveis. Confira o Gateway local e atualize a lista.",
-                            "Methods unavailable. Check the local Gateway and refresh.",
-                          )
-                        : current.methods.length
-                          ? tr(
-                              "Métodos informados pelo Gateway",
-                              "Methods reported by Gateway",
-                            ) +
-                            " · " +
-                            current.methods.map((v) => method[v]).join(" · ")
-                          : tr(
-                              "Nenhum login gráfico informado para este provedor.",
-                              "No graphical login reported for this provider.",
-                            )}
-                    </p>
-                    {current.methods.includes("api-key") && (
-                      <p>
-                        {tr(
-                          "Uma chave de API pode gerar cobrança por uso, mesmo com assinatura.",
-                          "An API key can incur usage charges even with a subscription.",
-                        )}
-                      </p>
-                    )}
-                    {current.methods.length > 0 && (
+                  <div
+                    className="provider-tabs"
+                    role="tablist"
+                    aria-label={tr("Detalhes do provedor", "Provider details")}
+                  >
+                    {tabs.map((label, i) => (
                       <button
+                        key={i}
                         type="button"
-                        onClick={() => void request("provider-login")}
+                        role="tab"
+                        id={"provider-tab-" + i}
+                        aria-controls={"provider-panel-" + i}
+                        aria-selected={tab === i}
+                        tabIndex={tab === i ? 0 : -1}
+                        onClick={() => setTab(i)}
+                        onKeyDown={(event) => {
+                          const next = new Map([
+                            ["ArrowRight", (i + 1) % tabs.length],
+                            ["ArrowLeft", (i + tabs.length - 1) % tabs.length],
+                            ["Home", 0],
+                            ["End", tabs.length - 1],
+                          ]).get(event.key);
+                          if (next === undefined) return;
+                          event.preventDefault();
+                          setTab(next);
+                          event.currentTarget.parentElement
+                            ?.querySelectorAll("button")
+                            [next].focus();
+                        }}
                       >
-                        {["auth", "expired"].includes(current.status)
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div {...panel(0)}>
+                    {" "}
+                    <p>
+                      {tr(
+                        "Você pode conectar várias contas, uma por vez. A consulta não envia pedidos de inferência.",
+                        "Connect multiple accounts one at a time. This check sends no inference requests.",
+                      )}
+                    </p>
+                    <strong>
+                      {nameOf(selected)} · {status[current.status]}
+                    </strong>
+                    {current.accounts.map((account, i) => (
+                      <p key={i}>
+                        {tr("Conta", "Account")} {i + 1} ·{" "}
+                        {account.kind === "api_key"
+                          ? "API"
+                          : account.kind === "oauth"
+                            ? "OAuth"
+                            : account.kind === "token"
+                              ? "Token"
+                              : tr(
+                                  "Método desconhecido",
+                                  "Unknown method",
+                                )}{" "}
+                        · {status[account.status]}
+                        <br />
+                        {account.billing === "api"
                           ? tr(
-                              "Reautenticar no navegador",
-                              "Sign in again in browser",
+                              "API · cobrança por uso possível",
+                              "API · usage charges may apply",
                             )
-                          : current.configured
+                          : account.billing === "subscription"
                             ? tr(
-                                "Gerenciar contas no navegador",
-                                "Manage accounts in browser",
+                                "Assinatura identificada · confira a franquia",
+                                "Subscription detected · check allowance",
                               )
                             : tr(
-                                "Conectar pelo navegador",
-                                "Connect in browser",
+                                "Cobrança desconhecida · confira o plano no provedor",
+                                "Billing unknown · check your provider plan",
                               )}
-                      </button>
-                    )}
-                  </section>
-                  <section>
+                      </p>
+                    ))}
+                    <section>
+                      <p>
+                        {!snapshot.gatewayReady
+                          ? tr(
+                              "Métodos indisponíveis. Confira o Gateway local e atualize a lista.",
+                              "Methods unavailable. Check the local Gateway and refresh.",
+                            )
+                          : current.methods.length
+                            ? tr(
+                                "Métodos informados pelo Gateway",
+                                "Methods reported by Gateway",
+                              ) +
+                              " · " +
+                              current.methods.map((v) => method[v]).join(" · ")
+                            : tr(
+                                "Nenhum login gráfico informado para este provedor.",
+                                "No graphical login reported for this provider.",
+                              )}
+                      </p>
+                      {current.methods.includes("api-key") && (
+                        <p>
+                          {tr(
+                            "Uma chave de API pode gerar cobrança por uso, mesmo com assinatura.",
+                            "An API key can incur usage charges even with a subscription.",
+                          )}
+                        </p>
+                      )}
+                      {current.methods.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => void request("provider-login")}
+                        >
+                          {["auth", "expired"].includes(current.status)
+                            ? tr(
+                                "Reautenticar no navegador",
+                                "Sign in again in browser",
+                              )
+                            : current.configured
+                              ? tr(
+                                  "Gerenciar contas no navegador",
+                                  "Manage accounts in browser",
+                                )
+                              : tr(
+                                  "Conectar pelo navegador",
+                                  "Connect in browser",
+                                )}
+                        </button>
+                      )}
+                    </section>
+                    {selected === "openai" &&
+                      current.accounts.some(
+                        (a) => a.kind === "oauth" && a.status === "ok",
+                      ) && (
+                        <button
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                tr(
+                                  "Vincular o login ao perfil Equilíbrio? O Gateway poderá reiniciar.",
+                                  "Link sign-in to Equilíbrio? Gateway may restart.",
+                                ),
+                              )
+                            )
+                              finish(true);
+                          }}
+                        >
+                          {tr("Vincular ao Equilíbrio", "Link to Equilíbrio")}
+                        </button>
+                      )}
+                  </div>
+                  <section {...panel(1)}>
                     <p>
                       {tr(
                         "Catálogo local do OpenClaw. A lista pode estar em cache e não confirma inferência.",
@@ -412,6 +488,22 @@ export function ModelProviders({
                         </div>
                       </>
                     )}
+                  </section>
+                  <section {...panel(2)}>
+                    <p>
+                      {tr(
+                        "Teste opcional. O OpenClaw escolhe o modelo e pode enviar uma solicitação por credencial. Isso pode consumir franquia ou gerar cobrança.",
+                        "Optional test. OpenClaw chooses the model and may send one request per credential. Usage or API charges may apply.",
+                      )}
+                    </p>
+                    {!current.configured && (
+                      <p>
+                        {tr(
+                          "Conecte uma conta na aba Contas para testar.",
+                          "Connect an account on the Accounts tab to test.",
+                        )}
+                      </p>
+                    )}
                     {current.configured && (
                       <button
                         type="button"
@@ -446,26 +538,6 @@ export function ModelProviders({
                       </div>
                     )}
                   </section>
-                  {selected === "openai" &&
-                    current.accounts.some(
-                      (a) => a.kind === "oauth" && a.status === "ok",
-                    ) && (
-                      <button
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              tr(
-                                "Vincular o login ao perfil Equilíbrio? O Gateway poderá reiniciar.",
-                                "Link sign-in to Equilíbrio? Gateway may restart.",
-                              ),
-                            )
-                          )
-                            finish(true);
-                        }}
-                      >
-                        {tr("Vincular ao Equilíbrio", "Link to Equilíbrio")}
-                      </button>
-                    )}
                 </>
               )}
             </>

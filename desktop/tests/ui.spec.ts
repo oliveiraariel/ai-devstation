@@ -2570,18 +2570,21 @@ test("GitHub via browser, repo permissions, account switch and local logout",asy
   await panel.getByText("Abrir GitHub no navegador").click();
   await expect(panel).toContainText("Conta verificada · @first");
   await expect(panel).not.toContainText("ABCD-1234");
+  await expect(panel.getByText(/A conta já está conectada/)).toBeVisible();
+  await expect(panel.locator("input")).toBeHidden();
+  await panel.getByText(/Verificar acesso a um repositório/).click();
   await panel.locator("input").fill("org/repo");
-  await panel.getByText("Verificar acesso").click();
+  await panel.getByRole("button",{name:"Verificar acesso",exact:true}).click();
   await expect(panel).toContainText("Escrita · não");
   await panel.locator("input").fill("org/other");
-  await panel.getByText("Verificar acesso").click();
+  await panel.getByRole("button",{name:"Verificar acesso",exact:true}).click();
   await expect(panel).toContainText("Permissão insuficiente");
   await panel.locator("select").selectOption("second");
   await panel.getByText("Ativar conta").click();
   await expect(panel).toContainText("Conta verificada · @second");
   await panel.getByText("Desconectar",{exact:true}).click();
   await expect(panel).toContainText("Conta verificada · @first");
-  await panel.getByText("Fechar").click();
+  await panel.getByRole("button",{name:"Fechar",exact:true}).click();
   await expect(page.getByRole("button",{name:"Backup local"})).toBeEnabled();
 });
 for (const [event,expected] of [["waiting","Conexão cancelada"],["expired","O código expirou"],["revoked","Credencial inválida"],["locked","Desbloqueie o cofre"],["denied","Autorização negada"]]){
@@ -2675,6 +2678,7 @@ test("cloud backup discovers a destination and confirms an encrypted upload",asy
 });
 
 test("provider status and official login require explicit action",async({page})=>{
+  await page.setViewportSize({width:1024,height:600});
   await page.addInitScript(()=>{
     localStorage.setItem("devstation.welcome.2.13","seen");
     (window as any).providerOps=[];
@@ -2699,23 +2703,41 @@ test("provider status and official login require explicit action",async({page})=
   await page.getByRole("button",{name:"Provedores e modelos"}).click();
   const panel=page.getByRole("dialog",{name:"Provedores e modelos"});
   await expect(panel.locator("strong").filter({hasText:"OpenAI · Expirada"})).toBeVisible();
+  const accounts = panel.getByRole("tab",{name:"Contas"});
+  const models = panel.getByRole("tab",{name:"Modelos"});
+  const testTab = panel.getByRole("tab",{name:"Teste de inferência"});
+  await expect(accounts).toHaveAttribute("aria-selected","true");
+  await accounts.press("ArrowRight");
+  await expect(models).toBeFocused();
+  await expect(panel.getByRole("button",{name:/Fechar janela/})).toBeInViewport({ratio:1});
+  await expect(panel.getByRole("button",{name:"Fechar",exact:true})).toBeInViewport({ratio:1});
   await expect(panel.getByText(/openai\/test/)).toBeVisible();
+  await panel.getByRole("searchbox").fill("test");
+  await models.press("Home");
   await expect(panel.getByText("Reautenticar no navegador")).toBeVisible();
   await panel.getByRole("combobox").selectOption("moonshot");
   await expect(panel).toContainText("Nenhum login gráfico");
+  await testTab.click();
+  await expect(panel.getByText(/Conecte uma conta na aba/)).toBeVisible();
   await expect(panel.getByText(/Testar inferência/)).toHaveCount(0);
   await panel.getByRole("combobox").selectOption("anthropic");
+  await models.click();
+  await expect(panel.getByRole("searchbox")).toHaveValue("");
+  await expect(panel.getByText("anthropic/example",{exact:false})).toBeVisible();
+  await accounts.click();
   await expect(panel).toContainText("cobrança por uso possível");
   const connect=panel.getByText("Gerenciar contas no navegador");
   const probe=panel.getByRole("button",{name:/Testar inferência/});
   page.once("dialog",d=>d.dismiss());
   await connect.click();
+  await testTab.click();
   page.once("dialog",d=>d.dismiss());
   await probe.click();
   expect(await page.evaluate(()=>(window as any).providerOps)).toEqual(["status","providers"]);
   page.once("dialog",d=>d.accept());
   await probe.click();
   await expect(panel).toContainText("Inferência comprovada neste teste");
+  await accounts.click();
   page.once("dialog",d=>d.accept());
   await connect.click();
   await expect(panel).toContainText("No navegador, confirme o agente main");

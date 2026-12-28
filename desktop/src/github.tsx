@@ -119,13 +119,18 @@ export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
             <button disabled={busy||!choice} onClick={()=>void request("logout",choice)}>{tr("Desconectar","Disconnect")}</button>
           </div>
         </>}
-        {account.login && <form onSubmit={e=>{e.preventDefault();void request("repository",query.trim());}}>
-          <label>{tr("Repositório","Repository")}<input required maxLength={201} placeholder={tr("dono/repositório","owner/repository")} value={query} onChange={e=>{setQuery(e.target.value);setResult(undefined);}}/></label>
+        {account.login && <>
+          <p>{tr("A conta já está conectada. Você pode fechar esta janela.", "Your account is connected. You can close this window.")}</p>
+          <details key={account.login}>
+          <summary>{tr("Verificar acesso a um repositório (opcional)", "Check repository access (optional)")}</summary>
+          <p>{tr("Informe dono/repositório, por exemplo, octocat/Hello-World. Use a conta ativa indicada acima.", "Enter owner/repository, for example octocat/Hello-World. This uses the active account shown above.")}</p>
+          <form onSubmit={e=>{e.preventDefault();void request("repository",query.trim());}}>
+          <label>{tr("Repositório","Repository")}<input disabled={busy} required maxLength={201} placeholder={tr("dono/repositório","owner/repository")} value={query} onChange={e=>{setQuery(e.target.value);setResult(undefined);}}/></label>
           <button disabled={busy||!query.trim()}>{tr("Verificar acesso","Check access")}</button>
           {result && <p role="status">{result.state==="found"?
             [result.repository,tr("Leitura","Read")+" · "+flag(result.read),tr("Escrita","Write")+" · "+flag(result.write),tr("Privado","Private")+" · "+flag(result.private),tr("Arquivado","Archived")+" · "+flag(result.archived)].join(" / "):messages[result.state||"network"]}</p>}
           <p>{tr("A consulta mostra as permissões informadas pelo GitHub. Criar repositórios privados ou publicar backups exige verificações adicionais.","This shows permissions reported by GitHub. Creating private repositories or publishing backups requires additional checks.")}</p>
-        </form>}
+        </form></details></>}
       </>}
     </WorkspaceDialog>
   </>;

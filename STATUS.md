@@ -1,7 +1,9 @@
 # Estado do Devstation
 **Versão do pacote em validação · Beta 2.13** · Desenvolvimento em andamento para a Beta 2.14.
 
-**Beta 2.14 · Etapa 2 em revisão** · [Ferramentas](docs/engineering/beta-2-14.md#etapa-2--ferramentas). Sete seções, favoritos locais, busca combinada, filtros por situação e criação de perfis a partir da seleção. Validação nativa pendente. Etapa 3 aguarda autorização. 28/12/2026 · Prévia compilada e 442 testes aprovados em ambiente isolado (219 Python, 128 Rust e 95 de interface).
+**Beta 2.14 · Etapa 3 em revisão** · [GitHub e provedores](docs/engineering/beta-2-14.md#etapa-3--github-e-provedores). A consulta de permissões do repositório é opcional. Provedores e modelos ganhou abas para contas, catálogo e teste de inferência. Homologação nativa pendente. Etapa 4 aguarda autorização.
+
+**Beta 2.14 · Etapa 2 em revisão** · [Ferramentas](docs/engineering/beta-2-14.md#etapa-2--ferramentas). Sete seções, favoritos locais, busca combinada, filtros por situação e criação de perfis a partir da seleção. Validação nativa pendente. 28/12/2026 · Prévia compilada e 442 testes aprovados em ambiente isolado (219 Python, 128 Rust e 95 de interface).
 
 **Beta 2.14 · Etapa 1 em revisão** · [Interface geral](docs/engineering/beta-2-14.md). Quatro abas, rolagem do inventário e controles de fechamento em cinco janelas. Compilação da interface e testes automatizados concluídos. Validação nativa pendente.
 
