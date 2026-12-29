@@ -60,3 +60,15 @@ Conta existente abre o gerenciamento. Adicionar outra conta, alternar e desconec
 Compilação da interface e 128 testes do núcleo Rust aprovados. WebKit em Mint com GitHub CLI simulado verificou seis casos — rede indisponível, credencial revogada, conta conectada, cofre bloqueado, cancelamento e sucesso pelo navegador. Testes Playwright atualizados, Chromium indisponível. Autorização com conta real pendente na homologação.
 
 Próxima etapa prevista — autenticação do Gateway e abertura das configurações do OpenClaw.
+
+## Etapa 5 — acesso ao Gateway local · 29/12/2026
+
+A abertura direta de /settings/agents ignorava o pareamento inicial. Abrir ambiente e Agentes do OpenClaw agora verificam o serviço e a saúde do Gateway, depois solicitam ao CLI um link de pareamento de uso único com `dashboard --json --browser-only`. A rota de provedores foi preparada para a etapa 6. O comando antigo de gestão de provedores continua desativado. O Control Room permanece separado.
+
+O adaptador só aceita as rotas cadastradas e a origem local gerenciada em 127.0.0.1:18789. Valida destino WebSocket, validade e campos de pareamento. A credencial temporária fica em um documento privado (0600 em diretório 0700), com remoção programada em 60 segundos. O lançador recebe apenas o caminho do arquivo. O DevStation não copia a credencial para a área de transferência, para os argumentos do navegador ou para a interface. O navegador pode continuar pareado. Use o perfil de navegador do próprio usuário.
+
+Em caso de falha, verificar serviços e navegador padrão antes de tentar novamente. Não colar nem compartilhar tokens. A autenticação do Gateway é independente do login nos provedores de IA.
+
+Passaram 181 testes Python, 2 testes do adaptador Rust e a compilação da interface. No OpenClaw 2026.12.16 isolado, o teste de integração verificou a emissão de links e as respostas HTML das três rotas, equipe, skills e Bridge. Um teste adicional substituiu somente o lançador de navegador por WebKit em perfil descartável no Mint e abriu Agentes com o Orquestrador visível sem digitação de token. Sem conta pessoal ou inferência. A abertura via xdg-open no navegador padrão, associada à sessão real do Linux, permanece para a homologação.
+
+Próxima etapa prevista — independência de provedores e encaminhamento ao gerenciamento nativo.

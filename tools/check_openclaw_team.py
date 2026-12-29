@@ -63,6 +63,23 @@ def smoke(home, cli):
                     break
         else:
             raise RuntimeError('Gateway startup timed out')
+        # Generate real one-time links in this disposable HOME, never print
+        # credentials or launch the developer's browser.
+        from urllib.parse import urlsplit
+        from http.client import HTTPConnection
+        for action,route in api.DASHBOARD_ROUTES.items():
+            target=urlsplit(api.dashboard_link(action))
+            if not target.fragment or target.netloc!='127.0.0.1:18789':
+                raise RuntimeError('Invalid local dashboard link')
+            conn=HTTPConnection('127.0.0.1',18789,timeout=10)
+            try:
+                conn.request('GET',route)
+                page=conn.getresponse()
+                if page.status!=200 or 'text/html' not in page.getheader('Content-Type',''):
+                    raise RuntimeError('Unavailable local route: '+action)
+            finally:
+                conn.close()
+            print('Local dashboard route verified:',action,flush=True)
         issues = api.team_report()
         if issues or not api.bridge_live() or proc.poll() is not None:
             raise RuntimeError(issues or 'Bridge or Gateway unavailable')
