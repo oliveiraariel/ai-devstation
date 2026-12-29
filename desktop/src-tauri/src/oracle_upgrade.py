@@ -209,8 +209,13 @@ def ora_upgrade(row,con):
         return
     ora_login(ORACLE)
     report(task='download')
-    run(POD,'pull',FREE_IMAGE,seconds=2400)
-    image=run(POD,'image','inspect','--format','{{.Id}}',FREE_IMAGE)
+    info=ora_info(ORACLE)
+    if info['Id']!=row['signature']:
+        raise Stop('changed')
+    lite=info['Config']['Labels'].get('io.devstation.edition')=='lite'
+    source=FREE_IMAGE+'-lite' if lite else FREE_IMAGE
+    run(POD,'pull',source,seconds=2400)
+    image=run(POD,'image','inspect','--format','{{.Id}}',source)
     info=ora_info(ORACLE)
     token=info['Config']['Labels']['io.devstation.storage']
     old=info['Id']
@@ -277,7 +282,7 @@ def ora_upgrade(row,con):
         candidate=None
         run(POD,'rename',old,backup)
         keep_target=True
-        start_database(new,image)
+        start_database(new,image,lite)
         if ora_wait(ORACLE)!=row['wanted'] or ora_summary(ORACLE)!=expected:
             raise Stop('oracle_verify')
         ora_login(ORACLE)

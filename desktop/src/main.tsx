@@ -254,6 +254,7 @@ function App() {
     read("lang") === "en" ? "en" : "pt",
   );
   const zoom = useZoom(lang === "pt");
+  const [oracleLite,setOracleLite]=useState(false);
   const [terminalLinks,setTerminalLinks]=useState(read("terminalLinks")==="on");
   const [shortcuts, setShortcuts] = useState(read("shortcuts") !== "off");
   const [light, setLight] = useState(read("theme") === "light");
@@ -364,6 +365,7 @@ function App() {
     excluded: string[];
     jobId: string;
     profile: string;
+    oracleLite: boolean;
     terminalLinks: boolean;
     shortcuts: boolean;
     direct: boolean;
@@ -401,7 +403,7 @@ function App() {
       ).join("");
       setJob({
         jobId,
-        terminalLinks, shortcuts,
+        oracleLite: oracleLite && !standalone && !direct && profile.id === "education", terminalLinks, shortcuts,
         ids: direct?.ids ?? (remove ? (standalone ? chosen.filter(id => items.includes(id)) : resolve(profile.items)) : chosen),
         excluded: remove || direct ? [] : excluded.filter(id => chosen.some(k => index.get(k)?.dependencies.includes(id))),
         action:
@@ -442,13 +444,13 @@ function App() {
     });
   }
   // Once per release/user. Failure never blocks the overview or marks onboarding complete.
-  const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.16") !== "seen");
+  const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.17") !== "seen");
   const startup = firstOpen && inventory.busy;
   useEffect(() => {
     if (!firstOpen || inventory.busy) return;
     setFirstOpen(false);
     if (!inventory.failed && inventory.data) {
-      try { localStorage.setItem("devstation.welcome.2.16", "seen"); } catch { /* session still continues */ }
+      try { localStorage.setItem("devstation.welcome.2.17", "seen"); } catch { /* session still continues */ }
     }
   }, [firstOpen, inventory.busy, inventory.failed, inventory.data]);
   const scope = standalone
@@ -598,7 +600,7 @@ function App() {
   }, [style, startup]);
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
-    document.title = t.pages[page] + " · Devstation (Beta 2.16)";
+    document.title = t.pages[page] + " · Devstation (Beta 2.17)";
     document.documentElement.dataset.theme = light ? "light" : "dark";
     try {
       for (const [k, v] of Object.entries({
@@ -727,7 +729,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 2.16" : t.preview}</span>
+          <span>{native ? "Beta 2.17" : t.preview}</span>
         </div>
       </aside>
       <div className={page === 1 ? "workspace showing-catalog" : page === 3 && overviewTab === "inventory" ? "workspace showing-inventory" : "workspace"}>
@@ -782,7 +784,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 2.16" : t.preview}
+                {native ? "Beta 2.17" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -1124,6 +1126,30 @@ function App() {
                     )}
                   </div>
                 )}
+                {!standalone && profile.id === "education" && (
+                  <label style={{display:"block",margin:"6px 0"}}>
+                    {tr("Ambiente Oracle","Oracle environment")}{" "}
+                    <select aria-label={tr("Ambiente Oracle","Oracle environment")}
+                      value={chosen.includes("Oracle HR") && chosen.includes("Oracle AI Database Free") && chosen.includes("Podman") && chosen.includes("Oracle SQL Developer Desktop")
+                        ? (oracleLite ? "lite" : "full")
+                        : chosen.includes("Oracle SQL Developer Desktop") && !chosen.includes("Oracle AI Database Free") && !chosen.includes("Oracle HR") ? "client" : "custom"}
+                      onChange={e=>{
+                        const client=e.target.value==="client";
+                        setOracleLite(e.target.value==="lite");
+                        const roots=items.filter(x=>!["Oracle HR","Oracle AI Database Free","Oracle SQL Developer Desktop"].includes(x));
+                        roots.push("Oracle SQL Developer Desktop");
+                        if(!client) roots.push("Oracle HR");
+                        const required=resolve(roots.filter(x=>x.startsWith("Oracle ")));
+                        update(roots,excluded.filter(x=>!required.includes(x)));
+                      }}>
+                      <option disabled value="custom">{tr("Personalizado","Custom")}</option>
+                      <option value="full">{tr("Completo + HR (≈ 3,45 GB)","Full + HR (~3.45 GB)")}</option>
+                      <option value="lite">Lite + HR (≈ 854 MB · experimental)</option>
+                      <option value="client">{tr("Somente SQL Developer · banco externo","SQL Developer only · external database")}</option>
+                    </select>
+                    <small> {tr("Download estimado da imagem para banco novo. Bancos existentes são preservados.","Estimated image download for new databases. Existing databases are preserved.")}</small>
+                  </label>
+                )}
                 {page === 0 ? (
                   <div className="chips" aria-live="polite">
                     {pool.map((item) => {
@@ -1434,7 +1460,7 @@ function App() {
                     ? tr("Editar perfil", "Edit profile")
                     : tr("Adicionar perfil", "Add profile")
                   : modal === "menu"
-                    ? "Devstation (Beta 2.16)"
+                    ? "Devstation (Beta 2.17)"
                     : t[modal]
           }
           label={t.close}
@@ -1601,8 +1627,8 @@ function App() {
               <p>{t.keys}</p>
               <p>
                 {tr(
-                  "Abra Devstation (Beta 2.16) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
-                  "Open Devstation (Beta 2.16) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
+                  "Abra Devstation (Beta 2.17) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
+                  "Open Devstation (Beta 2.17) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
                 )}
               </p>
               <p>{notice}</p>

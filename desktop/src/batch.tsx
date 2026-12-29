@@ -132,6 +132,7 @@ function ToolProgress({
       "Restaurando o banco original",
       "Restoring the original database",
     ),
+    oraclePullLite: tr("Baixando Oracle Free Lite", "Downloading Oracle Free Lite"),
     oraclePull: tr("Baixando imagem do Oracle Free", "Downloading Oracle Free image"),
     oracleStart: tr("Preparando contêiner e volume", "Preparing container and volume"),
     database: tr("Aguardando abertura de FREEPDB1 para leitura e escrita", "Waiting for FREEPDB1 to open for reading and writing"),
@@ -164,7 +165,7 @@ export function Batch({
   jobId,
   stop,
   activity,
-  terminalLinks, shortcuts,
+  oracleLite, terminalLinks, shortcuts,
   ids,
   excluded,
   action,
@@ -179,6 +180,7 @@ export function Batch({
   jobId: string;
   stop: { current: boolean };
   activity: (msg: string) => void;
+  oracleLite: boolean;
   terminalLinks: boolean;
   shortcuts: boolean;
   ids: string[];
@@ -593,7 +595,7 @@ export function Batch({
         setApt(null);
       }
     };
-    const common = { jobId, ids, excluded, profile, remove, action, shortcuts, terminalLinks };
+    const common = { oracleLite, jobId, ids, excluded, profile, remove, action, shortcuts, terminalLinks };
     let current = plan,
       editorOffer = offer;
     try {
