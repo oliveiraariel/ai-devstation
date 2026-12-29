@@ -1,4 +1,6 @@
 # Devstation
+**Beta 2.17** · 29/12/2026 · [Etapa 8](docs/engineering/beta-2-17.md) · Configuração guiada do OpenClaw, vínculo assistido com o Adaptive e verificação final. Homologação pendente.
+
 **Beta 2.17** · 29/12/2026 · [Etapa 7](docs/engineering/beta-2-17.md) · Perfis do Adaptive com validação por agente. Ajustes nativos em Configurações avançadas. Delegação com contas reais pendente.
 
 **Beta 2.17** · 29/12/2026 · [Etapa 6](docs/engineering/beta-2-17.md) · Conexão nativa e detecção de vários provedores. Interface compilada e painel aberto no Gateway isolado. Contas reais pendentes.

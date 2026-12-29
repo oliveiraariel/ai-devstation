@@ -92,3 +92,11 @@ Em Visão geral → OpenClaw → Perfis de execução, o Adaptive fornece os per
 Ao criar do zero, execução direta acompanha o planejamento e especialista acompanha o executor até salvar. Duplicar ou editar preserva os valores internos existentes. O OpenClaw controla a conversa. Os ajustes dos agentes nativos ficam em Configurações avançadas. O Equilíbrio integrado mantém seu requisito de OAuth OpenAI.
 
 Passaram 186 testes Python e 130 Rust, o contrato do Adaptive e dois testes de roteamento com transporte simulado. Os dois novos casos Python também passaram com o contrato do Adaptive. Interface compilada e conferida no WebKit em 1280 × 800 com três catálogos simulados. A suíte Playwright completa e a delegação com contas reais permanecem pendentes.
+
+## Etapa 8 — configuração guiada pós-instalação
+
+Em 29/12/2026, a partir da etapa 7 (8239764), o painel pós-instalação e a aba OpenClaw passam a indicar a próxima ação conforme os serviços, provedores e perfil detectados. GitHub é opcional. Após conectar um provedor, volte e clique em Verificar. Se necessário, escolha um perfil compatível em Perfis de execução.
+
+Com Equilíbrio gerenciado, uma única credencial OpenAI OAuth válida e nenhum vínculo anterior, Continuar e verificar autoriza a vinculação automática e o reinício do Gateway. O adaptador revalida perfil e credenciais sob bloqueio, confere o modelo nos três agentes e cria o arquivo privado sem substituir um vínculo. A abertura do painel e a verificação comum não alteram a configuração. Outros casos seguem pelo fluxo manual.
+
+A conclusão exige a verificação dos serviços, perfil, agentes e skills. A verificação local não comprova delegação real. Passaram 188 testes Python, 128 testes Rust do projeto principal e a compilação da interface. No WebKit em 1280 × 800, com adaptador simulado, o painel aguardou a ação do usuário e confirmou o ambiente após o vínculo. Chromium indisponível para Playwright. Compilação do executável Tauri, contas reais, homologação Mint/Ubuntu e instalador seguem pendentes na etapa 9.

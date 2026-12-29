@@ -413,8 +413,19 @@ def oauth_line(ref):
     return 'ADAPTIVE_OPENAI_OAUTH_PROFILE='+ref+'\n'
 
 
-def finish_login():
-    ref=oauth_reference()
+def automatic_reference(status):
+    # Never replace an existing binding or choose between credentials.
+    dest=oauth_env()
+    if dest.resolve()!=dest or dest.exists() or dest.is_symlink():
+        return None
+    if provider_summary(status)!=[dict(id='openai',methods=['oauth'])]:
+        return None
+    rows=auth_rows(status.get('auth',{}).get('oauth'),'profiles')
+    return oauth_reference(status) if len(rows)==1 else None
+
+
+def finish_login(automatic=False):
+    ref=automatic_reference(model_status()) if automatic else oauth_reference()
     if not ref:
         return False
     if not all(model_available(k) for k in ('main','executor','reviewer')):
@@ -422,6 +433,8 @@ def finish_login():
     dest=oauth_env()
     if dest.resolve()!=dest or not own_unit(GATE):
         raise Stop('workspace_existing')
+    if automatic and dest.exists():
+        return False
     if dest.exists() and dest.read_text()==oauth_line(ref):
         return gateway_live()
     if dest.exists() and not re.fullmatch(r'ADAPTIVE_OPENAI_OAUTH_PROFILE=[a-zA-Z0-9_.:@+-]+\n',dest.read_text()):
@@ -430,7 +443,10 @@ def finish_login():
         f=Path(tmp)/'env'
         f.write_text(oauth_line(ref))
         f.chmod(0o600)
-        f.replace(dest)
+        if automatic:
+            os.link(f,dest)
+        else:
+            f.replace(dest)
     try:
         if not user_service('restart',GATE):
             raise Stop('workspace_service')
@@ -774,6 +790,7 @@ def workspace_status(account=None):
     equilibrium=managed_equilibrium() and profile=='equilibrio'
     return dict(profile=profile,gateway=gateway,room=room_live(),bridge=gateway and bridge_live(),
                 providers=provider_summary(status) if status else None,
+                autoLink=bool(equilibrium and automatic_reference(status)),
                 canLink=bool(equilibrium and oauth_reference(status)),
                 adaptive=engine_ready(),
                 skills=(root/REPOS['skills']/SKILL/'SKILL.md').is_file() and (root.name!='workspace' or read_meta(root/'skills.sha').strip()==PINNED['skills'][1]),
@@ -845,6 +862,12 @@ def workspace_action(action):
         return result
     with (DATA/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if action=='guided-link':
+            if not (gateway_live() and engine_ready() and managed_equilibrium()
+                    and active_profile()=='equilibrio' and own_unit(GATE)
+                    and finish_login(automatic=True)):
+                raise Stop('workspace_model')
+            return workspace_action('verify')
         if action=='link-adaptive':
             if not managed_equilibrium() or not own_unit(GATE) or not finish_login():
                 raise Stop('workspace_model')
