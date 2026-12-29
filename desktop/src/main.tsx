@@ -847,6 +847,7 @@ function App() {
           {zoom}
         </header>
         <main data-page={page} id="content" tabIndex={-1}>
+          <div className={page === 2 ? "plan-scroll" : "page-contents"}>
           {locked && <p role="alert">{t.blocked}</p>}
           <div className={"hero" + (page ? " compact" : "")}>
             {!page && <img src={stack} alt="" />}
@@ -1321,6 +1322,11 @@ function App() {
                   </div>
                 )}
               </section>
+              </>}
+            </>
+          )}
+          </div>
+          {(page === 0 || page === 2) && (
               <footer>
                 {page === 2 && (
                   <button
@@ -1412,8 +1418,6 @@ function App() {
                   </button>
                 )}
               </footer>
-              </>}
-            </>
           )}
         </main>
       </div>

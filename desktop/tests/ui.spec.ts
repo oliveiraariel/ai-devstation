@@ -2250,6 +2250,7 @@ test("profile blocks a partial refresh until a successful refresh and reviewed i
   );
   await open(page);
   await page.locator(".profile").filter({ hasText: "Estudos" }).click();
+  await page.getByLabel("Ambiente Oracle").selectOption("lite");
   const top = page.locator(".review-top"),
     bottom = page.locator("footer .primary");
   await expect(top).toBeInViewport();
@@ -3143,4 +3144,29 @@ test("agent diagnostics never probe automatically and distinguish missing effort
  await expect(dialog.getByText(/Resultado divergente/)).toBeVisible();
  await expect(run).toBeDisabled();
  expect(await page.evaluate(()=>(window as any).probes)).toEqual([{op:"probe",data:{authorized:true,role:"planner",stamp:"snapshot",native:"demo/mock",thinking:"low"}}]);
+});
+
+test("plan actions stay at the bottom while tools scroll and the window resizes", async ({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await open(page);
+  await page.locator(".profile").filter({hasText:"OpenClaw"}).first().click();
+  await page.locator(".review-top").click();
+  const panel=page.locator(".plan-scroll");
+  const last=panel.locator(".list .tool").last();
+  for(const [width,height] of [[1440,900],[1280,800],[1100,680]]){
+    await page.setViewportSize({width,height});
+    for(const end of [false,true]){
+      await panel.evaluate((el,end)=>{el.scrollTop=end?el.scrollHeight:0},end);
+      const bar=await page.locator("main footer").boundingBox();
+      expect(Math.abs(bar!.y+bar!.height-height)).toBeLessThanOrEqual(1);
+      const bounds=await panel.boundingBox();
+      expect(bounds!.y+bounds!.height).toBeLessThanOrEqual(bar!.y+1);
+      if(end){
+        await last.locator("input").focus();
+        await expect(last).toBeInViewport({ratio:0.99});
+        const row=await last.boundingBox();
+        expect(row!.y+row!.height).toBeLessThanOrEqual(bar!.y+1);
+      }
+    }
+  }
 });
