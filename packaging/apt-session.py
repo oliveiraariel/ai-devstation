@@ -78,7 +78,7 @@ def command(request, action, allowed):
 
 
 def session():
-    if os.geteuid() != 0 or len(sys.argv) != 1:
+    if os.geteuid() != 0 or len(sys.argv) != 2:
         raise SystemExit(1)
     os.chdir('/')
     catalog = json.loads((BASE / 'apt-catalog.json').read_text())
@@ -87,6 +87,8 @@ def session():
     if interpreter.parent == Path('/usr/bin') and re.fullmatch(r'python3[.][0-9]{1,2}', interpreter.name):
         catalog['python3'] = ['python3',interpreter.name,interpreter.name+'-minimal']
     action, allowed = selected(read_request(), catalog)
+    if sys.argv[1] not in ('pt-'+action, 'en-'+action):
+        raise Stop('changed')
     stream_operation([APT, *APT_OPTIONS, '-o', 'APT::Status-Fd=1', '--error-on=any', 'update'], 600)
     send(ready=True)
     stream_operation(command(read_request(), action, allowed), 3600)

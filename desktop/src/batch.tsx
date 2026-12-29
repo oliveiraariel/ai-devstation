@@ -667,7 +667,7 @@ export function Batch({
             setApt({phase:"index",task:"authorize",route:"APT",id:"",state:"running"});
             const response = await invokeProgress<true | { warning: string }>(
               "refresh_apt",
-              {jobId,ids,action},
+              {jobId,ids,action,language:tr("pt","en")},
             );
             if (response !== true) throw response.warning ?? "apt_index";
           } catch (error) {
@@ -1242,7 +1242,10 @@ export function Batch({
       )}
       {busy && <p className="batch-wait">
         <strong>{tr("Tempo decorrido", "Elapsed time")} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</strong><br/>
-        {apt?.phase === "index" ? tr("A autorização vale para a atualização dos índices e a aplicação dos pacotes desta seleção.", "Authorization covers the index refresh and packages in this selection.") :
+        {apt?.phase === "index" ? tr(
+          "Se o Linux pedir sua senha, digite-a na janela do sistema para atualizar a lista de pacotes e aplicar a seleção.",
+          "If Linux asks for your password, enter it in the system dialog to refresh the package list and apply your selection."
+        ) :
          apt?.phase === "apt" ? tr("A porcentagem indica a etapa do lote. Cada ferramenta será conferida ao final. Aguarde a conclusão.", "The percentage tracks the current batch stage. Each tool will be checked afterwards. Wait for completion.") :
          remove && plan ? tr("O sistema pode levar alguns minutos para encerrar serviços e remover pacotes. Aguarde a conclusão.", "Stopping services and removing packages may take several minutes. Please wait.") :
          remove && !plan ? tr("Conferindo quais itens podem ser removidos. Nada será removido antes da sua confirmação.", "Checking what can be removed. Nothing will be removed before confirmation.") :

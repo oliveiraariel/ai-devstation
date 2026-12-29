@@ -46,6 +46,7 @@ for mode in install reinstall; do
     [[ $(status "$package") == "install ok installed" ]]
     [[ $(status ai-devstation) == "install ok installed" ]]
     (cd "$root" && md5sum -c control/md5sums)
+    test -s "$root/usr/share/polkit-1/actions/$id.policy"
     desktop-file-validate "$root/usr/share/applications/$package.desktop"
     [[ -s "$root/usr/share/pixmaps/$package.png" && -s "$root/usr/share/icons/hicolor/128x128/apps/$package.png" ]]
     if [[ ${SKIP_APPSTREAM_VALIDATION:-0} == 1 ]]; then
