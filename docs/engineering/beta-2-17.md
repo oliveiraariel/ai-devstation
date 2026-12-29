@@ -42,3 +42,11 @@ O plano apresenta a seleção, as exclusões, os efeitos possíveis nos pacotes 
 A instalação conjunta da Bridge e do Gateway pede autorização específica para ferramentas, processos, skills e início automático. Recusar cancela a operação. Permanecem os controles de relógio, sessão live, mudança de plano, migrações, remoções e autenticação administrativa do Linux. Nenhuma senha é coletada pelo DevStation.
 
 A compilação da interface passou. No WebKit do Mint isolado com chamadas nativas simuladas, Estudos exibiu os avisos e avançou sem confirmação extra. OpenClaw exibiu somente o consentimento específico e a recusa impediu a execução do lote. O Chromium segue indisponível para a suíte Playwright. Falta conferir o Polkit em instalação real na VM. Próxima etapa prevista — acabamento visual.
+
+## Etapa 3 — acabamento visual · 29/12/2026
+
+O título e o botão de fechar da instalação ficam fora da rolagem, com bordas simétricas no Windows 98. O rodapé reserva espaço para o redimensionamento. As linhas e os grupos do OpenClaw ficaram mais compactos. Ao concluir o OpenClaw com sucesso, Ver ferramentas expande a relação de itens. Falhas, avisos e verificações pendentes mantêm a lista aberta.
+
+Compilação da interface e 179 testes Python aprovados. Prévia WebKit em Mint isolado com chamadas nativas simuladas. Em 1280 × 800, o painel final do tema Windows 98 antes excedia a área visível em 214 px. Após o ajuste, não houve transbordamento do painel final no cenário de sucesso em 1280 × 800 ou 1440 × 900, com zoom padrão, nos temas Original, Terminal, Editorial, Industrial, Estúdio e Windows 98. Precisão já foi incorporado ao Original. Verificados também expansão, recolhimento e falha simulada com lista visível. A lista extensa durante a instalação tem rolagem própria. Teste Playwright atualizado, execução pendente por ausência do Chromium. A homologação em VM completa permanece na etapa 9.
+
+Próxima etapa prevista — simplificar a conexão GitHub.

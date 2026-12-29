@@ -216,6 +216,19 @@ function Dialog({
     };
   }
   const titleId = installation ? "install-title" : "dialog-title";
+  const heading = (
+    <div className="between dialog-head" onPointerDown={(e) => drag(e)}>
+      <h2 id={titleId}>{title}</h2>
+      <button
+        disabled={locked}
+        className="square"
+        onClick={close}
+        aria-label={label}
+      >
+        <X />
+      </button>
+    </div>
+  );
   return (
     <dialog
       className={installation ? "install-window" : ""}
@@ -229,18 +242,9 @@ function Dialog({
         if (!installation && e.target === ref.current) close();
       }}
     >
+      {installation && heading}
       <div className="dialog-body">
-        <div className="between dialog-head" onPointerDown={(e) => drag(e)}>
-          <h2 id={titleId}>{title}</h2>
-          <button
-            disabled={locked}
-            className="square"
-            onClick={close}
-            aria-label={label}
-          >
-            <X />
-          </button>
-        </div>
+        {!installation && heading}
         {children}
       </div>
       {installation && (
