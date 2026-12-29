@@ -361,11 +361,39 @@ html.s6[data-theme="light"]
 .shell .workspace main {
   padding-bottom: 22px;
 }
-.shell main[data-page="2"] footer {
-  bottom: 14px;
+/* Keep the plan actions outside the scrollable list, even if they wrap. */
+.page-contents {display:contents}
+.workspace:has(> main[data-page="2"]) {
+  display:flex;
+  flex-direction:column;
+  height:calc(100dvh / var(--scale, 1) - var(--plan-top, 0px));
 }
-.shell:has(.activity-strip) main[data-page="2"] footer {
-  bottom: 40px;
+@media (min-width:931px) {
+  .s3 .shell {--plan-top:68px}
+}
+.shell:has(main[data-page="2"]):has(.activity-strip) {padding-bottom:0}
+.shell:has(.activity-strip) .workspace:has(> main[data-page="2"]) {padding-bottom:29px}
+.workspace:has(> main[data-page="2"]) > header {flex:none}
+.shell .workspace main[data-page="2"] {
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  flex:1;
+  width:100%;
+  min-height:0;
+  margin:0 auto;
+  padding-block:0;
+}
+.plan-scroll {
+  overflow:auto;
+  min-width:0;
+  padding:9px 4px 14px;
+  scroll-padding-block:12px;
+}
+.shell .workspace main[data-page="2"] footer {
+  position:static;
+  margin:0;
+  max-height:40dvh;
+  overflow:auto;
 }
 .shell .batch .apt-warning {
   padding: 6px 8px;

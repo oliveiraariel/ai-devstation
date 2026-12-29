@@ -1,6 +1,6 @@
 # DevStation Beta 2.18 — plano de correções
 
-29/12/2026 · Etapas 1 a 4 autorizadas. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Etapas 2 a 4 implementadas. Homologação real da etapa 1 pendente.
+29/12/2026 · Etapas 1 a 5 autorizadas. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Etapas 2 a 5 implementadas. Homologação real da etapa 1 pendente.
 
 ## 1. Recuperar o Oracle HR no Lite (#100)
 
@@ -69,3 +69,11 @@ A senha continua exclusivamente na janela do sistema. O painel de instalação o
 Validação em raízes isoladas do Mint 22.3 e Ubuntu 24.04.3. XML validado contra os dois DTDs. Em barramento de teste, polkitd e pkaction reconheceram as seis ações e mensagens em ambos os ambientes. WebKit com adaptador simulado confirmou a transmissão de pt e en na atualização. Passaram 197 testes Python, 128 Rust do núcleo e 2 do desktop. Interface compilada. Pendente verificar o diálogo completo no Mint e Ubuntu com idiomas do aplicativo e do sistema iguais e diferentes, bem como cancelamento e autenticação real.
 
 Pacote experimental compilado internamente. O ciclo dpkg com banco isolado confirmou presença, integridade e remoção da política, reinstalação e expurgo. Sem publicação de instalador. Próxima etapa prevista — rodapé do plano (#101).
+
+## Etapa 5 — rodapé do plano de instalação (#101)
+
+29/12/2026 · Removidos os deslocamentos fixos de 14 e 40 pixels. O plano reserva uma linha para a barra de ações e limita a rolagem à área acima dela. Quando há uma operação em segundo plano, a faixa de atividade tem espaço reservado. A revisão mantém a escolha do Oracle e o consentimento do OpenClaw na área rolável.
+
+Interface compilada e 197 testes Python aprovados. No WebKit com adaptador simulado, conferidos os planos OpenClaw e Estudos com SQL Developer em 1280 × 800 (Mint) e 1440 × 900 (Ubuntu). Nas sete classes de estilo, incluindo Windows 98, a borda inferior ficou alinhada durante a rolagem e o último item permaneceu acessível. Conferidas presença e largura disponível dos controles de Oracle e OpenClaw. Também validado um plano curto de SQLite com foco programático e redimensionamento de 1280 × 800 para 1100 × 680.
+
+Adicionado teste de regressão Playwright. A descoberta listou 100 testes. Execução pendente por ausência do Chromium. A conferência em sessões gráficas completas e a entrega ficam para a etapa 6. Nenhum instalador publicado.

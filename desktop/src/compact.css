@@ -89,8 +89,6 @@ html {
   top: 54px;
 }
 .shell main[data-page="2"] footer {
-  position: sticky;
-  bottom: 0;
   z-index: 3;
   background: var(--bg);
   border-top: 1px solid var(--line);
@@ -203,9 +201,7 @@ footer .primary {
   .shell .catalog-bar {
     position: static;
   }
-  .shell main[data-page="2"] footer {
-    position: static;
-  }
+
 }
 
 /* Checklist in the actual installation review; deselected rows remain available. */
