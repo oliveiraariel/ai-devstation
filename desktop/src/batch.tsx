@@ -906,9 +906,9 @@ export function Batch({
           ? tr("Desinstalações encerradas com pendências. Clique em Fechar.", "Uninstall finished with issues. Click Close.")
           : tr("As desinstalações terminaram. Clique em Fechar.", "Uninstall finished. Click Close."));
       } else {
-        setPhase(result.rows.some(r=>r.needsLogin) ? tr("Serviços configurados. Falta conectar sua conta.","Services configured. Connect your account.") : complete ? title : tr("Operação finalizada. Confira as pendências e os itens preservados.", "Finished. Review pending or retained items"));
+        setPhase(result.rows.some(r=>r.needsLogin) ? tr("Serviços configurados. Confira o provedor e o perfil de IA.","Services configured. Check your provider and AI profile.") : complete ? title : tr("Operação finalizada. Confira as pendências e os itens preservados.", "Finished. Review pending or retained items"));
       }
-      if(result.rows.some(r=>r.needsLogin)) summary=tr("Componentes instalados · conta pendente","Components installed · account pending");
+      if(result.rows.some(r=>r.needsLogin)) summary=tr("Componentes instalados · perfil de IA pendente","Components installed · AI profile pending");
       setStatus(summary);
       if (!stop.current) {
         finish(summary);
@@ -1259,7 +1259,7 @@ export function Batch({
         !rows.some(r=>typeof r.needsLogin==="boolean" && r.state==="done") &&
         <GitHubAccess tr={tr} disabled={busy}/>}
       {done && !remove && rows.some(r=>typeof r.needsLogin==="boolean" && r.state==="done") && <Workspace compact tr={tr} onConnected={()=>{
-        const msg=tr("Conta conectada. Ambiente OpenClaw configurado.","Account connected. OpenClaw is configured.");
+        const msg=tr("Perfil de IA configurado no OpenClaw.","AI profile configured in OpenClaw.");
         setPhase(msg); setStatus(msg); finish(msg);
       }}/>}
       </div>

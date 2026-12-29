@@ -340,15 +340,59 @@ def configure_equilibrium():
         raise Stop('workspace_config')
 
 
-def oauth_reference():
+def model_status():
     try:
-        status=json.loads(oc('models','status','--agent','main','--json',optional=True,seconds=60) or '{}')
-        profiles=[p['profileId'] for p in status['auth']['oauth']['profiles']
-                  if p.get('provider')=='openai' and p.get('type')=='oauth' and p.get('status')=='ok']
-        if len(profiles)==1 and re.fullmatch(r'[a-zA-Z0-9_.:@+-]+',profiles[0]):
-            return profiles[0]
-    except (KeyError,ValueError,AttributeError,TypeError):
-        pass
+        data=json.loads(oc('models','status','--agent','main','--json',optional=True,seconds=60) or '{}')
+        return data if isinstance(data,dict) and isinstance(data.get('auth'),dict) else {}
+    except (ValueError,TypeError):
+        return {}
+
+
+def auth_rows(data,key):
+    rows=data.get(key) if isinstance(data,dict) else None
+    return [row for row in rows if isinstance(row,dict)] if isinstance(rows,list) else []
+
+
+def provider_summary(status):
+    # Only send provider IDs and fixed method identifiers to the desktop.
+    auth=status.get('auth',{})
+    oauth=auth.get('oauth',{})
+    found={}
+    def add(row,method):
+        name=row.get('provider')
+        if isinstance(name,str) and re.fullmatch('[a-z0-9][a-z0-9_.-]{0,79}',name):
+            found.setdefault(name,set()).add(method)
+    for row in auth_rows(oauth,'profiles'):
+        if row.get('status') in ('ok','static'):
+            kind=row.get('type')
+            add(row,'oauth' if kind=='oauth' else 'api' if kind in ('api_key','api-key') else 'credential')
+    for row in auth_rows(oauth,'providers'):
+        if row.get('status') in ('ok','static') and isinstance(row.get('provider'),str) and row['provider'] not in found:
+            add(row,'credential')
+    for row in auth_rows(auth,'providers'):
+        effective=row.get('effective')
+        if isinstance(effective,dict) and effective.get('kind')=='profiles':
+            counts=row.get('profiles')
+            if isinstance(counts,dict) and type(counts.get('apiKey')) is int and counts['apiKey']>0:
+                add(row,'api')
+        if isinstance(effective,dict) and effective.get('kind') in ('env','models.json'):
+            add(row,'environment' if effective['kind']=='env' else 'credential')
+    return [{'id':name,'methods':sorted(found[name])} for name in sorted(found)]
+
+
+def oauth_reference(status=None):
+    # Only the bundled Adaptive Equilibrio profile requires this binding.
+    status=model_status() if status is None else status
+    profiles=[p.get('profileId') for p in auth_rows(status.get('auth',{}).get('oauth'),'profiles')
+              if p.get('provider')=='openai' and p.get('type')=='oauth' and p.get('status')=='ok']
+    profiles=[ref for ref in profiles if isinstance(ref,str) and re.fullmatch(r'[a-zA-Z0-9_.:@+-]+',ref)]
+    if len(profiles)==1:
+        return profiles[0]
+    if len(profiles)>1:
+        path=oauth_env()
+        if path.resolve()==path and path.is_file():
+            saved=path.read_text()
+            return next((ref for ref in profiles if saved==oauth_line(ref)),None)
     return None
 
 
@@ -496,22 +540,17 @@ def bridge_live():
         return False
 
 
-def connected():
+def connected(status=None):
+    status=model_status() if status is None else status
     if managed_equilibrium():
         if 'active_profile' in globals() and active_profile()!='equilibrio':
             return profile_ready()
-        ref=oauth_reference()
+        ref=oauth_reference(status)
         f=oauth_env()
         return bool(ref and f.resolve()==f and f.is_file() and f.read_text()==oauth_line(ref)
                     and all(model_available(k) for k in ('main','executor','reviewer')))
-    try:
-        status=json.loads(oc('models','status','--json',optional=True) or '{}')
-        auth=status['auth']
-        provider=status['defaultModel'].split('/')[0]
-        return any(p.get('provider')==provider and p.get('status') in ('ok','static')
-                   for p in auth['oauth']['providers'])
-    except (ValueError,KeyError,TypeError,AttributeError):
-        return False
+    default=status.get('defaultModel')
+    return isinstance(default,str) and any(row['id']==default.split('/')[0] for row in provider_summary(status))
 
 
 def wait_service(probe,reason):
@@ -731,10 +770,14 @@ def workspace_status(account=None):
     except (ValueError,KeyError,TypeError,OSError,Stop):
         profile=None
         account=False
+    status=model_status() if gateway else {}
+    equilibrium=managed_equilibrium() and profile=='equilibrio'
     return dict(profile=profile,gateway=gateway,room=room_live(),bridge=gateway and bridge_live(),
+                providers=provider_summary(status) if status else None,
+                canLink=bool(equilibrium and oauth_reference(status)),
                 adaptive=engine_ready(),
                 skills=(root/REPOS['skills']/SKILL/'SKILL.md').is_file() and (root.name!='workspace' or read_meta(root/'skills.sha').strip()==PINNED['skills'][1]),
-                account=gateway and (connected() if account is None else account),equilibrium=managed_equilibrium() and profile=='equilibrio',cli=(BIN/'openclaw').is_file())
+                account=gateway and (connected(status) if account is None else account),equilibrium=equilibrium,cli=(BIN/'openclaw').is_file())
 
 
 # Compatibility only. Never remove user files, credentials or running jobs.

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Translate = (pt:string,en:string)=>string;
 type Service = "cli"|"gateway"|"adaptive"|"skills"|"bridge"|"room"|"account";
-type Snapshot = Record<Service,boolean> & {diagnostic?:Diagnostic;teamIssues?:string[];profile?:string;equilibrium?:boolean};
+type Snapshot = Record<Service,boolean> & {diagnostic?:Diagnostic;teamIssues?:string[];profile?:string;equilibrium?:boolean;canLink?:boolean;providers?:{id:string;methods:string[]}[]|null};
 const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object)=>Promise<unknown>}}}).__TAURI__?.core;
 
 export function workspaceErrors(tr:Translate):Record<string,string> {
@@ -23,7 +23,7 @@ export function workspaceErrors(tr:Translate):Record<string,string> {
     workspace_browser: tr("Confira o navegador padrão do Linux e tente novamente para gerar outro acesso.","Check your default Linux browser and retry for a new sign-in link."),
     workspace_gateway: tr("Gateway sem resposta. Clique em Reiniciar serviços e depois em Verificar.","Gateway unavailable. Restart services and then select Check."),
     workspace_codex: tr("O plugin oficial Codex não foi instalado. Confira a conexão e use Reparar.","Codex plugin installation failed. Check your connection and use Repair."),
-    workspace_model: tr("Confira se há uma única conta OAuth da OpenAI válida e se o modelo do perfil Equilíbrio está disponível para os três agentes.","Check for a single valid OpenAI OAuth account and Equilíbrio model availability for all three agents."),
+    workspace_model: tr("O perfil ativo não pôde ser vinculado. Confira as credenciais e os modelos exigidos pelo perfil.","Could not link the active profile. Check the credentials and models required by the profile."),
     workspace_config: tr("O OpenClaw recusou a configuração local.","OpenClaw rejected the local configuration."),
     workspace_team: tr("Agentes ou skills não confirmados. Use Verificar na aba OpenClaw para conferir as pendências.","Agents or skills unconfirmed. Use Check in the OpenClaw tab for details."),
     workspace_bridge: tr("Bridge indisponível ou sem autenticação confirmada no Gateway.","Bridge unavailable or Gateway authentication not confirmed."),
@@ -39,7 +39,18 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
   const [busy,setBusy]=useState(false);
   const lock=useRef(false);
   const revision=useRef(0);
-  const labels:Record<Service,string>={cli:"OpenClaw",gateway:"Gateway",adaptive:"Orchestrator",skills:"Skills",bridge:"Bridge",room:"Control Room",account:state?.equilibrium?tr("Conta do Equilíbrio","Equilíbrio account"):tr("Conta de IA","AI account")};
+  const labels:Record<Service,string>={cli:"OpenClaw",gateway:"Gateway",adaptive:"Orchestrator",skills:"Skills",bridge:"Bridge",room:"Control Room",account:tr("Perfil de IA","AI profile")};
+  const providers=state?.providers;
+  const methods:Record<string,string>={oauth:"OAuth",api:"API",environment:tr("ambiente","environment"),credential:tr("credencial","credential")};
+  const hint=!state?.gateway?"":providers===null
+    ?tr("Não foi possível consultar os provedores. Tente Verificar novamente.","Could not read providers. Try Check again.")
+    :!providers?.length
+    ?tr("Conecte um provedor no OpenClaw e volte para Verificar.","Connect a provider in OpenClaw, then return and select Check.")
+    :state.account?"":state.canLink
+    ?tr("Vincule a conta ao perfil Equilíbrio.","Link the account to the Equilíbrio profile.")
+    :state.equilibrium
+    ?tr("Equilíbrio exige OAuth da OpenAI para as rotas do Adaptive. Para outro provedor, escolha um perfil compatível.","Equilíbrio requires OpenAI OAuth for Adaptive routes. For another provider, choose a compatible profile.")
+    :tr("Confira a compatibilidade do perfil com os modelos disponíveis.","Check profile compatibility with available models.");
   async function act(action:string) {
     if (!api || lock.current) return;
     if(action==="link-adaptive" && !window.confirm(tr("Vincular ao Adaptive a conta OpenAI já configurada no OpenClaw e reiniciar o Gateway?","Link the existing OpenClaw OpenAI account to Adaptive and restart the Gateway?")))return;
@@ -51,6 +62,9 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
     try {
       const result=await api.invoke("workspace",{action});
       if(request!==revision.current)return;
+      if(action==="open-providers" && result===true){
+        setError(tr("Escolha o provedor no OpenClaw. Use a assinatura quando aceita ou uma chave de API, que pode gerar cobranças. Depois, volte e clique em Verificar.","Choose a provider in OpenClaw. Use a supported subscription or an API key, which may incur charges. Return and select Check."));
+      }
       if(result && typeof result==="object" && "gateway" in result){
         const next=result as Snapshot;
         if(action==="verify" && next.diagnostic){
@@ -94,8 +108,11 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
     {!compact && state && <div className="ds-services">{(Object.keys(labels) as Service[]).map(k=>
       <span key={k} data-ready={state[k]}>{state[k]?<CircleCheck size={15} aria-hidden/>:<CircleAlert size={15} aria-hidden/>}
         {labels[k]} · {state[k]?tr("OK","OK"):tr("Pendente","Pending")}</span>)}</div>}
-    <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):
-      !state?.account && (compact||state?.gateway)?tr("Configure sua conta no OpenClaw e clique em Verificar.","Set up your account in OpenClaw and click Check."):"")}</div>
+    {!!providers?.length && <div className="provider-summary">
+      <strong>{tr("Credenciais detectadas","Detected credentials")}</strong>{" · "}
+      {providers.map(p=>p.id+" ("+p.methods.map(m=>methods[m]).join(", ")+")").join(" · ")}
+    </div>}
+    <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):hint)}</div>
     {!compact && !busy && state?.teamIssues && <p role="status">{state.teamIssues.length
       ? tr("Verifique agentes e skills","Check agents and skills")+" · "+state.teamIssues.join(", ")
       : tr("Orquestrador, Executor e Revisor verificados. Skills conferidas sem inferência.","Orchestrator, Worker and Reviewer checked. Skills checked without inference.")}</p>}
@@ -112,9 +129,10 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
       <section aria-label={tr("Configuração","Configuration")}>
         <h3>{tr("Configuração","Configuration")}</h3>
         <GitHubAccount tr={tr} disabled={busy}/>
+        {state?.gateway && button("open-providers",ExternalLink,providers?.length?tr("Gerenciar provedores de IA","Manage AI providers"):tr("Conectar provedor de IA","Connect AI provider"),tr("Abra o OpenClaw para escolher o provedor e o método de acesso. Uma chave de API pode gerar cobranças.","Open OpenClaw to select a provider and sign-in method. API keys may incur charges."))}
         <RoleProfiles tr={tr} disabled={busy} onCheck={()=>act("status")}/>
         {state?.gateway && button("settings",Settings,tr("Agentes do OpenClaw","OpenClaw agents"),tr("Abra os ajustes avançados de agentes e modelos com acesso temporário pelo Gateway local.","Open advanced agent and model settings with temporary access via the local Gateway."))}
-        {state?.equilibrium && !state.account && button("link-adaptive",Link2,tr("Vincular conta existente ao Adaptive","Link existing account to Adaptive"),tr("Use a conta OpenAI já conectada no OpenClaw. A confirmação reinicia o Gateway.","Use the OpenAI account already connected in OpenClaw. Confirmation restarts the Gateway."))}
+        {state?.equilibrium && state.canLink && !state.account && button("link-adaptive",Link2,tr("Vincular conta existente ao Adaptive","Link existing account to Adaptive"),tr("Use a conta OpenAI já conectada no OpenClaw. A confirmação reinicia o Gateway.","Use the OpenAI account already connected in OpenClaw. Confirmation restarts the Gateway."))}
       </section>
       <section aria-label={tr("Manutenção","Maintenance")}>
         <h3>{tr("Manutenção","Maintenance")}</h3>

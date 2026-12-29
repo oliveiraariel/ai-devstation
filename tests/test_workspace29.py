@@ -423,3 +423,32 @@ class Workspace(unittest.TestCase):
             with self.assertRaisesRegex(a.Stop,'workspace_browser'):
                 a.open_dashboard('open')
             self.assertFalse(Path(timer.call_args.args[0][-1]).exists())
+
+    def test_multiple_auth_methods_only_export_public_summary(self):
+        auth={'oauth':{'profiles':[
+            dict(provider='google',type='oauth',status='ok',profileId='private-id'),
+            dict(provider='broken',type='oauth',status='expired'),
+            dict(provider='anthropic',type='api_key',status='static',token='private-token'),
+            dict(provider='bad/provider',type='api_key',status='static')]},
+            'providers':[dict(provider='openrouter',effective={'kind':'profiles'},profiles={'apiKey':1,'labels':['private']}),
+                         dict(provider='local',effective={'kind':'env','detail':'private-value'})]}
+        self.assertEqual(self.a.provider_summary({'auth':auth}),[
+            dict(id='anthropic',methods=['api']),dict(id='google',methods=['oauth']),
+            dict(id='local',methods=['environment']),dict(id='openrouter',methods=['api'])])
+        self.assertIsNone(self.a.oauth_reference({'auth':auth}))
+
+    def test_multiple_accounts_keep_existing_binding_without_picking_first(self):
+        a=self.a
+        a.stack_root().mkdir()
+        data={'auth':{'oauth':{'profiles':[dict(provider='openai',type='oauth',status='ok',profileId='openai:'+name)
+            for name in ['first','second']]}}}
+        self.assertIsNone(a.oauth_reference(data))
+        a.oauth_env().write_text(a.oauth_line('openai:second'))
+        self.assertEqual(a.oauth_reference(data),'openai:second')
+
+    def test_provider_query_failure_distinct_from_no_credentials(self):
+        with patch.object(self.a,'oc',side_effect=['invalid','{"auth":{"providers":[]}}']):
+            self.assertFalse(self.a.model_status())
+            valid=self.a.model_status()
+            self.assertTrue(valid)
+            self.assertEqual(self.a.provider_summary(valid),[])
