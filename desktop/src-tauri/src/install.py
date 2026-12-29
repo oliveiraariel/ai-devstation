@@ -634,6 +634,39 @@ def resume_hr(record):
     return 'done'
 
 
+def hr_tablespace(token):
+    if not re.fullmatch('[a-f0-9]{12}',token):
+        raise Stop('hr_volume')
+    dedicated='DS_HR_'+token.upper()
+    # Only an explicit empty result permits DDL. Never infer absence from
+    # blank SQL*Plus output, line wrapping or a failed query.
+    query=f"""set pagesize 0 linesize 512 trimout on tab off
+set define off
+select case when ts is null then 'DS_NONE' else 'DS_TS=' || ts end from (
+ select min(tablespace_name) keep (dense_rank first order by
+ case tablespace_name when 'USERS' then 1 when '{dedicated}' then 2 else 3 end) ts
+ from dba_tablespaces
+ where contents='PERMANENT' and status='ONLINE'
+ and tablespace_name not in ('SYSTEM','SYSAUX')
+ and (tablespace_name in ('USERS','{dedicated}') or tablespace_name=(
+ select property_value from database_properties where property_name='DEFAULT_PERMANENT_TABLESPACE'))
+);"""
+    result=sql(query,stage='hr_storage').strip()
+    if result=='DS_NONE':
+        # Session-local OMF destination inside the validated persistent mount.
+        # Oracle chooses a new filename. Never reuse or overwrite a datafile.
+        sql(f"""alter session set db_create_file_dest='/opt/oracle/oradata';
+create tablespace {dedicated} datafile size 16M autoextend on next 8M maxsize 128M;""",
+            stage='hr_allocate')
+        result=sql(query,stage='hr_storage').strip()
+        if result!='DS_TS='+dedicated:
+            raise Stop('hr_allocate')
+    match=re.fullmatch(r'DS_TS=([A-Z][A-Z0-9_#$]{0,127})',result)
+    if not match or match[1] in ('SYSTEM','SYSAUX'):
+        raise Stop('hr_storage')
+    return match[1]
+
+
 def provision_hr(token,found):
     # Never grant privileges to an unrelated HR account. Bind retry to the
     # managed volume and Oracle user ID, not just a saved password file.
@@ -643,17 +676,7 @@ def provision_hr(token,found):
     if pending.is_symlink():
         raise Stop('hr_credentials')
     if not found:
-        result=sql("""select 'DS_TS='||tablespace_name from dba_tablespaces
-where contents='PERMANENT' and status='ONLINE'
-and tablespace_name not in ('SYSTEM','SYSAUX')
-and (tablespace_name='USERS' or tablespace_name=(
-select property_value from database_properties where property_name='DEFAULT_PERMANENT_TABLESPACE'))
-order by case when tablespace_name='USERS' then 0 else 1 end;""",stage='hr_storage')
-        names=re.findall(r'^DS_TS=([A-Z][A-Z0-9_#$]{0,127})[ ]*$',result,re.M)
-        names=[name for name in names if name not in ("SYSTEM","SYSAUX")]
-        if not names:
-            raise Stop('hr_storage')
-        space=names[0]
+        space=hr_tablespace(token)
         sql(f'create user HR identified by "hr" default tablespace "{space}" quota 100M on "{space}";',
             stage='hr_create')
     uid=sql("select to_char(user_id,'FM999999999999') from dba_users where username='HR';",

@@ -108,3 +108,43 @@ class StudySetup(unittest.TestCase):
                 self.assertEqual(helper.launch(),'ready')
                 launch.assert_called_once()
             self.assertEqual(json.loads(config.read_text())['connections'],[helper.ENTRY])
+
+
+class DedicatedStorage(unittest.TestCase):
+    def setUp(self):
+        self.a = module(SRC/'install.py')
+
+    def test_allocate_and_resume(self):
+        a = self.a
+        name = 'DS_HR_'+TOKEN.upper()
+        with patch.object(a,'sql',side_effect=['DS_NONE','','DS_TS='+name,'DS_TS='+name]) as sql:
+            self.assertEqual(a.hr_tablespace(TOKEN),name)
+            self.assertEqual(a.hr_tablespace(TOKEN),name)
+            self.assertEqual(sql.call_count,4)
+            ddl = sql.call_args_list[1].args[0]
+            self.assertIn('alter session set db_create_file_dest=',ddl)
+            self.assertIn('maxsize 128M',ddl)
+            self.assertNotIn('reuse',ddl.lower())
+            self.assertEqual(sql.call_args_list[0],sql.call_args_list[2])
+
+    def test_no_user_until_confirmed(self):
+        a = self.a
+        for response in ('DS_NONE','DS_TS=SYSTEM','', 'DS_TS=USERS'):
+            with patch.object(a,'sql',side_effect=['DS_NONE','',response]) as sql:
+                with self.assertRaisesRegex(a.Stop,'hr_allocate'):
+                    a.provision_hr(TOKEN,False)
+                self.assertEqual(sql.call_count,3)
+
+    def test_ambiguous_or_failed_query_never_allocates(self):
+        a = self.a
+        for response in ('DS_NONE\nDS_TS=USERS',a.Stop('hr_storage:ORA-00942')):
+            with patch.object(a,'sql',side_effect=[response]) as sql:
+                with self.assertRaisesRegex(a.Stop,'hr_storage'):
+                    a.hr_tablespace(TOKEN)
+                self.assertEqual(sql.call_count,1)
+
+    def test_invalid_volume_never_runs_sql(self):
+        with patch.object(self.a,'sql') as sql:
+            with self.assertRaisesRegex(self.a.Stop,'hr_volume'):
+                self.a.hr_tablespace("bad'")
+            sql.assert_not_called()

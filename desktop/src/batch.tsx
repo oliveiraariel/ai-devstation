@@ -252,9 +252,10 @@ export function Batch({
       "HR incompleto. Os objetos existentes foram preservados. Confira o esquema no FREEPDB1.",
       "Incomplete HR. Objects preserved. Inspect the schema in FREEPDB1.",
     ),
+    hr_allocate: tr("Não foi possível preparar o espaço exclusivo do HR. Os dados existentes foram preservados.", "Could not prepare dedicated HR storage. Existing data was preserved."),
     hr_storage: tr(
-      "Não foi possível localizar um espaço de dados disponível para o HR no FREEPDB1.",
-      "Could not find an available HR tablespace in FREEPDB1.",
+      "Não foi possível confirmar o espaço do HR no FREEPDB1. Confira a consulta ao banco.",
+      "Could not verify the HR tablespace query in FREEPDB1.",
     ),
     hr_grant: tr(
       "Falha ao conceder permissões ao HR. Reavalie a seleção e tente novamente.",
@@ -585,7 +586,7 @@ export function Batch({
   }
   useEffect(() => () => endSession(), [jobId]);
   function reasonText(reason = "") {
-    const match = /^(hr_(?:storage|create|grant|login|verify)):((?:ORA|SP2|PLS)-[0-9]{3,5})$/.exec(reason);
+    const match = /^(hr_(?:storage|allocate|create|grant|login|verify)):((?:ORA|SP2|PLS)-[0-9]{3,5})$/.exec(reason);
     return match ? reasons[match[1]] + " (" + match[2] + ")" : reasons[reason];
   }
 
