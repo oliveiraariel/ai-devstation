@@ -370,6 +370,13 @@ function App() {
   const chosen = resolve(studies && !oracleChoice
     ? items.filter(id => !oracleItems.includes(id))
     : items, excluded);
+  // Keep in sync with STACK in workspace.py. Partial installs do not activate services.
+  const requiresAccess = native && ["gateway","bridge","adaptive","skills","control-room",
+    "openclaw","node","npm","venv","python3","git"].every(id=>chosen.includes(id));
+  const accessKey = JSON.stringify([standalone,profile.id,chosen,excluded]);
+  const [approvedAccess,setApprovedAccess] = useState("");
+  const [accessWarning,setAccessWarning] = useState(false);
+  const accessField = useRef<HTMLInputElement>(null);
   const [job, setJob] = useState<{
     ids: string[];
     excluded: string[];
@@ -480,6 +487,8 @@ function App() {
          active.includes("Oracle HR")===client || active.includes("Oracle AI Database Free")===client ||
          (!client && !active.includes("Podman"))) setOracleChoice("");
     }
+    setApprovedAccess("");
+    setAccessWarning(false);
     setItems(next);
     setExcluded(omit);
     setReviewed(false);
@@ -663,11 +672,13 @@ function App() {
     }
     setSummary("");
     setSuccess(null);
+    setApprovedAccess("");
+    setAccessWarning(false);
     setPage(next);
     if (next === 1) setBrowser(old => ({visit: old.visit + 1, search: value}));
     setModal(null);
     requestAnimationFrame(() => {
-      if(oracleField.current && document.activeElement===oracleField.current) return;
+      if(document.activeElement===oracleField.current || document.activeElement===accessField.current) return;
       window.scrollTo(0, 0);
       title.current?.focus({ preventScroll: true });
     });
@@ -1052,10 +1063,31 @@ function App() {
                       "HR para estudos · Usuário e senha hr. As credenciais ficam no diretório privado do DevStation.",
                       "HR study schema · Username and password hr. Credentials are stored in the private DevStation directory."
                     )}</p>}
-                    {chosen.includes("bridge") && chosen.includes("gateway") && <p>{tr(
-                      "OpenClaw · O perfil Equilíbrio configura GPT-6.3 Astra, orquestrador em Médio e até três executores em Baixo. O acesso local e o início automático exigem autorização específica.",
-                      "OpenClaw · Equilíbrio configures GPT-6.3 Astra, a Medium coordinator and up to three Low workers. Local access and automatic startup require separate approval."
-                    )}</p>}
+                    {requiresAccess && <div className="workspace-permission">
+                      <strong>{tr("Permissões do OpenClaw","OpenClaw permissions")}</strong>
+                      <p>{tr(
+                        "Equilíbrio usa GPT-6.3 Astra, com orquestrador em Médio e até três executores em Baixo.",
+                        "Equilíbrio uses GPT-6.3 Astra with a Medium coordinator and up to three Low workers."
+                      )}</p>
+                      <label>
+                        <input ref={accessField} type="checkbox" required
+                          checked={approvedAccess===accessKey}
+                          aria-invalid={accessWarning}
+                          aria-describedby={accessWarning?"access-warning":undefined}
+                          onChange={e=>{
+                            setApprovedAccess(e.target.checked?accessKey:"");
+                            setAccessWarning(false);
+                          }}/>
+                        <span>{tr(
+                          "Autorizo o OpenClaw e o plugin oficial Codex a usar ferramentas e executar processos locais com minhas permissões, habilitar skills e iniciar o Gateway e o Control Room a cada login no Linux.",
+                          "I allow OpenClaw and the official Codex plugin to use tools and run local processes with my permissions, enable skills and start Gateway and Control Room whenever I sign in to Linux."
+                        )}</span>
+                      </label>
+                      {accessWarning && <strong role="alert" id="access-warning">{tr(
+                        "Para continuar, marque a autorização ou altere a seleção.",
+                        "To continue, grant permission or change the selection."
+                      )}</strong>}
+                    </div>}
                   </>}
                   <dl>
                     {[
@@ -1345,6 +1377,13 @@ function App() {
                           requestOracleChoice();
                           return;
                         }
+                        if(requiresAccess && approvedAccess!==accessKey){
+                          setAccessWarning(true);
+                          accessField.current?.focus();
+                          accessField.current?.closest(".workspace-permission")?.scrollIntoView({block:"center"});
+                          return;
+                        }
+                        setApprovedAccess("");
                         setDirect(null);
                         setRemove(false);
                         setModal("install");

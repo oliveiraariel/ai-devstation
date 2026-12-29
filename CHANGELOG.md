@@ -1,4 +1,6 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
+**Beta 2.18** · 29/12/2026 · [Etapa 3](docs/engineering/beta-2-18.md) · Atualização sem confirmação duplicada e autorização do OpenClaw no plano.
+
 **Beta 2.18** · 29/12/2026 · [Etapa 2](docs/engineering/beta-2-18.md) · Escolha obrigatória do ambiente Oracle no perfil Estudos. Testes em WebKit com adaptador simulado.
 
 **Beta 2.18** · 29/12/2026 · [Etapa 1](docs/engineering/beta-2-18.md) · Oracle HR e verificação do OpenJDK 17 em desenvolvimento. Validação real do Lite pendente.
