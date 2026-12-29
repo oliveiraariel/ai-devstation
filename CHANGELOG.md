@@ -1,5 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
 
+28/12/2026 · [Beta 2.16 — etapa 10](docs/engineering/beta-2-16.md) · Pacote experimental amd64. Instalação e transição da 2.15 verificadas em sistemas isolados. Faltam a homologação em VMs completas e a comparação Oracle HR.
+
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 9](docs/engineering/beta-2-16.md) · Verificar abre o diagnóstico de serviços, contas, versões e perfis sem inferência. O teste opcional usa o modelo padrão do agente, exige autorização por envio e pode consumir franquia.
 
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 8](docs/engineering/beta-2-16.md) · Ação Verificar na aba OpenClaw confere os agentes, a Bridge e as skills reconhecidas pelo Gateway sem chamar modelos.

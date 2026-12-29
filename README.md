@@ -1,5 +1,7 @@
 # Devstation
-**Último pacote em validação · Beta 2.15** · Desenvolvimento da Beta 2.16 em andamento.
+**Beta 2.16** · Pacote experimental para validação em ambientes descartáveis.
+
+28/12/2026 · [Beta 2.16 — etapa 10](docs/engineering/beta-2-16.md) · Pacote experimental amd64. Instalação e transição da 2.15 verificadas em sistemas isolados. Faltam a homologação em VMs completas e a comparação Oracle HR.
 
 28/12/2026 · [Beta 2.16 em desenvolvimento — etapa 9](docs/engineering/beta-2-16.md) · Verificar abre o diagnóstico de serviços, contas, versões e perfis sem inferência. O teste opcional usa o modelo padrão do agente, exige autorização por envio e pode consumir franquia.
 

@@ -1,6 +1,6 @@
 # DevStation Beta 2.16 — Plano de trabalho
 
-28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapas 6 a 9 concluídas. Etapa 10 pendente. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
+28/12/2026 · Etapas 1 a 4 concluídas. Etapa 5 em validação. Etapas 6 a 9 concluídas. Etapa 10 em validação. Base [Beta 2.15](https://github.com/oliveiraariel/ai-devstation/commit/18dccd4362df932f851ee89c4ed11de3e2d7aeaf) · [PR 78](https://github.com/oliveiraariel/ai-devstation/pull/78).
 
 ## Decisão de produto
 
@@ -143,7 +143,23 @@ Visão geral → OpenClaw → Verificar abre o relatório sem inferência. A con
 ### 10. Homologação e entrega
 
 - [ ] Atualizar documentação, executar testes automatizados e de regressão, instalar Estudos e OpenClaw em ambientes limpos e testar atualização 2.15 → 2.16, preservação de dados, reinstalação, remoção e reinício.
-- [ ] Registrar separadamente simulações e testes reais no Mint e Ubuntu, incluindo limitações de acesso. Verificar instalador e integridade antes de anunciar a entrega.
+- [x] Registrar separadamente simulações e testes reais no Mint e Ubuntu, incluindo limitações de acesso. Verificar instalador e integridade antes de anunciar a entrega.
+
+#### Pacote experimental · 28/12/2026
+
+Em uma VM descartável amd64, feche a versão anterior. Extraia o ZIP e execute “Instalar Devstation Beta 2.16” ou instale somente o DEB. Confira a versão ao abrir. As versões podem coexistir.
+
+- Testes automatizados aprovados em ambiente de desenvolvimento — Python 177, Rust 128, interface 98 e Adaptive 778. Incluem simulações. Conferidos também contrato, rotas e Gateway isolado com agentes, skills e Bridge autenticada. Sem inferência real.
+- Linux Mint 22.3 e Ubuntu 24.04.3 em sistemas de arquivos isolados com dependências preparadas — APT real, instalação sem outra versão, reinstalação, remoção, expurgo, coexistência com o pacote original 2.15 e remoção da antiga. Arquivos sintéticos preservados por SHA-256. Interface aberta em Xvfb 1280 × 800. Instalador extraído conferido com --verify.
+- Faltam VMs limpas com inicialização completa, instalação integral de Estudos e OpenClaw, reinício, contas reais e comparação de Oracle HR. Mantida a imagem completa como padrão.
+
+SHA-256
+
+```
+28ed75116ee13743c106a86f1c744e0ee8f13e1a5e58ce14f25257b2baccbdb9  Devstation-Beta-2.16.deb
+26d777d216162a3240a1c3c9911418e91d5c07253c5041d08502f28ce947ceab  Devstation-Beta-2.16.run
+2d6a2b6da411c8a4e87e9f4c1fe7229da911571901ba8b99e16e3b7960cac8d2  Devstation-Beta-2.16.zip
+```
 
 ## Planejamento separado do Adaptive e ecossistema
 
@@ -171,4 +187,4 @@ Referência proposta para Equilíbrio — Orquestrador herda a sessão, executor
 
 ## Retomada
 
-Próximo passo — etapa 10 após autorização. Continuam pendentes os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
+Próximo passo — validar a instalação dos dois perfis e reiniciar as VMs. Continuam pendentes os ensaios reais da etapa 5 em VMs limpas. Registrar decisões, evidências, commits, PRs, bloqueios e próxima ação neste arquivo a cada etapa ou parada segura.
