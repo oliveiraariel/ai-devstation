@@ -1,4 +1,6 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
+**Beta 2.17** · 29/12/2026 · [Etapa 2](docs/engineering/beta-2-17.md) · Avisos no plano e instalação sem confirmação repetida. Preservadas as autorizações específicas. Interface compilada e testada com execução simulada. Homologação em VM pendente.
+
 **Beta 2.17** · 29/12/2026 · [Plano aprovado e etapa 1](docs/engineering/beta-2-17.md). Estudos oferece Oracle completo, Lite experimental ou apenas SQL Developer. Homologação do HR pendente.
 
 

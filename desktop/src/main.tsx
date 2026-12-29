@@ -355,8 +355,8 @@ function App() {
   const notice =
     "__TAURI__" in window
       ? tr(
-          "Confira as dependências e autorize a instalação na revisão.",
-          "Review dependencies and approve installation in the next step.",
+          "Confira as ferramentas e as dependências no plano de instalação.",
+          "Review tools and dependencies in the installation plan.",
         )
       : t.notice;
   const chosen = resolve(items, excluded);
@@ -954,7 +954,8 @@ function App() {
               )}
               {page === 2 && (
                 <section className="summary">
-                  {excluded.length > 0 && <p role="alert" className="excluded-note">{tr("Itens desmarcados ficam fora deste plano. As ferramentas selecionadas podem não funcionar sem suas dependências. O APT ainda resolve requisitos obrigatórios de pacotes.", "Unchecked items are excluded from this plan. Selected tools may not work without dependencies. APT still resolves mandatory package requirements.")}</p>}
+                  {excluded.length > 0 && <p role="alert" className="excluded-note">
+                    <strong>{tr("Fora do plano", "Excluded")} · {excluded.map(id=>index.get(id)?.name ?? id).join(", ")}. </strong>{tr("Itens desmarcados ficam fora deste plano. As ferramentas selecionadas podem não funcionar sem suas dependências. O APT ainda resolve requisitos obrigatórios de pacotes.", "Unchecked items are excluded from this plan. Selected tools may not work without dependencies. APT still resolves mandatory package requirements.")}</p>}
                   <h2>
                     {reviewed ? (
                       <>
@@ -971,8 +972,27 @@ function App() {
                         {tr("Somente simulação · ", "Simulation only · ")}
                       </strong>
                     )}
-                    {native ? notice : reviewed ? t.saved : t.notice}
+                    {native ? tr(
+                      "Ao clicar em Instalar, o Linux poderá atualizar índices e dependências e pedir sua senha. O plano não autoriza desinstalações.",
+                      "When you click Install, Linux may refresh indexes, update dependencies and ask for your password. This plan does not authorize removals."
+                    ) : reviewed ? t.saved : t.notice}
                   </p>
+                  {native && chosen.length > 0 && <>
+                    <p>{tr("Conforme a seleção, a instalação pode adicionar o Flathub, baixar repositórios, criar pastas de projetos ou executar scripts npm.",
+                      "Depending on the selection, installation may add Flathub, clone repositories, create project folders or run npm scripts.")}</p>
+                    {chosen.includes("Oracle AI Database Free") && <p>{tr(
+                      "Oracle Free · Reserve 15 GiB livres para o banco local persistente em 127.0.0.1:1521.",
+                      "Oracle Free · Allow 15 GiB of free space for the persistent local database at 127.0.0.1:1521."
+                    )}</p>}
+                    {chosen.includes("Oracle HR") && <p>{tr(
+                      "HR para estudos · Usuário e senha hr. As credenciais ficam no diretório privado do DevStation.",
+                      "HR study schema · Username and password hr. Credentials are stored in the private DevStation directory."
+                    )}</p>}
+                    {chosen.includes("bridge") && chosen.includes("gateway") && <p>{tr(
+                      "OpenClaw · O perfil Equilíbrio configura GPT-6.3 Astra, orquestrador em Médio e até três executores em Baixo. O acesso local e o início automático exigem autorização específica.",
+                      "OpenClaw · Equilíbrio configures GPT-6.3 Astra, a Medium coordinator and up to three Low workers. Local access and automatic startup require separate approval."
+                    )}</p>}
+                  </>}
                   <dl>
                     {[
                       [t.count, tools.length],
