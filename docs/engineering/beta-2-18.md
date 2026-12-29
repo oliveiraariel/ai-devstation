@@ -1,6 +1,6 @@
 # DevStation Beta 2.18 — plano de correções
 
-29/12/2026 · Etapas 1 a 3 autorizadas. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Etapas 2 e 3 implementadas. Homologação real da etapa 1 pendente.
+29/12/2026 · Etapas 1 a 4 autorizadas. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Etapas 2 a 4 implementadas. Homologação real da etapa 1 pendente.
 
 ## 1. Recuperar o Oracle HR no Lite (#100)
 
@@ -59,3 +59,13 @@ Interface compilada e 194 testes Python aprovados. WebKit isolado com adaptador 
 A instalação da integração completa mostra uma caixa inicialmente desmarcada no plano. A autorização cobre processos locais, ferramentas, skills e início automático do Gateway e do Control Room. Sem aceite, o botão Instalar orienta e direciona o foco ao campo antes do lote. A escolha é descartada ao navegar, modificar a seleção ou iniciar a instalação.
 
 Validação com adaptador simulado no WebKit. Mint 22.3 em 1280 × 800 confirmou bloqueio, foco, descarte do aceite ao voltar e execução única após autorizar. Ubuntu 24.04 em 1440 × 900 confirmou atualização de uma e duas ferramentas. Nenhum dos fluxos disparou confirmação JavaScript. Interface compilada e 195 testes Python aprovados, incluindo correspondência entre a seleção que ativa serviços e a que exige consentimento. Playwright atualizado, execução pendente por ausência do Chromium. Sem instalação real ou novo instalador. Próxima etapa prevista — autenticação e tradução (#99).
+
+## Etapa 4 — autenticação administrativa do APT (#99)
+
+29/12/2026 · O DevStation informa o idioma e a operação ao iniciar a sessão APT. A política instalada em /usr/share/polkit-1/actions/io.github.oliveiraariel.devstation.beta218.policy define seis mensagens para instalação, atualização e reinstalação em português ou inglês. Cada ação identifica o executável desta versão e o primeiro argumento exato, conforme o [manual do pkexec](https://polkit.pages.freedesktop.org/polkit/pkexec.1.html). O auxiliar rejeita divergência entre o pedido e a operação anunciada antes de chamar o APT. Todas as ações exigem auth_admin, sem retenção de autorização.
+
+A senha continua exclusivamente na janela do sistema. O painel de instalação orienta onde digitá-la. Título, botões e eventuais detalhes técnicos adicionais dependem do agente gráfico. O escopo é o auxiliar apt-session, sem alterar mensagens globais nem outras operações administrativas.
+
+Validação em raízes isoladas do Mint 22.3 e Ubuntu 24.04.3. XML validado contra os dois DTDs. Em barramento de teste, polkitd e pkaction reconheceram as seis ações e mensagens em ambos os ambientes. WebKit com adaptador simulado confirmou a transmissão de pt e en na atualização. Passaram 197 testes Python, 128 Rust do núcleo e 2 do desktop. Interface compilada. Pendente verificar o diálogo completo no Mint e Ubuntu com idiomas do aplicativo e do sistema iguais e diferentes, bem como cancelamento e autenticação real.
+
+Pacote experimental compilado internamente. O ciclo dpkg com banco isolado confirmou presença, integridade e remoção da política, reinstalação e expurgo. Sem publicação de instalador. Próxima etapa prevista — rodapé do plano (#101).

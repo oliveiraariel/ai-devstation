@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policyconfig>
+  <vendor>DevStation</vendor>
+  <action id="io.github.oliveiraariel.devstation.beta218.pt.install">
+    <description>Gerenciar pacotes do DevStation</description>
+    <message>Digite sua senha para que o DevStation atualize a lista de pacotes e instale as ferramentas selecionadas.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-18/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">pt-install</annotate>
+  </action>
+  <action id="io.github.oliveiraariel.devstation.beta218.pt.update">
+    <description>Gerenciar pacotes do DevStation</description>
+    <message>Digite sua senha para que o DevStation atualize a lista de pacotes e as ferramentas selecionadas.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-18/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">pt-update</annotate>
+  </action>
+  <action id="io.github.oliveiraariel.devstation.beta218.pt.reinstall">
+    <description>Gerenciar pacotes do DevStation</description>
+    <message>Digite sua senha para que o DevStation atualize a lista de pacotes e reinstale as ferramentas selecionadas.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-18/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">pt-reinstall</annotate>
+  </action>
+  <action id="io.github.oliveiraariel.devstation.beta218.en.install">
+    <description>Manage DevStation packages</description>
+    <message>Enter your password to let DevStation refresh the package list and install the selected tools.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-18/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">en-install</annotate>
+  </action>
+  <action id="io.github.oliveiraariel.devstation.beta218.en.update">
+    <description>Manage DevStation packages</description>
+    <message>Enter your password to let DevStation update the package list and the selected tools.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-18/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">en-update</annotate>
+  </action>
+  <action id="io.github.oliveiraariel.devstation.beta218.en.reinstall">
+    <description>Manage DevStation packages</description>
+    <message>Enter your password to let DevStation refresh the package list and reinstall the selected tools.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-18/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">en-reinstall</annotate>
+  </action>
+</policyconfig>

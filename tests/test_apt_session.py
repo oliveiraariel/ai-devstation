@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 
@@ -19,6 +20,34 @@ class AptSession(unittest.TestCase):
         subprocess.run([sys.executable, 'packaging/build-apt.py', tmp.name], check=True)
         self.helper = self.base/'apt-session'
         self.mod = runpy.run_path(str(self.helper))
+
+    def test_localized_policy_matches_helper(self):
+        actions = ET.parse('packaging/apt-session.policy').findall('action')
+        self.assertEqual(len(actions), 6)
+        keys = set()
+        for action in actions:
+            fields = {x.get('key'): x.text for x in action.findall('annotate')}
+            key = fields['org.freedesktop.policykit.exec.argv1']
+            keys.add(key)
+            self.assertEqual(action.get('id'), 'io.github.oliveiraariel.devstation.beta218.' + key.replace('-', '.'))
+            self.assertEqual(fields['org.freedesktop.policykit.exec.path'],
+                             '/usr/lib/devstation/beta-2-18/apt-session')
+            self.assertEqual([item.text for item in action.find('defaults')], ['auth_admin']*3)
+            text = action.findtext('message')
+            self.assertIn('sua senha' if key.startswith('pt-') else 'your password', text)
+            self.assertNotIn('/usr/', text)
+        self.assertEqual(keys, {lang+'-'+op for lang in ('pt','en')
+                                for op in ('install','update','reinstall')})
+
+    def test_prompt_mismatch_stops_before_refresh(self):
+        m = self.mod
+        for mode in ('pt-update','en-reinstall','xx-install'):
+            with patch.object(sys,'argv',['apt-session',mode]), patch.object(os,'geteuid',return_value=0), \
+                 patch.object(os,'chdir'), patch.dict(m['session'].__globals__,
+                    read_request=lambda: dict(ids=['git'],action='install'),
+                    stream_operation=lambda *args: self.fail('unexpected APT operation')):
+                with self.assertRaisesRegex(m['Stop'],'changed'):
+                    m['session']()
 
     def test_scoped_pins_only(self):
         m=self.mod
@@ -62,7 +91,7 @@ DPkg::Options {{ "--root={t}/root"; "--log={t}/log/dpkg"; "--force-not-root"; }}
         runner="""import os,runpy,sys
 m=runpy.run_path(sys.argv[1])
 m['ENV']['APT_CONFIG']=sys.argv[2]
-sys.argv=sys.argv[:1]
+sys.argv=[sys.argv[0],sys.argv[3]]
 os.geteuid=lambda:0
 m['session']()
 """
@@ -73,7 +102,7 @@ m['session']()
                 subprocess.run(['dpkg-scanpackages','.'],cwd=t/'repo',stdout=f,stderr=subprocess.PIPE,check=True)
             pins=['git='+version]
             messages=[dict(ids=['git'],action=action),dict(pins=pins,changes=pins)]
-            result=subprocess.run([sys.executable,'-I','-c',runner,str(self.helper),str(config)],
+            result=subprocess.run([sys.executable,'-I','-c',runner,str(self.helper),str(config),('en-' if action=='update' else 'pt-')+action],
                 input=''.join(json.dumps(x)+'\n' for x in messages),text=True,timeout=25,capture_output=True)
             self.assertEqual(result.returncode,0,result.stderr)
             events=[json.loads(x) for x in result.stdout.splitlines()]

@@ -25,7 +25,7 @@ async fn inventory() -> Result<serde_json::Value, &'static str> {
 }
 
 #[tauri::command]
-async fn refresh_apt(job_id:String, ids:Vec<String>, action:String, window: tauri::Window, progress: tauri::ipc::Channel<serde_json::Value>) -> Result<serde_json::Value, &'static str> {
+async fn refresh_apt(language:String, job_id:String, ids:Vec<String>, action:String, window: tauri::Window, progress: tauri::ipc::Channel<serde_json::Value>) -> Result<serde_json::Value, &'static str> {
     if window.label() != "main" || BUSY.swap(true, Ordering::AcqRel) {
         return Err("busy");
     }
@@ -37,11 +37,11 @@ async fn refresh_apt(job_id:String, ids:Vec<String>, action:String, window: taur
         {
             return Err("platform");
         }
-        if job_id.len()!=32 || !job_id.bytes().all(|b|b.is_ascii_hexdigit()) ||
+        if !matches!(language.as_str(),"pt"|"en") || job_id.len()!=32 || !job_id.bytes().all(|b|b.is_ascii_hexdigit()) ||
             ids.is_empty() || ids.len()>200 || !matches!(action.as_str(),"install"|"update"|"reinstall") {
             return Err("selection");
         }
-        batch::provider(serde_json::json!({"refreshApt":true,"jobId":job_id,"ids":ids,"action":action}), Some(&progress))
+        batch::provider(serde_json::json!({"refreshApt":true,"language":language,"jobId":job_id,"ids":ids,"action":action}), Some(&progress))
     })
     .await;
     BUSY.store(false, Ordering::Release);

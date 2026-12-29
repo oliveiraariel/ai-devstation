@@ -24,11 +24,12 @@ impl Drop for Session {
 }
 
 impl Session {
-    fn start(job: &str) -> Result<Self, &'static str> {
+    fn start(job: &str, prompt: &str) -> Result<Self, &'static str> {
         let mut child = Command::new("/usr/bin/pkexec")
             .args([
                 "--disable-internal-agent",
                 "/usr/lib/devstation/beta-2-18/apt-session",
+                prompt,
             ])
             .current_dir("/")
             .stdin(Stdio::piped())
@@ -82,7 +83,15 @@ pub fn exchange(
     let mut slot = SESSION.lock().map_err(|_| "busy")?;
     if request["refreshApt"] == true {
         *slot = None;
-        let mut session = Session::start(job)?;
+        let language = request["language"].as_str().ok_or("changed")?;
+        let action = request["action"].as_str().ok_or("changed")?;
+        if !matches!(language, "pt" | "en")
+            || !matches!(action, "install" | "update" | "reinstall")
+            || msg["action"] != action
+        {
+            return Err("changed".into());
+        }
+        let mut session = Session::start(job, &format!("{language}-{action}"))?;
         session.exchange(msg, true, progress)?;
         *slot = Some(session);
         Ok(())

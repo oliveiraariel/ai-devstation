@@ -27,6 +27,7 @@ install -Dm644 desktop/src-tauri/icons/128x128.png "$root/usr/share/pixmaps/$pac
 install -Dm644 packaging/ai-devstation.desktop "$root/usr/share/applications/$package.desktop"
 install -Dm755 packaging/native-gui.py "$root/usr/lib/devstation/beta-2-18/native-gui.py"
 python3 packaging/build-apt.py "$root/usr/lib/devstation/beta-2-18"
+install -Dm644 packaging/apt-session.policy "$root/usr/share/polkit-1/actions/$id.policy"
 install -Dm644 packaging/uninstall.desktop "$root/usr/share/applications/$id-uninstall.desktop"
 desktop-file-validate "$root/usr/share/applications/$package.desktop" "$root/usr/share/applications/$id-uninstall.desktop"
 install -Dm644 packaging/devstation.metainfo.xml "$root/usr/share/metainfo/$id.metainfo.xml"
