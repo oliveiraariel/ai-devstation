@@ -645,25 +645,6 @@ export function Batch({
         // Database migrations and removals still require review of their actual plan.
         const simpleUpdate = action === "update" && !remove &&
           !ids.some(id => ["Oracle AI Database Free", "Oracle HR"].includes(id));
-        if (simpleUpdate && !window.confirm(tr(
-          "Atualizar as ferramentas abaixo? O Linux poderá atualizar índices e dependências, iniciar serviços e solicitar autenticação.",
-          "Update these tools? Linux may refresh indexes, update dependencies, start services and request authentication."
-        ) + "\n\n" + ids.map(label).join(", "))) {
-          setPhase(tr("Atualização cancelada", "Update canceled"));
-          setDone(true);
-          return;
-        }
-        // The user already reviewed the selection in the installation plan.
-        // Only the additional OpenClaw permissions need explicit consent here.
-        if (!remove && !maintenance && ids.includes("bridge") && ids.includes("gateway") &&
-            !window.confirm(tr(
-              "Autorizar o OpenClaw e o plugin oficial Codex a usar ferramentas e processos locais com suas permissões, habilitar skills e iniciar o Gateway e o Control Room a cada login do Linux?",
-              "Allow OpenClaw and the official Codex plugin to use local tools and processes with your permissions, enable skills and start Gateway and Control Room at each Linux login?"
-            ))) {
-          setPhase(tr("Instalação cancelada","Installation canceled"));
-          setDone(true);
-          return;
-        }
         const request = {
           ...common,
           revision: null,

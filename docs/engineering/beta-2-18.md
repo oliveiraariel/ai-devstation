@@ -1,6 +1,6 @@
 # DevStation Beta 2.18 — plano de correções
 
-29/12/2026 · Etapas 1 e 2 autorizadas. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Etapa 2 implementada. Homologação real da etapa 1 pendente.
+29/12/2026 · Etapas 1 a 3 autorizadas. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Etapas 2 e 3 implementadas. Homologação real da etapa 1 pendente.
 
 ## 1. Recuperar o Oracle HR no Lite (#100)
 
@@ -51,3 +51,11 @@ Ambiente sem Podman e com cerca de 2,3 GB disponíveis para o requisito local de
 29/12/2026 · O seletor aparece depois dos cartões, antes das ações, e no início do plano. Sem escolha, os componentes Oracle ficam fora da seleção efetiva. Instalar mantém o usuário no plano, exibe aviso e leva o foco ao campo. A escolha permanece durante a revisão. Trocar de perfil ou restaurar Estudos limpa a escolha. A remoção e as instalações avulsas não exigem essa seleção.
 
 Interface compilada e 194 testes Python aprovados. WebKit isolado com adaptador simulado em 1280 × 800 e 1440 × 900 confirmou início sem escolha, bloqueio sem chamada de lote, foco, aviso e seleção Completo, somente cliente e Lite com 11, 8 e 11 itens. Lite permaneceu no plano. Conferida a largura do seletor no plano com sete classes de estilo. Testes Playwright atualizados, execução pendente por ausência do Chromium. Nenhum instalador publicado. Próxima etapa prevista — #97 e #102.
+
+## Etapa 3 — atualização e autorização do OpenClaw (#97 e #102)
+
+29/12/2026 · Na visão geral, selecionar atualizações mostra os possíveis efeitos junto às ações. Atualizar segue sem confirmação JavaScript. Mantidos os fluxos de revisão de migrações, remoções, avisos excepcionais de relógio e autenticação do Linux.
+
+A instalação da integração completa mostra uma caixa inicialmente desmarcada no plano. A autorização cobre processos locais, ferramentas, skills e início automático do Gateway e do Control Room. Sem aceite, o botão Instalar orienta e direciona o foco ao campo antes do lote. A escolha é descartada ao navegar, modificar a seleção ou iniciar a instalação.
+
+Validação com adaptador simulado no WebKit. Mint 22.3 em 1280 × 800 confirmou bloqueio, foco, descarte do aceite ao voltar e execução única após autorizar. Ubuntu 24.04 em 1440 × 900 confirmou atualização de uma e duas ferramentas. Nenhum dos fluxos disparou confirmação JavaScript. Interface compilada e 195 testes Python aprovados, incluindo correspondência entre a seleção que ativa serviços e a que exige consentimento. Playwright atualizado, execução pendente por ausência do Chromium. Sem instalação real ou novo instalador. Próxima etapa prevista — autenticação e tradução (#99).

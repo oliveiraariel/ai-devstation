@@ -225,3 +225,8 @@ footer .primary {
 .study-oracle #study-help {flex:1 1 250px;line-height:1.4;overflow-wrap:anywhere}
 .study-oracle [role=alert] {display:block;margin-bottom:4px}
 .study-oracle select[aria-invalid=true] {outline:2px solid currentColor}
+
+.summary .workspace-permission {margin:10px 0;padding:10px;border:1px solid currentColor;line-height:1.4}
+.summary .workspace-permission label {display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin-top:6px;white-space:normal}
+.workspace-permission input {flex:none;width:18px;height:18px;margin:2px 0}
+.workspace-permission [role=alert] {display:block;margin-top:6px}

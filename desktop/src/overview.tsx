@@ -1184,6 +1184,11 @@ export function Overview({
                     ? selected.length + tr(" na seleção", " selected")
                     : tr("Selecionar lista", "Select list")}
                 </label>
+                {selected.length>0 && allowed("update") && selectedRows.every(x=>x.state===1) &&
+                  <small id="update-effects" style={{flexBasis:"100%"}}>{tr(
+                    "Ao atualizar, o Linux pode atualizar a lista de pacotes e dependências, iniciar serviços e pedir sua senha.",
+                    "Updates may refresh package lists and dependencies, start services and request your password."
+                  )}</small>}
                 {actions.map(([id, label, ok]) => (
                   <button
                     type="button"

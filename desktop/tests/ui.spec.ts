@@ -1519,7 +1519,10 @@ for (const action of ["install", "update", "reinstall", "remove"]) {
       .nth(action === "install" ? 2 : 1)
       .click();
     await page.getByLabel("Selecionar lista").check();
-    if (action === "update") page.once("dialog", async d => { expect(d.message()).toContain("Atualizar as ferramentas"); await d.accept(); });
+    if (action === "update") {
+      await expect(page.locator("#update-effects")).toBeVisible();
+      page.on("dialog", async d => { await d.dismiss(); throw Error(d.message()); });
+    }
     await page.locator('[data-action="' + action + '"]').click();
     if (action === "install") await page.locator("footer .start").click();
     await expect(page.locator(".batch-row")).toHaveCount(2);
@@ -2952,11 +2955,17 @@ test("installation redirects account setup to OpenClaw", async ({
     },
     JSON.parse(readFileSync("src/sample.json", "utf8")),
   );
-  page.once("dialog", async d=>{
-    expect(d.message()).toContain("Autorizar o OpenClaw");
-    await d.accept();
-  });
-  await previewRun(page, "Adaptive Bridge");
+  await open(page);
+  await page.locator(".profile").filter({hasText:"OpenClaw"}).first().click();
+  await page.locator(".review-top").click();
+  const permission=page.locator(".workspace-permission input");
+  await expect(permission).not.toBeChecked();
+  await page.locator("footer .start").click();
+  await expect(permission).toBeFocused();
+  await expect(page.locator("#access-warning")).toBeVisible();
+  await expect(page.locator(".batch")).toHaveCount(0);
+  await permission.check();
+  await page.locator("footer .start").click();
   const panel = page.locator(".batch");
 
   await expect(panel.getByText("Verificar",{exact:true})).toBeVisible();
