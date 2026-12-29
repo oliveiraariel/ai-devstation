@@ -214,7 +214,7 @@ def stack_root():
     return legacy if not current.exists() and (legacy/'equilibrio.enabled').is_file() else current
 
 
-def run(*args, cwd=None, seconds=300, data=None, optional=False, extra_env=None):
+def run(*args, cwd=None, seconds=300, data=None, optional=False, extra_env=None, sql_stage=None):
     try:
         if args[:2] in (('/usr/bin/pkexec','/usr/bin/apt-get'),('/usr/bin/podman','pull')) and ACTIVE:
             stream_operation(args,seconds)
@@ -223,6 +223,15 @@ def run(*args, cwd=None, seconds=300, data=None, optional=False, extra_env=None)
         env = dict(ENV, PATH='/usr/sbin:/usr/bin:/sbin:/bin') if args[0]=='/usr/bin/dpkg' else ENV
         out=subprocess.run(args,cwd=cwd or HOME,env={**env, **(extra_env or {})},input=data or "",capture_output=True,text=True,
                            errors="replace",timeout=seconds)
+        if sql_stage:
+            # SQL*Plus may echo credentials and SQL. Only propagate a numeric code.
+            error=re.search(r'(?m)^\s*((?:ORA|SP2|PLS)-[0-9]{3,5}):',out.stdout+'\n'+out.stderr)
+            if error:
+                if sql_stage=='hr_login' and error[1] in ('ORA-12514','ORA-12541','ORA-12528'):
+                    return error[1]
+                raise Stop(sql_stage+':'+error[1])
+            if out.returncode:
+                raise Stop(sql_stage)
         if optional and 'sqlplus' in args and re.search(r'ORA-(12514|12541|12528)',out.stdout): return 'ORA-12514'
         if out.returncode == 0:
             return out.stdout.strip()
@@ -548,9 +557,9 @@ def running_oracle():
         return False
 
 
-def sql(text,seconds=60):
+def sql(text,seconds=60,*,stage=None):
     result=run('/usr/bin/podman','exec','-i',ORACLE,'sqlplus','-s','/ as sysdba',
-               data='whenever sqlerror exit failure\nset heading off feedback off echo off\nalter session set container=FREEPDB1;\n'+text+'\nexit\n',seconds=seconds)
+               sql_stage=stage,data='whenever sqlerror exit failure\nset heading off feedback off echo off\nalter session set container=FREEPDB1;\n'+text+'\nexit\n',seconds=seconds)
     if re.search(r'(ORA|SP2)-\d+',result):
         raise Stop("oracle")
     return result
@@ -623,6 +632,45 @@ def resume_hr(record):
         raise Stop('hr_partial' if str(exc)=='tables' else 'hr_login') from None
     marker.unlink()
     return 'done'
+
+
+def provision_hr(token,found):
+    # Never grant privileges to an unrelated HR account. Bind retry to the
+    # managed volume and Oracle user ID, not just a saved password file.
+    pending=DATA/'hr-grant.pending'
+    if found and not os.path.lexists(pending):
+        return
+    if pending.is_symlink():
+        raise Stop('hr_credentials')
+    if not found:
+        result=sql("""select 'DS_TS='||tablespace_name from dba_tablespaces
+where contents='PERMANENT' and status='ONLINE'
+and tablespace_name not in ('SYSTEM','SYSAUX')
+and (tablespace_name='USERS' or tablespace_name=(
+select property_value from database_properties where property_name='DEFAULT_PERMANENT_TABLESPACE'))
+order by case when tablespace_name='USERS' then 0 else 1 end;""",stage='hr_storage')
+        names=re.findall(r'^DS_TS=([A-Z][A-Z0-9_#$]{0,127})[ ]*$',result,re.M)
+        names=[name for name in names if name not in ("SYSTEM","SYSAUX")]
+        if not names:
+            raise Stop('hr_storage')
+        space=names[0]
+        sql(f'create user HR identified by "hr" default tablespace "{space}" quota 100M on "{space}";',
+            stage='hr_create')
+    uid=sql("select to_char(user_id,'FM999999999999') from dba_users where username='HR';",
+            stage='hr_grant').strip()
+    if not re.fullmatch(r'[0-9]{1,12}',uid):
+        raise Stop('hr_grant')
+    identity=token+':'+uid
+    if found:
+        if not pending.is_file() or pending.stat().st_uid!=os.getuid() or pending.read_text()!=identity:
+            raise Stop('hr_partial')
+    else:
+        with tempfile.NamedTemporaryFile(dir=DATA,mode='w',delete=False) as marker:
+            marker.write(identity)
+        Path(marker.name).replace(pending)
+    sql('grant create session,create table,create view,create sequence,create procedure,create trigger to HR;',
+        stage='hr_grant')
+    pending.unlink()
 
 
 def wait_hr_listener():
@@ -729,15 +777,11 @@ then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
     if not credentials.exists():
         with os.fdopen(os.open(credentials,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
             out.write(expected)
-    if not found:
-        try:
-            sql('create user HR identified by "hr" default tablespace USERS quota 100M on USERS;\ngrant create session,create table,create view,create sequence,create procedure,create trigger to HR;')
-        except Stop:
-            raise Stop('hr_create') from None
+    provision_hr(token,found)
     cmd=(pod,'exec','-i',ORACLE,'sqlplus','-L','-s','/nolog')
     connect='whenever sqlerror exit failure rollback\nconnect HR/"hr"@//127.0.0.1:1521/FREEPDB1\n'
     for attempt in range(6):
-        login=run(*cmd,data=connect+"select 'LOGIN_OK' from dual;\nexit\n",optional=True,seconds=10) or ''
+        login=run(*cmd,sql_stage='hr_login',data=connect+"select 'LOGIN_OK' from dual;\nexit\n",optional=True,seconds=10) or ''
         if 'LOGIN_OK' in login: break
         if stop_requested(): raise Stop('stopped')
         # Only retry transient listener errors, never a rejected credential.
@@ -745,7 +789,7 @@ then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
         time.sleep(3)
     else: raise Stop('hr_listener')
     report(task='schema')
-    output=run(*cmd,data=connect+'set define off\nset sqlblanklines on\n'+'\n'.join(scripts)+'\ncommit;\nexit\n',optional=True)
+    output=run(*cmd,sql_stage='hr_verify',data=connect+'set define off\nset sqlblanklines on\n'+'\n'.join(scripts)+'\ncommit;\nexit\n',optional=True)
     report(task='checkHR')
     if output is None or re.search(r'(ORA|SP2)-[0-9]+',output) or not hr_ready() or 'HR_OK' not in sql("select 'HR_OK' from hr.employees having count(*)=107;"):
         raise Stop('hr_verify')
@@ -2144,10 +2188,17 @@ def postcheck(item):
         if item==DBFREE:
             return 'ready' if 'DS_OK' in sql("select 'DS_OK' from dual;",seconds=8) else 'pending'
         if item==DESKTOP: return 'configured' if desktop_ready() else 'pending'
+        if item=='OpenJDK 17':
+            # -version writes to stderr, while run() reads stdout.
+            for binary in ('java','javac'):
+                version=run(str(JDK17/'bin'/binary),'--version',optional=True,seconds=6) or ''
+                if not re.match(r'^(?:openjdk|java|javac) 17(?:[. +\-]|$)',version):
+                    return 'pending'
+            return 'verified'
         if item in CLI and item in APT:
-            exe=JDK17/'bin/java' if item=='OpenJDK 17' else Path('/usr/bin')/CLI[item]
-            if item in ('git','python3','OpenJDK 17','bsdtar','Podman','curl','wget','SQLite','gh','CMake','zip','unzip','pkg-config'):
-                arg={'zip':'-v','unzip':'-v','OpenJDK 17':'-version'}.get(item,'--version')
+            exe=Path('/usr/bin')/CLI[item]
+            if item in ('git','python3','bsdtar','Podman','curl','wget','SQLite','gh','CMake','zip','unzip','pkg-config'):
+                arg={'zip':'-v','unzip':'-v'}.get(item,'--version')
                 return 'verified' if run(str(exe),arg,optional=True,seconds=6) else 'pending'
         if item=='venv':
             return 'verified' if run('/usr/bin/python3','-I','-m','venv','--help',optional=True,seconds=5) else 'pending'
