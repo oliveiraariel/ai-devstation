@@ -1,4 +1,5 @@
 # Estado do Devstation
+**Beta 2.19** · [Plano de recuperação do HR](docs/engineering/beta-2-19.md) · Em desenvolvimento.
 **Beta 2.18** · 29/12/2026 · [Etapa 6 e SHA-256](docs/engineering/beta-2-18.md#etapa-6--entrega-experimental) · Instalador amd64 para testes. Validação real de Oracle HR e autenticação gráfica pendentes.
 
 **Beta 2.18** · 29/12/2026 · [Etapa 5](docs/engineering/beta-2-18.md) · Rodapé separado da rolagem do plano de instalação. Validação de geometria em WebKit.
