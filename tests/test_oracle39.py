@@ -111,3 +111,10 @@ class Oracle39(TestCase):
             self.assertEqual(self.apply()['state'],'restored')
             self.assertFalse(journal.exists())
             self.assertIn((self.n['POD'],'start',self.old),self.calls)
+
+    def test_lite_upgrade_keeps_edition(self):
+        self.record['Config']['Labels']['io.devstation.edition']='lite'
+        with patch.dict(self.n,self.fake):
+            self.assertEqual(self.apply()['state'],'done')
+            self.assertIn((self.n['POD'],'pull',self.n['FREE_IMAGE']+'-lite'),self.calls)
+            self.assertIs(self.n['start_database'].call_args.args[-1],True)

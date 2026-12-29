@@ -556,9 +556,9 @@ def sql(text,seconds=60):
     return result
 
 
-def start_database(token,image_id):
+def start_database(token,image_id,lite=False):
     run('/usr/bin/podman','run','-d','--name',ORACLE,'--label','io.devstation.study=1',
-        '--label','io.devstation.storage='+token,'--secret=devstation-'+token+',target=oracle_pwd',
+        '--label','io.devstation.storage='+token,'--label','io.devstation.edition='+('lite' if lite else 'full'),'--secret=devstation-'+token+',target=oracle_pwd',
         '-p','127.0.0.1:1521:1521','-v','devstation-data-'+token+':/opt/oracle/oradata',image_id)
 
 
@@ -635,7 +635,7 @@ def wait_hr_listener():
         raise Stop('hr_listener')
 
 
-def oracle(item):
+def oracle(item,lite=False):
     pod='/usr/bin/podman'
     info=run(pod,'inspect','--type','container',ORACLE,optional=True)
     exists=info is not None
@@ -656,14 +656,14 @@ def oracle(item):
             run(pod,'volume','exists','devstation-data-'+token)
             run(pod,'secret','exists','devstation-'+token)
             run(pod,'image','exists',image_id)
-            start_database(token,image_id)
+            start_database(token,image_id,backup.get('lite') is True)
             saved.unlink()
             oracle(item)
             return 'done'
         if shutil.disk_usage(HOME).free < 15*1024**3:
             raise Stop("space")
-        image='container-registry.oracle.com/database/free:latest'
-        report(task='oraclePull')
+        image='container-registry.oracle.com/database/free:' + ('23.26.3.0-lite-amd64' if lite else 'latest')
+        report(task='oraclePullLite' if lite else 'oraclePull')
         run(pod,'pull',image,seconds=2400)
         report(task='oracleStart')
         image_id=run(pod,'image','inspect','--format','{{.Id}}',image)
@@ -673,7 +673,7 @@ def oracle(item):
         password='Ds9'+secrets.token_hex(12)
         run(pod,'secret','create',secret,'-',data=password)
         run(pod,'volume','create',volume)
-        start_database(token,image_id)
+        start_database(token,image_id,lite)
     else:
         raise Stop('oracle')
     if item in (DBFREE,HR):
@@ -797,7 +797,7 @@ def project(item,root):
     return "done"
 
 
-def execute(item,work):
+def execute(item,work,lite=False):
     if item==DESKTOP:
         return install_desktop()
     if item in FLAT:
@@ -846,7 +846,7 @@ def execute(item,work):
             raise Stop('repo_access')
         run('/usr/bin/git','-C',dest,'rev-parse','--verify','HEAD')
     elif item in ('Oracle HR','Oracle AI Database Free'):
-        return oracle(item)
+        return oracle(item,lite)
     elif item=='Oracle SQL Developer for VS Code':
         ext='Oracle.sql-developer'
         code=extension()
@@ -1154,7 +1154,7 @@ def remove_one(row):
         run(POD,'secret','exists','devstation-'+token)
         saved=DATA/'oracle-volume.json'
         with saved.open('x') as f:
-            json.dump(dict(token=token,image=image),f)
+            json.dump(dict(token=token,image=image,lite=rec['Config']['Labels'].get('io.devstation.edition')=='lite'),f)
         try:
             run(POD,'stop',identifier)
             run(POD,'rm',identifier)
@@ -1321,7 +1321,7 @@ def locked_removal(req,emit,con):
     return dict(rows=rows)
 
 
-def apply(plan,emit,editor_ok,dependencies,profile='single'):
+def apply(plan,emit,editor_ok,dependencies,profile='single',lite=False):
 
     global ACTIVE
     con=db()
@@ -1432,7 +1432,7 @@ def apply(plan,emit,editor_ok,dependencies,profile='single'):
                     row['state']='present'
                     folders.append(old['folder'])
                 else:
-                    row['state']=execute(item,work)
+                    row['state']=execute(item,work,True) if lite and item==DBFREE else execute(item,work)
                 if row['state']=='done':
                     record=receipt(item,folder.name if folder else '')
                     track(con,item,profile,record)
@@ -2247,7 +2247,7 @@ def dispatch(req):
         return plan
     if plan['revision']!=req['revision']:
         raise Stop("changed")
-    return apply(plan,emit,req.get('editor') is True,req['dependencies'],scope)
+    return apply(plan,emit,req.get('editor') is True,req['dependencies'],scope,req.get('oracleLite') is True)
 
 
 if __name__=='__main__':

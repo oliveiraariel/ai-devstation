@@ -94,6 +94,7 @@ pub async fn batch(
     revision: Option<String>,
     editor: bool,
     oracle: bool,
+    oracle_lite: Option<bool>,
     terminal_links: Option<bool>,
     shortcuts: Option<bool>,
     profile: String,
@@ -143,13 +144,14 @@ pub async fn batch(
         intent.push(profile.clone());
         intent.push(action.into());
         intent.push(remove.to_string());
+        intent.push(oracle_lite.unwrap_or(false).to_string());
         if let Some(key) = revision.as_ref() {
             if REVIEW.lock().map_err(|_| "busy")?.take() != Some((intent.clone(), key.clone())) {
                 return Err("changed");
             }
         }
         let result = provider(
-            json!({"afterRefresh":after_refresh.unwrap_or(false),"jobId":job_id,"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle,"shortcuts":shortcuts.unwrap_or(true),"terminalLinks":terminal_links.unwrap_or(false)}),
+            json!({"afterRefresh":after_refresh.unwrap_or(false),"jobId":job_id,"action":action,"ids":ids,"remove":remove,"profile":profile,"dependencies":deps,"revision":revision,"editor":editor,"oracle":oracle,"oracleLite":oracle_lite.unwrap_or(false),"shortcuts":shortcuts.unwrap_or(true),"terminalLinks":terminal_links.unwrap_or(false)}),
             Some(&progress),
         );
         let _=std::fs::remove_file(signal);

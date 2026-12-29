@@ -1,0 +1,36 @@
+# DevStation Beta 2.17 — plano aprovado em 29/12/2026
+
+Base [Beta 2.16](https://github.com/oliveiraariel/ai-devstation/commit/20fd0aa703b44847a34739d321f468896682e0d9). Autorizada a etapa 1. Atualizar este arquivo a cada etapa.
+
+1. Estudos. Escolher Oracle completo, Lite ou apenas SQL Developer. Homologar HR e persistência.
+2. Instalação. Incorporar avisos ao plano, eliminar a confirmação repetida e manter a autorização administrativa necessária e os consentimentos específicos.
+3. Acabamento. Compactar resumo e linhas, corrigir tarja e alinhamento da janela de instalação e pós-instalação. Validar todos os temas, inclusive Windows 98, em 1280 × 800 e 1440 × 900.
+4. GitHub. Ir direto ao código copiável, abrir navegador e acompanhar autorização. Manter gestão de contas existentes.
+5. Gateway. Centralizar a abertura autenticada do OpenClaw, testar disponibilidade e recuperar falhas sem expor tokens nem exigir terminal.
+6. Provedores. Abrir configuração nativa autenticada, validar a rota de conexão, descobrir contas e modelos por provedor. Remover exigência exclusiva de OAuth OpenAI e distinguir assinatura de API conforme o suporte real.
+7. Perfis. Editar perfis do Adaptive segundo seu contrato. Verificar compatibilidade antes da ativação. Mover ajustes dos agentes nativos para opções avançadas com explicação.
+8. Configuração guiada. Indicar próxima ação, GitHub opcional, provedor, perfil, vinculação automática ao Adaptive quando inequívoca e verificação final.
+9. Homologação e entrega. Instalações limpas, reinício, Oracle, autenticação, provedores, delegação real, temas, documentação e instalador.
+
+## Etapa 1 — implementação e validação parcial
+
+Em Perfil → Estudos → Ambiente Oracle, a escolha também pode ser revista no plano. A seleção vale para a instalação em curso. As estimativas são da imagem amd64, sem dependências ou espaço do volume, e podem variar. Referência [registro da Oracle](https://container-registry.oracle.com/ords/ocr/ba/database/free).
+
+- Completo + HR continua padrão, cerca de 3,45 GB na versão de referência. Segue a imagem latest.
+- Lite + HR é experimental, cerca de 854 MB, imagem 23.26.3.0-lite-amd64. Atualizações gerenciadas consultam latest-lite.
+- Somente SQL Developer mantém o cliente, dependências e demais ferramentas do perfil. Dispensa o banco local, HR e Podman quando não solicitado separadamente. Requer acesso a um banco para executar consultas.
+
+A escolha não converte bancos existentes. A edição acompanha o contêiner e o registro do volume preservado. Instalações antigas sem indicação continuam completas.
+
+Passaram 179 testes Python e 130 Rust (128 do núcleo e 2 do desktop). O build da interface passou. Teste com a prévia no WebKit do Mint isolado confirmou as três escolhas, as contagens 11/8/11 e a permanência de Lite no plano. O Playwright não conseguiu iniciar o Chromium porque falta o executável em /usr/lib/chromium. Testes de Podman e migração usam simulações. Sem instalador nesta etapa.
+
+### Homologação pendente
+
+O ambiente não tem Podman e dispõe de menos de 6 GiB livres. O teste real exige Podman sem privilégios e 15 GiB livres. Executar em VMs descartáveis separadas, sem banco pessoal, com a porta 1521 livre.
+
+```sh
+python3 tools/check_oracle_studies.py full --disposable-vm
+python3 tools/check_oracle_studies.py lite --disposable-vm
+```
+
+Comparar download, inicialização, preparação, recursos e persistência. Validar 107 funcionários, SQL, PL/SQL, view, procedure, função e trigger. Conferir também a instalação pelo DevStation, reabrir o SQL Developer e reiniciar a VM. Não promover Lite antes desses resultados.

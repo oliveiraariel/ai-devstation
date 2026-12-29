@@ -105,3 +105,15 @@ class Batch(unittest.TestCase):
             with self.assertRaises(KeyError):
                 self.a.main()
             spawn.assert_not_called()
+
+class OracleEdition(unittest.TestCase):
+    def test_new_database_image(self):
+        app = module("desktop/src-tauri/src/install.py")
+        with tempfile.TemporaryDirectory() as home:
+            app.HOME = app.DATA = Path(home)
+            for lite, tag in [(False, "latest"), (True, "23.26.3.0-lite-amd64")]:
+                with self.subTest(lite=lite), patch.object(app.shutil, "disk_usage") as disk, patch.object(app, "report"), patch.object(app, "run", side_effect=[None, RuntimeError("pull")]) as run:
+                    disk.return_value.free = 20 * 1024**3
+                    with self.assertRaisesRegex(RuntimeError, "pull"):
+                        app.oracle(app.DBFREE, lite)
+                    self.assertEqual(run.call_args.args[1:], ("pull", "container-registry.oracle.com/database/free:" + tag))
