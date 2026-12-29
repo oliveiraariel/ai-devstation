@@ -1,6 +1,6 @@
 # DevStation Beta 2.17 — plano aprovado em 29/12/2026
 
-Base [Beta 2.16](https://github.com/oliveiraariel/ai-devstation/commit/20fd0aa703b44847a34739d321f468896682e0d9). Autorizada a etapa 1. Atualizar este arquivo a cada etapa.
+Base [Beta 2.16](https://github.com/oliveiraariel/ai-devstation/commit/20fd0aa703b44847a34739d321f468896682e0d9). Etapas 1 a 8 implementadas. Etapa 9 com entrega experimental e homologação parcial.
 
 1. Estudos. Escolher Oracle completo, Lite ou apenas SQL Developer. Homologar HR e persistência.
 2. Instalação. Incorporar avisos ao plano, eliminar a confirmação repetida e manter a autorização administrativa necessária e os consentimentos específicos.
@@ -100,3 +100,28 @@ Em 29/12/2026, a partir da etapa 7 (8239764), o painel pós-instalação e a aba
 Com Equilíbrio gerenciado, uma única credencial OpenAI OAuth válida e nenhum vínculo anterior, Continuar e verificar autoriza a vinculação automática e o reinício do Gateway. O adaptador revalida perfil e credenciais sob bloqueio, confere o modelo nos três agentes e cria o arquivo privado sem substituir um vínculo. A abertura do painel e a verificação comum não alteram a configuração. Outros casos seguem pelo fluxo manual.
 
 A conclusão exige a verificação dos serviços, perfil, agentes e skills. A verificação local não comprova delegação real. Passaram 188 testes Python, 128 testes Rust do projeto principal e a compilação da interface. No WebKit em 1280 × 800, com adaptador simulado, o painel aguardou a ação do usuário e confirmou o ambiente após o vínculo. Chromium indisponível para Playwright. Compilação do executável Tauri, contas reais, homologação Mint/Ubuntu e instalador seguem pendentes na etapa 9.
+
+## Etapa 9 — entrega experimental
+
+29/12/2026 · Binários gerados a partir de 087c509875d78dba8c21bcf68933e50f1634ce84, descendente da Beta 2.16. Esta etapa acrescenta o registro de validação. Versão interna 2.17.0-beta.1, pacote devstation-beta-2-17 2.17.0~beta.1 amd64.
+
+Em uma VM descartável, extraia o ZIP e execute “Instalar Devstation Beta 2.17”. Se necessário, habilite a execução nas propriedades do arquivo. O DEB é uma alternativa com o mesmo pacote. Use apenas uma opção.
+
+### Validação realizada
+
+- Passaram 188 testes Python, 128 Rust do núcleo, 2 Rust do desktop, 1 de contrato e 2 de roteamento com Adaptive simulado. Compilados frontend, Tauri e CLI. Metadados AppStream e atalhos validados.
+- Integridade SHA-256 conferida. ZIP com lançador 0755, conteúdo idêntico ao RUN e DEB interno idêntico ao pacote testado. Ciclo dpkg isolado preservou pacote legado e dados sintéticos.
+- APT local em raízes descartáveis de Mint 22.3 e Ubuntu 24.04.3 com dependências preparadas, sem fontes externas. Testados instalação, reinstalação, remoção, nova instalação e expurgo após retirar a Beta 2.16 e também mantendo-a instalada. Nas duas execuções de coexistência a CLI 2.16 continuou funcional. O isolamento exigiu executar o APT como root do namespace e produziu avisos de grupo de log.
+- Xvfb em 1280 × 800 abriu as janelas do instalador e do aplicativo nos dois sistemas. Houve avisos de aceleração gráfica e ícone GTK. No WebKit com adaptador simulado, o guia não excedeu a largura do painel nos sete estilos em 1280 × 800 e 1440 × 900. Vínculo e conclusão simulados no estilo Windows 98. Chromium ausente para a suíte Playwright.
+
+### Homologação pendente
+
+Testar o ZIP em VMs limpas Mint e Ubuntu com sessão completa e autorização gráfica. Conferir atalhos, gerenciador de aplicativos e desinstalação. Validar os perfis Estudos e OpenClaw após reinício, comparar Oracle completo e Lite com HR e persistência, verificar SQL Developer isolado, autenticação GitHub e provedores, delegação real e telas de instalação em todos os temas. Os testes locais não incluem essas etapas.
+
+### SHA-256
+
+```
+eba64dcb68f12f4a06c80730be20899a58e2e51389e5dc3f4c10a02a64894f5a  Devstation-Beta-2.17.deb
+3e88d887d987a08d36ea48995a472e6af4ba359398f9922f669cfa0064fc5ee8  Devstation-Beta-2.17.run
+33cbb0c5a7beb38bfa728551423a6dd22620c1a149b8293698d960e3c2329278  Devstation-Beta-2.17.zip
+```

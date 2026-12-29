@@ -1,4 +1,6 @@
 # Devstation
+**Beta 2.17** · 29/12/2026 · [Etapa 9 e SHA-256](docs/engineering/beta-2-17.md#etapa-9--entrega-experimental) · Instalador amd64 compilado e validado em ambientes isolados. Homologação em VM completa pendente.
+
 **Beta 2.17** · 29/12/2026 · [Etapa 8](docs/engineering/beta-2-17.md) · Configuração guiada do OpenClaw, vínculo assistido com o Adaptive e verificação final. Homologação pendente.
 
 **Beta 2.17** · 29/12/2026 · [Etapa 7](docs/engineering/beta-2-17.md) · Perfis do Adaptive com validação por agente. Ajustes nativos em Configurações avançadas. Delegação com contas reais pendente.
