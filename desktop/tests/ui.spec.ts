@@ -1219,6 +1219,10 @@ test("Studies uses Oracle Desktop for SQL and VS Code for programming", async ({
   const profile = page.locator(".profile").filter({ hasText: "Estudos" });
   await expect(profile).toHaveCount(1);
   await profile.click();
+  const edition=page.getByLabel("Ambiente Oracle");
+  await expect(edition).toHaveValue("");
+  await expect(edition).toBeInViewport();
+  await edition.selectOption("full");
   const chips = page.locator(".chips");
   for (const name of [
     "VS Code",
@@ -1235,7 +1239,6 @@ test("Studies uses Oracle Desktop for SQL and VS Code for programming", async ({
   ])
     await expect(chips.getByLabel(name, { exact: true })).toBeChecked();
   await expect(chips.locator("input:checked")).toHaveCount(11);
-  const edition=page.getByLabel("Ambiente Oracle");
   await expect(edition).toHaveValue("full");
   await edition.selectOption("client");
   for(const name of ["Oracle HR","Oracle AI Database Free","Podman"])
@@ -2157,6 +2160,14 @@ test("Studies lists all 11 tools while automatic APT refresh is pending", async 
   );
   await open(page);
   await page.locator(".profile").filter({ hasText: "Estudos" }).click();
+  await page.locator(".review-top").click();
+  await page.locator("footer .start").click();
+  await expect(page.getByLabel("Ambiente Oracle")).toBeFocused();
+  await expect(page.locator(".study-oracle [role=alert]")).toBeVisible();
+  await expect(page.locator(".batch-head")).toHaveCount(0);
+  await page.getByLabel("Ambiente Oracle").selectOption("full");
+  await page.locator("aside").getByText("Perfil",{exact:true}).click();
+  await expect(page.getByLabel("Ambiente Oracle")).toHaveValue("full");
   await page.locator("footer .primary").click();
   await page.locator("footer .primary").click();
   await expect(page.locator(".batch-head")).toContainText("automaticamente");

@@ -258,7 +258,9 @@ function App() {
     read("lang") === "en" ? "en" : "pt",
   );
   const zoom = useZoom(lang === "pt");
-  const [oracleLite,setOracleLite]=useState(false);
+  const [oracleChoice,setOracleChoice]=useState<""|"full"|"lite"|"client">("");
+  const [oracleWarning,setOracleWarning]=useState(false);
+  const oracleField=useRef<HTMLSelectElement>(null);
   const [terminalLinks,setTerminalLinks]=useState(read("terminalLinks")==="on");
   const [shortcuts, setShortcuts] = useState(read("shortcuts") !== "off");
   const [light, setLight] = useState(read("theme") === "light");
@@ -363,7 +365,11 @@ function App() {
           "Review tools and dependencies in the installation plan.",
         )
       : t.notice;
-  const chosen = resolve(items, excluded);
+  const oracleItems = ["Oracle HR","Oracle AI Database Free","Oracle SQL Developer Desktop"];
+  const studies = !standalone && profile.id === "education";
+  const chosen = resolve(studies && !oracleChoice
+    ? items.filter(id => !oracleItems.includes(id))
+    : items, excluded);
   const [job, setJob] = useState<{
     ids: string[];
     excluded: string[];
@@ -407,7 +413,7 @@ function App() {
       ).join("");
       setJob({
         jobId,
-        oracleLite: oracleLite && !standalone && !direct && profile.id === "education", terminalLinks, shortcuts,
+        oracleLite: studies && !direct && oracleChoice==="lite", terminalLinks, shortcuts,
         ids: direct?.ids ?? (remove ? (standalone ? chosen.filter(id => items.includes(id)) : resolve(profile.items)) : chosen),
         excluded: remove || direct ? [] : excluded.filter(id => chosen.some(k => index.get(k)?.dependencies.includes(id))),
         action:
@@ -467,6 +473,13 @@ function App() {
     index.get(id)!,
   );
   function update(next: string[], omit: string[] = []) {
+    if(studies && oracleChoice){
+      const active=resolve(next,omit);
+      const client=oracleChoice==="client";
+      if(!active.includes("Oracle SQL Developer Desktop") ||
+         active.includes("Oracle HR")===client || active.includes("Oracle AI Database Free")===client ||
+         (!client && !active.includes("Podman"))) setOracleChoice("");
+    }
     setItems(next);
     setExcluded(omit);
     setReviewed(false);
@@ -474,6 +487,10 @@ function App() {
   const current = items;
   const satisfied=(id:string)=>!items.includes(id) && chosen.includes(id) && !inventory.demo && facts.get(id)?.t.presence==="Present";
   function toggle(id: string, editor = false) {
+    if(!editor && studies && !oracleChoice && oracleItems.includes(id)){
+      requestOracleChoice();
+      return;
+    }
     const roots = editor ? draft : current;
     const omit = editor ? draftExcluded : excluded;
     const active = resolve(roots, omit);
@@ -560,6 +577,8 @@ function App() {
         ? profiles.findIndex((p) => p.id === editing.id)
         : profiles.length,
     );
+    setOracleChoice("");
+    setOracleWarning(false);
     setProfileItems(draft);
     setProfileExcluded([]);
     setModal(null);
@@ -648,6 +667,7 @@ function App() {
     if (next === 1) setBrowser(old => ({visit: old.visit + 1, search: value}));
     setModal(null);
     requestAnimationFrame(() => {
+      if(oracleField.current && document.activeElement===oracleField.current) return;
       window.scrollTo(0, 0);
       title.current?.focus({ preventScroll: true });
     });
@@ -661,6 +681,40 @@ function App() {
     >
       {light ? <Moon /> : <Sun />}
     </button>
+  );
+  function requestOracleChoice(){
+    setOracleWarning(true);
+    oracleField.current?.focus();
+    oracleField.current?.parentElement?.scrollIntoView({block:"center"});
+  }
+  const oracleSelector = studies && (
+    <div className="study-oracle">
+      <label htmlFor="study-edition">{tr("Ambiente Oracle","Oracle environment")}</label>
+      <select id="study-edition" ref={oracleField} required value={oracleChoice}
+        aria-invalid={oracleWarning} aria-describedby="study-help"
+        onChange={e=>{
+          const value=e.target.value;
+          if(value!=="client" && value!=="full" && value!=="lite") return;
+          const roots=items.filter(x=>!oracleItems.includes(x));
+          roots.push("Oracle SQL Developer Desktop");
+          if(value!=="client") roots.push("Oracle HR");
+          const required=resolve(roots.filter(x=>x.startsWith("Oracle ")));
+          update(roots,excluded.filter(x=>!required.includes(x)));
+          setOracleChoice(value);
+          setOracleWarning(false);
+        }}>
+        <option disabled value="">{tr("Escolha uma opção","Choose an option")}</option>
+        <option value="full">{tr("Completo + HR (≈ 3,45 GB)","Full + HR (~3.45 GB)")}</option>
+        <option value="lite">Lite + HR (≈ 854 MB · experimental)</option>
+        <option value="client">{tr("Somente SQL Developer","SQL Developer only")}</option>
+      </select>
+      <div id="study-help">
+        {oracleWarning && <strong role="alert">{tr("Escolha um ambiente Oracle para continuar.","Choose an Oracle environment to continue.")}</strong>}
+        {oracleChoice==="client"
+          ? tr("Use um banco existente para executar consultas.","Use an existing database to run queries.")
+          : tr("Escolha obrigatória. Tamanhos de download para bancos novos. Bancos existentes são preservados.","Required. Download sizes apply to new databases. Existing databases are preserved.")}
+      </div>
+    </div>
   );
   const links = (
     <nav aria-label={t.nav}>
@@ -888,7 +942,11 @@ function App() {
                             name="profile"
                             checked={i === selected}
                             onChange={() => {
+                              setOracleChoice("");
+                              setOracleWarning(false);
                               select(i);
+                              if(p.id==="education") requestAnimationFrame(()=>
+                                oracleField.current?.parentElement?.scrollIntoView({block:"center"}));
                               update(p.items);
                             }}
                           />
@@ -924,6 +982,7 @@ function App() {
                       </div>
                     ))}
                   </div>
+                  {oracleSelector}
                   <div className="actions">
                     <button className="link" onClick={() => edit()}>
                       <Plus size={16} />
@@ -931,7 +990,7 @@ function App() {
                     </button>
                     <button
                       className="link"
-                      onClick={() => update(profile.items)}
+                      onClick={() => {if(studies) {setOracleChoice(""); setOracleWarning(false);} update(profile.items);}}
                     >
                       {tr("Restaurar seleção", "Reset selection")}
                     </button>
@@ -956,6 +1015,7 @@ function App() {
                   </div>
                 </fieldset>
               )}
+              {page === 2 && oracleSelector}
               {page === 2 && (
                 <section className="summary">
                   {excluded.length > 0 && <p role="alert" className="excluded-note">
@@ -1143,36 +1203,12 @@ function App() {
                     {modified && (
                       <button
                         className="link"
-                        onClick={() => update(profile.items)}
+                        onClick={() => {if(studies) {setOracleChoice(""); setOracleWarning(false);} update(profile.items);}}
                       >
                         {tr("Restaurar seleção", "Reset selection")}
                       </button>
                     )}
                   </div>
-                )}
-                {!standalone && profile.id === "education" && (
-                  <label style={{display:"block",margin:"6px 0"}}>
-                    {tr("Ambiente Oracle","Oracle environment")}{" "}
-                    <select aria-label={tr("Ambiente Oracle","Oracle environment")}
-                      value={chosen.includes("Oracle HR") && chosen.includes("Oracle AI Database Free") && chosen.includes("Podman") && chosen.includes("Oracle SQL Developer Desktop")
-                        ? (oracleLite ? "lite" : "full")
-                        : chosen.includes("Oracle SQL Developer Desktop") && !chosen.includes("Oracle AI Database Free") && !chosen.includes("Oracle HR") ? "client" : "custom"}
-                      onChange={e=>{
-                        const client=e.target.value==="client";
-                        setOracleLite(e.target.value==="lite");
-                        const roots=items.filter(x=>!["Oracle HR","Oracle AI Database Free","Oracle SQL Developer Desktop"].includes(x));
-                        roots.push("Oracle SQL Developer Desktop");
-                        if(!client) roots.push("Oracle HR");
-                        const required=resolve(roots.filter(x=>x.startsWith("Oracle ")));
-                        update(roots,excluded.filter(x=>!required.includes(x)));
-                      }}>
-                      <option disabled value="custom">{tr("Personalizado","Custom")}</option>
-                      <option value="full">{tr("Completo + HR (≈ 3,45 GB)","Full + HR (~3.45 GB)")}</option>
-                      <option value="lite">Lite + HR (≈ 854 MB · experimental)</option>
-                      <option value="client">{tr("Somente SQL Developer · banco externo","SQL Developer only · external database")}</option>
-                    </select>
-                    <small> {tr("Download estimado da imagem para banco novo. Bancos existentes são preservados.","Estimated image download for new databases. Existing databases are preserved.")}</small>
-                  </label>
                 )}
                 {page === 0 ? (
                   <div className="chips" aria-live="polite">
@@ -1305,6 +1341,10 @@ function App() {
                       className="primary start"
                       disabled={!chosen.length}
                       onClick={() => {
+                        if(studies && !oracleChoice){
+                          requestOracleChoice();
+                          return;
+                        }
                         setDirect(null);
                         setRemove(false);
                         setModal("install");

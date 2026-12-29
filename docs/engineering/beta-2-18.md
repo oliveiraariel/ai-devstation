@@ -1,6 +1,6 @@
 # DevStation Beta 2.18 — plano de correções
 
-29/12/2026 · Etapa 1 autorizada. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Implementação parcial da etapa 1.
+29/12/2026 · Etapas 1 e 2 autorizadas. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Etapa 2 implementada. Homologação real da etapa 1 pendente.
 
 ## 1. Recuperar o Oracle HR no Lite (#100)
 
@@ -45,3 +45,9 @@ Passaram 194 testes Python, 128 Rust do núcleo e 2 do desktop. Interface compil
 ### Pendência de homologação da ocorrência #100
 
 Ambiente sem Podman e com cerca de 2,3 GB disponíveis para o requisito local de 15 GiB. Em VMs descartáveis distintas executar tools/check_oracle_studies.py com lite ou full e --disposable-vm. Verificar também o fluxo pela interface, edição efetiva no Podman, criação do HR, recuperação após interrupção e abertura pelo atalho após reinício da VM. Em instalação limpa, consultar SELECT COUNT(*) FROM employees como HR e conferir 107 registros. Registrar o código sanitizado se houver falha. Não encerrar #100 antes da validação real. Nenhum instalador publicado nesta etapa.
+
+## Etapa 2 — escolha obrigatória no perfil Estudos (#98)
+
+29/12/2026 · O seletor aparece depois dos cartões, antes das ações, e no início do plano. Sem escolha, os componentes Oracle ficam fora da seleção efetiva. Instalar mantém o usuário no plano, exibe aviso e leva o foco ao campo. A escolha permanece durante a revisão. Trocar de perfil ou restaurar Estudos limpa a escolha. A remoção e as instalações avulsas não exigem essa seleção.
+
+Interface compilada e 194 testes Python aprovados. WebKit isolado com adaptador simulado em 1280 × 800 e 1440 × 900 confirmou início sem escolha, bloqueio sem chamada de lote, foco, aviso e seleção Completo, somente cliente e Lite com 11, 8 e 11 itens. Lite permaneceu no plano. Conferida a largura do seletor no plano com sete classes de estilo. Testes Playwright atualizados, execução pendente por ausência do Chromium. Nenhum instalador publicado. Próxima etapa prevista — #97 e #102.
