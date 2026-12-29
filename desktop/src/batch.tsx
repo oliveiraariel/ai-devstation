@@ -252,9 +252,17 @@ export function Batch({
       "HR incompleto. Os objetos existentes foram preservados. Confira o esquema no FREEPDB1.",
       "Incomplete HR. Objects preserved. Inspect the schema in FREEPDB1.",
     ),
+    hr_storage: tr(
+      "Não foi possível localizar um espaço de dados disponível para o HR no FREEPDB1.",
+      "Could not find an available HR tablespace in FREEPDB1.",
+    ),
+    hr_grant: tr(
+      "Falha ao conceder permissões ao HR. Reavalie a seleção e tente novamente.",
+      "Failed to grant HR privileges. Review the selection and retry.",
+    ),
     hr_create: tr(
-      "O banco recusou a criação do usuário HR ou suas permissões.",
-      "Database rejected HR account creation or grants.",
+      "O banco recusou a criação do usuário HR.",
+      "Database rejected HR account creation.",
     ),
     hr_port: tr(
       "A porta 1521 deve estar vinculada apenas a 127.0.0.1.",
@@ -576,6 +584,11 @@ export function Batch({
     if (core) void core.invoke("end_apt", {jobId}).catch(() => {});
   }
   useEffect(() => () => endSession(), [jobId]);
+  function reasonText(reason = "") {
+    const match = /^(hr_(?:storage|create|grant|login|verify)):((?:ORA|SP2|PLS)-[0-9]{3,5})$/.exec(reason);
+    return match ? reasons[match[1]] + " (" + match[2] + ")" : reasons[reason];
+  }
+
   function editorIssue(error: unknown) {
     const key = "editor_" + String(error);
     return reasons[key]
@@ -1120,7 +1133,7 @@ export function Batch({
                     {r.blockedBy?.length
                       ? (remove ? tr("Em uso por ", "Used by ") : tr("Depende de ", "Requires ")) +
                         r.blockedBy.map(label).join(", ")
-                      : (reasons[r.reason ?? ""] ??
+                      : (reasonText(r.reason) ??
                         (r.route === "APT"
                           ? tr(
                               "Confira o índice APT, conflitos e o agente de autorização.",

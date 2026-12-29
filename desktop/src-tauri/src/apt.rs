@@ -28,7 +28,7 @@ impl Session {
         let mut child = Command::new("/usr/bin/pkexec")
             .args([
                 "--disable-internal-agent",
-                "/usr/lib/devstation/beta-2-17/apt-session",
+                "/usr/lib/devstation/beta-2-18/apt-session",
             ])
             .current_dir("/")
             .stdin(Stdio::piped())

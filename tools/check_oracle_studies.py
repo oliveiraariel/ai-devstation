@@ -77,7 +77,7 @@ def compare(edition, folder):
         pod('volume', 'create', volume)
         try:
             def start():
-                app.start_database(token, info['Id'])
+                app.start_database(token, info['Id'], lite=edition=='lite')
                 app.oracle(app.DBFREE)
             try:
                 measure('startup_s', start)

@@ -1,6 +1,6 @@
 # DevStation Beta 2.18 — plano de correções
 
-29/12/2026 · Proposta aguardando aprovação. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Nenhuma alteração funcional nesta revisão.
+29/12/2026 · Etapa 1 autorizada. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Implementação parcial da etapa 1.
 
 ## 1. Recuperar o Oracle HR no Lite (#100)
 
@@ -28,4 +28,20 @@ Reservar espaço para as ações no rodapé da área principal. Testar rolagem a
 
 Após autorização, versionar de forma consistente como 2.18.0-beta.1. Registrar evidências por etapa. Executar testes Python, Rust, interface e integração. Validar em Mint e Ubuntu, incluindo reinício, coexistência com 2.17, instalação, reinstalação e remoção. Distinguir simulações de testes reais. Sem conexão HR comprovada no Lite, manter #100 aberta e identificar a homologação pendente. Atualizar documentação, conferir ZIP, DEB e SHA-256 antes da entrega.
 
-Fora do escopo — novos perfis, troca automática de edição e remoção de autenticação administrativa. Próxima ação após aprovação — iniciar a reprodução da falha da etapa 1.
+Fora do escopo — novos perfis, troca automática de edição e remoção de autenticação administrativa.
+
+## Etapa 1 — revisão de 29/12/2026
+
+A captura da Beta 2.17 mostra falha na criação da conta ou nas permissões e, em seguida, conexão pendente. O código antigo descartava a saída de erro do SQL*Plus. Não há evidência suficiente para atribuir a falha a uma causa específica nem para confirmar a edição do contêiner da VM.
+
+- O instalador consulta os espaços permanentes disponíveis no FREEPDB1. Prefere USERS e admite o padrão permanente online da base, exceto SYSTEM e SYSAUX. Mantém a cota de 100 MB. Se nenhum for adequado, interrompe com diagnóstico.
+- Criação, permissões, login e importação têm diagnósticos separados. A interface recebe apenas a etapa e o código numérico ORA, SP2 ou PLS quando reconhecido, sem a saída bruta do SQL*Plus.
+- Após criar a conta, o instalador registra volume e identificador do usuário antes de conceder privilégios. Uma concessão interrompida pode ser retomada para a mesma conta vazia. Instalações anteriores sem marcador não recebem novas permissões automaticamente. Esquemas parciais com objetos continuam preservados para análise. Não há conversão automática de edição.
+- O teste de comparação agora repassa a edição Lite ao criar o contêiner. O caminho do atalho e a geração da conexão foram testados com respostas simuladas, sem gravar a senha no perfil.
+- O comando java -version retornou a versão pelo fluxo de erros no ambiente de desenvolvimento (Java 21). O verificador lê a saída padrão. Passou a usar --version e conferir java e javac 17. Respostas do JDK 17 simuladas.
+
+Passaram 194 testes Python, 128 Rust do núcleo e 2 do desktop. Interface compilada. Os seis novos testes incluem criação nas duas edições, retomada, recusa de destinos inseguros, filtragem de códigos, JDK e atalho após reinício simulado.
+
+### Pendência de homologação da ocorrência #100
+
+Ambiente sem Podman e com cerca de 2,3 GB disponíveis para o requisito local de 15 GiB. Em VMs descartáveis distintas executar tools/check_oracle_studies.py com lite ou full e --disposable-vm. Verificar também o fluxo pela interface, edição efetiva no Podman, criação do HR, recuperação após interrupção e abertura pelo atalho após reinício da VM. Em instalação limpa, consultar SELECT COUNT(*) FROM employees como HR e conferir 107 registros. Registrar o código sanitizado se houver falha. Não encerrar #100 antes da validação real. Nenhum instalador publicado nesta etapa.
