@@ -15,6 +15,8 @@ type Profile = {
 type Data = {
   active: string;
   profiles: Record<string, Profile>;
+  roleAgents?: Record<string, string>;
+  agentModels?: Record<string, Record<string, string[]>>;
   models?: Record<string, string[]>;
   selected?: string;
   stamp: string;
@@ -48,6 +50,7 @@ export function RoleProfiles({
   const [operation, setOperation] = useState("");
   const [state, setState] = useState<Data>();
   const [key, select] = useState("");
+  const [fresh, setFresh] = useState(false);
   const [draft, edit] = useState<Profile>();
   const [note, notify] = useState("");
   const [transfer, show] = useState<"import" | "export">();
@@ -79,14 +82,16 @@ export function RoleProfiles({
   const fields = state?.capabilities.fields ?? [];
   const current = state?.profiles[key];
   const item = draft ?? current;
-  const models = state?.models ?? {};
-  const available = Object.keys(models).sort();
-  const invalid =
-    item &&
-    Object.entries(item.routes).some(
-      ([role, r]) => role !== "chat" && !models[r.model]?.includes(r.thinking),
-    );
+  function catalog(role: string): Record<string, string[]> {
+    if (!state?.agentModels) return state?.models ?? {};
+    return state.agentModels[state.roleAgents?.[role] ?? ""] ?? {};
+  }
+  const incompatible = Object.entries(item?.routes ?? {}).filter(
+    ([role, r]) => role !== "chat" && !catalog(role)[r.model]?.includes(r.thinking),
+  );
+  const invalid = incompatible.length > 0;
   const clear = () => {
+    setFresh(false);
     edit(undefined);
     notify("");
     approve(false);
@@ -182,6 +187,10 @@ export function RoleProfiles({
         thinking: row.thinking || routes[id].thinking,
       };
     }
+    if (fresh) {
+      routes.direct = routes.planner;
+      routes.specialist = routes.worker1;
+    }
     edit({ ...draft, routes });
   }
   // Active snapshots must stay immutable until a replacement is authorized.
@@ -213,11 +222,15 @@ export function RoleProfiles({
     if (!state || !current) return;
     clear();
     select("");
-    const model = available[0] ?? "";
+    setFresh(!copy);
     const routes = { ...state.profiles.equilibrio.routes };
     for (const role of Object.values(groups).flat()) {
+      const models = catalog(role);
+      const model = Object.keys(models).sort()[0] ?? "";
       routes[role] = { model, thinking: models[model]?.[0] ?? "" };
     }
+    routes.direct = routes.planner;
+    routes.specialist = routes.worker1;
     edit(
       copy
         ? { ...current, name: "" }
@@ -432,6 +445,7 @@ export function RoleProfiles({
                 <>
                   {invalid && (
                     <p role="alert">
+                      {incompatible.map(([role, r]) => roles[role] + " · " + r.model + " · " + r.thinking).join(", ")}.{" "}
                       {tr(
                         "Confira os modelos disponíveis no OpenClaw. Para funções preservadas, ajuste o perfil original no Adaptive.",
                         "Select available models and levels before activation. Use Edit to fix flagged roles. Check OpenClaw.",
@@ -439,6 +453,8 @@ export function RoleProfiles({
                     </p>
                   )}
                   {Object.entries(groups).map(([id, members]) => {
+                    const models = catalog(members[0]);
+                    const available = Object.keys(models).sort();
                     const name = labels[id] ?? id;
                     const rows = members.map((role) => item.routes[role]);
                     const common = (field: keyof Route) =>
