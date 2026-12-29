@@ -4,12 +4,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const origin = "http://devstation.test";
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = window.confirm.bind(window);
-    window.confirm = message => /^(Instalar a seleção abaixo|Install the selection below)/.test(message ?? "") ? true : original(message);
-  });
-});
 async function open(page: Page, overview = false) {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -1586,10 +1580,15 @@ test("Studies reuses an existing VS Code without repeating the editor apply", as
   await page.locator(".profile").filter({ hasText: "Estudos" }).click();
   await page.getByLabel("Ambiente Oracle").selectOption("lite");
   await page.locator("footer .primary").click();
+  const alerts:string[]=[];
+  page.on("dialog", async d=>{alerts.push(d.message());await d.dismiss();});
+  await expect(page.locator(".summary")).toContainText("15 GiB");
+  await expect(page.locator(".summary")).toContainText("pedir sua senha");
   await page.locator("footer .primary").click();
   const row = page.locator(".batch-row").filter({ hasText: "1.150.0" });
 
   await expect(page.locator(".result-notice")).toContainText("11/11");
+  expect(alerts).toEqual([]);
   expect(await page.evaluate(() => (window as any).liteRequested)).toBe(true);
   expect(await page.evaluate(() => (window as any).editorRuns)).toBe(0);
 });
@@ -2937,6 +2936,10 @@ test("installation redirects account setup to OpenClaw", async ({
     },
     JSON.parse(readFileSync("src/sample.json", "utf8")),
   );
+  page.once("dialog", async d=>{
+    expect(d.message()).toContain("Autorizar o OpenClaw");
+    await d.accept();
+  });
   await previewRun(page, "Adaptive Bridge");
   const panel = page.locator(".batch");
 

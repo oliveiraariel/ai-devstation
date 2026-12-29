@@ -634,14 +634,16 @@ export function Batch({
           setDone(true);
           return;
         }
-        if (!remove && !maintenance) {
-          const names = ids.map(label).join(", ");
-          const oracleNotice = ids.some(id => ["Oracle AI Database Free","Oracle HR"].includes(id))
-            ? "\n\n" + tr("Oracle Free: banco local persistente (127.0.0.1:1521), espaço de até 15 GiB; laboratório HR com usuário/senha hr, credenciais privadas no diretório do Devstation.", "Oracle Free: persistent local database (127.0.0.1:1521), allow 15 GiB; HR lab username/password hr, credentials stored privately.") : "";
-          if (!window.confirm(tr("Instalar a seleção abaixo? O Linux poderá atualizar índices e dependências e solicitar autenticação. Nenhuma desinstalação será autorizada. Alguns canais podem adicionar Flathub, baixar repositórios, criar pastas de projetos ou executar scripts npm, conforme as ferramentas selecionadas.", "Install the selection below? Linux may refresh indexes, update dependencies and request authentication. No removals are authorized. Depending on the selection, channels may add Flathub, clone repositories, create project folders or run npm scripts.") + "\n\n" + names + (excluded.length ? "\n\n" + tr("Dependências omitidas: ", "Omitted dependencies: ") + excluded.map(label).join(", ") : "") + oracleNotice + (ids.includes("bridge") && ids.includes("gateway") ? "\n\n"+tr("OpenClaw pode executar ferramentas com suas permissões. O Perfil Equilíbrio configura GPT-6.3 Astra, Orquestrador Médio e até três executores em Baixo. Autorizar o plugin oficial Codex com acesso a ferramentas e processos locais, as skills e o início do Gateway e do Control Room a cada login do Linux?","OpenClaw can run tools with your permissions. Equilíbrio sets GPT-6.3 Astra with a Medium coordinator and up to three Low workers. Allow the official Codex plugin to use local tools and processes, enable skills and start Gateway and Control Room at Linux sign-in?"):""))) {
-            setPhase(tr("Instalação cancelada","Installation canceled"));
-            return;
-          }
+        // The user already reviewed the selection in the installation plan.
+        // Only the additional OpenClaw permissions need explicit consent here.
+        if (!remove && !maintenance && ids.includes("bridge") && ids.includes("gateway") &&
+            !window.confirm(tr(
+              "Autorizar o OpenClaw e o plugin oficial Codex a usar ferramentas e processos locais com suas permissões, habilitar skills e iniciar o Gateway e o Control Room a cada login do Linux?",
+              "Allow OpenClaw and the official Codex plugin to use local tools and processes with your permissions, enable skills and start Gateway and Control Room at each Linux login?"
+            ))) {
+          setPhase(tr("Instalação cancelada","Installation canceled"));
+          setDone(true);
+          return;
         }
         const request = {
           ...common,

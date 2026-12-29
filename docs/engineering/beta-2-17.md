@@ -34,3 +34,11 @@ python3 tools/check_oracle_studies.py lite --disposable-vm
 ```
 
 Comparar download, inicialização, preparação, recursos e persistência. Validar 107 funcionários, SQL, PL/SQL, view, procedure, função e trigger. Conferir também a instalação pelo DevStation, reabrir o SQL Developer e reiniciar a VM. Não promover Lite antes desses resultados.
+
+## Etapa 2 — simplificação da instalação · 29/12/2026
+
+O plano apresenta a seleção, as exclusões, os efeitos possíveis nos pacotes e os avisos de Oracle e OpenClaw antes do clique em Instalar. A instalação comum segue direto para a verificação do sistema. A lista não reaparece em uma confirmação genérica.
+
+A instalação conjunta da Bridge e do Gateway pede autorização específica para ferramentas, processos, skills e início automático. Recusar cancela a operação. Permanecem os controles de relógio, sessão live, mudança de plano, migrações, remoções e autenticação administrativa do Linux. Nenhuma senha é coletada pelo DevStation.
+
+A compilação da interface passou. No WebKit do Mint isolado com chamadas nativas simuladas, Estudos exibiu os avisos e avançou sem confirmação extra. OpenClaw exibiu somente o consentimento específico e a recusa impediu a execução do lote. O Chromium segue indisponível para a suíte Playwright. Falta conferir o Polkit em instalação real na VM. Próxima etapa prevista — acabamento visual.
