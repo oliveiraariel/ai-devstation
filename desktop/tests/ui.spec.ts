@@ -2579,7 +2579,10 @@ test("role profiles preserve explicit activation and credential-free export",asy
       if(cmd==="role_profiles"){
         if(args.op==="save")profiles.second=args.data.profile;
         if(args.op==="activate"&&args.data.authorized===true)active=args.data.id;
-        return {profiles,active,stamp:"fixture",capabilities:{groups:{orchestrator:["planner"],executor:["worker1","worker2","worker3"],reviewer:["reviewer"]},fields:["model","thinking"],purposes:["general","study"]},selected:args.op==="save"?"second":active,models:{"local/test":["low","medium"],"other/code":["high"]}};
+        return {profiles,active,stamp:"fixture",capabilities:{groups:{orchestrator:["planner"],executor:["worker1","worker2","worker3"],reviewer:["reviewer"]},fields:["model","thinking"],purposes:["general","study"]},selected:args.op==="save"?"second":active,
+          roleAgents:{planner:"main",direct:"main",worker1:"executor",worker2:"executor",worker3:"executor",specialist:"executor",reviewer:"reviewer"},
+          agentModels:{main:{"local/test":["low","medium"]},reviewer:{"local/test":["low"]},executor:{"local/test":["low","medium"],"other/code":["high"]}},
+          models:{"local/test":["low","medium"],"other/code":["high"]}};
       }
       return {};
     }}};
@@ -2591,6 +2594,7 @@ test("role profiles preserve explicit activation and credential-free export",asy
   const button=(name:string)=>panel.getByRole("button",{name,exact:true});
   await button("Editar").click();
   await expect(panel.getByLabel("Nome do perfil")).toHaveValue("Equilíbrio (2)");
+  await expect(panel.getByLabel("Revisor · Modelo").locator('option[value="other/code"]')).toHaveCount(0);
   await panel.getByLabel("Executor · Modelo").selectOption("other/code");
   await button("Cancelar").click();
   await expect(button("Configurar Equilíbrio 2.14")).toHaveCount(0);
@@ -3008,7 +3012,7 @@ test("OpenClaw groups fit Mint and explain each shortcut on hover and focus",asy
   await expect(actions).toHaveCount(10);
   await page.evaluate(()=>document.fonts.ready);
   await expect(panel).toBeInViewport({ratio:1});
-  for(const action of await actions.all()){
+  for(const action of await actions.filter({visible:true}).all()){
     const tip=page.locator('[id="'+await action.getAttribute("aria-describedby")+'"]');
     await action.hover();
     await expect(tip).toBeVisible();
@@ -3021,6 +3025,8 @@ test("OpenClaw groups fit Mint and explain each shortcut on hover and focus",asy
   }
   await panel.getByRole("button",{name:"Verificar",exact:true}).click();
   await expect(panel.getByText(/main.grill-me/)).toBeVisible();
+  await expect(panel.getByRole("button",{name:"Agentes do OpenClaw"})).toBeHidden();
+  await panel.getByText("Configurações avançadas",{exact:true}).click();
   await panel.getByRole("button",{name:"Agentes do OpenClaw"}).click();
   await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toContain("settings");
   await page.setViewportSize({width:520,height:720});

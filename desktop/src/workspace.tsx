@@ -131,7 +131,6 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
         <GitHubAccount tr={tr} disabled={busy}/>
         {state?.gateway && button("open-providers",ExternalLink,providers?.length?tr("Gerenciar provedores de IA","Manage AI providers"):tr("Conectar provedor de IA","Connect AI provider"),tr("Abra o OpenClaw para escolher o provedor e o método de acesso. Uma chave de API pode gerar cobranças.","Open OpenClaw to select a provider and sign-in method. API keys may incur charges."))}
         <RoleProfiles tr={tr} disabled={busy} onCheck={()=>act("status")}/>
-        {state?.gateway && button("settings",Settings,tr("Agentes do OpenClaw","OpenClaw agents"),tr("Abra os ajustes avançados de agentes e modelos com acesso temporário pelo Gateway local.","Open advanced agent and model settings with temporary access via the local Gateway."))}
         {state?.equilibrium && state.canLink && !state.account && button("link-adaptive",Link2,tr("Vincular conta existente ao Adaptive","Link existing account to Adaptive"),tr("Use a conta OpenAI já conectada no OpenClaw. A confirmação reinicia o Gateway.","Use the OpenAI account already connected in OpenClaw. Confirmation restarts the Gateway."))}
       </section>
       <section aria-label={tr("Manutenção","Maintenance")}>
@@ -150,6 +149,11 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
         </WorkspaceAction>}
       </section>
     </div>
+    {state?.gateway && <details>
+      <summary>{tr("Configurações avançadas","Advanced settings")}</summary>
+      <p>{tr("Abra o OpenClaw para ajustar os agentes nativos e seus modelos padrão. Para projetos, use Perfis de execução do Adaptive.","Open OpenClaw to adjust native agents and default models. For projects, use Adaptive execution profiles.")}</p>
+        {button("settings",Settings,tr("Agentes do OpenClaw","OpenClaw agents"),tr("Abra os ajustes avançados de agentes e modelos com acesso temporário pelo Gateway local.","Open advanced agent and model settings with temporary access via the local Gateway."))}
+    </details>}
   </section>
 }
 

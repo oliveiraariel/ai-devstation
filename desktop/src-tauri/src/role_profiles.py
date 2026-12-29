@@ -129,14 +129,20 @@ def profile_catalog(agent='main', attempts=8):
     return choices
 
 
-def profile_check(item, choices):
-    if any(r['thinking'] not in choices.get(r['model'],()) for role,r in item["routes"].items() if role != "chat"):
-        raise Stop('profile_model')
+def profile_check(item, attempts=8):
+    catalogs={}
+    for role,agent in PROBE_AGENTS.items():
+        if agent not in catalogs:
+            catalogs[agent]=profile_catalog(agent,attempts=attempts)
+        row=item['routes'][role]
+        if row['thinking'] not in catalogs[agent].get(row['model'],()):
+            raise Stop('profile_model')
 
 
 def profile_ready():
     try:
-        profile_check(profile_store()[active_profile()],profile_catalog())
+        state=adaptive_contract('list')
+        profile_check(state['profiles'][state['active']],attempts=1)
         return True
     except (Stop,KeyError):
         return False
@@ -207,24 +213,22 @@ def profile_action(request):
                 if data.get('id')!='equilibrio' and data.get('authorized') is not True:
                     raise Stop('profile_consent')
                 item=profile_validate(data['profile'])
-                for agent,roles in [('main',('planner','direct')),
-                                    ('executor',('worker1','worker2','worker3','specialist')),
-                                    ('reviewer',('reviewer',))]:
-                    catalog=profile_catalog(agent)
-                    for role in roles:
-                        row=item['routes'][role]
-                        if row['thinking'] not in catalog.get(row['model'],()):
-                            raise Stop('profile_model')
+                profile_check(item)
             result=adaptive_contract(op,**args)
             if result.get('conflict'):
                 raise Stop('profile_locked')
             if op=='list':
                 result['capabilities']=adaptive_contract('capabilities')
                 result['verified']=profile_verified()
-                try:
-                    result['models']=profile_catalog() if own_unit(GATE) else {}
-                except Stop:
-                    result['models']={}
+                result['roleAgents']=PROBE_AGENTS
+                catalogs=result['agentModels']={}
+                live=own_unit(GATE)
+                for agent in dict.fromkeys(PROBE_AGENTS.values()):
+                    try:
+                        catalogs[agent]=profile_catalog(agent,attempts=1) if live else {}
+                    except Stop:
+                        catalogs[agent]={}
+                result['models']=catalogs['main']
             return result
         except (ValueError,TypeError,KeyError,AttributeError,RecursionError) as exc:
             raise Stop('profile_invalid') from exc

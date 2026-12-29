@@ -84,3 +84,11 @@ O Adaptive exige OAuth para rotas openai/ do Equilíbrio. Essa exigência não b
 Testes aprovados — compilação da interface, 184 testes Python, 2 testes Rust do adaptador. WebKit com dados simulados confirmou abertura e atualização do painel com Anthropic API e Google OAuth. O Gateway real 2026.12.16 em ambiente isolado abriu o catálogo de provedores sem senha manual. Nessa tela, OpenAI e Google ofereciam navegador ou API, Anthropic exibia apenas API. Sem autenticação em conta pessoal, consumo de modelos ou validação de cobrança. Playwright e homologação em VM completa continuam pendentes.
 
 Próxima etapa prevista — integração dos agentes e perfis do Adaptive.
+
+## Etapa 7 — Perfis e agentes
+
+Em Visão geral → OpenClaw → Perfis de execução, o Adaptive fornece os perfis e define grupos e campos editáveis. O Orquestrador usa o catálogo de main, os três executores usam executor e o Revisor usa reviewer. A lista, a verificação de prontidão dos perfis personalizados e a ativação conferem modelo e esforço por agente. Sem catálogo de um agente, atualize o catálogo antes de ativar.
+
+Ao criar do zero, execução direta acompanha o planejamento e especialista acompanha o executor até salvar. Duplicar ou editar preserva os valores internos existentes. O OpenClaw controla a conversa. Os ajustes dos agentes nativos ficam em Configurações avançadas. O Equilíbrio integrado mantém seu requisito de OAuth OpenAI.
+
+Passaram 186 testes Python e 130 Rust, o contrato do Adaptive e dois testes de roteamento com transporte simulado. Os dois novos casos Python também passaram com o contrato do Adaptive. Interface compilada e conferida no WebKit em 1280 × 800 com três catálogos simulados. A suíte Playwright completa e a delegação com contas reais permanecem pendentes.

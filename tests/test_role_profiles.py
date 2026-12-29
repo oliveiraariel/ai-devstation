@@ -148,6 +148,32 @@ class Profiles(unittest.TestCase):
         self.assertEqual(self.config.read_bytes(), self.original)
         self.assertEqual(self.policy.read_text(),'Custom policy')
 
+    def test_agent_catalogs_match_readiness_and_activation(self):
+        a=self.a
+        catalogs={'main':{a.ASTRA:['medium','low']},
+                  'executor':{'other/code':['high']},'reviewer':{a.ASTRA:['medium']}}
+        a.profile_catalog=Mock(side_effect=lambda agent,attempts:catalogs[agent])
+        state=self.act('list')
+        self.assertEqual(state['agentModels'],catalogs)
+        self.assertEqual(state['roleAgents']['worker3'],'executor')
+        self.assertFalse(a.profile_ready())
+        for role in ('worker1','worker2','worker3','specialist'):
+            self.item['routes'][role]=dict(model='other/code',thinking='high')
+        key=self.save()
+        self.activate(key)
+        self.assertTrue(a.profile_ready())
+        catalogs['reviewer'][a.ASTRA]=['low']
+        self.assertFalse(a.profile_ready())
+        with self.assertRaisesRegex(a.Stop,'profile_model'):
+            self.activate(key)
+
+    def test_missing_catalog_does_not_borrow_main(self):
+        a=self.a
+        a.profile_catalog=Mock(side_effect=[{a.ASTRA:['low']},a.Stop('profile_model'),{'other/code':['high']}])
+        state=self.act('list')
+        self.assertEqual(state['agentModels']['executor'],{})
+        self.assertIn('other/code',state['agentModels']['reviewer'])
+
     def test_catalog_omits_fallback_efforts_and_unavailable_routes(self):
         data=self.act('list')
         self.assertEqual(data['models']['other/code'],['high'])

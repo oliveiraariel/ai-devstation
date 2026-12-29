@@ -1,4 +1,6 @@
 # Devstation
+**Beta 2.17** · 29/12/2026 · [Etapa 7](docs/engineering/beta-2-17.md) · Perfis do Adaptive com validação por agente. Ajustes nativos em Configurações avançadas. Delegação com contas reais pendente.
+
 **Beta 2.17** · 29/12/2026 · [Etapa 6](docs/engineering/beta-2-17.md) · Conexão nativa e detecção de vários provedores. Interface compilada e painel aberto no Gateway isolado. Contas reais pendentes.
 
 **Beta 2.17** · 29/12/2026 · [Etapa 5](docs/engineering/beta-2-17.md) · Abertura autenticada do OpenClaw e de Agentes. Interface compilada e pareamento testado com Gateway real e WebKit isolado. Navegador padrão da VM pendente.
