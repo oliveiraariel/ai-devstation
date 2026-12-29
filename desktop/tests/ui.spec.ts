@@ -2453,20 +2453,22 @@ test("OpenClaw distinguishes local health from account login and only opens on r
       calls.push(args.action);
       if(args.action==="legacy-status")return "none";
       if(args.action==="open")return true;
-      return {teamIssues:args.action==="verify"?["main.grill-me"]:undefined,gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,account:calls.includes("link-adaptive")};
+      return {teamIssues:args.action==="verify"?["main.grill-me"]:undefined,gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,canLink:true,providers:[{id:"openai",methods:["oauth"]}],account:calls.includes("link-adaptive")};
     }}};
   });
   await open(page,true);
   await page.getByRole("tab", { name: "OpenClaw" }).click();
   const panel=page.locator(".ds-workspace");
-  await expect(panel).toContainText("Conta do Equilíbrio · Pendente");
+  await expect(panel).toContainText("Perfil de IA · Pendente");
   await expect(panel).toContainText("Control Room · OK");
+  await expect(panel).toContainText("openai (OAuth)");
+  await panel.getByText("Gerenciar provedores de IA").click();
   await expect(panel.getByRole("button",{name:/Backup|Recuperar ambiente|Provedores e modelos|Projetos|Execução remota|Consultar sessões/})).toHaveCount(0);
   page.once("dialog",d=>d.accept());
   await panel.getByText("Vincular conta existente ao Adaptive").click();
-  await expect(panel).toContainText("Conta do Equilíbrio · OK");
+  await expect(panel).toContainText("Perfil de IA · OK");
   await panel.getByText("Abrir ambiente",{exact:true}).click();
-  await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toEqual(["legacy-status","status","link-adaptive","open"]);
+  await expect.poll(()=>page.evaluate(()=>(window as any).workspaceCalls)).toEqual(["legacy-status","status","open-providers","link-adaptive","open"]);
 });
 
 test("OpenClaw keeps the overview in sync after the installation login",async ({page})=>{
@@ -2481,11 +2483,11 @@ test("OpenClaw keeps the overview in sync after the installation login",async ({
   await open(page,true);
   await page.getByRole("tab", { name: "OpenClaw" }).click();
   const panel=page.locator(".ds-workspace");
-  await expect(panel).toContainText("Conta de IA · Pendente");
+  await expect(panel).toContainText("Perfil de IA · Pendente");
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent("workspace-connected",{
     detail:{gateway:true,bridge:false,room:true,cli:true,adaptive:true,skills:true,account:true},
   })));
-  await expect(panel).toContainText("Conta de IA · OK");
+  await expect(panel).toContainText("Perfil de IA · OK");
   await expect(panel).toContainText("Bridge · Pendente");
   await expect(panel.getByRole("button",{name:"Provedores e modelos"})).toHaveCount(0);
 });
@@ -2994,7 +2996,7 @@ test("OpenClaw groups fit Mint and explain each shortcut on hover and focus",asy
       calls.push(args.action);
       if(args.action==="legacy-status")return "none";
       if(args.action==="open")return true;
-      return {teamIssues:args.action==="verify"?["main.grill-me"]:undefined,gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,account:calls.includes("link-adaptive")};
+      return {teamIssues:args.action==="verify"?["main.grill-me"]:undefined,gateway:true,bridge:true,room:true,cli:true,adaptive:true,skills:true,equilibrium:true,canLink:true,providers:[{id:"openai",methods:["oauth"]}],account:calls.includes("link-adaptive")};
     }}};
   });
   await open(page,true);

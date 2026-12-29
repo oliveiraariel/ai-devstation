@@ -219,8 +219,8 @@ export function AgentDiagnostics({ tr, close, state, report, probe }: Props) {
       {!state.account && (
         <p>
           {tr(
-            "Conta de IA não confirmada. Confira o provedor no OpenClaw.",
-            "AI account unconfirmed. Check provider in OpenClaw.",
+            "Perfil de IA pendente. Confira os modelos e os provedores.",
+            "AI profile pending. Check models and providers.",
           )}
         </p>
       )}

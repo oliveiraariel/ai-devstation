@@ -72,3 +72,15 @@ Em caso de falha, verificar serviços e navegador padrão antes de tentar novame
 Passaram 181 testes Python, 2 testes do adaptador Rust e a compilação da interface. No OpenClaw 2026.12.16 isolado, o teste de integração verificou a emissão de links e as respostas HTML das três rotas, equipe, skills e Bridge. Um teste adicional substituiu somente o lançador de navegador por WebKit em perfil descartável no Mint e abriu Agentes com o Orquestrador visível sem digitação de token. Sem conta pessoal ou inferência. A abertura via xdg-open no navegador padrão, associada à sessão real do Linux, permanece para a homologação.
 
 Próxima etapa prevista — independência de provedores e encaminhamento ao gerenciamento nativo.
+
+## Etapa 6 — provedores de IA · 29/12/2026
+
+Em Visão geral → OpenClaw ou na conclusão da instalação, escolha Conectar provedor de IA. Com credenciais detectadas, use Gerenciar provedores de IA. O atalho pareado abre /settings/model-providers?connect=1. Escolha o método oferecido pelo OpenClaw, conclua a autorização no navegador e volte para Verificar. Uma chave de API pode gerar cobrança independente da assinatura.
+
+A leitura de models status do agente principal separa a presença de credenciais da prontidão do perfil. A interface recebe somente identificadores dos provedores e categorias de autenticação. Não comprova franquia, faturamento nem inferência. Ausência de credenciais e falha de consulta têm mensagens distintas.
+
+O Adaptive exige OAuth para rotas openai/ do Equilíbrio. Essa exigência não bloqueia a configuração de outros provedores no OpenClaw. Só é oferecida a vinculação específica quando a referência é identificável. Uma vinculação válida existente é preservada diante de várias contas. Outras rotas dependem de perfis compatíveis e serão revisadas na etapa 7.
+
+Testes aprovados — compilação da interface, 184 testes Python, 2 testes Rust do adaptador. WebKit com dados simulados confirmou abertura e atualização do painel com Anthropic API e Google OAuth. O Gateway real 2026.12.16 em ambiente isolado abriu o catálogo de provedores sem senha manual. Nessa tela, OpenAI e Google ofereciam navegador ou API, Anthropic exibia apenas API. Sem autenticação em conta pessoal, consumo de modelos ou validação de cobrança. Playwright e homologação em VM completa continuam pendentes.
+
+Próxima etapa prevista — integração dos agentes e perfis do Adaptive.
