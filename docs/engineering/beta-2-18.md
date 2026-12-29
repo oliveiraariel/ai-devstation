@@ -1,6 +1,6 @@
 # DevStation Beta 2.18 — plano de correções
 
-29/12/2026 · Etapas 1 a 5 autorizadas. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Seis ocorrências abertas. Etapas 2 a 5 implementadas. Homologação real da etapa 1 pendente.
+29/12/2026 · Etapa 6 com entrega experimental. Base [Beta 2.17](https://github.com/oliveiraariel/ai-devstation/commit/b5a20f996b73f362dd5bdfd824fc7500044d7064). Homologação parcial. Manter #100 aberta até validar o Oracle HR em VM.
 
 ## 1. Recuperar o Oracle HR no Lite (#100)
 
@@ -77,3 +77,28 @@ Pacote experimental compilado internamente. O ciclo dpkg com banco isolado confi
 Interface compilada e 197 testes Python aprovados. No WebKit com adaptador simulado, conferidos os planos OpenClaw e Estudos com SQL Developer em 1280 × 800 (Mint) e 1440 × 900 (Ubuntu). Nas sete classes de estilo, incluindo Windows 98, a borda inferior ficou alinhada durante a rolagem e o último item permaneceu acessível. Conferidas presença e largura disponível dos controles de Oracle e OpenClaw. Também validado um plano curto de SQLite com foco programático e redimensionamento de 1280 × 800 para 1100 × 680.
 
 Adicionado teste de regressão Playwright. A descoberta listou 100 testes. Execução pendente por ausência do Chromium. A conferência em sessões gráficas completas e a entrega ficam para a etapa 6. Nenhum instalador publicado.
+
+## Etapa 6 — entrega experimental
+
+29/12/2026 · Devstation 2.18.0-beta.1, pacote devstation-beta-2-18 2.18.0~beta.1 amd64. Compilado a partir de 96816e271ea203f8afe2cc9ae8b1229d70669d54. A revisão de entrega acrescenta a documentação. Os arquivos ZIP e DEB foram disponibilizados na conversa.
+
+Em uma VM descartável, extraia o ZIP e execute “Instalar Devstation Beta 2.18” ou use o DEB diretamente. Escolha apenas uma forma de instalação. Para testar a edição Lite, use um ambiente sem volume Oracle anterior. A seleção não converte um banco existente.
+
+### Evidências finais
+
+- 197 testes Python, 128 Rust do núcleo, 2 Rust do desktop e 3 verificações de integração Adaptive com transporte simulado passaram. Compilados frontend, CLI e aplicativo Tauri. AppStream e atalhos validados.
+- ZIP com lançador de modo 0755, RUN e conteúdo interno conferidos. O DEB embutido é idêntico ao testado. Ciclo dpkg isolado com preservação de pacote legado e dados de teste.
+- APT local com dependências preparadas em raízes isoladas de Mint 22.3 e Ubuntu 24.04.3. Em cada sistema, instalação, reinstalação, remoção, nova instalação e expurgo sem versão anterior e em coexistência com a Beta 2.17. Arquivo de teste preservado, política removida e CLI 2.17 funcional após expurgo da 2.18. APT executado como root do namespace, sem fontes externas, com avisos de grupo de log.
+- Abertura das janelas do instalador e do aplicativo em Xvfb nos dois sistemas. Avisos de aceleração gráfica e recurso de ícone GTK. O Polkit reconheceu as seis mensagens. WebKit com chamadas simuladas confirmou seleção obrigatória, autorização, atualização e geometria do rodapé nas duas resoluções do plano.
+
+### Homologação em aberto
+
+Sem Podman e com menos de 2 GiB disponíveis, não foi possível instalar Oracle localmente. Em Mint e Ubuntu com sessão completa, validar Lite e Completo separadamente, confirmar edição pelo Podman, verificar OpenJDK 17, abrir o SQL Developer pelo atalho e consultar SELECT COUNT(*) FROM employees como HR. Esperam-se 107 registros em instalação nova. Repetir após reiniciar a VM. Registrar eventual código Oracle sem credenciais. Conferir a janela real de senha nos dois idiomas, atalhos, gerenciador de aplicativos e instalação integral do OpenClaw. A suíte Playwright não foi executada por ausência do Chromium.
+
+### SHA-256
+
+```
+29750232cd20d2c19a808efb3b506c5f4143d0441b74c838c46bf020176e53a6  Devstation-Beta-2.18.deb
+e5298cf6507f79d0072468be00e78cdd17a57209176d84b7ac4eeff23e4fdcaf  Devstation-Beta-2.18.run
+c313976b51d32772bdbd5f22bea20b2b6a4473f99326e9dbd877467fd8c47503  Devstation-Beta-2.18.zip
+```
