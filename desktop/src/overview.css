@@ -624,6 +624,8 @@
 }
 .oc-heading {display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .oc-heading strong {font-size:1.1rem}
+.oc-guide {display:grid;gap:5px;padding:8px 12px;border-inline-start:3px solid currentColor;background:color-mix(in srgb,currentColor 5%,transparent)}
+.oc-guide button {justify-self:start}
 .oc-workspace .ds-services {display:flex;flex-wrap:wrap;gap:6px}
 .oc-workspace .ds-services span {
   display:inline-flex;align-items:center;gap:5px;

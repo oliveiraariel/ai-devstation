@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Translate = (pt:string,en:string)=>string;
 type Service = "cli"|"gateway"|"adaptive"|"skills"|"bridge"|"room"|"account";
-type Snapshot = Record<Service,boolean> & {diagnostic?:Diagnostic;teamIssues?:string[];profile?:string;equilibrium?:boolean;canLink?:boolean;providers?:{id:string;methods:string[]}[]|null};
+type Snapshot = Record<Service,boolean> & {diagnostic?:Diagnostic;teamIssues?:string[];profile?:string;equilibrium?:boolean;canLink?:boolean;autoLink?:boolean;providers?:{id:string;methods:string[]}[]|null};
 const api=(window as Window & {__TAURI__?:{core:{invoke:(name:string,args:object)=>Promise<unknown>}}}).__TAURI__?.core;
 
 export function workspaceErrors(tr:Translate):Record<string,string> {
@@ -42,15 +42,28 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
   const labels:Record<Service,string>={cli:"OpenClaw",gateway:"Gateway",adaptive:"Orchestrator",skills:"Skills",bridge:"Bridge",room:"Control Room",account:tr("Perfil de IA","AI profile")};
   const providers=state?.providers;
   const methods:Record<string,string>={oauth:"OAuth",api:"API",environment:tr("ambiente","environment"),credential:tr("credencial","credential")};
-  const hint=!state?.gateway?"":providers===null
+  const automatic=state?.gateway && state.adaptive && state.equilibrium && state.autoLink && !state.account;
+  const complete=state?.cli && state.gateway && state.adaptive && state.skills && state.bridge && state.room
+    && state.account && state.teamIssues?.length===0;
+  const hint=!state ? "" : !state.cli || !state.adaptive
+    ?tr("Use Reparar para conferir a instalação do OpenClaw e do Adaptive.","Use Repair to check OpenClaw and Adaptive.")
+    :!state.gateway || !state.room || !state.bridge
+    ?tr("Reinicie os serviços e clique em Verificar.","Restart services and select Check.")
+    :providers===null
     ?tr("Não foi possível consultar os provedores. Tente Verificar novamente.","Could not read providers. Try Check again.")
-    :!providers?.length
-    ?tr("Conecte um provedor no OpenClaw e volte para Verificar.","Connect a provider in OpenClaw, then return and select Check.")
-    :state.account?"":state.canLink
-    ?tr("Vincule a conta ao perfil Equilíbrio.","Link the account to the Equilíbrio profile.")
-    :state.equilibrium
-    ?tr("Equilíbrio exige OAuth da OpenAI para as rotas do Adaptive. Para outro provedor, escolha um perfil compatível.","Equilíbrio requires OpenAI OAuth for Adaptive routes. For another provider, choose a compatible profile.")
-    :tr("Confira a compatibilidade do perfil com os modelos disponíveis.","Check profile compatibility with available models.");
+    :!providers?.length && !state.account
+    ?tr("Conecte um provedor de IA no OpenClaw. Ao voltar, clique em Verificar.","Connect an AI provider in OpenClaw. Return and select Check.")
+    :automatic
+    ?tr("Equilíbrio está ativo. Continuar vincula a única conta OpenAI ao Adaptive, reinicia o Gateway e verifica o ambiente. Termine as tarefas em andamento.","Equilíbrio is active. Continue to link the only OpenAI account to Adaptive, restart the Gateway and check the workspace. Finish active tasks first.")
+    :!state.account && state.canLink
+    ?tr("Revise a conta antes de vincular ao Adaptive ou escolha outro perfil em Perfis de execução.","Review the account before linking to Adaptive or select another execution profile.")
+    :!state.account
+    ?tr("Em Perfis de execução, ative um perfil compatível e clique em Verificar. Equilíbrio exige uma conta OpenAI OAuth identificada.","Activate a compatible execution profile and select Check. Equilíbrio requires an identified OpenAI OAuth account.")
+    :!state.skills || state.teamIssues?.length
+    ?tr("Confira agentes e skills em Diagnóstico. Use Reparar e verifique novamente.","Check agents and skills in Diagnostics. Use Repair and check again.")
+    :complete
+    ?tr("Ambiente verificado. Abra o ambiente para começar.","Workspace checked. Open the workspace to start.")
+    :tr("Clique em Verificar para conferir serviços, perfil, agentes e skills.","Select Check to validate services, profile, agents and skills.");
   async function act(action:string) {
     if (!api || lock.current) return;
     if(action==="link-adaptive" && !window.confirm(tr("Vincular ao Adaptive a conta OpenAI já configurada no OpenClaw e reiniciar o Gateway?","Link the existing OpenClaw OpenAI account to Adaptive and restart the Gateway?")))return;
@@ -67,7 +80,7 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
       }
       if(result && typeof result==="object" && "gateway" in result){
         const next=result as Snapshot;
-        if(action==="verify" && next.diagnostic){
+        if((action==="verify" || action==="guided-link") && next.diagnostic){
           try{
             const user=await api.invoke("github_account",{op:"status",arg:""}) as {state?:string};
             next.diagnostic.github=user?.state==="connected";
@@ -77,7 +90,9 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
         setState(next);
         if(next.account) {
           if(compact) window.dispatchEvent(new CustomEvent("workspace-connected",{detail:next}));
-          if(next.gateway && next.bridge && next.room && next.adaptive && next.skills) onConnected?.();
+          if(next.cli && next.gateway && next.bridge && next.room && next.adaptive && next.skills) {
+            if(next.teamIssues?.length===0) onConnected?.();
+          }
           else setError(tr("Conta conectada. Verifique os serviços pendentes.","Account connected. Check pending services."));
         }
       }
@@ -112,8 +127,12 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
       <strong>{tr("Credenciais detectadas","Detected credentials")}</strong>{" · "}
       {providers.map(p=>p.id+" ("+p.methods.map(m=>methods[m]).join(", ")+")").join(" · ")}
     </div>}
-    <div role="status">{error || (busy?tr("Verificando o ambiente…","Checking environment…"):hint)}</div>
-    {!compact && !busy && state?.teamIssues && <p role="status">{state.teamIssues.length
+    <div className="oc-guide" role="status">
+      <strong>{tr("Configuração guiada · GitHub opcional","Guided setup · GitHub optional")}</strong>
+      <div>{busy?tr("Verificando o ambiente…","Checking environment…"):error || hint}</div>
+      {automatic && state.room && state.bridge && !error && <button type="button" className="primary" disabled={busy} onClick={()=>void act("guided-link")}>{tr("Continuar e verificar","Continue and check")}</button>}
+    </div>
+    {!busy && state?.teamIssues && <p role="status">{state.teamIssues.length
       ? tr("Verifique agentes e skills","Check agents and skills")+" · "+state.teamIssues.join(", ")
       : tr("Orquestrador, Executor e Revisor verificados. Skills conferidas sem inferência.","Orchestrator, Worker and Reviewer checked. Skills checked without inference.")}</p>}
     {!compact&&!busy&&state?.diagnostic&&api&&<AgentDiagnostics state={state} report={state.diagnostic} tr={tr}

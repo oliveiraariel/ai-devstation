@@ -152,6 +152,49 @@ class Workspace(unittest.TestCase):
             self.assertTrue((a.HOME/'Projetos'/a.REPOS['skills']/'file').is_file())
         self.assertIn('pip',[e.get('task') for e in events])
 
+    def test_guided_link_rejects_ambiguous_and_existing_bindings(self):
+        a=self.a
+        a.stack_root().mkdir()
+        row=dict(provider='openai',type='oauth',status='ok',profileId='openai:one')
+        rows=[row]
+        status={'auth':{'oauth':{'profiles':rows}}}
+        self.assertEqual(a.automatic_reference(status),'openai:one')
+        for other in (dict(row,profileId='openai:two'),dict(row,provider='other'),dict(row,type='api_key')):
+            rows.append(other)
+            self.assertIsNone(a.automatic_reference(status))
+            rows.pop()
+        a.oauth_env().write_text(a.oauth_line('openai:old'))
+        self.assertIsNone(a.automatic_reference(status))
+        self.assertEqual(a.oauth_env().read_text(),a.oauth_line('openai:old'))
+
+    def test_guided_link_checks_active_profile_and_verifies_after_restart(self):
+        a=self.a
+        a.stack_root().mkdir()
+        a.gateway_live=a.engine_ready=a.managed_equilibrium=lambda:True
+        a.active_profile=lambda:'custom'
+        a.own_unit=a.model_available=lambda key:True
+        a.model_status=lambda:{'auth':{'oauth':{'profiles':[dict(provider='openai',
+            type='oauth',status='ok',profileId='openai:one')]}}}
+        calls=[]
+        a.user_service=lambda *args:calls.append(args) or True
+        a.workspace_status=lambda:dict(gateway=True,skills=True,account=a.oauth_env().exists())
+        a.team_report=lambda:['missing']
+        a.diagnostic_report=lambda result:{}
+        with patch.object(a.os,'geteuid',return_value=1000):
+            with self.assertRaisesRegex(a.Stop,'workspace_model'):
+                a.workspace_action('guided-link')
+            self.assertFalse(calls)
+            a.active_profile=lambda:'equilibrio'
+            result=a.workspace_action('guided-link')
+            self.assertTrue(result['account'])
+            self.assertFalse(result['skills'])
+            self.assertEqual(result['teamIssues'],['missing'])
+            self.assertEqual(calls,[('restart',a.GATE)])
+            self.assertEqual(a.oauth_env().stat().st_mode & 0o777,0o600)
+            with self.assertRaisesRegex(a.Stop,'workspace_model'):
+                a.workspace_action('guided-link')
+            self.assertEqual(len(calls),1)
+
     def test_login_checks_both_agents_and_keeps_secrets_out(self):
         a=self.a
         a.stack_root().mkdir()
