@@ -211,6 +211,12 @@ export function Batch({
     [done, setDone] = useState(false);
   const [apt, setApt] = useState<Row | null>(null);
   const rows = plan?.rows ?? [];
+  const [showTools, setShowTools] = useState(false);
+  const compactResult = done && !busy && !remove && !maintenance &&
+    rows.some(r => typeof r.needsLogin === "boolean" && r.state === "done") &&
+    rows.every(r => ["done", "present"].includes(r.state) && !r.reason &&
+      !r.modified && !r.affected?.length &&
+      (!r.check || ["ready","installed","configured","verified"].includes(r.check)));
   const batchRows = rows.filter(r => apt?.phase === "apt" && r.route === "APT" &&
     ["running", "pending"].includes(r.state));
   const currentPackage = apt?.package;
@@ -936,6 +942,7 @@ export function Batch({
   }
   return (
     <section className="batch">
+      <div className="batch-scroll">
       {plan?.warning && (
         <p role="alert" className="apt-warning">
           {reasons[plan.warning] ?? reasons.apt_index}{" "}
@@ -1023,7 +1030,13 @@ export function Batch({
               )}
             </div>
           )}
-          <div className="batch-rows">
+          {compactResult && (
+            <button type="button" className="tool-toggle" aria-expanded={showTools}
+              aria-controls="processed-tools" onClick={()=>setShowTools(v=>!v)}>
+              {showTools ? tr("Ocultar ferramentas","Hide tools") : tr("Ver ferramentas","Show tools")} ({rows.length})
+            </button>
+          )}
+          <div className="batch-rows" id="processed-tools" hidden={compactResult && !showTools}>
             {rows.map(row => {
               const r = batchRows.includes(row)
                 ? {...row, state: row === packageOwner ? "running" : "batch"}
@@ -1249,6 +1262,7 @@ export function Batch({
         const msg=tr("Conta conectada. Ambiente OpenClaw configurado.","Account connected. OpenClaw is configured.");
         setPhase(msg); setStatus(msg); finish(msg);
       }}/>}
+      </div>
       <div className="batch-action">
         <span role="status">{status}</span>
         {!busy && <button className={done && remove ? "primary" : undefined} onClick={close}>{!done && remove ? tr("Cancelar","Cancel") : tr("Fechar","Close")}</button>}

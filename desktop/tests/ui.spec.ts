@@ -2944,6 +2944,23 @@ test("installation redirects account setup to OpenClaw", async ({
   const panel = page.locator(".batch");
 
   await expect(panel.getByText("Verificar",{exact:true})).toBeVisible();
+  const toggle=panel.getByRole("button",{name:/Ver ferramentas/});
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(panel.locator(".batch-rows")).toBeHidden();
+  await toggle.click();
+  await expect(panel.locator(".batch-rows")).toBeVisible();
+  await panel.getByRole("button",{name:/Ocultar ferramentas/}).click();
+  for(const [width,height] of [[1280,800],[1440,900]]) {
+    await page.setViewportSize({width,height});
+    const fits=await panel.evaluate(node=>{
+      const frame=node.closest("dialog")!.getBoundingClientRect();
+      const body=node.querySelector(".batch-scroll")!;
+      const bar=node.querySelector(".batch-action")!.getBoundingClientRect();
+      return frame.top>=0 && frame.bottom<=innerHeight+1 && bar.bottom<=frame.bottom+1 &&
+        body.scrollWidth<=body.clientWidth+1 && body.scrollHeight<=body.clientHeight+1;
+    });
+    expect(fits).toBe(true);
+  }
   await expect(panel.getByRole("button",{name:/Backup|Recuperar ambiente|Provedores e modelos/})).toHaveCount(0);
 });
 
