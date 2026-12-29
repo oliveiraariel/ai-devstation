@@ -1,4 +1,6 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
+**Beta 2.18** · 29/12/2026 · [Etapa 2](docs/engineering/beta-2-18.md) · Escolha obrigatória do ambiente Oracle no perfil Estudos. Testes em WebKit com adaptador simulado.
+
 **Beta 2.18** · 29/12/2026 · [Etapa 1](docs/engineering/beta-2-18.md) · Oracle HR e verificação do OpenJDK 17 em desenvolvimento. Validação real do Lite pendente.
 
 **Beta 2.17** · 29/12/2026 · [Etapa 9 e SHA-256](docs/engineering/beta-2-17.md#etapa-9--entrega-experimental) · Instalador amd64 compilado e validado em ambientes isolados. Homologação em VM completa pendente.
