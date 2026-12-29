@@ -378,19 +378,48 @@ class Workspace(unittest.TestCase):
             with self.assertRaisesRegex(a.Stop,'workspace_service'):
                 a.workspace_action('legacy-disable')
 
-    def test_openclaw_does_not_require_or_launch_control_room(self):
-        a=self.a
-        a.stack_root().mkdir()
-        with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'room_live',return_value=False), patch.object(a,'gateway_live',return_value=True), patch.object(a,'launch') as launch:
-            a.workspace_action('open')
-            launch.assert_called_once_with([str(a.BIN/'openclaw'),'dashboard'])
+    def pairing(self, origin='http://127.0.0.1:18789/', expiry=4102444800000):
+        return json.dumps(dict(browserUrl=origin+'#bootstrapToken=temporary-test&bootstrapProfile=owner&gatewayUrl=ws%3A%2F%2F127.0.0.1%3A18789',
+                               browserBootstrapExpiresAtMs=expiry))
 
-    def test_settings_open_only_on_local_gateway_without_credentials_in_url(self):
+    def test_local_dashboard_actions_keep_pairing_out_of_commands_and_ipc(self):
         a=self.a
         a.stack_root().mkdir()
-        with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'gateway_live',side_effect=[False,True]), patch.object(a,'launch') as launch:
+        with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'room_live',return_value=False), patch.object(a,'gateway_live',return_value=True), patch.object(a,'launch') as timer, patch.object(a,'run',return_value='') as opener, patch.object(a,'oc',return_value=self.pairing()) as cli:
+            for action,route in [('open','/'),('settings','/settings/agents'),('open-providers','/settings/model-providers?connect=1')]:
+                self.assertIs(a.workspace_action(action),True)
+                self.assertEqual(cli.call_args.args,('dashboard','--json','--browser-only'))
+                page=Path(timer.call_args.args[0][-1])
+                self.assertEqual(page.stat().st_mode&0o777,0o600)
+                self.assertEqual(page.parent.stat().st_mode&0o777,0o700)
+                self.assertIn('http://127.0.0.1:18789'+route+'#bootstrapToken=temporary-test',page.read_text())
+                self.assertEqual(opener.call_args.args,('/usr/bin/xdg-open',page.as_uri()))
+                self.assertNotIn('temporary-test',str((timer.call_args,opener.call_args)))
+            self.assertEqual(cli.call_count,3)
+
+    def test_unavailable_gateway_never_opens_browser(self):
+        a=self.a
+        a.stack_root().mkdir()
+        with patch.object(a.os,'geteuid',return_value=1000), patch.object(a,'gateway_live',return_value=False), patch.object(a,'open_dashboard') as launch:
             with self.assertRaisesRegex(a.Stop,'workspace_gateway'):
                 a.workspace_action('settings')
             launch.assert_not_called()
-            a.workspace_action('settings')
-            launch.assert_called_once_with(['/usr/bin/xdg-open','http://127.0.0.1:18789/settings/agents'])
+
+    def test_rejects_invalid_or_expired_handoff(self):
+        a=self.a
+        for data in [None,'{}',self.pairing(expiry=1),self.pairing('https://example.org/'),
+                     self.pairing().replace('bootstrapToken','token'),
+                     self.pairing().replace('127.0.0.1%3A18789','example.org')]:
+            with patch.object(a,'oc',return_value=data),patch.object(a,'launch') as launch:
+                with self.assertRaisesRegex(a.Stop,'workspace_pairing'):
+                    a.open_dashboard('settings')
+                launch.assert_not_called()
+        with self.assertRaisesRegex(a.Stop,'selection'):
+            a.open_dashboard('https://example.org')
+
+    def test_browser_failure_removes_private_file(self):
+        a=self.a
+        with patch.object(a,'oc',return_value=self.pairing()),patch.object(a,'launch') as timer,patch.object(a,'run',return_value=None):
+            with self.assertRaisesRegex(a.Stop,'workspace_browser'):
+                a.open_dashboard('open')
+            self.assertFalse(Path(timer.call_args.args[0][-1]).exists())

@@ -819,17 +819,13 @@ def workspace_action(action):
                     raise Stop('workspace_service')
             wait_service(gateway_live,'workspace_gateway')
             wait_service(room_live,'workspace_room')
-        elif action=='settings':
+        elif action in DASHBOARD_ROUTES:
             if not gateway_live():
                 raise Stop('workspace_gateway')
-            launch(['/usr/bin/xdg-open','http://127.0.0.1:18789/settings/agents'])
+            open_dashboard(action)
             return True
-        elif action in ('open','room'):
-            if action=='open':
-                if not gateway_live():
-                    raise Stop('workspace_gateway')
-                launch([str(BIN/'openclaw'),'dashboard'])
-            elif room_live():
+        elif action=='room':
+            if room_live():
                 launch(['/usr/bin/xdg-open','http://127.0.0.1:8787'])
             else:
                 raise Stop('workspace_room')
@@ -837,6 +833,55 @@ def workspace_action(action):
         else:
             raise Stop('selection')
         return workspace_status()
+
+
+DASHBOARD_ROUTES={'open':'/','settings':'/settings/agents',
+                  'open-providers':'/settings/model-providers?connect=1'}
+
+
+def dashboard_link(action):
+    from urllib.parse import urlsplit,parse_qs,urlencode
+    if action not in DASHBOARD_ROUTES:
+        raise Stop('selection')
+    raw=oc('dashboard','--json','--browser-only',seconds=40,optional=True)
+    try:
+        data=json.loads(raw)
+        link=urlsplit(data['browserUrl'])
+        fields=parse_qs(link.fragment,strict_parsing=True,max_num_fields=3)
+        if (link.scheme!='http' or link.netloc!='127.0.0.1:18789' or link.path not in ('','/')
+                or link.query or data.get('tokenIncluded')
+                or set(fields)!={'bootstrapToken','bootstrapProfile','gatewayUrl'}
+                or fields['gatewayUrl'][0] not in ('ws://127.0.0.1:18789','ws://127.0.0.1:18789/')
+                or data['browserBootstrapExpiresAtMs']<=time.time()*1000):
+            raise ValueError()
+        return 'http://127.0.0.1:18789'+DASHBOARD_ROUTES[action]+'#'+urlencode(fields,doseq=True)
+    except (TypeError,KeyError,ValueError,AttributeError):
+        raise Stop('workspace_pairing') from None
+
+
+def open_dashboard(action):
+    # Only the private document path reaches the desktop launcher. The
+    # one-time fragment must never enter argv, logs, clipboard or Tauri IPC.
+    import html
+    url=dashboard_link(action)
+    folder=None
+    try:
+        folder=Path(tempfile.mkdtemp(prefix='openclaw-',dir=DATA))
+        page=folder/'open.html'
+        with os.fdopen(os.open(page,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:
+            f.write('<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer">'
+                    '<meta http-equiv="refresh" content="0;url='+html.escape(url,quote=True)+'">')
+        # The batch interpreter exits immediately. Schedule deletion before
+        # asking the desktop to open the document, even if the browser fails.
+        launch(['/usr/bin/python3','-I','-c',
+                'import pathlib,sys,time; p=pathlib.Path(sys.argv[1]); time.sleep(60); p.unlink(missing_ok=True); p.parent.rmdir()',
+                str(page)])
+        if run('/usr/bin/xdg-open',page.as_uri(),seconds=15,optional=True) is None:
+            raise Stop('workspace_browser')
+    except (OSError,Stop):
+        if folder:
+            shutil.rmtree(folder,ignore_errors=True)
+        raise Stop('workspace_browser') from None
 
 
 def launch(argv):

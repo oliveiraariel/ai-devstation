@@ -19,7 +19,9 @@ export function workspaceErrors(tr:Translate):Record<string,string> {
     workspace_python: tr("Confira Python 3.12+, venv e o acesso ao PyPI.","Check Python 3.12+, venv and PyPI access."),
     workspace_service: tr("Confira o serviço systemd da sua sessão Linux.","Check your Linux user systemd session."),
     workspace_cli: tr("Instale Node.js e OpenClaw pelo perfil completo.","Install Node.js and OpenClaw with the full profile."),
-    workspace_gateway: tr("Gateway sem resposta. Confira a porta 18789 e tente reparar.","Gateway unavailable. Check port 18789 and try repair."),
+    workspace_pairing: tr("Não foi possível gerar o acesso temporário. Reinicie os serviços e tente abrir novamente.","Could not create a temporary sign-in link. Restart services and try opening again."),
+    workspace_browser: tr("Confira o navegador padrão do Linux e tente novamente para gerar outro acesso.","Check your default Linux browser and retry for a new sign-in link."),
+    workspace_gateway: tr("Gateway sem resposta. Clique em Reiniciar serviços e depois em Verificar.","Gateway unavailable. Restart services and then select Check."),
     workspace_codex: tr("O plugin oficial Codex não foi instalado. Confira a conexão e use Reparar.","Codex plugin installation failed. Check your connection and use Repair."),
     workspace_model: tr("Confira se há uma única conta OAuth da OpenAI válida e se o modelo do perfil Equilíbrio está disponível para os três agentes.","Check for a single valid OpenAI OAuth account and Equilíbrio model availability for all three agents."),
     workspace_config: tr("O OpenClaw recusou a configuração local.","OpenClaw rejected the local configuration."),
@@ -111,7 +113,7 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
         <h3>{tr("Configuração","Configuration")}</h3>
         <GitHubAccount tr={tr} disabled={busy}/>
         <RoleProfiles tr={tr} disabled={busy} onCheck={()=>act("status")}/>
-        {state?.gateway && button("settings",Settings,tr("Agentes do OpenClaw","OpenClaw agents"),tr("Abra os ajustes nativos de agentes e modelos. Se necessário, entre pelo botão Abrir ambiente.","Open the native agent and model settings. Sign in via Open workspace if needed."))}
+        {state?.gateway && button("settings",Settings,tr("Agentes do OpenClaw","OpenClaw agents"),tr("Abra os ajustes avançados de agentes e modelos com acesso temporário pelo Gateway local.","Open advanced agent and model settings with temporary access via the local Gateway."))}
         {state?.equilibrium && !state.account && button("link-adaptive",Link2,tr("Vincular conta existente ao Adaptive","Link existing account to Adaptive"),tr("Use a conta OpenAI já conectada no OpenClaw. A confirmação reinicia o Gateway.","Use the OpenAI account already connected in OpenClaw. Confirmation restarts the Gateway."))}
       </section>
       <section aria-label={tr("Manutenção","Maintenance")}>
