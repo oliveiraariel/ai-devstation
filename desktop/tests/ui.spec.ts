@@ -2500,6 +2500,7 @@ async function gitHubPanel(page:Page, outcome:string){
       if(cmd!=="github_account")return {};
       const {op,arg}=args;
       if(op==="login"){
+        (window as any).loginCount=((window as any).loginCount??0)+1;
         if(event==="locked")throw "github_keyring";
         return {event:"pending",code:"ABCD-1234"};
       }
@@ -2515,6 +2516,7 @@ async function gitHubPanel(page:Page, outcome:string){
       if(op==="repository")return arg==="org/repo"?
         {state:"found",repository:arg,read:true,write:false,private:true,archived:false}:
         {state:"forbidden",repository:arg};
+      if(event==="network" && op==="status")return {state:"network",accounts:[]};
       if(event==="revoked" && op==="status")return {state:"revoked",accounts:["first"]};
       return {accounts,login:active,state:active?"connected":"disconnected"};
     }}};
@@ -2529,7 +2531,7 @@ async function gitHubPanel(page:Page, outcome:string){
 test("GitHub via browser, repo permissions, account switch and local logout",async({page})=>{
   const panel=await gitHubPanel(page,"success");
   page.on("dialog",d=>d.accept());
-  await panel.getByText("Conectar pelo navegador").click();
+  await expect(panel.getByText("Conectar pelo navegador")).toHaveCount(0);
   await expect(panel.getByLabel("Código de autorização")).toHaveValue("ABCD-1234");
   await panel.getByText("Abrir GitHub no navegador").click();
   await expect(panel).toContainText("Conta verificada · @first");
@@ -2552,15 +2554,12 @@ test("GitHub via browser, repo permissions, account switch and local logout",asy
   await expect(page.getByRole("button",{name:"Backup local"})).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Perfis de execução"})).toBeEnabled();
 });
-for (const [event,expected] of [["waiting","Conexão cancelada"],["expired","O código expirou"],["revoked","Credencial inválida"],["locked","Desbloqueie o cofre"],["denied","Autorização negada"]]){
+for (const [event,expected] of [["waiting","Conexão cancelada"],["expired","O código expirou"],["network","Não foi possível confirmar a conta"],["revoked","Credencial inválida"],["locked","Desbloqueie o cofre"],["denied","Autorização negada"]]){
   test("GitHub handles "+event,async({page})=>{
     const panel=await gitHubPanel(page,event);
-    if(event!=="revoked"){
-      page.once("dialog",d=>d.accept());
-      await panel.getByText("Conectar pelo navegador").click();
-      if(event==="waiting")await panel.getByText("Cancelar conexão").click();
-    }
+    if(event==="waiting")await panel.getByText("Cancelar conexão").click();
     await expect(panel).toContainText(expected);
+    expect(await page.evaluate(()=>(window as any).loginCount??0)).toBe(["revoked","network"].includes(event)?0:1);
     await expect(panel.getByLabel("Código de autorização")).toHaveCount(0);
   });
 }
@@ -3060,8 +3059,6 @@ for(const mode of ["clipboard","selection","denied"]){
       };
     },mode);
     const panel=await gitHubPanel(page,"waiting");
-    page.once("dialog",d=>d.accept());
-    await panel.getByText("Conectar pelo navegador").click();
     const copy=panel.getByRole("button",{name:"Copiar código"});
     await copy.click();
     if(mode==="denied"){

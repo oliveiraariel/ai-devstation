@@ -98,13 +98,19 @@ export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
     if(!api || lock.current)return;
     if(op==="logout" && !window.confirm(tr("Desconectar localmente @","Sign out locally @")+arg+tr("? Outras ferramentas que usam esta conta do GitHub CLI serão afetadas. O CLI pode limpar credenciais HTTPS do Git neste computador. A autorização no GitHub continuará válida.","? This affects other tools using this GitHub CLI account. The CLI may clear local Git HTTPS credentials. Authorization on GitHub will remain valid.")))return;
     if(op==="switch" && !window.confirm(tr("Ativar no GitHub CLI a conta @","Switch GitHub CLI to @")+arg+"?"))return;
-    if(op==="login" && !window.confirm(tr("Autorizar o GitHub CLI pelo navegador? A nova conta ficará ativa e o protocolo Git de github.com será HTTPS. Se o cofre falhar, o CLI pode salvar a credencial em texto simples.","Authorize GitHub CLI in the browser? The new account will become active and Git for github.com will use HTTPS. If keyring storage fails, the CLI may store the credential as plain text.")))return;
+    if(op==="login" && (account.login || account.accounts?.length) && !window.confirm(tr("Autorizar o GitHub CLI pelo navegador? A nova conta ficará ativa e o protocolo Git de github.com será HTTPS. Se o cofre falhar, o CLI pode salvar a credencial em texto simples.","Authorize GitHub CLI in the browser? The new account will become active and Git for github.com will use HTTPS. If keyring storage fails, the CLI may store the credential as plain text.")))return;
     lock.current=true;
     if(op!=="poll")setBusy(true);
     setMessage("");
     setResult(undefined);
     try{
-      const response=await api.invoke("github_account",{op,arg});
+      // Only an explicit launch can start first-time login. Status checks,
+      // logout, errors and saved accounts must stay in account management.
+      let response=await api.invoke("github_account",{op:op==="open"?"status":op,arg});
+      if(op==="open" && response.state==="disconnected" && !response.login &&
+          response.accounts?.length===0 && dialog.current?.open){
+        response=await api.invoke("github_account",{op:"login",arg:""});
+      }
       if(response.event==="opened")return;
       if(response.event==="pending"){
         setWaiting(true);
@@ -138,7 +144,7 @@ export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
   function cancel(){cancelRequested.current=true;void request("cancel");}
   return <>
     <WorkspaceAction icon={GitBranch} help={tr("Conecte contas GitHub e confira o acesso a repositórios.","Connect GitHub accounts and check repository access.")} className="link" disabled={disabled} onClick={()=>{
-      setAccount({});setQuery("");setChoice("");dialog.current?.showModal();void request("status");
+      setAccount({});setQuery("");setChoice("");dialog.current?.showModal();void request("open");
     }}>{account.login?"GitHub · @"+account.login:tr("Conectar com GitHub","Connect to GitHub")}</WorkspaceAction>
     <WorkspaceDialog
       dialog={dialog}
@@ -153,13 +159,14 @@ export function GitHubAccount({tr,disabled}:{tr:Translate;disabled:boolean}){
       {account.plain && <p role="alert">{tr("O CLI indicou armazenamento em texto simples. Desconecte a conta afetada, confira o cofre e conecte novamente.","CLI reported plain text storage. Disconnect the affected account, check the keyring and reconnect.")}</p>}
 
       {waiting ? <>
+        <p>{tr("Ao autorizar, a conta ficará ativa e o Git usará HTTPS no github.com. Se o cofre falhar, o CLI poderá guardar a credencial em texto simples.","Approval activates the account and sets Git to HTTPS for github.com. If the keyring fails, the CLI may store the credential in plain text.")}</p>
         <p>{tr("Use este código somente em github.com/login/device. Confira as permissões e volte ao DevStation após autorizar.","Use this code only at github.com/login/device. Review permissions and return to DevStation after approval.")}</p>
         {code ? <DeviceCode key={code} code={code} tr={tr}/> : <strong>{tr("Solicitando código…","Requesting code…")}</strong>}
         <div className="ds-workspace-actions">
           <button className="primary" disabled={!code||busy} onClick={()=>void request("browser")}>{tr("Abrir GitHub no navegador","Open GitHub in browser")}</button>
           <button onClick={cancel}>{tr("Cancelar conexão","Cancel connection")}</button>
         </div>
-      </> : <>
+      </> : busy && !account.state ? <p role="status">{tr("Verificando contas e preparando a conexão…","Checking accounts and preparing connection…")}</p> : <>
         <div className="ds-workspace-actions">
           <button className="primary" disabled={busy} onClick={()=>void request("login")}>{account.login?tr("Adicionar conta","Add account"):tr("Conectar pelo navegador","Sign in with browser")}</button>
           <button disabled={busy} onClick={()=>void request("status")}>{tr("Verificar conta","Check account")}</button>

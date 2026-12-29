@@ -1,4 +1,6 @@
 # Estado do Devstation
+**Beta 2.17** · 29/12/2026 · [Etapa 4](docs/engineering/beta-2-17.md) · Primeira conexão GitHub direto no código. Interface compilada e validada com CLI simulado. Login real pendente.
+
 **Beta 2.17** · 29/12/2026 · [Etapa 3](docs/engineering/beta-2-17.md) · Janelas de instalação mais compactas, título alinhado e ações visíveis. Interface compilada e verificada no WebKit com instalação simulada. Homologação em VM pendente.
 
 **Beta 2.17** · 29/12/2026 · [Etapa 2](docs/engineering/beta-2-17.md) · Avisos no plano e instalação sem confirmação repetida. Preservadas as autorizações específicas. Interface compilada e testada com execução simulada. Homologação em VM pendente.

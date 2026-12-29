@@ -50,3 +50,13 @@ O título e o botão de fechar da instalação ficam fora da rolagem, com bordas
 Compilação da interface e 179 testes Python aprovados. Prévia WebKit em Mint isolado com chamadas nativas simuladas. Em 1280 × 800, o painel final do tema Windows 98 antes excedia a área visível em 214 px. Após o ajuste, não houve transbordamento do painel final no cenário de sucesso em 1280 × 800 ou 1440 × 900, com zoom padrão, nos temas Original, Terminal, Editorial, Industrial, Estúdio e Windows 98. Precisão já foi incorporado ao Original. Verificados também expansão, recolhimento e falha simulada com lista visível. A lista extensa durante a instalação tem rolagem própria. Teste Playwright atualizado, execução pendente por ausência do Chromium. A homologação em VM completa permanece na etapa 9.
 
 Próxima etapa prevista — simplificar a conexão GitHub.
+
+## Etapa 4 — conexão com GitHub · 29/12/2026
+
+Em Estudos e OpenClaw, Conectar com GitHub consulta primeiro o CLI. Somente a abertura explícita com estado desconectado e lista vazia inicia a solicitação do código. O usuário pode copiar, abrir o GitHub, autorizar no navegador ou cancelar. O DevStation acompanha o resultado. A tela explica os efeitos sobre conta ativa, HTTPS e armazenamento antes da autorização.
+
+Conta existente abre o gerenciamento. Adicionar outra conta, alternar e desconectar mantêm confirmações. Falha de rede, credencial revogada, verificação manual e logout não iniciam um login automático.
+
+Compilação da interface e 128 testes do núcleo Rust aprovados. WebKit em Mint com GitHub CLI simulado verificou seis casos — rede indisponível, credencial revogada, conta conectada, cofre bloqueado, cancelamento e sucesso pelo navegador. Testes Playwright atualizados, Chromium indisponível. Autorização com conta real pendente na homologação.
+
+Próxima etapa prevista — autenticação do Gateway e abertura das configurações do OpenClaw.
