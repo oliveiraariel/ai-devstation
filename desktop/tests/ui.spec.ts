@@ -3203,3 +3203,45 @@ test("whole progress labels in six styles and both themes", async ({page})=>{
   });
   expect(failures).toEqual([]);
 });
+
+test("compact removal keeps the tools scrollable below preservation notices", async ({page}) => {
+  await open(page);
+  const failures = await page.evaluate(async () => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "install-window";
+    dialog.style.cssText = "width:390px;height:240px";
+    dialog.innerHTML = `
+      <div class="between dialog-head"><h2>Desinstalação</h2><button>×</button></div>
+      <div class="dialog-body"><div class="job-body"><div class="batch">
+        <div class="batch-scroll">
+          <div class="batch-head"><strong>Desinstalando Oracle SQL Developer Desktop...</strong><b>11 / 11</b></div>
+          <progress></progress>
+          <div class="remove-note">Itens preservados serão apenas desvinculados deste perfil. Os arquivos serão movidos para o diretório de preservados. O contêiner selecionado será removido. O volume de dados será preservado.</div>
+          <div class="batch-rows"></div>
+          <div class="batch-wait">Tempo decorrido · 0:17<br>O sistema pode levar alguns minutos para encerrar serviços e remover pacotes. Aguarde a conclusão.</div>
+        </div>
+        <div class="batch-action"><span>Itens concluídos · 10/11</span><button>Fechar</button><button>Reavaliar seleção</button></div>
+      </div></div></div>`;
+    document.querySelector(".shell")!.append(dialog);
+    const list = dialog.querySelector(".batch-rows")!;
+    list.innerHTML = '<div class="batch-row"><svg width="17" height="17"></svg><div>Oracle SQL Developer Desktop<small>Arquivos alterados desde a instalação</small><progress></progress></div><b>Conta desativada</b></div>'.repeat(11);
+    dialog.showModal();
+    const failures: string[] = [];
+    for (const style of [0,2,3,4,5,6]) for (const theme of ["light","dark"]) {
+      document.documentElement.className = "s"+style;
+      document.documentElement.dataset.theme = theme;
+      await document.fonts.ready;
+      const panel = dialog.querySelector(".batch-scroll")!;
+      list.scrollTop = list.scrollHeight;
+      panel.scrollTop = panel.scrollHeight;
+      const actions = dialog.querySelector(".batch-action")!.getBoundingClientRect();
+      if (list.clientHeight < 45 || list.scrollTop === 0 ||
+          list.scrollWidth > list.clientWidth + 1 ||
+          actions.top < panel.getBoundingClientRect().bottom - 1 ||
+          actions.bottom > dialog.getBoundingClientRect().bottom + 1)
+        failures.push(style + "/" + theme);
+    }
+    return failures;
+  });
+  expect(failures).toEqual([]);
+});

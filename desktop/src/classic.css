@@ -533,3 +533,16 @@ html .shell .profiles .profile-box .profile {
 .shell .install-window .oc-workspace, .install-window .oc-groups { gap: 7px }
 .install-window .oc-groups > section { padding: 8px; gap: 6px }
 .install-window .oc-groups .oc-action > button { min-height: 30px; padding: 5px 7px }
+
+/* Long preservation notices must scroll instead of collapsing the job list. */
+.shell .install-window .batch-scroll {
+  grid-auto-rows: max-content;
+  min-height: 0;
+  scroll-padding-block: 6px;
+}
+.shell .install-window .batch-scroll > .batch-head {
+  position: static;
+}
+.shell .install-window .batch-rows {
+  overscroll-behavior-y: auto;
+}

@@ -23,4 +23,9 @@ O inventário informa vínculos ativos de cada ferramenta com perfis. A contagem
 
 O CSS compartilhado reserva espaço para palavras inteiras e reposiciona o status em contêiner estreito. WebKitGTK em tela virtual com inventário simulado mostrou Essencial 5/6, reparação de um item e cinco preservados. Teste de geometria com cinco rótulos, seis estilos, dois temas e larguras 300, 480 e 780 px passou nas 180 combinações. Chromium ausente, por isso a suíte Playwright não rodou. Passaram 211 testes Python, verificação TypeScript e compilação Vite. Não há novo instalador nesta etapa.
 
-Próxima ação — concluir a etapa 3 com rodapé, sobreposições e zoom em janelas reais, depois autenticação, agentes e entrega.
+## Etapa 3 — 30/12/2026
+Com avisos de preservação e tempo decorrido, a grade reduzia a lista de 11 ferramentas a zero pixels em janela de 960 × 600 a 200%. A grade agora mantém a altura do conteúdo e rola dentro do painel. O cabeçalho acompanha o conteúdo e o rodapé permanece separado. A rolagem pode continuar no painel ao alcançar o fim da lista.
+
+Validação em WebKitGTK com tela virtual, interface compilada, inventário simulado e diálogo de desinstalação reproduzido com os estilos do produto. Em 960 × 600 e 1280 × 800, zoom nativo de 70%, 100%, 125% e 200%, seis estilos e duas opções de tema, passaram as 96 combinações. Conferidos início e fim da rolagem no plano, alinhamento à base, separação dos botões e altura da lista em dois tamanhos de diálogo. O estilo Windows 98 mantém sua paleta própria. TypeScript e Vite passaram. O Playwright listou 103 testes, incluindo a nova regressão, mas não executou a suíte por falta do Chromium. Pendente validação interativa em Mint/Ubuntu. Sem pacote nesta etapa.
+
+Próxima ação — etapa 4, autenticação da instalação, remoção e permissões do OpenClaw.
