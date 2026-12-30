@@ -1,4 +1,5 @@
 # Estado do Devstation
+**Beta 2.21** · [Plano de retorno ao Oracle completo](docs/engineering/beta-2-21.md)
 **Beta 2.20** · 30/12/2026 · [Abertura do Oracle HR](docs/engineering/beta-2-20.md) · Entrega experimental. Aviso de reconexão e erro Java aguardam teste real.
 **Beta 2.19** · 29/12/2026 · [Recuperação do HR](docs/engineering/beta-2-19.md) · Validação real pendente.
 **Beta 2.18** · 29/12/2026 · [Etapa 6 e SHA-256](docs/engineering/beta-2-18.md#etapa-6--entrega-experimental) · Instalador amd64 para testes. Validação real de Oracle HR e autenticação gráfica pendentes.
