@@ -25,7 +25,8 @@ class Diagnostics(unittest.TestCase):
         result=a.diagnostic_routes()
         self.assertEqual(len(result['routes']),7)
         self.assertFalse(result['routes'][3]['available'])
-        self.assertEqual(a.profile_catalog.call_count,3)
+        self.assertEqual(a.profile_catalog.call_count,1)
+        self.assertEqual({r['agent'] for r in result['routes']},{'main'})
         a.oc.assert_not_called()
 
     def test_block_invalid_or_stale_authorization(self):

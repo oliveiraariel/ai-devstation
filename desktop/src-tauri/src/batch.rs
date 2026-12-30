@@ -24,7 +24,7 @@ pub(super) fn provider(request: Value, progress: Option<&Channel<Value>>) -> Res
     );
     // Keep each argv entry below Linux MAX_ARG_STRLEN. SQL is data, never Python source.
     let mut child = Command::new("/usr/bin/python3")
-        .args(["-I", "-B", "-S", "-c", "import sys\nexec(sys.argv[6]); HR_HELPER=sys.argv[5]; HR_BUNDLE=dict(zip(('hr_create','hr_populate'),sys.argv[3:5])); exec(sys.argv[1]+'\\n'+sys.argv[2])", sources, &script, include_str!("hr/hr_create.sql"), include_str!("hr/hr_populate.sql"), include_str!("hr_connect.py"), concat!(include_str!("workspace.py"),"\n",include_str!("role_profiles.py"))])
+        .args(["-I", "-B", "-S", "-c", "import sys\nADAPTIVE_PATCH=sys.argv[7]; exec(sys.argv[6]); HR_HELPER=sys.argv[5]; HR_BUNDLE=dict(zip(('hr_create','hr_populate'),sys.argv[3:5])); exec(sys.argv[1]+'\\n'+sys.argv[2])", sources, &script, include_str!("hr/hr_create.sql"), include_str!("hr/hr_populate.sql"), include_str!("hr_connect.py"), concat!(include_str!("workspace.py"),"\n",include_str!("role_profiles.py")), include_str!("adaptive-single.patch")])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

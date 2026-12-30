@@ -131,7 +131,7 @@ def profile_catalog(agent='main', attempts=8):
 
 def profile_check(item, attempts=8):
     catalogs={}
-    for role,agent in PROBE_AGENTS.items():
+    for role,agent in probe_agents().items():
         if agent not in catalogs:
             catalogs[agent]=profile_catalog(agent,attempts=attempts)
         row=item['routes'][role]
@@ -220,10 +220,10 @@ def profile_action(request):
             if op=='list':
                 result['capabilities']=adaptive_contract('capabilities')
                 result['verified']=profile_verified()
-                result['roleAgents']=PROBE_AGENTS
+                result['roleAgents']=probe_agents()
                 catalogs=result['agentModels']={}
                 live=own_unit(GATE)
-                for agent in dict.fromkeys(PROBE_AGENTS.values()):
+                for agent in dict.fromkeys(probe_agents().values()):
                     try:
                         catalogs[agent]=profile_catalog(agent,attempts=1) if live else {}
                     except Stop:
@@ -234,8 +234,12 @@ def profile_action(request):
             raise Stop('profile_invalid') from exc
 
 
-PROBE_AGENTS = {'planner':'main','worker1':'executor','worker2':'executor',
+LEGACY_PROBES = {'planner':'main','worker1':'executor','worker2':'executor',
                 'worker3':'executor','specialist':'executor','direct':'main','reviewer':'reviewer'}
+
+
+def probe_agents():
+    return LEGACY_PROBES if legacy_team() else dict.fromkeys(LEGACY_PROBES,'main')
 
 
 def diagnostic_agents():
@@ -244,7 +248,7 @@ def diagnostic_agents():
     agents={}
     for entry in json.loads(raw or '{}')['agents']:
         agent=entry['id']
-        if agent not in PROBE_AGENTS.values():
+        if agent not in probe_agents().values():
             continue
         model=entry.get('model',{})
         if isinstance(model,dict):
@@ -260,13 +264,13 @@ def diagnostic_routes():
     profile=profile_validate(catalog['profiles'][catalog['active']])
     defaults=diagnostic_agents()
     choices={}
-    for agent in sorted(set(PROBE_AGENTS.values())):
+    for agent in sorted(set(probe_agents().values())):
         try:
             choices[agent]=profile_catalog(agent,attempts=1)
         except Stop:
             choices[agent]=None
     rows=[]
-    for role,agent in PROBE_AGENTS.items():
+    for role,agent in probe_agents().items():
         route=profile['routes'][role]
         models=choices[agent]
         available=None if models is None else route['thinking'] in models.get(route['model'],())
@@ -280,9 +284,9 @@ def diagnostic_probe(data):
     if data.get('authorized') is not True:
         raise Stop('profile_consent')
     role=data.get('role')
-    if role not in PROBE_AGENTS or not gateway_live():
+    if role not in probe_agents() or not gateway_live():
         raise Stop('workspace_gateway')
-    agent=PROBE_AGENTS[role]
+    agent=probe_agents()[role]
     catalog=adaptive_contract('list')
     route=catalog['profiles'][catalog['active']]['routes'][role]
     model=diagnostic_agents().get(agent)

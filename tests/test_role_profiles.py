@@ -150,6 +150,7 @@ class Profiles(unittest.TestCase):
 
     def test_agent_catalogs_match_readiness_and_activation(self):
         a=self.a
+        a.legacy_team=lambda:True
         catalogs={'main':{a.ASTRA:['medium','low']},
                   'executor':{'other/code':['high']},'reviewer':{a.ASTRA:['medium']}}
         a.profile_catalog=Mock(side_effect=lambda agent,attempts:catalogs[agent])
@@ -169,6 +170,7 @@ class Profiles(unittest.TestCase):
 
     def test_missing_catalog_does_not_borrow_main(self):
         a=self.a
+        a.legacy_team=lambda:True
         a.profile_catalog=Mock(side_effect=[{a.ASTRA:['low']},a.Stop('profile_model'),{'other/code':['high']}])
         state=self.act('list')
         self.assertEqual(state['agentModels']['executor'],{})
@@ -222,7 +224,8 @@ class Profiles(unittest.TestCase):
         self.assertTrue(a.connected())
         settings=json.loads(self.config.read_text())['agents']
         self.assertEqual(self.config.read_bytes(),self.original)
-        self.assertEqual(settings['entries']['reviewer'],a.equilibrium_agents()['entries']['reviewer'])
+        self.assertEqual(set(settings['entries']),{'main'})
+        self.assertEqual(set(a.probe_agents().values()),{'main'})
         self.assertEqual(settings['defaults']['subagents']['maxConcurrent'],3)
         revision=a.profile_dir()/(a.profile_revision()+'.json')
         for op in ('save','delete'):

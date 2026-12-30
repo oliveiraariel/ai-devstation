@@ -56,10 +56,10 @@ export function AgentDiagnostics({ tr, close, state, report, probe }: Props) {
   const unknown = tr("Sem evidência", "No evidence");
   const labels: Record<string, string> = {
     planner: tr("Orquestrador", "Orchestrator"),
-    worker1: tr("Executor 1", "Worker 1"),
-    worker2: tr("Executor 2", "Worker 2"),
-    worker3: tr("Executor 3", "Worker 3"),
-    reviewer: tr("Revisor", "Reviewer"),
+    worker1: tr("Subagente 1", "Subagent 1"),
+    worker2: tr("Subagente 2", "Subagent 2"),
+    worker3: tr("Subagente 3", "Subagent 3"),
+    reviewer: tr("Revisão", "Review"),
     direct: tr("Execução direta", "Direct"),
     specialist: tr("Especialista", "Specialist"),
   };

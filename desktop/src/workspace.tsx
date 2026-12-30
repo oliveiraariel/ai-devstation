@@ -134,7 +134,7 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
     </div>
     {!busy && state?.teamIssues && <p role="status">{state.teamIssues.length
       ? tr("Verifique agentes e skills","Check agents and skills")+" · "+state.teamIssues.join(", ")
-      : tr("Orquestrador, Executor e Revisor verificados. Skills conferidas sem inferência.","Orchestrator, Worker and Reviewer checked. Skills checked without inference.")}</p>}
+      : tr("Orquestrador e skills verificados sem consumir franquia de IA.","Orchestrator and skills checked without model calls.")}</p>}
     {!compact&&!busy&&state?.diagnostic&&api&&<AgentDiagnostics state={state} report={state.diagnostic} tr={tr}
       close={()=>setState(old=>old?{...old,diagnostic:undefined}:old)}
       probe={data=>api.invoke("role_profiles",{op:"probe",data})}/>}

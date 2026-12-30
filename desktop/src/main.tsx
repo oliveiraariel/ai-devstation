@@ -1033,8 +1033,8 @@ function App() {
                     {requiresAccess && <div className="workspace-permission">
                       <strong>{tr("Permissões do OpenClaw","OpenClaw permissions")}</strong>
                       <p>{tr(
-                        "Equilíbrio usa GPT-6.3 Astra, com orquestrador em Médio e até três executores em Baixo.",
-                        "Equilíbrio uses GPT-6.3 Astra with a Medium coordinator and up to three Low workers."
+                        "Equilíbrio usa GPT-6.3 Astra, com orquestrador em Médio e até três subagentes em Baixo.",
+                        "Equilíbrio uses GPT-6.3 Astra with a Medium coordinator and up to three Low subagents."
                       )}</p>
                       <p id="openclaw-access">{tr(
                         "Ao instalar, você permite que o OpenClaw e o plugin Codex usem ferramentas, executem processos locais com suas permissões e ativem skills. O Gateway e o Control Room serão iniciados a cada login no Linux.",

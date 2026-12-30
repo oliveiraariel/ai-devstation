@@ -230,7 +230,23 @@ def remove_unit(name):
 ASTRA='openai/gpt-6.3-astra'
 
 
-def equilibrium_agents():
+def legacy_team():
+    # Preserve existing projects and their distinct review identity.
+    cfg=HOME/'.openclaw/openclaw.json'
+    if not cfg.exists():
+        return stack_root().name=='workspace-2.9'
+    try:
+        if cfg.resolve()!=cfg:
+            raise Stop('workspace_existing')
+        entries=json.loads(cfg.read_text())['agents']['entries']
+        return 'executor' in entries or 'reviewer' in entries
+    except (KeyError,TypeError,ValueError,OSError):
+        raise Stop('workspace_existing')
+
+
+def equilibrium_agents(legacy=None):
+    if legacy is None:
+        legacy=legacy_team()
     def entry(name,folder,effort):
         return dict(identity={'name':name},workspace=str(HOME/'.openclaw'/folder),
                     model={'primary':ASTRA,'fallbacks':[]},thinkingDefault=effort,
@@ -239,10 +255,14 @@ def equilibrium_agents():
     reviewer.update(tools={'allow':['read'],'deny':['group:runtime','write','edit','apply_patch',
                            'sessions_spawn','sessions_send','subagents','gateway','cron','browser'],
                            'elevated':{'enabled':False}},subagents={'allowAgents':[]},skills=[])
-    return {'ownership':'explicit','defaults':{'systemAgent':{'agentId':'main'},'authInheritance':{'agentId':'main'},'skipBootstrap':True,'subagents':{'maxConcurrent':3,'maxChildrenPerAgent':3,
+    agents={'ownership':'explicit','defaults':{'systemAgent':{'agentId':'main'},'authInheritance':{'agentId':'main'},'skipBootstrap':True,'subagents':{'maxConcurrent':3,'maxChildrenPerAgent':3,
                          'model':ASTRA,'thinking':'low'},'model':{'primary':ASTRA,'fallbacks':[]}},
             'entries':{'main':entry('Orquestrador','workspace','medium'),
                        'reviewer':reviewer,'executor':entry('Executor','workspace-executor','low')}}
+    if not legacy:
+        agents['entries']={'main':agents['entries']['main']}
+        agents['defaults']['subagents']['maxSpawnDepth']=1
+    return agents
 
 
 MAIN_POLICY_215="""# Política permanente de orquestração
@@ -271,7 +291,7 @@ limites de conta. Não exponha credenciais. Informe resultados, testes, falhas
 e evidências de revisão antes de declarar uma entrega concluída.
 """
 
-MAIN_POLICY=MAIN_POLICY_215.split("O chat usa GPT-6.3")[0]+"""Respeite a sessão do OpenClaw e as rotas do projeto no Adaptive, inclusive
+LEGACY_POLICY=MAIN_POLICY_215.split("O chat usa GPT-6.3")[0]+"""Respeite a sessão do OpenClaw e as rotas do projeto no Adaptive, inclusive
 a revisão independente e o limite de três executores. Selecione skills pela
 necessidade. Para descoberta use project-discovery. Para esclarecer requisitos
 consulte grill-with-docs quando houver documentação ou grill-me para entrevista,
@@ -279,6 +299,31 @@ com grilling quando pertinente. Evite repetir perguntas já respondidas.
 Considere domain-modeling, software-architecture, documentation-governance e
 work-decomposition antes de delegar, apenas quando úteis. Nunca exponha
 credenciais. Relate testes, falhas e evidências de revisão.
+"""
+
+MAIN_POLICY="""# Orquestrador
+
+Você é o único agente permanente. Responda em português do Brasil. Quando
+receber uma unidade delegada, cumpra apenas a tarefa atribuída, sem criar
+outras sessões ou iniciar o Adaptive. Devolva resultados, fontes, testes e
+pendências ao solicitante. Em revisão, apenas leia e relate as evidências.
+Respeite o protocolo da unidade do Adaptive quando fornecido.
+
+Para delegar uma pesquisa, execução ou revisão avulsa, use sessions_spawn
+com runtime subagent, mode run e contexto isolado, sem indicar agentId.
+Executor e Revisor são funções temporárias, nunca contas ou nomes de agentes.
+Indique o objetivo, limites, skills relevantes e resultado esperado de cada
+subagente. Consulte o SKILL.md pertinente. Use no máximo três subagentes
+simultâneos. Aguarde o retorno, confira as evidências e entregue a resposta
+consolidada. Preserve credenciais e as decisões reservadas ao usuário.
+
+Para projetos autorizados com acompanhamento, use adaptive-orchestrator-bridge
+e seu SKILL.md. Confirme --check-gateway, use o diretório autorizado e a
+sessão atual. A opção --agent executor da Bridge identifica uma função
+interna do Adaptive. Não a use como agentId. O Adaptive controla dependências,
+sessões, revisão e resultados no Control Room. Respeite o perfil salvo.
+Não duplique as tarefas pelo sessions_spawn. Retome pelo identificador original.
+Para esclarecimentos use grill-with-docs ou grill-me quando pertinente.
 """
 
 WORKER_POLICY="""# Política permanente do Executor
@@ -301,8 +346,9 @@ def managed_equilibrium():
 
 
 def install_policies():
-    for folder,body in [('workspace',MAIN_POLICY),('workspace-executor',WORKER_POLICY),
-                        ('workspace-reviewer','Revisão independente somente leitura. Use read para inspecionar as evidências. Responda no chat. Nunca edite, execute comandos ou delegue. Reprove se faltarem evidências.')]:
+    policies=[('workspace',LEGACY_POLICY),('workspace-executor',WORKER_POLICY),
+                        ('workspace-reviewer','Revisão independente somente leitura. Use read para inspecionar as evidências. Responda no chat. Nunca edite, execute comandos ou delegue. Reprove se faltarem evidências.')]
+    for folder,body in (policies if legacy_team() else [('workspace',MAIN_POLICY)]):
         f=HOME/'.openclaw'/folder/'AGENTS.md'
         if f.resolve()!=f or (f.exists() and (not f.is_file() or f.read_text()!=body)):
             raise Stop('workspace_existing')
@@ -428,7 +474,7 @@ def finish_login(automatic=False):
     ref=automatic_reference(model_status()) if automatic else oauth_reference()
     if not ref:
         return False
-    if not all(model_available(k) for k in ('main','executor','reviewer')):
+    if not all(model_available(k) for k in equilibrium_agents()['entries']):
         raise Stop('workspace_model')
     dest=oauth_env()
     if dest.resolve()!=dest or not own_unit(GATE):
@@ -457,6 +503,14 @@ def finish_login(automatic=False):
     return True
 
 
+def valid_team(entries):
+    expected=equilibrium_agents()['entries']
+    if set(entries)!=set(expected):
+        return False
+    return entries['reviewer']==expected['reviewer'] if 'reviewer' in expected else (
+        entries['main'].get('workspace')==expected['main']['workspace'])
+
+
 def gateway_config(staged=None):
     base=staged or HOME/'.openclaw'
     cfg=base/'openclaw.json'
@@ -469,7 +523,7 @@ def gateway_config(staged=None):
     if cfg.exists():
         try:
             existing=json.loads(cfg.read_text())
-            if (existing.get('agents',{}).get('entries',{}).get('reviewer')!=equilibrium_agents()['entries']['reviewer'] or
+            if (not valid_team(existing['agents']['entries']) or
                 existing['gateway']['auth']['token']!=ref or
                 existing['gateway']['mode']!='local' or existing['gateway']['bind']!='loopback' or
                 existing['skills']['entries'][SKILL]['apiKey']!=ref or
@@ -484,7 +538,7 @@ def gateway_config(staged=None):
                 and policy.is_file() and policy.read_text()==MAIN_POLICY_215):
             with tempfile.TemporaryDirectory(dir=policy.parent) as tmp:
                 updated=Path(tmp)/'AGENTS.md'
-                updated.write_text(MAIN_POLICY)
+                updated.write_text(LEGACY_POLICY if legacy_team() else MAIN_POLICY)
                 updated.chmod(0o600)
                 if policy.read_text()==MAIN_POLICY_215:
                     updated.replace(policy)
@@ -564,7 +618,7 @@ def connected(status=None):
         ref=oauth_reference(status)
         f=oauth_env()
         return bool(ref and f.resolve()==f and f.is_file() and f.read_text()==oauth_line(ref)
-                    and all(model_available(k) for k in ('main','executor','reviewer')))
+                    and all(model_available(k) for k in equilibrium_agents()['entries']))
     default=status.get('defaultModel')
     return isinstance(default,str) and any(row['id']==default.split('/')[0] for row in provider_summary(status))
 
@@ -630,20 +684,38 @@ def engine_ready(root=None):
                 optional=True,seconds=20) == '0.5.0')
 
 
+def single_source(root, target):
+    # The checkout, active projects and prior engines stay untouched.
+    def ignore(folder, names):
+        return {'.venv','.ready','build','__pycache__','.pytest_cache','adaptive_ai_orchestrator.egg-info'}
+    shutil.copytree(root,target,symlinks=True,ignore=ignore)
+    if tree_digest(target)!=PINNED['adaptive'][1]:
+        raise Stop('workspace_source')
+    run('/usr/bin/git','apply','--no-index','-',cwd=target,data=ADAPTIVE_PATCH)
+
+
 def prepare_engine(root):
     py=root/'.venv/bin/python'
-    if not engine_ready(root):
+    single=not legacy_team()
+    if not engine_ready(root) or (single and not (root/'.venv/single-v1').is_file()):
         if (root/'.venv').is_symlink():
             raise Stop('workspace_python')
         if run('/usr/bin/python3','-I','-c','import sys;sys.exit(sys.version_info<(3,12))',optional=True) is None:
             raise Stop('workspace_python')
         run('/usr/bin/python3','-I','-m','venv',root/'.venv')
         report(task='pip')
-        if run(py,'-I','-m','pip','install','--no-input','--disable-pip-version-check',
-               str(root)+'[gateway]',seconds=900,optional=True) is None:
-            raise Stop('workspace_python')
+        with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+            source=root
+            if single:
+                source=Path(tmp)/'adaptive'
+                single_source(root,source)
+            if run(py,'-I','-m','pip','install','--no-input','--disable-pip-version-check',
+                   str(source)+'[gateway]',seconds=900,optional=True) is None:
+                raise Stop('workspace_python')
         if run(py,'-I','-c','import adaptive_orchestrator, websockets, cryptography',optional=True) is None:
             raise Stop('workspace_python')
+        if single:
+            (root/'.venv/single-v1').touch(mode=0o600)
         (root/'.ready').touch()
         if not engine_ready(root):
             raise Stop('workspace_python')
@@ -683,7 +755,7 @@ def prepare_gateway():
     wait_service(gateway_live,'workspace_gateway')
 
 
-TEAM_SKILLS={
+LEGACY_SKILLS={
     'main': (SKILL,'grill-me','grilling','grill-with-docs','project-discovery',
              'domain-modeling','software-architecture','documentation-governance',
              'engineering-lifecycle','work-decomposition','software-specification'),
@@ -691,6 +763,9 @@ TEAM_SKILLS={
                  'investigation','technical-research','web-frontend-design','integration-release'),
     'reviewer': (),
 }
+
+
+TEAM_SKILLS={'main':LEGACY_SKILLS['main']+LEGACY_SKILLS['executor']}
 
 
 def team_report():
@@ -707,9 +782,9 @@ def team_report():
         registry=query('agents.list',{})['agents']
         expected=equilibrium_agents()['entries']
         entries=json.loads((HOME/'.openclaw/openclaw.json').read_text())['agents']['entries']
-        if entries.get('reviewer')!=expected['reviewer']:
+        if not valid_team(entries):
             issues.append('reviewer.permissions')
-        for agent,names in TEAM_SKILLS.items():
+        for agent,names in (LEGACY_SKILLS if legacy_team() else TEAM_SKILLS).items():
             folder=expected[agent]['workspace']
             matches=[row for row in registry if row.get('id')==agent or row.get('workspace')==folder]
             if (len(matches)!=1 or matches[0].get('id')!=agent

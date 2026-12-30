@@ -1,0 +1,70 @@
+diff --git a/src/application/execution_profiles.py b/src/application/execution_profiles.py
+index 8d6093b..c3953c1 100644
+--- a/src/application/execution_profiles.py
++++ b/src/application/execution_profiles.py
+@@ -581,4 +581,7 @@ def set_default_agent_roles(
+     worker = _validate_agent_id(worker_agent, "worker")
+     eligible = eligible_openclaw_agents()
++    # Executor is a scheduler role, never a second Gateway identity.
++    if planner == "main" and worker == "executor" and eligible == {"main"}:
++        eligible = eligible | {"executor"}
+     missing = sorted({planner, worker} - eligible)
+     if missing:
+@@ -620,4 +623,6 @@ def resolve_project_agents(
+         planner = requested_planner or policy.planner_agent
+     eligible = eligible_openclaw_agents(config_path)
++    if planner == "main" and worker == "executor" and eligible == {"main"}:
++        eligible = eligible | {"executor"}
+     missing = sorted({worker, planner} - eligible)
+     if missing:
+diff --git a/src/infrastructure/openclaw_gateway_client.py b/src/infrastructure/openclaw_gateway_client.py
+index 97c38eb..bae7670 100644
+--- a/src/infrastructure/openclaw_gateway_client.py
++++ b/src/infrastructure/openclaw_gateway_client.py
+@@ -246,5 +246,5 @@ class OpenClawGatewayClient(OpenClawClient):
+                 **{k: record[k] for k in ("route_model", "route_role") if k in record},
+                 **({"configuration": {"agent": "reviewer", "policy_constraints": ["adaptive-role:final-review"]}}
+-                   if record["session_key"].startswith("agent:reviewer:orchestrator:") else {}),
++                   if record["session_key"].startswith(("agent:reviewer:orchestrator:", "agent:main:subagent:adaptive-reviewer-")) else {}),
+             },
+             runtime_attempt=int(record.get("runtime_attempt", 1)),
+@@ -324,5 +324,13 @@ class OpenClawGatewayClient(OpenClawClient):
+             task_payload = dict(task_payload, route_model=configuration["model"], route_role=role)
+             session_id = hashlib.sha256(json.dumps([orchestration_id, task_id]).encode()).hexdigest()
+-        session_key = f"agent:{agent_id}:orchestrator:{session_id}"
++        review = self._restricted_review(task_payload)
++        if agent_id == "reviewer" and not review:
++            raise OpenClawGatewayError("Invalid review assignment")
++        if agent_id in ("executor", "reviewer"):
++            session_id = hashlib.sha256(json.dumps([orchestration_id, task_id, agent_id]).encode()).hexdigest()
++            session_key = f"agent:main:subagent:adaptive-{agent_id}-{session_id}"
++            agent_id = "main"
++        else:
++            session_key = f"agent:{agent_id}:orchestrator:{session_id}"
+         idempotency_key = f"orchestrator:{session_id}"
+         if runtime_attempt > 1:
+@@ -340,5 +348,9 @@ class OpenClawGatewayClient(OpenClawClient):
+             "idempotencyKey": idempotency_key,
+         }
+-        if self._restricted_review(task_payload):
++        if result_target.project_root and ":subagent:" in session_key:
++            params["cwd"] = str(result_target.project_root)
++        if review:
++            if not configuration.get("model"):
++                raise OpenClawGatewayError("Missing independent review model")
+             # Only the controller publishes the result. Never grant a reviewer
+             # write tools merely to complete the normal worker file protocol.
+@@ -397,4 +409,5 @@ class OpenClawGatewayClient(OpenClawClient):
+                     "agentId": agent_id,
+                     "model": model_ref,
++                    **({"permissionMode": "read-only"} if review else {}),
+                     **({"thinkingLevel": thinking} if role and thinking else {}),
+                     **({"fastMode": False} if "adaptive-speed:standard" in policy_constraints else {}),
+@@ -402,4 +415,7 @@ class OpenClawGatewayClient(OpenClawClient):
+             )
+
++            if review and (patched.get("ok") is not True or patched.get("key") != session_key
++                    or (patched.get("entry") or {}).get("permissionMode") != "read-only"):
++                raise OpenClawGatewayError("Gateway did not confirm read-only review")
+             if role:
+                 resolved = patched.get("resolved") or {}

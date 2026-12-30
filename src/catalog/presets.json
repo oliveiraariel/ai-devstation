@@ -15,10 +15,10 @@
   },
   {
     "id": "adaptive",
-    "pt": "OpenClaw + Multiagentes",
-    "en": "OpenClaw + Agents",
-    "description": "Coordene agentes com Adaptive Orchestrator, skills e Control Room.",
-    "english": "Coordinate agents with Adaptive Orchestrator, skills and Control Room.",
+    "pt": "OpenClaw + Subagentes",
+    "en": "OpenClaw + Subagents",
+    "description": "Um Orquestrador delega tarefas a subagentes com skills, Adaptive e Control Room.",
+    "english": "One orchestrator delegates to subagents with skills, Adaptive and Control Room.",
     "items": [
       "git",
       "venv",

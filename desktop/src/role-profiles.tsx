@@ -58,9 +58,9 @@ export function RoleProfiles({
   const roles: Record<string, string> = {
     chat: tr("Conversa", "Chat"),
     planner: tr("Planejamento", "Planning"),
-    worker1: tr("Executor 1", "Worker 1"),
-    worker2: tr("Executor 2", "Worker 2"),
-    worker3: tr("Executor 3", "Worker 3"),
+    worker1: tr("Subagente 1", "Subagent 1"),
+    worker2: tr("Subagente 2", "Subagent 2"),
+    worker3: tr("Subagente 3", "Subagent 3"),
     specialist: tr("Especialista", "Specialist"),
     direct: tr("Execução direta", "Direct fallback"),
     reviewer: tr("Revisão independente", "Independent review"),
@@ -75,8 +75,8 @@ export function RoleProfiles({
   const groups = state?.capabilities.groups ?? {};
   const labels: Record<string, string> = {
     orchestrator: tr("Orquestrador", "Orchestrator"),
-    executor: tr("Executor", "Worker"),
-    reviewer: tr("Revisor", "Reviewer"),
+    executor: tr("Subagentes", "Subagents"),
+    reviewer: tr("Revisão", "Review"),
   };
   const fields = state?.capabilities.fields ?? [];
   const current = state?.profiles[key];
@@ -276,7 +276,7 @@ export function RoleProfiles({
       >
         <p>
           {tr(
-            "O OpenClaw controla a conversa. O Adaptive usa este perfil em novos projetos. Alterar o Executor aplica a escolha aos três executores.",
+            "O OpenClaw controla a conversa. O Adaptive usa este perfil em novos projetos. A execução usa até três subagentes sob demanda. A revisão tem uma sessão separada.",
             "Manage the chat model in OpenClaw. Adaptive uses this profile for new projects. Worker changes apply to all three workers.",
           )}
         </p>

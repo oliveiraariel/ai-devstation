@@ -36,3 +36,13 @@ A remoção de ferramentas pelo auxiliar Polkit informa o efeito sobre todos os 
 Passaram 211 testes Python, TypeScript, Vite e quatro cenários GTK com processo de instalação simulado. Em WebKitGTK com respostas locais simuladas foram verificados o botão de instalação em 960 × 600 a 200% nos seis estilos e duas opções de tema e a duplicação e ativação do perfil Estudos. Os 103 testes Playwright foram enumerados, sem execução por ausência do Chromium. Aguardam validação em Mint os diálogos reais de autenticação. Sem pacote novo.
 
 Próxima ação — etapa 5, Orquestrador permanente e subagentes sob demanda.
+
+## Etapa 5 — OpenClaw + Subagentes
+
+Instalação nova com um Orquestrador (main), skills no workspace principal e até três subagentes simultâneos. Pedidos comuns usam delegação nativa. Nos projetos Adaptive, execução e revisão continuam como funções do protocolo. Uma adaptação aplicada em cópia temporária verificada do Adaptive 4934e64 usa sessões de subagente do main por tarefa e tentativa. A revisão exige confirmação de leitura apenas pelo Gateway. Preservamos instalações com Executor ou Revisor permanente, sem migração automática.
+
+OpenClaw 2026.12.16 em HOME isolado validou a configuração e listou apenas main. O Gateway aceitou sessions.patch com permissionMode read-only no modelo padrão. Com seleção explícita de openai/gpt-6.3-astra, informou runtime indisponível. A chamada com modelo explícito ainda precisa de validação em ambiente autenticado. Não houve inferência, execução real de skills ou confirmação do retorno no Control Room.
+
+Passaram 212 testes Python com DEVSTATION_ADAPTIVE_SOURCE apontando para a exportação da revisão fixada, 128 testes Rust, TypeScript e build Vite. O teste do Adaptive aplica a adaptação real e simula o transporte para conferir sessões distintas, nova tentativa e bloqueio sem confirmação da restrição.
+
+Próxima ação — etapa 6, regressão e empacotamento. Conferir também o ciclo de delegação autenticado e as limitações de autenticação gráfica da etapa 4.

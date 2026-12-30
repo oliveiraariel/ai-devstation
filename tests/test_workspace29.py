@@ -101,6 +101,7 @@ class Workspace(unittest.TestCase):
             return ''
         def service(*args):return args[0]!='cat'
         def mock_run(*args,**kw):
+            if 'venv' in args: Path(args[-1]).mkdir(exist_ok=True)
             if args[-1]=='--check-gateway':
                 self.assertEqual(kw['extra_env']['ADAPTIVE_LOCAL_GATEWAY'],'1')
                 return '{"gateway_authenticated":true}'
@@ -111,6 +112,7 @@ class Workspace(unittest.TestCase):
                     max_concurrency=3,worker_stall_overflow_slots=0,planner_model=a.ASTRA,
                     worker_model=a.ASTRA,planner_thinking='low',worker_thinking='low'))
             return ''
+        a.ADAPTIVE_PATCH=Path("desktop/src-tauri/src/adaptive-single.patch").read_text()
         a.run=mock_run
         a.oc=fake_oc
         a.user_service=service
@@ -128,7 +130,10 @@ class Workspace(unittest.TestCase):
             self.assertTrue(a.bridge_live())
             agents=json.loads((a.HOME/'.openclaw/openclaw.json').read_text())['agents']
             self.assertEqual(agents['defaults']['authInheritance']['agentId'],'main')
-            for key,effort in [('main','medium'),('executor','low')]:
+            self.assertEqual(set(agents['entries']),{'main'})
+            self.assertEqual(agents['defaults']['subagents']['maxSpawnDepth'],1)
+            self.assertFalse((a.HOME/'.openclaw/workspace-executor').exists())
+            for key,effort in [('main','medium')]:
                 entry=agents['entries'][key]
                 self.assertEqual(entry['thinkingDefault'],effort)
                 self.assertEqual(entry['model']['primary'],a.ASTRA)
@@ -195,14 +200,14 @@ class Workspace(unittest.TestCase):
                 a.workspace_action('guided-link')
             self.assertEqual(len(calls),1)
 
-    def test_login_checks_both_agents_and_keeps_secrets_out(self):
+    def test_login_checks_orchestrator_and_keeps_secrets_out(self):
         a=self.a
         a.stack_root().mkdir()
         a.gateway_config()
         a.user_service=lambda *args:args[0]!='cat'
         a.configure_unit(a.GATE)
         a.gateway_live=lambda:True
-        allowed=['main']
+        allowed=[]
         def command(*args,**kwargs):
             if args[:2]==('models','status'):
                 return json.dumps({'auth':{'oauth':{'profiles':[dict(provider='openai',type='oauth',
@@ -211,9 +216,7 @@ class Workspace(unittest.TestCase):
         a.oc=command
         with self.assertRaisesRegex(a.Stop,'workspace_model'):a.finish_login()
         self.assertFalse(a.oauth_env().exists())
-        allowed.append('executor')
-        with self.assertRaisesRegex(a.Stop,'workspace_model'):a.finish_login()
-        allowed.append('reviewer')
+        allowed.append('main')
         self.assertTrue(a.finish_login())
         self.assertTrue(a.connected())
         self.assertEqual(a.oauth_env().read_text(),'ADAPTIVE_OPENAI_OAUTH_PROFILE=openai:example\n')
@@ -308,6 +311,13 @@ class Workspace(unittest.TestCase):
         a.stack_root().mkdir()
         a.gateway_config()
         config=json.loads((a.HOME/'.openclaw/openclaw.json').read_text())
+        self.assertEqual(set(config['agents']['entries']),{'main'})
+        config['agents']=a.equilibrium_agents(legacy=True)
+        file=a.HOME/'.openclaw/openclaw.json'
+        file.write_text(json.dumps(config))
+        old=file.read_bytes()
+        a.gateway_config()
+        self.assertEqual(old,file.read_bytes())
         reviewer=config['agents']['entries']['reviewer']
         self.assertEqual(reviewer['tools']['allow'],['read'])
         self.assertEqual(reviewer['skills'],[])
