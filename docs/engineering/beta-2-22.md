@@ -11,4 +11,11 @@
 
 Adiamentos — backup e restauração, múltiplos workspaces, agentes independentes (#117) e configuração avançada de provedores. Lite continua fora do escopo.
 
-Próxima ação — executar a etapa 1 em ambiente isolado.
+## Etapa 1 — inventário e manutenção
+Em HOME temporário com arquivos reais do pacote 2026.12.16, a remoção normal arquivou o pacote e o inventário registrou ausência. Ao excluir apenas o link executável, a 2.21 ainda indicou presença. Após o ajuste, o estado ficou indeterminado sem ações automáticas. Isso não identifica o estado da VM original.
+
+O catálogo consultava latest enquanto a instalação solicitava sempre 2026.12.16. Agora essa versão é a referência de manutenção gerenciada. Uma versão npm superior aparece para consulta. O plano rejeita troca pela mesma versão na atualização e impede downgrade. Não houve homologação de 2026.12.24.
+
+Passaram 211 testes Python, incluindo seis novos com npm simulado e arquivos locais, 128 testes Rust, TypeScript e build Vite. Sem download real do npm, execução do Gateway ou validação gráfica em Mint. Identidade do pacote continua na base até o fechamento da versão.
+
+Próxima ação — etapa 2, indicadores e reparação de perfis.

@@ -39,6 +39,7 @@ JS.update({"NestJS":"@nestjs/core","SolidJS":"solid-js","Angular":"@angular/core
   "Testing Library":"@testing-library/dom","Tauri":"@tauri-apps/cli"})
 PYTHON={x:x.lower() for x in ["FastAPI","Django","Flask","SQLAlchemy","pytest","PySide6"]}
 PYTHON["Django REST Framework"]="djangorestframework"
+OPENCLAW_TARGET="2026.12.16"
 GLOBAL={"pnpm":"pnpm","Yarn":"yarn","openclaw":"openclaw","Deno":"deno","Bun":"bun"}
 PHP={"Laravel":"laravel/framework","Symfony":"symfony/framework-bundle","Slim":"slim/slim","PHPUnit":"phpunit/phpunit"}
 RUST={"Axum":"axum","Actix Web":"actix-web"}
@@ -818,7 +819,7 @@ def execute(item,work):
             return "present"
         if os.path.lexists(HOME/'.local/lib/node_modules'/pkg) or os.path.lexists(BIN/pkg):
             raise Stop('conflict')
-        run("npm","install","--global","--prefix",HOME/'.local',"--registry=https://registry.npmjs.org","openclaw@2026.12.16" if item=="openclaw" else pkg,seconds=900)
+        run("npm","install","--global","--prefix",HOME/'.local',"--registry=https://registry.npmjs.org",f"openclaw@{OPENCLAW_TARGET}" if item=="openclaw" else pkg,seconds=900)
         run(BIN/pkg,"--version",seconds=60)
     elif item=='uv':
         if (DATA/'uv/bin/uv').exists():
@@ -1639,6 +1640,17 @@ def python_updates(names,versions,policy):
                                                   versions[p],'lt',policy[p]) is not None]
 
 
+def claw_upgrade(version):
+    if not isinstance(version,str) or not re.fullmatch(r'[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}',version):
+        return None
+    return tuple(map(int,version.split('.'))) < tuple(map(int,OPENCLAW_TARGET.split('.')))
+
+
+def claw_link(root):
+    link=root.parents[2]/'bin/openclaw'
+    return link.is_file() and os.access(link,os.X_OK) and link.resolve().is_relative_to(root.resolve())
+
+
 def scan_catalog():
     import concurrent.futures
     py=python_packages()
@@ -1726,7 +1738,18 @@ def scan_catalog():
                 known=present or (known and k not in records)
             elif k in GLOBAL:
                 for root in [HOME/'.local/lib/node_modules',Path('/usr/local/lib/node_modules'),Path('/usr/lib/node_modules')]:
-                    present,local=package_version(root/GLOBAL[k],GLOBAL[k])
+                    package=root/GLOBAL[k]
+                    present,local=package_version(package,GLOBAL[k])
+                    if k=='openclaw':
+                        if not present and (os.path.lexists(package) or os.path.lexists(root.parents[1]/'bin/openclaw')):
+                            known=False
+                        if present and not claw_link(package):
+                            present,local,known=False,None,False
+                            continue
+                        if present and k in records and root==HOME/'.local/lib/node_modules':
+                            available=OPENCLAW_TARGET
+                        elif present and k in records:
+                            known=False
                     if present:
                         break
             elif k=='uv':
@@ -1819,6 +1842,15 @@ def allowed_actions(row):
     actions=[]
     if apt or (k in FLAT and source=='Flatpak') or k==EXT or (
             owned and k in (PROJECTS|set(GLOBAL)|{'node','uv','code'})):
+        if k=='openclaw':
+            version=row.get('version')
+            if row.get('candidate')!=OPENCLAW_TARGET or row.get('copies',1)!=1:
+                return []
+            if claw_upgrade(version):
+                actions.append('update')
+            if version==OPENCLAW_TARGET or 'update' in actions:
+                actions.append('reinstall')
+            return actions+['remove']
         if k not in ('Blazor','ASP.NET Core'):
             actions.append('update')
         actions.append('reinstall')
@@ -1838,6 +1870,14 @@ def merge_catalog(base):
         if old:
             old['managed']=row.get('managed',False)
             old['route']=row.get('route')
+        if old and row['id']=='openclaw':
+            if row['partial'] or (row['managed'] and row['presence']!='Present'):
+                rows['openclaw']=row
+                continue
+            if old['presence']=='Present' and row['managed']:
+                old['candidate']=row['candidate']
+                if old.get('version') and old['version']!=row['version']:
+                    old['partial']=True
         if old and old['presence']=='Present':
             if row['id']=='python3':
                 if old.get('systemPython') and row['presence']=='Present':
@@ -1963,7 +2003,15 @@ def maintenance_plan(ids,action,con):
                     before=tool_release(rec['version']) if item in ('node','uv') else rec['version']
                     if not version_text(before):
                         raise Stop('changed')
-                    row.update(target=before,before=before)
+                    if item=='openclaw':
+                        if not claw_link(HOME/'.local/lib/node_modules/openclaw'):
+                            raise Stop('changed')
+                        if not claw_upgrade(before):
+                            if before!=OPENCLAW_TARGET:
+                                raise Stop('changed')
+                            if not reinstall:
+                                raise Stop('current')
+                    row.update(target=OPENCLAW_TARGET if item=='openclaw' else before,before=before)
                 elif item==DESKTOP:
                     if not reinstall:
                         raise Stop('current')

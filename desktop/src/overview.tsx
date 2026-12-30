@@ -387,7 +387,9 @@ export function useInventory(lang: "pt" | "en", chosen: string[]) {
     return {
       t,
       state,
-      reason,
+      reason: t.id === "openclaw" && t.partial
+        ? tr("Confira o executável e a pasta do OpenClaw. A instalação não pôde ser confirmada.", "Check the OpenClaw executable and package directory. Installation could not be confirmed.")
+        : reason,
       candidate,
       display,
       ref,
@@ -676,7 +678,7 @@ export function Overview({
                   latest &&
                   latest !== display && (
                     <small className="ov-latest">
-                      {tr("Oficial", "Upstream")} · {latest}
+                      {t.id === "openclaw" ? tr("Referência npm", "npm reference") : tr("Oficial", "Upstream")} · {latest}
                     </small>
                   )}
               </span>
@@ -699,6 +701,12 @@ export function Overview({
                     )
                   : reason}
               </strong>
+              {t.id === "openclaw" && t.candidate && (
+                <p>
+                  {tr("Versão usada pelo DevStation", "DevStation target version")} · {t.candidate}.
+                  {" "}{tr("Outras versões do npm aparecem apenas para consulta.", "Other npm versions are shown for reference only.")}
+                </p>
+              )}
               {t.route && (
                 <p>
                   {tr("Canal de instalação", "Install channel")} · {t.route}
