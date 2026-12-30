@@ -1,4 +1,7 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
+**Beta 2.22** · 30/12/2026 · [Perfis, manutenção, interface e subagentes](docs/engineering/beta-2-22.md) · Experimental. Validação integrada pendente.
+Corrigidos inventário e canal de atualização do OpenClaw, estados dos perfis e textos de progresso. Autorizações integradas às ações. Novas instalações usam um Orquestrador. Compilação e ciclo APT isolado passaram. Oracle real, login e autenticação gráfica aguardam validação.
+
 **Beta 2.21** · 30/12/2026 · [Oracle completo e autorizações](docs/engineering/beta-2-21.md) · Fluxo da 2.16, sem seleção de edição. Validação real pendente.
 
 **Beta 2.20** · 30/12/2026 · [Abertura do Oracle HR](docs/engineering/beta-2-20.md) · Espera do serviço e proteção contra aberturas simultâneas. Validação real pendente.

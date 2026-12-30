@@ -1,4 +1,6 @@
 # Devstation
+**Beta 2.22** · 30/12/2026 · [Perfis, manutenção, interface e subagentes](docs/engineering/beta-2-22.md) · Experimental. Validação integrada pendente.
+
 **Beta 2.21** · 30/12/2026 · [Oracle completo e autorizações](docs/engineering/beta-2-21.md) · Fluxo da 2.16, sem seleção de edição. Validação real pendente.
 
 **Beta 2.20** · 30/12/2026 · [Abertura do Oracle HR](docs/engineering/beta-2-20.md) · Espera do serviço e proteção contra aberturas simultâneas. Validação real pendente.

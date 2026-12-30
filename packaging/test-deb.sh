@@ -3,10 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $EUID != 0 ]]
-deb="$(realpath "${1:-target/packages/Devstation-Beta-2.21.deb}")"
-package=devstation-beta-2-21
-version=2.21.0~beta.1
-id=io.github.oliveiraariel.devstation.beta221
+deb="$(realpath "${1:-target/packages/Devstation-Beta-2.22.deb}")"
+package=devstation-beta-2-22
+version=2.22.0~beta.1
+id=io.github.oliveiraariel.devstation.beta222
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 db=$root/var/lib/dpkg
@@ -21,7 +21,7 @@ dpkg-deb -e "$deb" "$root/control"
 [[ $(ls -A "$root/control") == $'control\nmd5sums' ]]
 [[ $(dpkg-deb -f "$deb" Package) == "$package" ]]
 [[ $(dpkg-deb -f "$deb" Version) == "$version" ]]
-[[ $(dpkg-deb -f "$deb" Description | head -1) == 'Devstation (Beta 2.21)' ]]
+[[ $(dpkg-deb -f "$deb" Description | head -1) == 'Devstation (Beta 2.22)' ]]
 # Represent the Alpha's actual package name and paths with an inert test fixture.
 mkdir -p "$root/legacy/DEBIAN" "$root/legacy/usr/bin" "$root/legacy/usr/share/applications"
 cat > "$root/legacy/DEBIAN/control" <<CONTROL
@@ -54,7 +54,7 @@ for mode in install reinstall; do
 else
     appstreamcli validate --no-net "$root/usr/share/metainfo/$id.metainfo.xml"
 fi
-    [[ $("$root/usr/bin/$package" --version) == 'devstation-beta-2-21 2.21.0-beta.1' ]]
+    [[ $("$root/usr/bin/$package" --version) == 'devstation-beta-2-22 2.22.0-beta.1' ]]
     "$root/usr/bin/$package" roadmap --item code >/dev/null
     [[ ! -e "$root/etc/xdg/autostart/$id.desktop" ]]
     echo "$mode OK"

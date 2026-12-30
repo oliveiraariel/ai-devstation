@@ -1099,7 +1099,7 @@ def remove_batch(rows,language='pt'):
     removal_packages(names)
     reason='verify'
     try:
-        run('/usr/bin/pkexec','/usr/lib/devstation/beta-2-21/remove-packages',
+        run('/usr/bin/pkexec','/usr/lib/devstation/beta-2-22/remove-packages',
             'en-remove' if language=='en' else 'pt-remove',*names,cwd=Path('/'),seconds=1800)
     except Stop as ex:
         # dpkg may have removed only part of the group.

@@ -39,7 +39,7 @@ class Removal(unittest.TestCase):
     def test_self_only(self):
         for lang in ('pt','en'):
             self.assertEqual(self.command(lang+'-uninstall',[],self.catalog),
-                ['/usr/bin/dpkg','--remove','devstation-beta-2-21'])
+                ['/usr/bin/dpkg','--remove','devstation-beta-2-22'])
 
     def test_refuse_unknown_and_unsafe_arguments(self):
         for mode,names in [('pt-remove',[]),('en-remove',['--force-all']),('pt-remove',['git','git']),

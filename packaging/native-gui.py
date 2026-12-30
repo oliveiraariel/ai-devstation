@@ -2,11 +2,11 @@
 """User-session installer/remover. All package writes are performed by APT."""
 import os, sys, subprocess, tempfile, fcntl, threading, re
 from pathlib import Path
-PACKAGE = "devstation-beta-2-21"
-VERSION = "2.21.0~beta.1"
-NAME = "Devstation (Beta 2.21)"
-MENU = Path("/usr/share/applications/devstation-beta-2-21.desktop")
-EXE = Path("/usr/lib/devstation/beta-2-21/desktop")
+PACKAGE = "devstation-beta-2-22"
+VERSION = "2.22.0~beta.1"
+NAME = "Devstation (Beta 2.22)"
+MENU = Path("/usr/share/applications/devstation-beta-2-22.desktop")
+EXE = Path("/usr/lib/devstation/beta-2-22/desktop")
 APT = "/usr/bin/apt-get"
 PKEXEC = "/usr/bin/pkexec"
 LEGACY = {"ai-devstation": "Alpha",
@@ -135,7 +135,7 @@ def package_command(mode, deb=None):
     result = subprocess.run([APT,"-s","remove",PACKAGE],capture_output=True,text=True,env={**os.environ,"LC_ALL":"C"})
     if result.returncode or any(line.split()[1].split(":")[0]!=PACKAGE for line in result.stdout.splitlines() if line.startswith("Remv ")):
         raise ValueError("O APT não confirmou uma remoção exclusiva desta versão.")
-    return [PKEXEC,"/usr/lib/devstation/beta-2-21/remove-packages","pt-uninstall"]
+    return [PKEXEC,"/usr/lib/devstation/beta-2-22/remove-packages","pt-uninstall"]
 
 # Installer styling is local to this process; the application's selected theme is unchanged.
 STYLE = b"""
@@ -198,7 +198,7 @@ def gui(mode):
     else: halo.add(Gtk.Image.new_from_icon_name("applications-development",Gtk.IconSize.DIALOG))
     brand.pack_start(halo,False,False,5)
     heading=Gtk.Label(label="Devstation");heading.get_style_context().add_class("brand");brand.pack_start(heading,False,False,0)
-    version=Gtk.Label(label="BETA 2.21  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
+    version=Gtk.Label(label="BETA 2.22  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
     version.get_style_context().add_class("version");brand.pack_start(version,False,False,0)
     panel=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10)
     panel.get_style_context().add_class("panel");box.pack_start(panel,False,False,0)
@@ -271,7 +271,7 @@ def gui(mode):
         return False
     def work(want, old_packages):
         try:
-            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.21.deb") if mode=="install" else None
+            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.22.deb") if mode=="install" else None
             data=Path.home()/".local/share/ai-devstation"
             if mode=="remove" or old_packages:
                 if data.resolve()!=data: raise ValueError("Diretório de dados não reconhecido.")
@@ -289,7 +289,7 @@ def gui(mode):
                 if result==127:
                     raise ValueError("O Linux não conseguiu autorizar a operação. Confira os detalhes e tente novamente.")
                 if result or (not installed() if mode=="install" else present()):raise ValueError("APT não confirmou a operação. Consulte os detalhes da operação.")
-                msg="Devstation (Beta 2.21) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
+                msg="Devstation (Beta 2.22) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
                 if want:
                     try:
                         if shortcut(desktop(),mode=="install") and mode=="install": msg+=" Atalho na área de trabalho disponível."

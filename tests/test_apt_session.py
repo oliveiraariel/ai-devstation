@@ -29,9 +29,9 @@ class AptSession(unittest.TestCase):
             fields = {x.get('key'): x.text for x in action.findall('annotate')}
             key = fields['org.freedesktop.policykit.exec.argv1']
             keys.add(key)
-            self.assertEqual(action.get('id'), 'io.github.oliveiraariel.devstation.beta221.' + key.replace('-', '.'))
+            self.assertEqual(action.get('id'), 'io.github.oliveiraariel.devstation.beta222.' + key.replace('-', '.'))
             self.assertEqual(fields['org.freedesktop.policykit.exec.path'],
-                             '/usr/lib/devstation/beta-2-21/'+('remove-packages' if key.endswith(('-remove','-uninstall')) else 'apt-session'))
+                             '/usr/lib/devstation/beta-2-22/'+('remove-packages' if key.endswith(('-remove','-uninstall')) else 'apt-session'))
             self.assertEqual([item.text for item in action.find('defaults')], ['auth_admin']*3)
             text = action.findtext('message')
             self.assertIn('sua senha' if key.startswith('pt-') else 'your password', text)

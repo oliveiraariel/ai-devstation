@@ -449,13 +449,13 @@ function App() {
     });
   }
   // Once per release/user. Failure never blocks the overview or marks onboarding complete.
-  const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.21") !== "seen");
+  const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.22") !== "seen");
   const startup = firstOpen && inventory.busy;
   useEffect(() => {
     if (!firstOpen || inventory.busy) return;
     setFirstOpen(false);
     if (!inventory.failed && inventory.data) {
-      try { localStorage.setItem("devstation.welcome.2.21", "seen"); } catch { /* session still continues */ }
+      try { localStorage.setItem("devstation.welcome.2.22", "seen"); } catch { /* session still continues */ }
     }
   }, [firstOpen, inventory.busy, inventory.failed, inventory.data]);
   const scope = standalone
@@ -624,7 +624,7 @@ function App() {
   }, [style, startup]);
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
-    document.title = t.pages[page] + " · Devstation (Beta 2.21)";
+    document.title = t.pages[page] + " · Devstation (Beta 2.22)";
     document.documentElement.dataset.theme = light ? "light" : "dark";
     try {
       for (const [k, v] of Object.entries({
@@ -753,7 +753,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 2.21" : t.preview}</span>
+          <span>{native ? "Beta 2.22" : t.preview}</span>
         </div>
       </aside>
       <div className={page === 1 ? "workspace showing-catalog" : page === 3 && overviewTab === "inventory" ? "workspace showing-inventory" : "workspace"}>
@@ -809,7 +809,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 2.21" : t.preview}
+                {native ? "Beta 2.22" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -1511,7 +1511,7 @@ function App() {
                     ? tr("Editar perfil", "Edit profile")
                     : tr("Adicionar perfil", "Add profile")
                   : modal === "menu"
-                    ? "Devstation (Beta 2.21)"
+                    ? "Devstation (Beta 2.22)"
                     : t[modal]
           }
           label={t.close}
@@ -1678,8 +1678,8 @@ function App() {
               <p>{t.keys}</p>
               <p>
                 {tr(
-                  "Abra Devstation (Beta 2.21) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
-                  "Open Devstation (Beta 2.21) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
+                  "Abra Devstation (Beta 2.22) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
+                  "Open Devstation (Beta 2.22) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
                 )}
               </p>
               <p>{notice}</p>

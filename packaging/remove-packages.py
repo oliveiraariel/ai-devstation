@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-PACKAGE = 'devstation-beta-2-21'
+PACKAGE = 'devstation-beta-2-22'
 ENV = dict(PATH='/usr/sbin:/usr/bin:/sbin:/bin', HOME='/root', LC_ALL='C.UTF-8',
            DEBIAN_FRONTEND='noninteractive')
 
