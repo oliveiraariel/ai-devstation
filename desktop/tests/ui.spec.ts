@@ -831,7 +831,7 @@ for (const locale of ["pt-BR", "en"]) {
         const cli = cliRoadmap(["--lang", locale, "--profile", id]);
         expect(cli.simulation).toBe(true);
         await expect(page.locator(".terminal-plan textarea")).toHaveValue(
-          "devstation-beta-2-20 roadmap --lang " +
+          "devstation-beta-2-21 roadmap --lang " +
             locale +
             cli.selection.map((x: string) => " --item '" + x + "'").join(""),
         );
@@ -877,7 +877,7 @@ for (const locale of ["pt-BR", "en"]) {
             await page.locator(".catalog-bar .primary").click();
             await page.locator(".terminal-plan summary").click();
             await expect(page.locator("textarea")).toHaveValue(
-              "devstation-beta-2-20 roadmap --lang " +
+              "devstation-beta-2-21 roadmap --lang " +
                 locale +
                 " --item 'Spring Boot'",
             );
@@ -1219,10 +1219,7 @@ test("Studies uses Oracle Desktop for SQL and VS Code for programming", async ({
   const profile = page.locator(".profile").filter({ hasText: "Estudos" });
   await expect(profile).toHaveCount(1);
   await profile.click();
-  const edition=page.getByLabel("Ambiente Oracle");
-  await expect(edition).toHaveValue("");
-  await expect(edition).toBeInViewport();
-  await edition.selectOption("full");
+  await expect(page.getByLabel("Ambiente Oracle")).toHaveCount(0);
   const chips = page.locator(".chips");
   for (const name of [
     "VS Code",
@@ -1238,14 +1235,6 @@ test("Studies uses Oracle Desktop for SQL and VS Code for programming", async ({
     "Oracle AI Database Free",
   ])
     await expect(chips.getByLabel(name, { exact: true })).toBeChecked();
-  await expect(chips.locator("input:checked")).toHaveCount(11);
-  await expect(edition).toHaveValue("full");
-  await edition.selectOption("client");
-  for(const name of ["Oracle HR","Oracle AI Database Free","Podman"])
-    await expect(chips.getByLabel(name,{exact:true})).not.toBeChecked();
-  await expect(chips.getByLabel("Oracle SQL Developer Desktop")).toBeChecked();
-  await edition.selectOption("lite");
-  await expect(edition).toHaveValue("lite");
   await expect(chips.locator("input:checked")).toHaveCount(11);
   page.once("dialog", (d) => d.accept());
   await chips.getByLabel("Oracle HR", { exact: true }).uncheck();
@@ -1560,7 +1549,6 @@ test("Studies reuses an existing VS Code without repeating the editor apply", as
               };
             }
             if (cmd !== "batch") throw Error();
-            (window as any).liteRequested=args.oracleLite;
             const rows = args.ids.map((id: string) => ({
               id,
               route: id === "code" ? "VS Code" : "APT",
@@ -1584,7 +1572,6 @@ test("Studies reuses an existing VS Code without repeating the editor apply", as
   );
   await open(page);
   await page.locator(".profile").filter({ hasText: "Estudos" }).click();
-  await page.getByLabel("Ambiente Oracle").selectOption("lite");
   await page.locator("footer .primary").click();
   const alerts:string[]=[];
   page.on("dialog", async d=>{alerts.push(d.message());await d.dismiss();});
@@ -1595,7 +1582,6 @@ test("Studies reuses an existing VS Code without repeating the editor apply", as
 
   await expect(page.locator(".result-notice")).toContainText("11/11");
   expect(alerts).toEqual([]);
-  expect(await page.evaluate(() => (window as any).liteRequested)).toBe(true);
   expect(await page.evaluate(() => (window as any).editorRuns)).toBe(0);
 });
 
@@ -2164,14 +2150,6 @@ test("Studies lists all 11 tools while automatic APT refresh is pending", async 
   await open(page);
   await page.locator(".profile").filter({ hasText: "Estudos" }).click();
   await page.locator(".review-top").click();
-  await page.locator("footer .start").click();
-  await expect(page.getByLabel("Ambiente Oracle")).toBeFocused();
-  await expect(page.locator(".study-oracle [role=alert]")).toBeVisible();
-  await expect(page.locator(".batch-head")).toHaveCount(0);
-  await page.getByLabel("Ambiente Oracle").selectOption("full");
-  await page.locator("aside").getByText("Perfil",{exact:true}).click();
-  await expect(page.getByLabel("Ambiente Oracle")).toHaveValue("full");
-  await page.locator("footer .primary").click();
   await page.locator("footer .primary").click();
   await expect(page.locator(".batch-head")).toContainText("automaticamente");
   await expect(page.locator(".batch-row")).toHaveCount(11);
@@ -2250,7 +2228,6 @@ test("profile blocks a partial refresh until a successful refresh and reviewed i
   );
   await open(page);
   await page.locator(".profile").filter({ hasText: "Estudos" }).click();
-  await page.getByLabel("Ambiente Oracle").selectOption("lite");
   const top = page.locator(".review-top"),
     bottom = page.locator("footer .primary");
   await expect(top).toBeInViewport();
@@ -2305,7 +2282,7 @@ test("initial scan shows indeterminate progress until actual inventory resolves"
   await expect(page.locator("html")).toHaveClass("s6");
   await expect(page.locator(".scan-panel")).toHaveCount(0);
   await expect(page.locator(".metrics")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.20"))).toBe("seen");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("devstation.welcome.2.21"))).toBe("seen");
   await page.reload();
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.locator(".scan-panel")).toBeVisible();
@@ -2382,7 +2359,7 @@ test("first-run welcome failure returns to overview without recording success", 
   await page.evaluate(() => (window as any).failInventory());
   await expect(page.locator(".dev-welcome")).toHaveCount(0);
   await expect(page.getByText("Scan failed. Try again.")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.20"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("devstation.welcome.2.21"))).toBeNull();
 });
 
 test("pending verification shows a result and closes without claiming success", async ({page}) => {
@@ -2429,7 +2406,7 @@ test("native preferences and profile geometry across six styles", async ({page})
   await page.setViewportSize({width:1280,height:800});
   await page.addInitScript(()=>{
     localStorage.setItem("devstation.style","1");
-    localStorage.setItem("devstation.welcome.2.20","seen");
+    localStorage.setItem("devstation.welcome.2.21","seen");
     (window as any).__TAURI__={core:{invoke:async (cmd:string)=>{
       if(cmd!=="inventory") throw Error("offline");
       return {time:1780000000,os:"linuxmint",release:"22.3",arch:"x86_64",
@@ -2459,7 +2436,7 @@ test("native preferences and profile geometry across six styles", async ({page})
 
 test("OpenClaw distinguishes local health from account login and only opens on request",async ({page})=>{
   await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.20","seen");
+    localStorage.setItem("devstation.welcome.2.21","seen");
     const calls:string[]=[];
     (window as any).workspaceCalls=calls;
     (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
@@ -2488,7 +2465,7 @@ test("OpenClaw distinguishes local health from account login and only opens on r
 
 test("OpenClaw keeps the overview in sync after the installation login",async ({page})=>{
   await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.20","seen");
+    localStorage.setItem("devstation.welcome.2.21","seen");
     (window as any).__TAURI__={core:{invoke:async(cmd:string)=>{
       if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
       if(cmd==="workspace")return {gateway:true,bridge:false,room:true,cli:true,adaptive:true,skills:true,account:false};
@@ -2509,7 +2486,7 @@ test("OpenClaw keeps the overview in sync after the installation login",async ({
 
 async function gitHubPanel(page:Page, outcome:string){
   await page.addInitScript((event:string)=>{
-    localStorage.setItem("devstation.welcome.2.20","seen");
+    localStorage.setItem("devstation.welcome.2.21","seen");
     let active="",accounts:string[]=[];
     (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
       if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:[{id:"openclaw",presence:"Present",version:"2026.12.16",source:"npm-user"}]};
@@ -2583,7 +2560,7 @@ for (const [event,expected] of [["waiting","Conexão cancelada"],["expired","O c
 
 test("role profiles preserve explicit activation and credential-free export",async({page})=>{
   await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.20","seen");
+    localStorage.setItem("devstation.welcome.2.21","seen");
     const routes=Object.fromEntries(["chat","planner","worker1","worker2","worker3","specialist","direct","reviewer"].map(k=>[k,{model:"local/test",thinking:"low"}]));
     const profiles:any={equilibrio:{version:1,name:"Equilíbrio",purpose:"general",routes}};
     (window as any).externalProfile=()=>{profiles.external={...profiles.equilibrio,name:"Externo",routes:{...routes,worker2:{model:"other/code",thinking:"high"}}}};
@@ -2705,7 +2682,7 @@ test("inventory scrolls inside the panel and keeps actions reachable across six 
   page,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("devstation.welcome.2.20", "seen");
+    localStorage.setItem("devstation.welcome.2.21", "seen");
     (window as any).__TAURI__ = {
       core: {
         invoke: async (cmd: string) =>
@@ -2847,7 +2824,7 @@ test("catalog filters separate missing, installed, outdated and unknown tools", 
   page,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("devstation.welcome.2.20", "seen");
+    localStorage.setItem("devstation.welcome.2.21", "seen");
     (window as any).__TAURI__ = {
       core: {
         invoke: async (cmd: string) =>
@@ -2992,7 +2969,7 @@ test("installation redirects account setup to OpenClaw", async ({
 
 test("old schedule needs explicit consent and confirmed shutdown", async ({page})=>{
   await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.20","seen");
+    localStorage.setItem("devstation.welcome.2.21","seen");
     (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
       if(cmd==="workspace" && args.action==="legacy-status")return "enabled";
       if(cmd==="workspace" && args.action==="legacy-disable")return "off";
@@ -3012,7 +2989,7 @@ test("old schedule needs explicit consent and confirmed shutdown", async ({page}
 test("OpenClaw groups fit Mint and explain each shortcut on hover and focus",async ({page})=>{
   await page.setViewportSize({width:1280,height:800});
   await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.20","seen");
+    localStorage.setItem("devstation.welcome.2.21","seen");
     const calls:string[]=[];
     (window as any).workspaceCalls=calls;
     (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
@@ -3059,7 +3036,7 @@ test("OpenClaw groups fit Mint and explain each shortcut on hover and focus",asy
 
 test("Studies connects an existing GitHub CLI account without OpenClaw",async({page})=>{
   await page.addInitScript(()=>{
-    localStorage.setItem("devstation.welcome.2.20","seen");
+    localStorage.setItem("devstation.welcome.2.21","seen");
     (window as any).__TAURI__={core:{invoke:async(cmd:string,args:any)=>{
       if(cmd==="inventory")return {time:1797233400,os:"linuxmint",release:"22.3",arch:"x86_64",desktop:"Cinnamon",target:"Planned",services:[],tools:["git","gh"].map(id=>({id,presence:"Present",version:"2",source:"dpkg"}))};
       if(cmd==="github_account" && args.op==="status")return {state:"connected",accounts:["student"],login:"student"};
@@ -3106,7 +3083,7 @@ for(const mode of ["clipboard","selection","denied"]){
 
 test("agent diagnostics never probe automatically and distinguish missing effort",async({page})=>{
  await page.addInitScript(()=>{
-  localStorage.setItem("devstation.welcome.2.20","seen");
+  localStorage.setItem("devstation.welcome.2.21","seen");
   const w=window as any;
   w.probes=[];
   w.__TAURI__={core:{invoke:async(cmd:string,args:any)=>{

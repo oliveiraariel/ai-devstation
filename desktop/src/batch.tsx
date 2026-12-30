@@ -132,7 +132,6 @@ function ToolProgress({
       "Restaurando o banco original",
       "Restoring the original database",
     ),
-    oraclePullLite: tr("Baixando Oracle Free Lite", "Downloading Oracle Free Lite"),
     oraclePull: tr("Baixando imagem do Oracle Free", "Downloading Oracle Free image"),
     oracleStart: tr("Preparando contêiner e volume", "Preparing container and volume"),
     database: tr("Aguardando abertura de FREEPDB1 para leitura e escrita", "Waiting for FREEPDB1 to open for reading and writing"),
@@ -165,7 +164,7 @@ export function Batch({
   jobId,
   stop,
   activity,
-  oracleLite, terminalLinks, shortcuts,
+  terminalLinks, shortcuts,
   ids,
   excluded,
   action,
@@ -180,7 +179,6 @@ export function Batch({
   jobId: string;
   stop: { current: boolean };
   activity: (msg: string) => void;
-  oracleLite: boolean;
   terminalLinks: boolean;
   shortcuts: boolean;
   ids: string[];
@@ -252,15 +250,7 @@ export function Batch({
       "HR incompleto. Os objetos existentes foram preservados. Confira o esquema no FREEPDB1.",
       "Incomplete HR. Objects preserved. Inspect the schema in FREEPDB1.",
     ),
-    hr_allocate: tr("Não foi possível preparar o espaço exclusivo do HR. Os dados existentes foram preservados.", "Could not prepare dedicated HR storage. Existing data was preserved."),
-    hr_storage: tr(
-      "Não foi possível confirmar o espaço do HR no FREEPDB1. Confira a consulta ao banco.",
-      "Could not verify the HR tablespace query in FREEPDB1.",
-    ),
-    hr_grant: tr(
-      "Falha ao conceder permissões ao HR. Reavalie a seleção e tente novamente.",
-      "Failed to grant HR privileges. Review the selection and retry.",
-    ),
+    oracle_legacy: tr("Banco Lite anterior preservado. Use um ambiente limpo para instalar o Oracle completo.", "Existing Lite database preserved. Use a clean environment for the full Oracle installation."),
     hr_create: tr(
       "O banco recusou a criação do usuário HR.",
       "Database rejected HR account creation.",
@@ -615,7 +605,7 @@ export function Batch({
         setApt(null);
       }
     };
-    const common = { oracleLite, jobId, ids, excluded, profile, remove, action, shortcuts, terminalLinks };
+    const common = { language: tr("pt","en"), jobId, ids, excluded, profile, remove, action, shortcuts, terminalLinks };
     let current = plan,
       editorOffer = offer;
     try {

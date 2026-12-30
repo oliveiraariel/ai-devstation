@@ -134,7 +134,7 @@ class Removal(unittest.TestCase):
         a.track(self.con,'git','education',{'packages':{'git':'1'}})
         with patch.object(a,'installed',return_value={'git':'1'}), patch.object(a,'removal_packages'),patch.object(Path,'is_file',return_value=True),patch.object(a,'run',side_effect=a.Stop('command')) as run:
             self.assertEqual(self.plan(True)['rows'][0]['state'],'remove_failed')
-            self.assertEqual(run.call_args_list[0].args,('/usr/bin/pkexec','/usr/bin/dpkg','--remove','git'))
+            self.assertEqual(run.call_args_list[0].args,('/usr/bin/pkexec','/usr/lib/devstation/beta-2-21/remove-packages','pt-remove','git'))
             self.assertTrue(a.read_receipt(self.con,'git'))
             self.assertEqual(a.history()[0]['passed'],0)
 
@@ -261,8 +261,8 @@ class Removal(unittest.TestCase):
                 return original(cmd,'--admindir='+str(db),*args,**kw)
             if cmd=='/usr/bin/pkexec':
                 requests.append(args[2:])
-                self.assertEqual(args[:2],('/usr/bin/dpkg','--remove'))
-                return original(args[0],*opts,*args[1:],**kw)
+                self.assertEqual(args[:2],('/usr/lib/devstation/beta-2-21/remove-packages','pt-remove'))
+                return original('/usr/bin/dpkg',*opts,'--remove',*args[2:],**kw)
             self.assertEqual(cmd,'/usr/bin/dpkg')
             return original(cmd,*opts,*args,**kw)
         with patch.object(a,'run',side_effect=isolated), patch.object(Path,'is_file',return_value=True):

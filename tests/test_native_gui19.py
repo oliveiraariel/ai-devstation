@@ -40,7 +40,7 @@ class NativeGui(unittest.TestCase):
         with patch.object(gui,'running',return_value=False), patch.object(gui.subprocess,'run',return_value=MagicMock(returncode=0,stdout='Remv other [1]\n')):
             with self.assertRaises(ValueError): gui.package_command('remove')
         with patch.object(gui,'running',return_value=False), patch.object(gui.subprocess,'run',return_value=MagicMock(returncode=0,stdout='Remv '+gui.PACKAGE+' [1]\n')):
-            self.assertEqual(gui.package_command('remove'),[gui.PKEXEC,gui.APT,'-y','remove',gui.PACKAGE])
+            self.assertEqual(gui.package_command('remove'),[gui.PKEXEC,'/usr/lib/devstation/beta-2-21/remove-packages','pt-uninstall'])
 
     def test_legacy_removal_requires_exact_known_set(self):
         with patch.object(gui,'legacy_installed',return_value=['ai-devstation','devstation-beta-1-8']), patch.object(gui.subprocess,'run',return_value=MagicMock(returncode=0,stdout='Remv ai-devstation [0.1]\n')):

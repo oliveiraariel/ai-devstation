@@ -2,11 +2,11 @@
 """User-session installer/remover. All package writes are performed by APT."""
 import os, sys, subprocess, tempfile, fcntl, threading, re
 from pathlib import Path
-PACKAGE = "devstation-beta-2-20"
-VERSION = "2.20.0~beta.1"
-NAME = "Devstation (Beta 2.20)"
-MENU = Path("/usr/share/applications/devstation-beta-2-20.desktop")
-EXE = Path("/usr/lib/devstation/beta-2-20/desktop")
+PACKAGE = "devstation-beta-2-21"
+VERSION = "2.21.0~beta.1"
+NAME = "Devstation (Beta 2.21)"
+MENU = Path("/usr/share/applications/devstation-beta-2-21.desktop")
+EXE = Path("/usr/lib/devstation/beta-2-21/desktop")
 APT = "/usr/bin/apt-get"
 PKEXEC = "/usr/bin/pkexec"
 LEGACY = {"ai-devstation": "Alpha",
@@ -135,7 +135,7 @@ def package_command(mode, deb=None):
     result = subprocess.run([APT,"-s","remove",PACKAGE],capture_output=True,text=True,env={**os.environ,"LC_ALL":"C"})
     if result.returncode or any(line.split()[1].split(":")[0]!=PACKAGE for line in result.stdout.splitlines() if line.startswith("Remv ")):
         raise ValueError("O APT não confirmou uma remoção exclusiva desta versão.")
-    return [PKEXEC,APT,"-y","remove",PACKAGE]
+    return [PKEXEC,"/usr/lib/devstation/beta-2-21/remove-packages","pt-uninstall"]
 
 # Installer styling is local to this process; the application's selected theme is unchanged.
 STYLE = b"""
@@ -198,12 +198,12 @@ def gui(mode):
     else: halo.add(Gtk.Image.new_from_icon_name("applications-development",Gtk.IconSize.DIALOG))
     brand.pack_start(halo,False,False,5)
     heading=Gtk.Label(label="Devstation");heading.get_style_context().add_class("brand");brand.pack_start(heading,False,False,0)
-    version=Gtk.Label(label="BETA 2.20  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
+    version=Gtk.Label(label="BETA 2.21  ·  "+("INSTALADOR" if mode=="install" else "DESINSTALADOR"))
     version.get_style_context().add_class("version");brand.pack_start(version,False,False,0)
     panel=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10)
     panel.get_style_context().add_class("panel");box.pack_start(panel,False,False,0)
-    note=Gtk.Label(label=("Autorizar a instalação?" if mode=="install" else "Pronto para desinstalar"));note.get_style_context().add_class("status");note.set_xalign(0);note.set_line_wrap(True);note.set_max_width_chars(52);panel.pack_start(note,False,False,0)
-    info=Gtk.Label(label=("O Devstation será instalado pelo gerenciador de pacotes do Linux. Seus projetos, perfis e ferramentas serão preservados. A senha administrativa pode ser solicitada." if mode=="install" else "Feche esta versão antes de continuar. As ferramentas, os projetos e os bancos serão preservados."))
+    note=Gtk.Label(label=("Instalar o DevStation?" if mode=="install" else "Pronto para desinstalar"));note.get_style_context().add_class("status");note.set_xalign(0);note.set_line_wrap(True);note.set_max_width_chars(52);panel.pack_start(note,False,False,0)
+    info=Gtk.Label(label=("O Linux pedirá sua senha para instalar o DevStation. Se aparecer “apt-get”, é o gerenciador de pacotes do sistema." if mode=="install" else "Feche esta versão antes de continuar. As ferramentas, os projetos e os bancos serão preservados."))
     info.get_style_context().add_class("muted");info.set_xalign(0);info.set_line_wrap(True);info.set_max_width_chars(52);panel.pack_start(info,False,False,0)
     bar=Gtk.ProgressBar();bar.set_no_show_all(True);panel.pack_start(bar,False,False,0)
     log=Gtk.TextView(editable=False,monospace=True);log.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
@@ -271,7 +271,7 @@ def gui(mode):
         return False
     def work(want, old_packages):
         try:
-            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.20.deb") if mode=="install" else None
+            deb=Path(__file__).resolve().with_name("Devstation-Beta-2.21.deb") if mode=="install" else None
             data=Path.home()/".local/share/ai-devstation"
             if mode=="remove" or old_packages:
                 if data.resolve()!=data: raise ValueError("Diretório de dados não reconhecido.")
@@ -284,7 +284,7 @@ def gui(mode):
                 p=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
                 for line in p.stdout: GLib.idle_add(append,line)
                 if p.wait() or (not installed() if mode=="install" else present()):raise ValueError("APT não confirmou a operação. Consulte os detalhes da operação.")
-                msg="Devstation (Beta 2.20) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
+                msg="Devstation (Beta 2.21) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
                 if want:
                     try:
                         if shortcut(desktop(),mode=="install") and mode=="install": msg+=" Atalho na área de trabalho disponível."
@@ -309,7 +309,7 @@ def gui(mode):
         nonlocal active
         if active:return
         active=True;bar.show();close.set_sensitive(False);go.set_sensitive(False);choice.set_sensitive(False)
-        note.set_text("Instalando…" if mode=="install" else "Desinstalando…");info.set_text("Aguardando autorização e processamento do APT. Não feche esta janela.");GLib.timeout_add(120,pulse)
+        note.set_text("Instalando…" if mode=="install" else "Desinstalando…");info.set_text("Digite sua senha na janela do Linux para autorizar a instalação do DevStation." if mode=="install" else "Digite sua senha na janela do Linux para desinstalar esta versão do DevStation.");GLib.timeout_add(120,pulse)
         old_packages=[k for k,v in old_choices.items() if v.get_active()]
         for v in old_choices.values(): v.set_sensitive(False)
         threading.Thread(target=work,args=(choice.get_active(),old_packages),daemon=True).start()

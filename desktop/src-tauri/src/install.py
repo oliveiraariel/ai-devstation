@@ -214,7 +214,7 @@ def stack_root():
     return legacy if not current.exists() and (legacy/'equilibrio.enabled').is_file() else current
 
 
-def run(*args, cwd=None, seconds=300, data=None, optional=False, extra_env=None, sql_stage=None):
+def run(*args, cwd=None, seconds=300, data=None, optional=False, extra_env=None):
     try:
         if args[:2] in (('/usr/bin/pkexec','/usr/bin/apt-get'),('/usr/bin/podman','pull')) and ACTIVE:
             stream_operation(args,seconds)
@@ -223,15 +223,6 @@ def run(*args, cwd=None, seconds=300, data=None, optional=False, extra_env=None,
         env = dict(ENV, PATH='/usr/sbin:/usr/bin:/sbin:/bin') if args[0]=='/usr/bin/dpkg' else ENV
         out=subprocess.run(args,cwd=cwd or HOME,env={**env, **(extra_env or {})},input=data or "",capture_output=True,text=True,
                            errors="replace",timeout=seconds)
-        if sql_stage:
-            # SQL*Plus may echo credentials and SQL. Only propagate a numeric code.
-            error=re.search(r'(?m)^\s*((?:ORA|SP2|PLS)-[0-9]{3,5}):',out.stdout+'\n'+out.stderr)
-            if error:
-                if sql_stage=='hr_login' and error[1] in ('ORA-12514','ORA-12541','ORA-12528'):
-                    return error[1]
-                raise Stop(sql_stage+':'+error[1])
-            if out.returncode:
-                raise Stop(sql_stage)
         if optional and 'sqlplus' in args and re.search(r'ORA-(12514|12541|12528)',out.stdout): return 'ORA-12514'
         if out.returncode == 0:
             return out.stdout.strip()
@@ -557,17 +548,17 @@ def running_oracle():
         return False
 
 
-def sql(text,seconds=60,*,stage=None):
+def sql(text,seconds=60):
     result=run('/usr/bin/podman','exec','-i',ORACLE,'sqlplus','-s','/ as sysdba',
-               sql_stage=stage,data='whenever sqlerror exit failure\nset heading off feedback off echo off\nalter session set container=FREEPDB1;\n'+text+'\nexit\n',seconds=seconds)
+               data='whenever sqlerror exit failure\nset heading off feedback off echo off\nalter session set container=FREEPDB1;\n'+text+'\nexit\n',seconds=seconds)
     if re.search(r'(ORA|SP2)-\d+',result):
         raise Stop("oracle")
     return result
 
 
-def start_database(token,image_id,lite=False):
+def start_database(token,image_id):
     run('/usr/bin/podman','run','-d','--name',ORACLE,'--label','io.devstation.study=1',
-        '--label','io.devstation.storage='+token,'--label','io.devstation.edition='+('lite' if lite else 'full'),'--secret=devstation-'+token+',target=oracle_pwd',
+        '--label','io.devstation.storage='+token,'--secret=devstation-'+token+',target=oracle_pwd',
         '-p','127.0.0.1:1521:1521','-v','devstation-data-'+token+':/opt/oracle/oradata',image_id)
 
 
@@ -634,68 +625,6 @@ def resume_hr(record):
     return 'done'
 
 
-def hr_tablespace(token):
-    if not re.fullmatch('[a-f0-9]{12}',token):
-        raise Stop('hr_volume')
-    dedicated='DS_HR_'+token.upper()
-    # Only an explicit empty result permits DDL. Never infer absence from
-    # blank SQL*Plus output, line wrapping or a failed query.
-    query=f"""set pagesize 0 linesize 512 trimout on tab off
-set define off
-select case when ts is null then 'DS_NONE' else 'DS_TS=' || ts end from (
- select min(tablespace_name) keep (dense_rank first order by
- case tablespace_name when 'USERS' then 1 when '{dedicated}' then 2 else 3 end) ts
- from dba_tablespaces
- where contents='PERMANENT' and status='ONLINE'
- and tablespace_name not in ('SYSTEM','SYSAUX')
- and (tablespace_name in ('USERS','{dedicated}') or tablespace_name=(
- select property_value from database_properties where property_name='DEFAULT_PERMANENT_TABLESPACE'))
-);"""
-    result=sql(query,stage='hr_storage').strip()
-    if result=='DS_NONE':
-        # Session-local OMF destination inside the validated persistent mount.
-        # Oracle chooses a new filename. Never reuse or overwrite a datafile.
-        sql(f"""alter session set db_create_file_dest='/opt/oracle/oradata';
-create tablespace {dedicated} datafile size 16M autoextend on next 8M maxsize 128M;""",
-            stage='hr_allocate')
-        result=sql(query,stage='hr_storage').strip()
-        if result!='DS_TS='+dedicated:
-            raise Stop('hr_allocate')
-    match=re.fullmatch(r'DS_TS=([A-Z][A-Z0-9_#$]{0,127})',result)
-    if not match or match[1] in ('SYSTEM','SYSAUX'):
-        raise Stop('hr_storage')
-    return match[1]
-
-
-def provision_hr(token,found):
-    # Never grant privileges to an unrelated HR account. Bind retry to the
-    # managed volume and Oracle user ID, not just a saved password file.
-    pending=DATA/'hr-grant.pending'
-    if found and not os.path.lexists(pending):
-        return
-    if pending.is_symlink():
-        raise Stop('hr_credentials')
-    if not found:
-        space=hr_tablespace(token)
-        sql(f'create user HR identified by "hr" default tablespace "{space}" quota 100M on "{space}";',
-            stage='hr_create')
-    uid=sql("select to_char(user_id,'FM999999999999') from dba_users where username='HR';",
-            stage='hr_grant').strip()
-    if not re.fullmatch(r'[0-9]{1,12}',uid):
-        raise Stop('hr_grant')
-    identity=token+':'+uid
-    if found:
-        if not pending.is_file() or pending.stat().st_uid!=os.getuid() or pending.read_text()!=identity:
-            raise Stop('hr_partial')
-    else:
-        with tempfile.NamedTemporaryFile(dir=DATA,mode='w',delete=False) as marker:
-            marker.write(identity)
-        Path(marker.name).replace(pending)
-    sql('grant create session,create table,create view,create sequence,create procedure,create trigger to HR;',
-        stage='hr_grant')
-    pending.unlink()
-
-
 def wait_hr_listener():
     for _ in range(45):
         status=run(POD,'exec',ORACLE,'lsnrctl','services',optional=True,seconds=6) or ''
@@ -706,7 +635,7 @@ def wait_hr_listener():
         raise Stop('hr_listener')
 
 
-def oracle(item,lite=False):
+def oracle(item):
     pod='/usr/bin/podman'
     info=run(pod,'inspect','--type','container',ORACLE,optional=True)
     exists=info is not None
@@ -714,12 +643,16 @@ def oracle(item,lite=False):
         record=json.loads(info)[0]
         if record['Config']['Labels'].get('io.devstation.study')!='1':
             raise Stop("conflict")
+        if record['Config']['Labels'].get('io.devstation.edition')=='lite':
+            raise Stop('oracle_legacy')
         if not record['State']['Running']:
             run(pod,'start',ORACLE)
     elif item=="Oracle AI Database Free":
         saved=DATA/'oracle-volume.json'
         if saved.is_file():
             backup=json.loads(saved.read_text())
+            if backup.get('lite'):
+                raise Stop('oracle_legacy')
             token=backup['token']
             image_id=backup['image']
             if not re.fullmatch('[0-9a-f]{12}',token) or not re.fullmatch('(?:sha256:)?[0-9a-f]{64}',image_id):
@@ -727,14 +660,14 @@ def oracle(item,lite=False):
             run(pod,'volume','exists','devstation-data-'+token)
             run(pod,'secret','exists','devstation-'+token)
             run(pod,'image','exists',image_id)
-            start_database(token,image_id,backup.get('lite') is True)
+            start_database(token,image_id)
             saved.unlink()
             oracle(item)
             return 'done'
         if shutil.disk_usage(HOME).free < 15*1024**3:
             raise Stop("space")
-        image='container-registry.oracle.com/database/free:' + ('23.26.3.0-lite-amd64' if lite else 'latest')
-        report(task='oraclePullLite' if lite else 'oraclePull')
+        image='container-registry.oracle.com/database/free:latest'
+        report(task='oraclePull')
         run(pod,'pull',image,seconds=2400)
         report(task='oracleStart')
         image_id=run(pod,'image','inspect','--format','{{.Id}}',image)
@@ -744,7 +677,7 @@ def oracle(item,lite=False):
         password='Ds9'+secrets.token_hex(12)
         run(pod,'secret','create',secret,'-',data=password)
         run(pod,'volume','create',volume)
-        start_database(token,image_id,lite)
+        start_database(token,image_id)
     else:
         raise Stop('oracle')
     if item in (DBFREE,HR):
@@ -800,11 +733,15 @@ then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
     if not credentials.exists():
         with os.fdopen(os.open(credentials,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as out:
             out.write(expected)
-    provision_hr(token,found)
+    if not found:
+        try:
+            sql('create user HR identified by "hr" default tablespace USERS quota 100M on USERS;\ngrant create session,create table,create view,create sequence,create procedure,create trigger to HR;')
+        except Stop:
+            raise Stop('hr_create') from None
     cmd=(pod,'exec','-i',ORACLE,'sqlplus','-L','-s','/nolog')
     connect='whenever sqlerror exit failure rollback\nconnect HR/"hr"@//127.0.0.1:1521/FREEPDB1\n'
     for attempt in range(6):
-        login=run(*cmd,sql_stage='hr_login',data=connect+"select 'LOGIN_OK' from dual;\nexit\n",optional=True,seconds=10) or ''
+        login=run(*cmd,data=connect+"select 'LOGIN_OK' from dual;\nexit\n",optional=True,seconds=10) or ''
         if 'LOGIN_OK' in login: break
         if stop_requested(): raise Stop('stopped')
         # Only retry transient listener errors, never a rejected credential.
@@ -812,7 +749,7 @@ then 'HR_OK' else 'HR_PARTIAL' end from dba_objects where owner='HR';""")
         time.sleep(3)
     else: raise Stop('hr_listener')
     report(task='schema')
-    output=run(*cmd,sql_stage='hr_verify',data=connect+'set define off\nset sqlblanklines on\n'+'\n'.join(scripts)+'\ncommit;\nexit\n',optional=True)
+    output=run(*cmd,data=connect+'set define off\nset sqlblanklines on\n'+'\n'.join(scripts)+'\ncommit;\nexit\n',optional=True)
     report(task='checkHR')
     if output is None or re.search(r'(ORA|SP2)-[0-9]+',output) or not hr_ready() or 'HR_OK' not in sql("select 'HR_OK' from hr.employees having count(*)=107;"):
         raise Stop('hr_verify')
@@ -864,7 +801,7 @@ def project(item,root):
     return "done"
 
 
-def execute(item,work,lite=False):
+def execute(item,work):
     if item==DESKTOP:
         return install_desktop()
     if item in FLAT:
@@ -913,7 +850,7 @@ def execute(item,work,lite=False):
             raise Stop('repo_access')
         run('/usr/bin/git','-C',dest,'rev-parse','--verify','HEAD')
     elif item in ('Oracle HR','Oracle AI Database Free'):
-        return oracle(item,lite)
+        return oracle(item)
     elif item=='Oracle SQL Developer for VS Code':
         ext='Oracle.sql-developer'
         code=extension()
@@ -1156,12 +1093,13 @@ def inspect_removal(item,rec,individual):
     return row
 
 
-def remove_batch(rows):
+def remove_batch(rows,language='pt'):
     names=list(dict.fromkeys(name for row in rows for name in row['packages']))
     removal_packages(names)
     reason='verify'
     try:
-        run('/usr/bin/pkexec','/usr/bin/dpkg','--remove',*names,cwd=Path('/'),seconds=1800)
+        run('/usr/bin/pkexec','/usr/lib/devstation/beta-2-21/remove-packages',
+            'en-remove' if language=='en' else 'pt-remove',*names,cwd=Path('/'),seconds=1800)
     except Stop as ex:
         # dpkg may have removed only part of the group.
         reason=str(ex)
@@ -1379,7 +1317,7 @@ def locked_removal(req,emit,con):
             if len(ready)==1:
                 ready[0][0]['state']=remove_one(ready[0][0])
             else:
-                remove_batch([r for r,_ in ready])
+                remove_batch([r for r,_ in ready],req.get('language'))
         except Exception as ex:
             for row,_ in ready:
                 row.update(state='remove_failed',reason=str(ex) if isinstance(ex,Stop) else 'command')
@@ -1388,7 +1326,7 @@ def locked_removal(req,emit,con):
     return dict(rows=rows)
 
 
-def apply(plan,emit,editor_ok,dependencies,profile='single',lite=False):
+def apply(plan,emit,editor_ok,dependencies,profile='single'):
 
     global ACTIVE
     con=db()
@@ -1499,7 +1437,7 @@ def apply(plan,emit,editor_ok,dependencies,profile='single',lite=False):
                     row['state']='present'
                     folders.append(old['folder'])
                 else:
-                    row['state']=execute(item,work,True) if lite and item==DBFREE else execute(item,work)
+                    row['state']=execute(item,work)
                 if row['state']=='done':
                     record=receipt(item,folder.name if folder else '')
                     track(con,item,profile,record)
@@ -2321,7 +2259,7 @@ def dispatch(req):
         return plan
     if plan['revision']!=req['revision']:
         raise Stop("changed")
-    return apply(plan,emit,req.get('editor') is True,req['dependencies'],scope,req.get('oracleLite') is True)
+    return apply(plan,emit,req.get('editor') is True,req['dependencies'],scope)
 
 
 if __name__=='__main__':

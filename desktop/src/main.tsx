@@ -258,9 +258,6 @@ function App() {
     read("lang") === "en" ? "en" : "pt",
   );
   const zoom = useZoom(lang === "pt");
-  const [oracleChoice,setOracleChoice]=useState<""|"full"|"lite"|"client">("");
-  const [oracleWarning,setOracleWarning]=useState(false);
-  const oracleField=useRef<HTMLSelectElement>(null);
   const [terminalLinks,setTerminalLinks]=useState(read("terminalLinks")==="on");
   const [shortcuts, setShortcuts] = useState(read("shortcuts") !== "off");
   const [light, setLight] = useState(read("theme") === "light");
@@ -365,11 +362,7 @@ function App() {
           "Review tools and dependencies in the installation plan.",
         )
       : t.notice;
-  const oracleItems = ["Oracle HR","Oracle AI Database Free","Oracle SQL Developer Desktop"];
-  const studies = !standalone && profile.id === "education";
-  const chosen = resolve(studies && !oracleChoice
-    ? items.filter(id => !oracleItems.includes(id))
-    : items, excluded);
+  const chosen = resolve(items, excluded);
   // Keep in sync with STACK in workspace.py. Partial installs do not activate services.
   const requiresAccess = native && ["gateway","bridge","adaptive","skills","control-room",
     "openclaw","node","npm","venv","python3","git"].every(id=>chosen.includes(id));
@@ -382,7 +375,6 @@ function App() {
     excluded: string[];
     jobId: string;
     profile: string;
-    oracleLite: boolean;
     terminalLinks: boolean;
     shortcuts: boolean;
     direct: boolean;
@@ -420,7 +412,7 @@ function App() {
       ).join("");
       setJob({
         jobId,
-        oracleLite: studies && !direct && oracleChoice==="lite", terminalLinks, shortcuts,
+        terminalLinks, shortcuts,
         ids: direct?.ids ?? (remove ? (standalone ? chosen.filter(id => items.includes(id)) : resolve(profile.items)) : chosen),
         excluded: remove || direct ? [] : excluded.filter(id => chosen.some(k => index.get(k)?.dependencies.includes(id))),
         action:
@@ -461,13 +453,13 @@ function App() {
     });
   }
   // Once per release/user. Failure never blocks the overview or marks onboarding complete.
-  const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.20") !== "seen");
+  const [firstOpen, setFirstOpen] = useState(() => native && read("welcome.2.21") !== "seen");
   const startup = firstOpen && inventory.busy;
   useEffect(() => {
     if (!firstOpen || inventory.busy) return;
     setFirstOpen(false);
     if (!inventory.failed && inventory.data) {
-      try { localStorage.setItem("devstation.welcome.2.20", "seen"); } catch { /* session still continues */ }
+      try { localStorage.setItem("devstation.welcome.2.21", "seen"); } catch { /* session still continues */ }
     }
   }, [firstOpen, inventory.busy, inventory.failed, inventory.data]);
   const scope = standalone
@@ -480,13 +472,6 @@ function App() {
     index.get(id)!,
   );
   function update(next: string[], omit: string[] = []) {
-    if(studies && oracleChoice){
-      const active=resolve(next,omit);
-      const client=oracleChoice==="client";
-      if(!active.includes("Oracle SQL Developer Desktop") ||
-         active.includes("Oracle HR")===client || active.includes("Oracle AI Database Free")===client ||
-         (!client && !active.includes("Podman"))) setOracleChoice("");
-    }
     setApprovedAccess("");
     setAccessWarning(false);
     setItems(next);
@@ -496,10 +481,6 @@ function App() {
   const current = items;
   const satisfied=(id:string)=>!items.includes(id) && chosen.includes(id) && !inventory.demo && facts.get(id)?.t.presence==="Present";
   function toggle(id: string, editor = false) {
-    if(!editor && studies && !oracleChoice && oracleItems.includes(id)){
-      requestOracleChoice();
-      return;
-    }
     const roots = editor ? draft : current;
     const omit = editor ? draftExcluded : excluded;
     const active = resolve(roots, omit);
@@ -586,8 +567,6 @@ function App() {
         ? profiles.findIndex((p) => p.id === editing.id)
         : profiles.length,
     );
-    setOracleChoice("");
-    setOracleWarning(false);
     setProfileItems(draft);
     setProfileExcluded([]);
     setModal(null);
@@ -632,7 +611,7 @@ function App() {
   }, [style, startup]);
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
-    document.title = t.pages[page] + " · Devstation (Beta 2.20)";
+    document.title = t.pages[page] + " · Devstation (Beta 2.21)";
     document.documentElement.dataset.theme = light ? "light" : "dark";
     try {
       for (const [k, v] of Object.entries({
@@ -678,7 +657,7 @@ function App() {
     if (next === 1) setBrowser(old => ({visit: old.visit + 1, search: value}));
     setModal(null);
     requestAnimationFrame(() => {
-      if(document.activeElement===oracleField.current || document.activeElement===accessField.current) return;
+      if(document.activeElement===accessField.current) return;
       window.scrollTo(0, 0);
       title.current?.focus({ preventScroll: true });
     });
@@ -692,40 +671,6 @@ function App() {
     >
       {light ? <Moon /> : <Sun />}
     </button>
-  );
-  function requestOracleChoice(){
-    setOracleWarning(true);
-    oracleField.current?.focus();
-    oracleField.current?.parentElement?.scrollIntoView({block:"center"});
-  }
-  const oracleSelector = studies && (
-    <div className="study-oracle">
-      <label htmlFor="study-edition">{tr("Ambiente Oracle","Oracle environment")}</label>
-      <select id="study-edition" ref={oracleField} required value={oracleChoice}
-        aria-invalid={oracleWarning} aria-describedby="study-help"
-        onChange={e=>{
-          const value=e.target.value;
-          if(value!=="client" && value!=="full" && value!=="lite") return;
-          const roots=items.filter(x=>!oracleItems.includes(x));
-          roots.push("Oracle SQL Developer Desktop");
-          if(value!=="client") roots.push("Oracle HR");
-          const required=resolve(roots.filter(x=>x.startsWith("Oracle ")));
-          update(roots,excluded.filter(x=>!required.includes(x)));
-          setOracleChoice(value);
-          setOracleWarning(false);
-        }}>
-        <option disabled value="">{tr("Escolha uma opção","Choose an option")}</option>
-        <option value="full">{tr("Completo + HR (≈ 3,45 GB)","Full + HR (~3.45 GB)")}</option>
-        <option value="lite">Lite + HR (≈ 854 MB · experimental)</option>
-        <option value="client">{tr("Somente SQL Developer","SQL Developer only")}</option>
-      </select>
-      <div id="study-help">
-        {oracleWarning && <strong role="alert">{tr("Escolha um ambiente Oracle para continuar.","Choose an Oracle environment to continue.")}</strong>}
-        {oracleChoice==="client"
-          ? tr("Use um banco existente para executar consultas.","Use an existing database to run queries.")
-          : tr("Escolha obrigatória. Tamanhos de download para bancos novos. Bancos existentes são preservados.","Required. Download sizes apply to new databases. Existing databases are preserved.")}
-      </div>
-    </div>
   );
   const links = (
     <nav aria-label={t.nav}>
@@ -798,7 +743,7 @@ function App() {
         {links}
         {extra}
         <div className="version">
-          <span>{native ? "Beta 2.20" : t.preview}</span>
+          <span>{native ? "Beta 2.21" : t.preview}</span>
         </div>
       </aside>
       <div className={page === 1 ? "workspace showing-catalog" : page === 3 && overviewTab === "inventory" ? "workspace showing-inventory" : "workspace"}>
@@ -854,7 +799,7 @@ function App() {
             <div>
               <div className="eyebrow" data-step={page === 3 ? 1 : page + 2}>
                 <span />
-                {native ? "Beta 2.20" : t.preview}
+                {native ? "Beta 2.21" : t.preview}
               </div>
               <h1 tabIndex={-1} ref={title}>
                 {t.titles[page]}
@@ -954,11 +899,7 @@ function App() {
                             name="profile"
                             checked={i === selected}
                             onChange={() => {
-                              setOracleChoice("");
-                              setOracleWarning(false);
                               select(i);
-                              if(p.id==="education") requestAnimationFrame(()=>
-                                oracleField.current?.parentElement?.scrollIntoView({block:"center"}));
                               update(p.items);
                             }}
                           />
@@ -994,7 +935,6 @@ function App() {
                       </div>
                     ))}
                   </div>
-                  {oracleSelector}
                   <div className="actions">
                     <button className="link" onClick={() => edit()}>
                       <Plus size={16} />
@@ -1002,7 +942,7 @@ function App() {
                     </button>
                     <button
                       className="link"
-                      onClick={() => {if(studies) {setOracleChoice(""); setOracleWarning(false);} update(profile.items);}}
+                      onClick={() => update(profile.items)}
                     >
                       {tr("Restaurar seleção", "Reset selection")}
                     </button>
@@ -1027,7 +967,6 @@ function App() {
                   </div>
                 </fieldset>
               )}
-              {page === 2 && oracleSelector}
               {page === 2 && (
                 <section className="summary">
                   {excluded.length > 0 && <p role="alert" className="excluded-note">
@@ -1236,7 +1175,7 @@ function App() {
                     {modified && (
                       <button
                         className="link"
-                        onClick={() => {if(studies) {setOracleChoice(""); setOracleWarning(false);} update(profile.items);}}
+                      onClick={() => update(profile.items)}
                       >
                         {tr("Restaurar seleção", "Reset selection")}
                       </button>
@@ -1379,10 +1318,6 @@ function App() {
                       className="primary start"
                       disabled={!chosen.length}
                       onClick={() => {
-                        if(studies && !oracleChoice){
-                          requestOracleChoice();
-                          return;
-                        }
                         if(requiresAccess && approvedAccess!==accessKey){
                           setAccessWarning(true);
                           accessField.current?.focus();
@@ -1567,7 +1502,7 @@ function App() {
                     ? tr("Editar perfil", "Edit profile")
                     : tr("Adicionar perfil", "Add profile")
                   : modal === "menu"
-                    ? "Devstation (Beta 2.20)"
+                    ? "Devstation (Beta 2.21)"
                     : t[modal]
           }
           label={t.close}
@@ -1734,8 +1669,8 @@ function App() {
               <p>{t.keys}</p>
               <p>
                 {tr(
-                  "Abra Devstation (Beta 2.20) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
-                  "Open Devstation (Beta 2.20) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
+                  "Abra Devstation (Beta 2.21) pelo menu Desenvolvimento. Se quiser um atalho na área de trabalho, use Adicionar à área de trabalho no menu do Mint. O pacote não cria atalhos pessoais automaticamente.",
+                  "Open Devstation (Beta 2.21) from the Development menu. To create a desktop shortcut, use Add to desktop in Mint's menu. The package does not create personal shortcuts automatically.",
                 )}
               </p>
               <p>{notice}</p>

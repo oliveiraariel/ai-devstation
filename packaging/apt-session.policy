@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <policyconfig>
   <vendor>DevStation</vendor>
-  <action id="io.github.oliveiraariel.devstation.beta220.pt.install">
+  <action id="io.github.oliveiraariel.devstation.beta221.pt.install">
     <description>Gerenciar pacotes do DevStation</description>
     <message>Digite sua senha para que o DevStation atualize a lista de pacotes e instale as ferramentas selecionadas.</message>
     <defaults>
@@ -9,10 +9,10 @@
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-20/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/apt-session</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">pt-install</annotate>
   </action>
-  <action id="io.github.oliveiraariel.devstation.beta220.pt.update">
+  <action id="io.github.oliveiraariel.devstation.beta221.pt.update">
     <description>Gerenciar pacotes do DevStation</description>
     <message>Digite sua senha para que o DevStation atualize a lista de pacotes e as ferramentas selecionadas.</message>
     <defaults>
@@ -20,10 +20,10 @@
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-20/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/apt-session</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">pt-update</annotate>
   </action>
-  <action id="io.github.oliveiraariel.devstation.beta220.pt.reinstall">
+  <action id="io.github.oliveiraariel.devstation.beta221.pt.reinstall">
     <description>Gerenciar pacotes do DevStation</description>
     <message>Digite sua senha para que o DevStation atualize a lista de pacotes e reinstale as ferramentas selecionadas.</message>
     <defaults>
@@ -31,10 +31,10 @@
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-20/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/apt-session</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">pt-reinstall</annotate>
   </action>
-  <action id="io.github.oliveiraariel.devstation.beta220.en.install">
+  <action id="io.github.oliveiraariel.devstation.beta221.en.install">
     <description>Manage DevStation packages</description>
     <message>Enter your password to let DevStation refresh the package list and install the selected tools.</message>
     <defaults>
@@ -42,10 +42,10 @@
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-20/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/apt-session</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">en-install</annotate>
   </action>
-  <action id="io.github.oliveiraariel.devstation.beta220.en.update">
+  <action id="io.github.oliveiraariel.devstation.beta221.en.update">
     <description>Manage DevStation packages</description>
     <message>Enter your password to let DevStation update the package list and the selected tools.</message>
     <defaults>
@@ -53,10 +53,10 @@
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-20/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/apt-session</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">en-update</annotate>
   </action>
-  <action id="io.github.oliveiraariel.devstation.beta220.en.reinstall">
+  <action id="io.github.oliveiraariel.devstation.beta221.en.reinstall">
     <description>Manage DevStation packages</description>
     <message>Enter your password to let DevStation refresh the package list and reinstall the selected tools.</message>
     <defaults>
@@ -64,7 +64,51 @@
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-20/apt-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/apt-session</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">en-reinstall</annotate>
+  </action>
+  <action id="io.github.oliveiraariel.devstation.beta221.pt.remove">
+    <description>Gerenciar pacotes do DevStation</description>
+    <message>Digite sua senha do Linux para que o DevStation remova as ferramentas selecionadas.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/remove-packages</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">pt-remove</annotate>
+  </action>
+  <action id="io.github.oliveiraariel.devstation.beta221.en.remove">
+    <description>Gerenciar pacotes do DevStation</description>
+    <message>Enter your password to let DevStation remove the selected tools.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/remove-packages</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">en-remove</annotate>
+  </action>
+  <action id="io.github.oliveiraariel.devstation.beta221.pt.uninstall">
+    <description>Gerenciar pacotes do DevStation</description>
+    <message>Digite sua senha do Linux para desinstalar o DevStation Beta 2.21. Seus projetos e bancos de dados serão mantidos.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/remove-packages</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">pt-uninstall</annotate>
+  </action>
+  <action id="io.github.oliveiraariel.devstation.beta221.en.uninstall">
+    <description>Gerenciar pacotes do DevStation</description>
+    <message>Enter your password to uninstall DevStation Beta 2.21. Your projects and databases will be kept.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/devstation/beta-2-21/remove-packages</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">en-uninstall</annotate>
   </action>
 </policyconfig>

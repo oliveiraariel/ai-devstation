@@ -210,17 +210,6 @@ footer .primary {
 .excluded-tool strong { text-decoration: line-through; }
 .excluded-note { padding: 8px; border: 1px solid var(--line); }
 
-.study-oracle {
-  display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;
-  padding:12px;margin:10px 0;border:1px solid currentColor;
-  background:color-mix(in srgb,currentColor 4%,transparent);
-  scroll-margin-block:80px;
-}
-.study-oracle label {font-weight:700}
-.study-oracle select {flex:0 1 320px;min-width:0;max-width:100%;min-height:36px}
-.study-oracle #study-help {flex:1 1 250px;line-height:1.4;overflow-wrap:anywhere}
-.study-oracle [role=alert] {display:block;margin-bottom:4px}
-.study-oracle select[aria-invalid=true] {outline:2px solid currentColor}
 
 .summary .workspace-permission {margin:10px 0;padding:10px;border:1px solid currentColor;line-height:1.4}
 .summary .workspace-permission label {display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin-top:6px;white-space:normal}

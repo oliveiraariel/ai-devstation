@@ -23,21 +23,21 @@ class AptSession(unittest.TestCase):
 
     def test_localized_policy_matches_helper(self):
         actions = ET.parse('packaging/apt-session.policy').findall('action')
-        self.assertEqual(len(actions), 6)
+        self.assertEqual(len(actions), 10)
         keys = set()
         for action in actions:
             fields = {x.get('key'): x.text for x in action.findall('annotate')}
             key = fields['org.freedesktop.policykit.exec.argv1']
             keys.add(key)
-            self.assertEqual(action.get('id'), 'io.github.oliveiraariel.devstation.beta220.' + key.replace('-', '.'))
+            self.assertEqual(action.get('id'), 'io.github.oliveiraariel.devstation.beta221.' + key.replace('-', '.'))
             self.assertEqual(fields['org.freedesktop.policykit.exec.path'],
-                             '/usr/lib/devstation/beta-2-20/apt-session')
+                             '/usr/lib/devstation/beta-2-21/'+('remove-packages' if key.endswith(('-remove','-uninstall')) else 'apt-session'))
             self.assertEqual([item.text for item in action.find('defaults')], ['auth_admin']*3)
             text = action.findtext('message')
             self.assertIn('sua senha' if key.startswith('pt-') else 'your password', text)
             self.assertNotIn('/usr/', text)
         self.assertEqual(keys, {lang+'-'+op for lang in ('pt','en')
-                                for op in ('install','update','reinstall')})
+                                for op in ('install','update','reinstall','remove','uninstall')})
 
     def test_prompt_mismatch_stops_before_refresh(self):
         m = self.mod
