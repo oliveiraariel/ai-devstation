@@ -18,4 +18,9 @@ O catálogo consultava latest enquanto a instalação solicitava sempre 2026.12.
 
 Passaram 211 testes Python, incluindo seis novos com npm simulado e arquivos locais, 128 testes Rust, TypeScript e build Vite. Sem download real do npm, execução do Gateway ou validação gráfica em Mint. Identidade do pacote continua na base até o fechamento da versão.
 
-Próxima ação — etapa 2, indicadores e reparação de perfis.
+## Etapa 2 e início da etapa 3 — 30/12/2026
+O inventário informa vínculos ativos de cada ferramenta com perfis. A contagem usa a seleção salva com dependências. Sem leitura confiável, não há reparo automático. O botão Reparar perfil prepara o plano somente com faltantes e exige revisão. A ausência de qualquer vínculo remanescente limita a distinção entre uma tentativa totalmente frustrada e um perfil nunca usado.
+
+O CSS compartilhado reserva espaço para palavras inteiras e reposiciona o status em contêiner estreito. WebKitGTK em tela virtual com inventário simulado mostrou Essencial 5/6, reparação de um item e cinco preservados. Teste de geometria com cinco rótulos, seis estilos, dois temas e larguras 300, 480 e 780 px passou nas 180 combinações. Chromium ausente, por isso a suíte Playwright não rodou. Passaram 211 testes Python, verificação TypeScript e compilação Vite. Não há novo instalador nesta etapa.
+
+Próxima ação — concluir a etapa 3 com rodapé, sobreposições e zoom em janelas reais, depois autenticação, agentes e entrega.

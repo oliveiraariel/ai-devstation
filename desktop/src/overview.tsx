@@ -23,6 +23,7 @@ type Snapshot = Omit<typeof sample, "tools" | "desktop" | "release" | "os"> & {
   os: string | null;
   tools: (Omit<(typeof sample.tools)[number], "candidate" | "version"> & {
     actions?: string[];
+    owners?: string[];
     route?: string;
     download?: number | null;
     versions?: {

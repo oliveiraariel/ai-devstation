@@ -182,3 +182,28 @@
 }
 .apt-live .tool-progress { display:grid; gap:6px; margin-top:4px }
 .apt-live .tool-progress progress { width:100%; height:8px }
+
+/* Keep whole words in the status column, even in a resized dialog. */
+.shell .install-window .batch-rows { container-type: inline-size; }
+.shell .batch .batch-row > div,
+.shell .batch .batch-row .tool-progress,
+.shell .batch .batch-row progress { min-width: 0; max-width: 100%; }
+.shell .batch .batch-row > b {
+  min-width: min-content;
+  width: max-content;
+  max-width: 15em;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-align: end;
+  justify-self: end;
+}
+@container (max-width: 32rem) {
+  .shell .batch .batch-row { grid-template-columns: 20px minmax(0, 1fr); }
+  .shell .batch .batch-row > :is(b, button) {
+    grid-column: 2;
+    justify-self: start;
+    text-align: start;
+    max-width: 100%;
+  }
+}

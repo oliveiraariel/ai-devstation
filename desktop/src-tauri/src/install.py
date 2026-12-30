@@ -1675,12 +1675,16 @@ def scan_catalog():
     flat=flat_versions(raw['flat'])
     remote=flat_versions(raw['remote'])
     records={}
+    owners={}
     ledger=DATA/'operations.sqlite'
     if ledger.is_file() and not ledger.is_symlink():
         try:
             with sqlite3.connect(ledger.as_uri()+'?mode=ro',uri=True,timeout=.3) as dbro:
                 for key,detail in dbro.execute('SELECT tool,detail FROM receipts'):
                     records[key]=json.loads(detail)
+                for key,owner in dbro.execute('SELECT tool,owner FROM uses ORDER BY owner'):
+                    if owner!='single':
+                        owners.setdefault(key,[]).append(owner)
             dbro.close()
         except (ValueError,sqlite3.Error):
             pass
@@ -1820,7 +1824,7 @@ def scan_catalog():
         if k==DBFREE and (DATA/'oracle-pending-v1.json').exists():
             present,known,source=True,True,'Oracle recovery'
         state='Present' if present else 'AbsentInScope' if known else 'Unknown'
-        result.append(dict(id=k,managed=k in records,route=route,source=source,presence=state,version=local,candidate=available,
+        result.append(dict(id=k,owners=owners.get(k,[]),managed=k in records,route=route,source=source,presence=state,version=local,candidate=available,
              copies=int(present),partial=not known,freshness='Same' if local and available==local else 'Unknown'))
     return result
 
@@ -1868,6 +1872,7 @@ def merge_catalog(base):
     for row in scan_catalog():
         old=rows.get(row['id'])
         if old:
+            old['owners']=row.get('owners',[])
             old['managed']=row.get('managed',False)
             old['route']=row.get('route')
         if old and row['id']=='openclaw':

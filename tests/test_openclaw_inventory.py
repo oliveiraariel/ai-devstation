@@ -67,11 +67,13 @@ class OpenClawInventory(unittest.TestCase):
     def test_shared_then_archived(self):
         a = self.a
         a.track(self.con, 'openclaw', 'second')
+        self.assertEqual(self.scan()['owners'], ['agents', 'second'])
         for profile, expected in [('agents','Present'), ('second','AbsentInScope')]:
             req = dict(ids=['openclaw'], profile=profile, dependencies={})
             plan = a.removal(req, lambda _: None)
             a.removal(dict(req, revision=plan['revision']), lambda _: None)
             self.assertEqual(self.scan()['presence'], expected)
+            self.assertNotIn(profile, self.scan()['owners'])
         self.assertEqual(self.scan()['actions'], ['install'])
         self.assertTrue(list((a.DATA/'preservados').glob('*/*-openclaw/package.json')))
 

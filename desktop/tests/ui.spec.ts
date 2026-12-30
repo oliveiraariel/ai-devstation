@@ -3147,3 +3147,59 @@ test("plan actions stay at the bottom while tools scroll and the window resizes"
     }
   }
 });
+
+test("profile repair reviews only absent components", async ({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("devstation.welcome.2.21","seen");
+    (window as any).__TAURI__={core:{invoke:async (cmd:string)=>{
+      if(cmd!=="inventory") throw Error("offline");
+      return {time:1780000000,os:"linuxmint",release:"22.3",arch:"x86_64",
+        desktop:"Cinnamon",target:"Planned",services:[],
+        tools:["git","venv","python3","curl","ca-certificates","unzip"].map(id=>({
+          id,owners:["essential"],source:"dpkg",presence:id==="venv"?"AbsentInScope":"Present",
+          actions:id==="venv"?["install"]:[],partial:false,copies:id==="venv"?0:1,
+          version:null,candidate:null,freshness:"Unknown"
+        }))};
+    }}};
+  });
+  await open(page);
+  const card=page.locator(".profile-box").first();
+  await expect(card).toContainText("Instalação incompleta · 5/6");
+  await card.locator(".repair-profile").click();
+  await expect(page.locator("main")).toContainText("Python venv");
+  await expect(page.locator("main")).toContainText("Já instaladas e preservadas");
+});
+
+test("whole progress labels in six styles and both themes", async ({page})=>{
+  await open(page);
+  const failures=await page.evaluate(async ()=>{
+    const fails:string[]=[];
+    const box=document.createElement("div");
+    box.className="install-window";
+    box.innerHTML='<div class="batch"><div class="batch-rows"></div></div>';
+    document.querySelector(".shell")!.append(box);
+    const rows=box.querySelector(".batch-rows")!;
+    for(const label of ["Conta desativada","Executando","Arquivada","Removida","Verificação pendente"]){
+      rows.insertAdjacentHTML("beforeend",'<div class="batch-row"><svg></svg><div>Oracle SQL Developer Desktop<progress></progress></div><b>'+label+'</b></div>');
+    }
+    for(const style of [0,2,3,4,5,6]) for(const theme of ["light","dark"]) {
+      document.documentElement.className="s"+style;
+      document.documentElement.dataset.theme=theme;
+      await document.fonts.ready;
+      for(const width of [300,480,780]) {
+        box.style.width=width+"px";
+        for(const b of rows.querySelectorAll("b")){
+          const bad=Array.from(b.textContent!.matchAll(/\S+/g)).some(word=>{
+            const range=document.createRange();
+            range.setStart(b.firstChild!,word.index!);
+            range.setEnd(b.firstChild!,word.index!+word[0].length);
+            return range.getClientRects().length!==1;
+          });
+          if(bad || rows.scrollWidth>rows.clientWidth+1) fails.push([style,theme,width,b.textContent].join("/"));
+        }
+      }
+    }
+    return fails;
+  });
+  expect(failures).toEqual([]);
+});

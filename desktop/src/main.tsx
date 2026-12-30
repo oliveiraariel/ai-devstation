@@ -466,6 +466,25 @@ function App() {
     ? tr("Seleção avulsa", "Individual selection")
     : profile[lang];
   const facts = new Map(inventory.entries.map((row) => [row.t.id, row]));
+  function profileHealth(p: Plan) {
+    const ids = resolve(p.items);
+    const present = ids.filter(id => facts.get(id)?.t.presence === "Present" && !facts.get(id)?.t.partial);
+    const missing = ids.filter(id => facts.get(id)?.t.presence === "AbsentInScope" && !facts.get(id)?.t.partial);
+    const tracked = ids.some(id => facts.get(id)?.t.owners?.includes(p.id));
+    const busy = inventory.busy || inventory.demo || inventory.failed || !inventory.data;
+    const uncertain = busy || present.length + missing.length !== ids.length;
+    const status = busy ? (inventory.busy ? tr("Verificando", "Checking") : tr("Sem leitura", "Not checked"))
+      : uncertain ? tr("Verificação pendente", "Check pending")
+      : !missing.length ? tr("Instalado", "Installed")
+      : tracked ? tr("Instalação incompleta", "Incomplete installation")
+      : present.length ? tr("Parcialmente instalado", "Partially installed")
+      : tr("Não instalado", "Not installed");
+    const repair = !uncertain && missing.length > 0 && (tracked || present.length > 0)
+      && missing.every(id => facts.get(id)?.t.actions?.includes("install"));
+    return {present, missing, repair, text: busy ? status : status+" · "+present.length+"/"+ids.length};
+  }
+  const alreadyPresent = excluded.length > 0 && !inventory.busy && !inventory.failed &&
+    !inventory.demo && excluded.every(id => facts.get(id)?.t.presence === "Present" && !facts.get(id)?.t.partial);
   const tools = chosen.map((id) => index.get(id)!);
   const deps = chosen.filter((id) => !items.includes(id)).length;
   const pool = [...new Set([...resolve(profile.items), ...chosen, ...excluded])].map((id) =>
@@ -885,7 +904,9 @@ function App() {
                 <fieldset>
                   <legend>{t.choose}</legend>
                   <div className="profiles">
-                    {profiles.map((p, i) => (
+                    {profiles.map((p, i) => {
+                      const health = profileHealth(p);
+                      return (
                       <div className="profile-box" key={p.id}>
                         <label
                           className={
@@ -917,7 +938,7 @@ function App() {
                           </span>
                           <span className="count">
                             <Package size={15} />
-                            {resolve(p.items).length} {t.tools}
+                            {health.text}
                           </span>
                         </label>
                         <button
@@ -932,8 +953,19 @@ function App() {
                           <Settings2 size={15} />
                           {tr("Editar perfil", "Edit profile")}
                         </button>
+                        {health.repair && (
+                          <button className="link repair-profile"
+                            title={health.missing.map(id => index.get(id)?.name ?? id).join(", ")}
+                            onClick={() => {
+                              select(i);
+                              update(health.missing, health.present);
+                              go(2);
+                            }}>
+                            {tr("Reparar perfil", "Repair profile")} · {health.missing.length}
+                          </button>
+                        )}
                       </div>
-                    ))}
+                    );})}
                   </div>
                   <div className="actions">
                     <button className="link" onClick={() => edit()}>
@@ -969,7 +1001,11 @@ function App() {
               )}
               {page === 2 && (
                 <section className="summary">
-                  {excluded.length > 0 && <p role="alert" className="excluded-note">
+                  {alreadyPresent && <p className="excluded-note">
+                    <strong>{tr("Já instaladas e preservadas", "Already installed and kept")} · </strong>
+                    {excluded.map(id=>index.get(id)?.name ?? id).join(", ")}
+                  </p>}
+                  {!alreadyPresent && excluded.length > 0 && <p role="alert" className="excluded-note">
                     <strong>{tr("Fora do plano", "Excluded")} · {excluded.map(id=>index.get(id)?.name ?? id).join(", ")}. </strong>{tr("Itens desmarcados ficam fora deste plano. As ferramentas selecionadas podem não funcionar sem suas dependências. O APT ainda resolve requisitos obrigatórios de pacotes.", "Unchecked items are excluded from this plan. Selected tools may not work without dependencies. APT still resolves mandatory package requirements.")}</p>}
                   <h2>
                     {reviewed ? (
