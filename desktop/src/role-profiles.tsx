@@ -55,7 +55,6 @@ export function RoleProfiles({
   const [note, notify] = useState("");
   const [transfer, show] = useState<"import" | "export">();
   const [portable, fill] = useState("");
-  const [consent, approve] = useState(false);
   const roles: Record<string, string> = {
     chat: tr("Conversa", "Chat"),
     planner: tr("Planejamento", "Planning"),
@@ -94,7 +93,6 @@ export function RoleProfiles({
     setFresh(false);
     edit(undefined);
     notify("");
-    approve(false);
     show(undefined);
     fill("");
   };
@@ -604,32 +602,25 @@ export function RoleProfiles({
                           )}
                         </p>
                         {key !== "equilibrio" && (
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={consent}
-                              onChange={(e) => approve(e.target.checked)}
-                            />
-                            {tr(
-                              "Autorizo o uso das contas configuradas para estes modelos, inclusive API paga e consumo de franquia.",
-                              "I authorize configured accounts for these models, including paid API and quota usage.",
-                            )}
-                          </label>
+                          <p id="profile-cost">{tr(
+                            "Os modelos usarão as contas configuradas. A assinatura consome franquia e o uso de API paga pode gerar cobranças.",
+                            "Models use configured accounts. Subscriptions use quota and paid API calls may incur charges."
+                          )}</p>
                         )}
                         <button
                           className="primary"
-                          disabled={
-                            !!invalid || (key !== "equilibrio" && !consent)
-                          }
+                          disabled={!!invalid}
+                          aria-describedby={key !== "equilibrio" ? "profile-cost" : undefined}
                           onClick={() =>
                             void request("activate", {
                               id: key,
                               profile: item,
-                              authorized: consent,
+                              authorized: key !== "equilibrio",
                             })
                           }
                         >
-                          {tr("Ativar perfil", "Activate profile")}
+                          {key === "equilibrio" ? tr("Ativar perfil", "Activate profile")
+                            : tr("Ativar e autorizar uso das contas", "Activate and authorize account use")}
                         </button>
                       </>
                     )

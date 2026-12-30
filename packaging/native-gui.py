@@ -203,7 +203,7 @@ def gui(mode):
     panel=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10)
     panel.get_style_context().add_class("panel");box.pack_start(panel,False,False,0)
     note=Gtk.Label(label=("Instalar o DevStation?" if mode=="install" else "Pronto para desinstalar"));note.get_style_context().add_class("status");note.set_xalign(0);note.set_line_wrap(True);note.set_max_width_chars(52);panel.pack_start(note,False,False,0)
-    info=Gtk.Label(label=("O Linux pedirá sua senha para instalar o DevStation. Se aparecer “apt-get”, é o gerenciador de pacotes do sistema." if mode=="install" else "Feche esta versão antes de continuar. As ferramentas, os projetos e os bancos serão preservados."))
+    info=Gtk.Label(label=("Digite sua senha na janela do Linux para instalar o DevStation. O Linux pode mostrar “apt-get” e o nome do pacote em uma mensagem em inglês." if mode=="install" else "Feche esta versão antes de continuar. As ferramentas, os projetos e os bancos serão preservados."))
     info.get_style_context().add_class("muted");info.set_xalign(0);info.set_line_wrap(True);info.set_max_width_chars(52);panel.pack_start(info,False,False,0)
     bar=Gtk.ProgressBar();bar.set_no_show_all(True);panel.pack_start(bar,False,False,0)
     log=Gtk.TextView(editable=False,monospace=True);log.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
@@ -283,7 +283,12 @@ def gui(mode):
                 cmd=package_command(mode,deb)
                 p=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
                 for line in p.stdout: GLib.idle_add(append,line)
-                if p.wait() or (not installed() if mode=="install" else present()):raise ValueError("APT não confirmou a operação. Consulte os detalhes da operação.")
+                result=p.wait()
+                if result==126:
+                    raise ValueError("Autorização cancelada. Para tentar novamente, clique no botão de confirmação.")
+                if result==127:
+                    raise ValueError("O Linux não conseguiu autorizar a operação. Confira os detalhes e tente novamente.")
+                if result or (not installed() if mode=="install" else present()):raise ValueError("APT não confirmou a operação. Consulte os detalhes da operação.")
                 msg="Devstation (Beta 2.21) está instalado. Clique em OK para fechar ou abra o aplicativo agora." if mode=="install" else "Desinstalação concluída."
                 if want:
                     try:
@@ -291,6 +296,7 @@ def gui(mode):
                     except (OSError,ValueError) as e: msg+=" Atalho: "+str(e)
                 if mode=="install" and old_packages:
                     try:
+                        GLib.idle_add(info.set_text,"O Linux pode pedir sua senha novamente para remover as versões antigas selecionadas.")
                         cmd=legacy_remove_command(old_packages)
                         p=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
                         for line in p.stdout: GLib.idle_add(append,line)
@@ -309,7 +315,7 @@ def gui(mode):
         nonlocal active
         if active:return
         active=True;bar.show();close.set_sensitive(False);go.set_sensitive(False);choice.set_sensitive(False)
-        note.set_text("Instalando…" if mode=="install" else "Desinstalando…");info.set_text("Digite sua senha na janela do Linux para autorizar a instalação do DevStation." if mode=="install" else "Digite sua senha na janela do Linux para desinstalar esta versão do DevStation.");GLib.timeout_add(120,pulse)
+        note.set_text("Instalando…" if mode=="install" else "Desinstalando…");info.set_text("Autorize a instalação do DevStation na janela do Linux. O comando apt-get instala o pacote selecionado." if mode=="install" else "Digite sua senha na janela do Linux para desinstalar esta versão do DevStation.");GLib.timeout_add(120,pulse)
         old_packages=[k for k,v in old_choices.items() if v.get_active()]
         for v in old_choices.values(): v.set_sensitive(False)
         threading.Thread(target=work,args=(choice.get_active(),old_packages),daemon=True).start()

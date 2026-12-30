@@ -28,4 +28,11 @@ Com avisos de preservação e tempo decorrido, a grade reduzia a lista de 11 fer
 
 Validação em WebKitGTK com tela virtual, interface compilada, inventário simulado e diálogo de desinstalação reproduzido com os estilos do produto. Em 960 × 600 e 1280 × 800, zoom nativo de 70%, 100%, 125% e 200%, seis estilos e duas opções de tema, passaram as 96 combinações. Conferidos início e fim da rolagem no plano, alinhamento à base, separação dos botões e altura da lista em dois tamanhos de diálogo. O estilo Windows 98 mantém sua paleta própria. TypeScript e Vite passaram. O Playwright listou 103 testes, incluindo a nova regressão, mas não executou a suíte por falta do Chromium. Pendente validação interativa em Mint/Ubuntu. Sem pacote nesta etapa.
 
-Próxima ação — etapa 4, autenticação da instalação, remoção e permissões do OpenClaw.
+## Etapa 4 — 30/12/2026
+O botão de instalação do conjunto OpenClaw explicita acesso local e início automático. O resumo detalha permissões e skills. Ativar um perfil personalizado agora usa um botão de autorização acompanhado do aviso de franquia e API paga. A ativação continua sujeita à validação pelo backend. GitHub pessoal, conta dos agentes e provedor de IA têm orientações distintas.
+
+A remoção de ferramentas pelo auxiliar Polkit informa o efeito sobre todos os usuários. O instalador distingue cancelamento e falha de autorização e explica o pedido antes da instalação e da limpeza opcional. Limite de #109 — a política própria ainda não está instalada no primeiro pedido do pkexec. A janela do Linux pode continuar em inglês com apt-get. Mantida autenticação nativa sem coletar senha ou alterar a política global.
+
+Passaram 211 testes Python, TypeScript, Vite e quatro cenários GTK com processo de instalação simulado. Em WebKitGTK com respostas locais simuladas foram verificados o botão de instalação em 960 × 600 a 200% nos seis estilos e duas opções de tema e a duplicação e ativação do perfil Estudos. Os 103 testes Playwright foram enumerados, sem execução por ausência do Chromium. Aguardam validação em Mint os diálogos reais de autenticação. Sem pacote novo.
+
+Próxima ação — etapa 5, Orquestrador permanente e subagentes sob demanda.

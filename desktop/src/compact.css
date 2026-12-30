@@ -212,6 +212,9 @@ footer .primary {
 
 
 .summary .workspace-permission {margin:10px 0;padding:10px;border:1px solid currentColor;line-height:1.4}
-.summary .workspace-permission label {display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin-top:6px;white-space:normal}
-.workspace-permission input {flex:none;width:18px;height:18px;margin:2px 0}
-.workspace-permission [role=alert] {display:block;margin-top:6px}
+.shell main[data-page="2"] footer .start[aria-describedby] {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  line-height: 1.3;
+}

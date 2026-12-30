@@ -366,10 +366,6 @@ function App() {
   // Keep in sync with STACK in workspace.py. Partial installs do not activate services.
   const requiresAccess = native && ["gateway","bridge","adaptive","skills","control-room",
     "openclaw","node","npm","venv","python3","git"].every(id=>chosen.includes(id));
-  const accessKey = JSON.stringify([standalone,profile.id,chosen,excluded]);
-  const [approvedAccess,setApprovedAccess] = useState("");
-  const [accessWarning,setAccessWarning] = useState(false);
-  const accessField = useRef<HTMLInputElement>(null);
   const [job, setJob] = useState<{
     ids: string[];
     excluded: string[];
@@ -491,8 +487,6 @@ function App() {
     index.get(id)!,
   );
   function update(next: string[], omit: string[] = []) {
-    setApprovedAccess("");
-    setAccessWarning(false);
     setItems(next);
     setExcluded(omit);
     setReviewed(false);
@@ -670,13 +664,10 @@ function App() {
     }
     setSummary("");
     setSuccess(null);
-    setApprovedAccess("");
-    setAccessWarning(false);
     setPage(next);
     if (next === 1) setBrowser(old => ({visit: old.visit + 1, search: value}));
     setModal(null);
     requestAnimationFrame(() => {
-      if(document.activeElement===accessField.current) return;
       window.scrollTo(0, 0);
       title.current?.focus({ preventScroll: true });
     });
@@ -1045,24 +1036,10 @@ function App() {
                         "Equilíbrio usa GPT-6.3 Astra, com orquestrador em Médio e até três executores em Baixo.",
                         "Equilíbrio uses GPT-6.3 Astra with a Medium coordinator and up to three Low workers."
                       )}</p>
-                      <label>
-                        <input ref={accessField} type="checkbox" required
-                          checked={approvedAccess===accessKey}
-                          aria-invalid={accessWarning}
-                          aria-describedby={accessWarning?"access-warning":undefined}
-                          onChange={e=>{
-                            setApprovedAccess(e.target.checked?accessKey:"");
-                            setAccessWarning(false);
-                          }}/>
-                        <span>{tr(
-                          "Autorizo o OpenClaw e o plugin oficial Codex a usar ferramentas e executar processos locais com minhas permissões, habilitar skills e iniciar o Gateway e o Control Room a cada login no Linux.",
-                          "I allow OpenClaw and the official Codex plugin to use tools and run local processes with my permissions, enable skills and start Gateway and Control Room whenever I sign in to Linux."
-                        )}</span>
-                      </label>
-                      {accessWarning && <strong role="alert" id="access-warning">{tr(
-                        "Para continuar, marque a autorização ou altere a seleção.",
-                        "To continue, grant permission or change the selection."
-                      )}</strong>}
+                      <p id="openclaw-access">{tr(
+                        "Ao instalar, você permite que o OpenClaw e o plugin Codex usem ferramentas, executem processos locais com suas permissões e ativem skills. O Gateway e o Control Room serão iniciados a cada login no Linux.",
+                        "Installing lets OpenClaw and the Codex plugin use tools, run local processes with your permissions and enable skills. Gateway and Control Room will start each time you sign in to Linux."
+                      )}</p>
                     </div>}
                   </>}
                   <dl>
@@ -1352,22 +1329,18 @@ function App() {
                     )}
                     <button
                       className="primary start"
+                      aria-describedby={requiresAccess ? "openclaw-access" : undefined}
                       disabled={!chosen.length}
                       onClick={() => {
-                        if(requiresAccess && approvedAccess!==accessKey){
-                          setAccessWarning(true);
-                          accessField.current?.focus();
-                          accessField.current?.closest(".workspace-permission")?.scrollIntoView({block:"center"});
-                          return;
-                        }
-                        setApprovedAccess("");
                         setDirect(null);
                         setRemove(false);
                         setModal("install");
                       }}
                     >
                       {native
-                        ? tr("Instalar", "Install")
+                        ? requiresAccess
+                          ? tr("Instalar e autorizar acesso local e início automático", "Install and allow local access and autostart")
+                          : tr("Instalar", "Install")
                         : tr("Abrir simulação", "Open simulation")}
                     </button>
                   </>

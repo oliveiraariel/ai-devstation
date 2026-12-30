@@ -148,7 +148,9 @@ export function Workspace({tr,compact=false,onConnected,onDiagnostics}:{tr:Trans
       <section aria-label={tr("Configuração","Configuration")}>
         <h3>{tr("Configuração","Configuration")}</h3>
         <GitHubAccount tr={tr} disabled={busy}/>
+        <small>{tr("GitHub é opcional para conversar. A conta dos agentes é separada de Meu GitHub, usado para publicar em seu nome.", "GitHub is optional for chat. The agents’ account is separate from My GitHub, used to publish in your name.")}</small>
         {state?.gateway && button("open-providers",ExternalLink,providers?.length?tr("Gerenciar provedores de IA","Manage AI providers"):tr("Conectar provedor de IA","Connect AI provider"),tr("Abra o OpenClaw para escolher o provedor e o método de acesso. Uma chave de API pode gerar cobranças.","Open OpenClaw to select a provider and sign-in method. API keys may incur charges."))}
+        {state?.account && <small>{tr("Conta de IA vinculada ao Adaptive. Se já usa a conta compartilhada, não precisa adicionar uma conta pessoal.", "AI account linked to Adaptive. If you use the shared account, no personal account is needed.")}</small>}
         <RoleProfiles tr={tr} disabled={busy} onCheck={()=>act("status")}/>
         {state?.equilibrium && state.canLink && !state.account && button("link-adaptive",Link2,tr("Vincular conta existente ao Adaptive","Link existing account to Adaptive"),tr("Use a conta OpenAI já conectada no OpenClaw. A confirmação reinicia o Gateway.","Use the OpenAI account already connected in OpenClaw. Confirmation restarts the Gateway."))}
       </section>

@@ -18,7 +18,7 @@ def children(widget):
         for child in widget.get_children():
             yield from children(child)
 
-def scenario(ok, screenshot_dir=None):
+def scenario(ok, screenshot_dir=None, code=1):
     phase = "initial"
     errors = []
     ticks = 0
@@ -34,6 +34,7 @@ def scenario(ok, screenshot_dir=None):
                 if ticks < 3: return True
                 assert "Autorizar e instalar" in buttons and "Cancelar" in buttons
                 assert "Abrir Devstation" not in buttons
+                assert any("janela do Linux" in w.get_text() for w in children(win) if isinstance(w, Gtk.Label))
                 if screenshot_dir:
                     w, h = win.get_size()
                     Gdk.pixbuf_get_from_window(win.get_window(), 0, 0, w, h).savev(str(screenshot_dir/"inicio.png"), "png", [], [])
@@ -55,6 +56,9 @@ def scenario(ok, screenshot_dir=None):
                         Gdk.pixbuf_get_from_window(win.get_window(), 0, 0, w, h).savev(str(screenshot_dir/"fim.png"), "png", [], [])
                 else:
                     assert buttons["Autorizar e instalar"].get_sensitive()
+                    if code in (126,127):
+                        expected = "Autorização cancelada" if code == 126 else "não conseguiu autorizar"
+                        assert any(expected in w.get_text() for w in children(win) if isinstance(w, Gtk.Label))
                 phase = "done"
                 buttons[label].clicked()
                 return False
@@ -65,7 +69,7 @@ def scenario(ok, screenshot_dir=None):
             return False
     with patch.object(gui, "logo_path", return_value=ROOT / "desktop/src-tauri/icons/128x128.png"), \
          patch.object(gui, "legacy_installed", return_value=[]), \
-         patch.object(gui, "package_command", return_value=["/bin/sh", "-c", "sleep .3; exit "+("0" if ok else "1")]), \
+         patch.object(gui, "package_command", return_value=["/bin/sh", "-c", "sleep .3; exit "+("0" if ok else str(code))]), \
          patch.object(gui, "installed", return_value=ok), \
          patch.object(gui, "desktop", return_value=Path("/nonexistent")), \
          patch.object(gui, "shortcut", return_value=True), \
@@ -82,3 +86,5 @@ if __name__ == "__main__":
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     scenario(True, folder)
     scenario(False)
+    scenario(False, code=126)
+    scenario(False, code=127)

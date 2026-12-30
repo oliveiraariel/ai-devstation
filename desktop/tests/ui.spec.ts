@@ -2597,9 +2597,9 @@ test("role profiles preserve explicit activation and credential-free export",asy
   await expect(panel.getByLabel("Executor · Nível")).toHaveValue("high");
   await expect(panel.getByLabel("Revisor · Nível")).toHaveValue("low");
   await button("Salvar perfil").click();
-  await expect(button("Ativar perfil")).toBeDisabled();
-  await panel.getByRole("checkbox").check();
-  await button("Ativar perfil").click();
+  await expect(panel.locator("#profile-cost")).toContainText("API paga");
+  await expect(panel.getByRole("checkbox")).toHaveCount(0);
+  await button("Ativar e autorizar uso das contas").click();
   await expect(panel.getByText("Ativo · Estudos")).toBeVisible();
   await button("Editar").click();
   await expect(panel.getByLabel("Nome do perfil")).toHaveValue("Estudos (2)");
@@ -2936,13 +2936,9 @@ test("installation redirects account setup to OpenClaw", async ({
   await open(page);
   await page.locator(".profile").filter({hasText:"OpenClaw"}).first().click();
   await page.locator(".review-top").click();
-  const permission=page.locator(".workspace-permission input");
-  await expect(permission).not.toBeChecked();
-  await page.locator("footer .start").click();
-  await expect(permission).toBeFocused();
-  await expect(page.locator("#access-warning")).toBeVisible();
-  await expect(page.locator(".batch")).toHaveCount(0);
-  await permission.check();
+  await expect(page.locator(".workspace-permission input")).toHaveCount(0);
+  await expect(page.locator("#openclaw-access")).toContainText("processos locais");
+  await expect(page.locator("footer .start")).toContainText("autorizar acesso local");
   await page.locator("footer .start").click();
   const panel = page.locator(".batch");
 
