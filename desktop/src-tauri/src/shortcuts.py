@@ -24,6 +24,13 @@ def desktop_dir():
     return path
 
 
+def oracle_launcher():
+    helper={'__name__':'helper'}
+    exec(HR_HELPER,helper)
+    helper['DATA']=DATA
+    return helper['install_launcher'](HR_HELPER)
+
+
 def shortcut_spec(item,record):
     if item=='bridge':
         return ['/usr/bin/env','DO_NOT_TRACK=1','OPENCLAW_NO_AUTO_UPDATE=1','OPENCLAW_TELEMETRY=0','PATH='+ENV['PATH'],str(stack_root()/REPOS['control-room']/'scripts/openclaw-workspace')],'applications-development',False
@@ -31,10 +38,7 @@ def shortcut_spec(item,record):
         root,menu=paths(item)
         icon=next((line[5:] for line in menu.read_text().splitlines() if line.startswith('Icon=')),'applications-development')
         if 'HR_HELPER' in globals():
-            helper=DATA/'hr-launch-1.6.py'
-            if not os.path.lexists(helper):
-                with helper.open('x') as f: f.write(HR_HELPER)
-            if helper.is_symlink() or helper.read_text()!=HR_HELPER: raise ValueError('occupied')
+            helper=oracle_launcher()
             return ['/usr/bin/python3','-I',str(helper),'shortcut'],icon,False
         return [str(root/'devstation-launch')],icon,False
     if item=='code':
@@ -154,8 +158,15 @@ def desktop_results(req,result):
                 try: manage_link(desk,old,None,True)
                 except (ValueError,OSError): pass
         except (ValueError,OSError): pass
+    if not remove and 'HR_HELPER' in globals() and any(
+            r['id'] in (DESKTOP,HR) and r['state'] in ('done','present')
+            for r in result.get('rows',[])) and desktop_ready():
+        try:
+            oracle_launcher()
+        except Exception:
+            result.setdefault('shortcutErrors',[]).append(DESKTOP)
     if not remove and req.get('shortcuts') is not True: return
-    errors=[]
+    errors=result.get("shortcutErrors",[])
     count=0
     for row in result.get('rows',[]):
         item=row['id']

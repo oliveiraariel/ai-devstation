@@ -38,7 +38,14 @@ def password():
 
 
 def pod(*args, data='', seconds=15):
-    p = subprocess.run([POD,*args],input=data,text=True,capture_output=True,timeout=seconds)
+    try:
+        p = subprocess.run([POD,*args],input=data,text=True,capture_output=True,timeout=seconds)
+    except subprocess.TimeoutExpired:
+        if 'PDB_READY' in data:
+            return ''
+        raise Issue('starting') from None
+    if 'LOGIN_OK' in data and re.search(r'(?m)^\s*ORA-(12514|12528|12541|01033):',p.stdout+'\n'+p.stderr):
+        raise Issue('starting')
     return p.stdout.strip() if p.returncode==0 else ''
 
 
@@ -55,13 +62,13 @@ def check(migrate=True):
         raise Issue('database')
     if pod('port',cid,'1521/tcp')!='127.0.0.1:1521':
         raise Issue('port')
-    deadline = time.monotonic()+150
+    deadline = time.monotonic()+360
     while True:
         state=pod('exec','-i',cid,'sqlplus','-L','-s','/ as sysdba',data="""whenever sqlerror exit failure
 set heading off feedback off echo off
 alter session set container=FREEPDB1;
 select 'ACCOUNT_'||account_status from dba_users where username='HR';
-select 'PDB_READY' from dual;
+select 'PDB_READY' from v$pdbs where name='FREEPDB1' and open_mode='READ WRITE';
 exit
 """)
         if 'PDB_READY' in state:
@@ -75,7 +82,15 @@ exit
     marker=DATA/'hr-change.pending'
     credentials=DATA/'oracle-hr.txt'
     if secret=='hr' or not migrate:
-        verify(cid,secret)
+        # SYSDBA can query the PDB before the listener accepts client logins.
+        while True:
+            try:
+                verify(cid,secret)
+                break
+            except Issue as error:
+                if str(error)!='starting' or time.monotonic()>=deadline:
+                    raise
+                time.sleep(2)
         marker.unlink(missing_ok=True)
         return
     if not re.fullmatch('Hr9[a-f0-9]{20}',secret):
@@ -233,24 +248,89 @@ def show_password():
     dialog.destroy()
 
 
-def launch():
+def install_launcher(source):
+    """Only migrate the exact shell script emitted by install_desktop."""
+    import shlex
+    root=DATA/'sqldeveloper'
+    launcher=root/'devstation-launch'
+    helper=DATA/'hr-launch-2.20.py'
+    payload=source.encode()
+    if not os.path.lexists(helper):
+        write(helper,payload)
+    if helper.resolve()!=helper or not helper.is_file() or helper.read_bytes()!=payload:
+        raise Issue('profile')
+    old=('#!/bin/sh\nset -e\nexport JAVA_HOME='+JDK+
+         '\nexport PATH="$JAVA_HOME/bin:$PATH"\ncd '+shlex.quote(str(root))+
+         '\nexec ./sqldeveloper.sh\n').encode()
+    if launcher.resolve()==launcher and launcher.is_file() and launcher.read_bytes()==old:
+        with tempfile.NamedTemporaryFile(dir=root,delete=False) as f:
+            tmp=Path(f.name)
+            f.write(('#!/bin/sh\nexec /usr/bin/python3 -I '+shlex.quote(str(helper))+' shortcut\n').encode())
+        try:
+            tmp.chmod(0o700)
+            if launcher.resolve()==launcher and launcher.read_bytes()==old:
+                tmp.replace(launcher)
+        finally:
+            tmp.unlink(missing_ok=True)
+    return helper
+
+
+def launch(managed=True):
+    import fcntl
     root=DATA/'sqldeveloper'
     exe=root/'sqldeveloper.sh'
     if not exe.is_file() or exe.resolve()!=exe or not os.access(exe,os.X_OK):
         raise Issue('desktop')
-    if running():
-        raise Issue('close')
-    import fcntl
-    with (DATA/'batch.lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        check(False)
-    if running():
-        raise Issue('close')
-    result=prepare()
-    env=dict(os.environ,JAVA_HOME=JDK,PATH=JDK+'/bin:'+os.environ.get('PATH',''))
-    subprocess.Popen([str(exe)],cwd=root,env=env,stdin=subprocess.DEVNULL,
-                     stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
-    return result
+    # A second shortcut must not bypass an in-progress check. Hand the
+    # launch lock to the shell while Java becomes visible in /proc.
+    with (DATA/'hr-open.lock').open('a') as opening, (DATA/'batch.lock').open('a') as batch:
+        try:
+            for lock in (opening,batch):
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Issue('close' if lock is opening else 'busy') from None
+        if running():
+            raise Issue('close')
+        result='standalone'
+        if managed:
+            check(False)
+            if running():
+                raise Issue('close')
+            result=prepare()
+        env=dict(os.environ,JAVA_HOME=JDK,PATH=JDK+'/bin:'+os.environ.get('PATH',''))
+        subprocess.Popen([str(exe)],cwd=root,env=env,stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                         start_new_session=True,pass_fds=(opening.fileno(),))
+        return result
+
+
+def shortcut():
+    managed=(DATA/'oracle-hr.txt').is_file() and not (DATA/'hr-disabled').exists()
+    try:
+        result=launch(managed)
+        if result!='import':
+            return
+        reason='profile'
+    except Issue as error:
+        reason=str(error)
+        if reason=='close':
+            return
+    # Never fall through to a second, unchecked launch.
+    import gi
+    gi.require_version('Gtk','3.0')
+    from gi.repository import Gtk
+    messages={
+        'busy':'O DevStation está em uso. Aguarde a operação terminar.',
+        'starting':'O banco ainda está iniciando. Aguarde e tente novamente.',
+        'account':'Verifique a conta HR no perfil Estudos.',
+        'login':'Confira a senha do HR e o serviço FREEPDB1.',
+        'tables':'A conexão foi aceita, mas faltam tabelas do HR.',
+        'profile':'Confira a conexão hr no SQL Developer e o perfil Estudos no DevStation.',
+    }
+    dialog=Gtk.MessageDialog(text='Oracle SQL Developer',buttons=Gtk.ButtonsType.CLOSE)
+    dialog.format_secondary_text(messages.get(reason,'Confira o Oracle HR no DevStation.'))
+    dialog.run()
+    dialog.destroy()
 
 
 if __name__=='__main__':
@@ -260,25 +340,9 @@ if __name__=='__main__':
         if sys.argv[1]=='password':
             show_password()
             print('closed')
+        elif sys.argv[1]=='shortcut':
+            shortcut()
         else:
-            if sys.argv[1]=='shortcut':
-                root=DATA/'sqldeveloper'
-                if (DATA/'oracle-hr.txt').is_file() and not (DATA/'hr-disabled').exists() and not running():
-                    try:
-                        result=launch()
-                        if result=='ready': sys.exit(0)
-                        raise Issue('profile')
-                    except Exception as e:
-                        import gi
-                        gi.require_version('Gtk','3.0')
-                        from gi.repository import Gtk
-                        reason=str(e) if isinstance(e,Issue) else 'indisponível'
-                        dialog=Gtk.MessageDialog(text='Conexão hr pendente ('+reason+').',buttons=Gtk.ButtonsType.CLOSE)
-                        dialog.format_secondary_text('Confira o Oracle HR no DevStation. O SQL Developer continuará disponível.')
-                        dialog.run()
-                        if reason=='profile' and 'result' in locals(): sys.exit(0)
-                os.chdir(root)
-                os.execv('./devstation-launch',['./devstation-launch'])
             print(launch())
     except Issue as error:
         print(str(error))

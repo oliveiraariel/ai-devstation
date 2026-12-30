@@ -510,6 +510,7 @@ export function Overview({
       "Login e tabelas verificados. Importe a conexão pelo arquivo abaixo.",
       "Login and tables verified. Import the connection file below.",
     ),
+    busy: tr("Aguarde a operação do DevStation terminar.", "Wait for DevStation to finish."),
     close: tr(
       "Feche o SQL Developer e tente novamente para carregar a conexão.",
       "Close SQL Developer and try again to load the connection.",

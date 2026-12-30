@@ -296,6 +296,7 @@ class Removal(unittest.TestCase):
             with patch.object(a,'run',side_effect=pod),patch.object(a,'sql',side_effect=['DS_READY','HR_FOUND','HR_OK','LOCKED','','HR_READY']) as sql,patch.object(a.subprocess,'run') as execute:
                 execute.return_value.returncode=0
                 execute.return_value.stdout=login
+                execute.return_value.stderr=""
                 result=a.oracle(a.HR)
                 self.assertEqual(result,'done')
                 self.assertIn('alter user HR account unlock;', [call.args[0] for call in sql.call_args_list])

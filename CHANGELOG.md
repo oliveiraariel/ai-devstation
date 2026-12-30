@@ -1,4 +1,6 @@
 # Histórico de versões — Devstation (anteriormente AI DevStation)
+**Beta 2.20** · 30/12/2026 · [Abertura do Oracle HR](docs/engineering/beta-2-20.md) · Espera do serviço e proteção contra aberturas simultâneas. Validação real pendente.
+
 **Beta 2.19** · 29/12/2026 · [Reparo experimental do Oracle HR](docs/engineering/beta-2-19.md) · Espaço dedicado quando necessário. Homologação Oracle pendente.
 
 **Beta 2.18** · 29/12/2026 · [Etapa 6 e SHA-256](docs/engineering/beta-2-18.md#etapa-6--entrega-experimental) · Instalador amd64 para testes. Validação real de Oracle HR e autenticação gráfica pendentes.
