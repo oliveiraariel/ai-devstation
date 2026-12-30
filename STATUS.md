@@ -1,4 +1,5 @@
 # Estado do Devstation
+**Beta 2.22** · [Plano e validação](docs/engineering/beta-2-22.md) · Em desenvolvimento.
 **Beta 2.21** · 30/12/2026 · [Oracle completo e autorizações](docs/engineering/beta-2-21.md) · Pacote experimental. Oracle real e diálogos gráficos pendentes.
 **Beta 2.20** · 30/12/2026 · [Abertura do Oracle HR](docs/engineering/beta-2-20.md) · Entrega experimental. Aviso de reconexão e erro Java aguardam teste real.
 **Beta 2.19** · 29/12/2026 · [Recuperação do HR](docs/engineering/beta-2-19.md) · Validação real pendente.
